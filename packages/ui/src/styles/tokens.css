@@ -1,0 +1,190 @@
+@import '@fontsource/manrope/latin-400.css';
+@import '@fontsource/manrope/latin-500.css';
+@import '@fontsource/manrope/latin-600.css';
+@import '@fontsource/manrope/latin-700.css';
+
+@import '@fontsource/cormorant-garamond/latin-500.css';
+@import '@fontsource/cormorant-garamond/latin-600.css';
+
+@import '@fontsource/noto-sans-kannada/kannada-400.css';
+@import '@fontsource/noto-sans-kannada/kannada-500.css';
+@import '@fontsource/noto-sans-kannada/kannada-600.css';
+@import '@fontsource/noto-sans-kannada/kannada-700.css';
+
+:root {
+  /* Official Imperial Noir Palette */
+  --nn-imperial-black: #101113;
+  --nn-obsidian: #17181b;
+  --nn-graphite: #242528;
+  --nn-brushed-bronze: #c6a477;
+  --nn-bronze-deep: #8b6e46;
+  --nn-bronze-ink: #6e522b;
+  --nn-pearl-ivory: #f1ede6;
+  --nn-platinum-grey: #929395;
+
+  /* Semantic Architectural Status Colors (No Neon) */
+  --nn-status-verified: #3d7a5a;
+  --nn-status-verified-bg: rgba(61, 122, 90, 0.16);
+  --nn-status-attention: #c68b3c;
+  --nn-status-attention-bg: rgba(198, 139, 60, 0.16);
+  --nn-status-critical: #b54b4b;
+  --nn-status-critical-bg: rgba(181, 75, 75, 0.18);
+
+  /* Surface & Text Semantic Bindings */
+  --nn-bg-canvas: var(--nn-imperial-black);
+  --nn-bg-surface: var(--nn-obsidian);
+  --nn-bg-elevated: var(--nn-graphite);
+  --nn-text-primary: var(--nn-pearl-ivory);
+  --nn-text-secondary: #b9babd;
+  --nn-text-muted: var(--nn-platinum-grey);
+  --nn-border-subtle: rgba(198, 164, 119, 0.2);
+  --nn-border-strong: rgba(241, 237, 230, 0.24);
+  --nn-focus-ring: #f1ede6;
+
+  /* Typography */
+  --nn-font-sans: 'Manrope', 'Noto Sans Kannada', system-ui, -apple-system, sans-serif;
+  --nn-font-editorial: 'Cormorant Garamond', 'Noto Sans Kannada', Georgia, serif;
+  --nn-font-kannada: 'Noto Sans Kannada', 'Manrope', sans-serif;
+
+  /* Radii & Spacing */
+  --nn-radius-sm: 4px;
+  --nn-radius-md: 8px;
+  --nn-radius-lg: 12px;
+  --nn-touch-min: 48px;
+  --nn-touch-accessible: 64px;
+
+  /* Restrained Motion */
+  --nn-ease-architectural: cubic-bezier(0.22, 1, 0.36, 1);
+  --nn-duration-fast: 140ms;
+  --nn-duration-base: 220ms;
+}
+
+/* Simplified High-Contrast Accessibility Mode */
+[data-contrast='high'] {
+  --nn-bg-canvas: #000000;
+  --nn-bg-surface: #0b0b0c;
+  --nn-bg-elevated: #141416;
+  --nn-text-primary: #ffffff;
+  --nn-text-secondary: #f1ede6;
+  --nn-text-muted: #e0ded8;
+  --nn-border-subtle: #f1ede6;
+  --nn-border-strong: #ffffff;
+  --nn-focus-ring: #c6a477;
+  --nn-status-verified: #63c18c;
+  --nn-status-attention: #f0b65a;
+  --nn-status-critical: #ff7b7b;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background-color: var(--nn-bg-canvas);
+  color: var(--nn-text-primary);
+  font-family: var(--nn-font-sans);
+  font-size: 16px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+html[lang='kn'] {
+  line-height: 1.65;
+}
+
+html[data-contrast='high'] {
+  font-size: 17px;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background-color: var(--nn-bg-canvas);
+  color: var(--nn-text-primary);
+  overflow-x: hidden;
+}
+
+.font-editorial {
+  font-family: var(--nn-font-editorial);
+}
+
+.font-kannada {
+  font-family: var(--nn-font-kannada);
+  line-height: 1.65;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Accessible Focus Indicator */
+:focus-visible {
+  outline: 2px solid var(--nn-focus-ring);
+  outline-offset: 3px;
+}
+
+[data-contrast='high'] :focus-visible {
+  outline: 3px solid var(--nn-brushed-bronze);
+  outline-offset: 3px;
+}
+
+/* Enforce high-contrast text & surface readability across all components */
+[data-contrast='high'] body,
+[data-contrast='high'] .bg-\[\#101113\] {
+  background-color: #000000 !important;
+}
+
+[data-contrast='high'] .bg-\[\#17181B\],
+[data-contrast='high'] .bg-\[\#242528\] {
+  background-color: #0d0d0f !important;
+  border-color: #f1ede6 !important;
+}
+
+[data-contrast='high'] .text-\[\#929395\],
+[data-contrast='high'] .text-\[\#b9babd\] {
+  color: #f1ede6 !important;
+}
+
+/* Architectural Grid Hairline Background (Subtle, Low-Contrast) */
+.nn-arch-grid {
+  background-image:
+    linear-gradient(to right, rgba(198, 164, 119, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(198, 164, 119, 0.05) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+[data-contrast='high'] .nn-arch-grid {
+  background-image: none;
+}
+
+/* Skip Link */
+.nn-skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 100;
+  padding: 12px 18px;
+  background: var(--nn-brushed-bronze);
+  color: var(--nn-imperial-black);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.nn-skip-link:focus {
+  left: 12px;
+  top: 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

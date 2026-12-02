@@ -1,0 +1,48 @@
+# Cloud Deployment, Free-Tier Feasibility & Zero-Investment Analysis
+
+**Objective:** Operate 100% independently of the founder's laptop on cloud infrastructure with **₹0 initial expenditure**, legally usable for commercial B2B SaaS, with documented quotas, upgrade triggers, backups, and rollback procedures.
+
+---
+
+## 1. Free-Tier Evaluation (Verified Against Official Documentation, Dec 2026)
+
+| Service | Chosen Role | Free-Tier Quotas | Commercial Use Allowed? | Billing Card Required? | Overage / Hard-Stop Behavior |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **Cloudflare Workers + Static Assets** | Frontend hosting + Hono API backend | **100,000 requests/day** (Workers), `10ms` CPU/req, `128 MB` RAM; Static asset bandwidth & requests unlimited (max 20,000 files, 25 MiB/file) | **Yes** (no commercial restriction on Free plan) | **No** (for Workers & Static Assets) | Hard-stop errors if daily Worker limit exceeded; no surprise charges without opting into Workers Paid ($5/mo) |
+| **Cloudflare D1** | Primary relational database (SQLite) | **10 DBs**, `500 MB`/DB (`5 GB` total), **5M rows read/day**, **100k rows written/day**; **7-day Time Travel** included | **Yes** | **No** | Queries fail with error until midnight UTC reset; no surprise billing on Free plan |
+| **Cloudflare R2** | Private media & document storage | **10 GB-month** storage, **1M Class A** (writes)/mo, **10M Class B** (reads)/mo, **$0 egress** | **Yes** (must use custom domain for prod, not rate-limited `r2.dev`) | **YES — Credit card / payment method required to enable R2** | Billed usage-based ONLY if exceeding 10GB / 1M / 10M limits; zero charge within free limits |
+| **Resend** *(Primary Email Option)* | Transactional auth/invite/alert emails | **3,000 emails/month**, **100 emails/day**, 3 verified domains, no forced vendor footer | **Yes** | **No** | Hard-stop `429` at 100/day or 3,000/mo; paid starts at $20/mo |
+| **Brevo** *(Backup Email Option)* | High-daily-volume fallback | **300 emails/day** (~9,000/mo) | **Yes** | **No** | Daily cap; free tier **forcibly appends "Sent with Brevo" branding** |
+| **GitHub Actions** | CI/CD (private repository) | **2,000 Linux mins/mo** ($12 included compute), 500 MB packages, 10 GB cache | **Yes** | **No** ($0 default spending limit) | Workflows stop until next cycle; no charges unless spending limit raised |
+
+### Critical Commercial & ₹0 Findings
+1. **R2 Deferred (`ADR-002`, `ADR-011`):** Although R2's 10 GB tier has ₹0 usage fees, Cloudflare requires a credit card / payment method on file to activate R2. Per founder directive, **R2 provisioning is deferred** and no billing card is attached. Binary cloud media uploads sit behind `MediaStorageAdapter` (`deferred` in Phase 1/P0); local device drafts are explicitly labeled local-only and never claim cloud persistence.
+2. **Domain Cost (`ADR-003`):** Free `*.workers.dev` subdomains work at ₹0 for private demo and pilot testing without purchasing a domain. External transactional email DKIM limitations remain documented; invitation onboarding relies on secure shareable invite tokens.
+3. **SMS / OTP Cost:** Commercial SMS OTP in India requires paid DLT registration + per-SMS fees. Therefore, P0 avoids paid SMS OTP and uses email + password / invite links.
+
+---
+
+## 2. Deployment & CI/CD Pipeline (GitHub Actions -> Cloudflare)
+
+*(Will be activated only after founder approves deployment and configures secrets.)*
+
+1. **CI Gate (every PR & push):**
+   - `pnpm install --frozen-lockfile`
+   - `pnpm typecheck` (`tsc --noEmit` strict)
+   - `pnpm lint`
+   - `pnpm test:unit` (Vitest: ProfitGuard, ScopeLock, Voice parser, DAG)
+   - `pnpm test:integration` (Miniflare / D1 local worker + cross-tenant negative tests)
+   - `pnpm build` (verify bundle size budgets)
+2. **CD Pipeline (main branch / manual release tag):**
+   - Apply D1 migrations (`wrangler d1 migrations apply nirmaan-nexus-prod --remote`)
+   - Deploy unified Worker + Static Assets (`wrangler deploy`)
+   - Run post-deploy read-only `/api/v1/health` smoke check.
+
+---
+
+## 3. Backup, Recovery & Rollback Strategy
+
+- **D1 Time Travel (Built-in):** 7-day minute-level point-in-time recovery on Free plan via `wrangler d1 time-travel restore <db> --bookmark=<id>`.
+- **Scheduled Logical Exports (Weekly):** Automated GitHub Action running `wrangler d1 export` to encrypted private artifact/backup storage (respecting 500 MB GitHub artifact cap) and testing restoration into a disposable local SQLite DB quarterly/monthly.
+- **Application Rollback:** `wrangler rollback` reverts Worker code immediately; all D1 migrations MUST follow **expand-and-contract** discipline (additive columns/tables first; never drop columns in the same release as code changes) so Worker rollback remains schema-compatible.
+- **Incident Recovery & Monitoring:** Cloudflare Worker invocation analytics + daily quota alerting (`> 70%` of 100k req/day or 100k D1 writes/day) + structured JSON error logs with `correlation_id`.

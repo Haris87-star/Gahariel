@@ -1,0 +1,52 @@
+# Core Business Rules & Domain Invariants — Nirmaan Nexus
+
+This document codifies the non-negotiable operational rules spanning construction management, dependency intelligence, voice input, and tenant administration.
+
+---
+
+## 1. Quotations, Contracts & Versioning Rules
+
+- **BR-01 (No Silent Scope Edits):** Once a quotation is approved by the customer and converted to `contracts` + `contract_versions` (v1), neither the contractor nor the customer can edit v1 directly. Every post-approval scope, material, dimension, or cancellation change MUST flow through a ScopeLock `change_requests` record.
+- **BR-02 (Dual-Party Authorization):** A contract version (`v1` or `v2+`) is valid only when both an authorized contractor signatory (`contractor_owner` or delegated `contractor_manager`) and the assigned `customer` have recorded explicit approval timestamps and user IDs.
+- **BR-03 (No Invented Rates):** The system MUST NOT pre-populate or suggest synthetic Bengaluru market prices for cement, steel, tiles, or labour. Every tenant defines and maintains its own rate catalog or enters project-specific rates explicitly.
+
+---
+
+## 2. Dependency Intelligence & HiddenWorks Rules
+
+- **BR-04 (Configurable DAG, No Hardcoded Sequence):** Each project builds its own task dependency graph (`task_dependencies` with `FS` Finish-to-Start, `SS` Start-to-Start, `FF` Finish-to-Finish). Templates may be imported by a contractor, but no single construction sequence is hardcoded globally.
+- **BR-05 (Cycle Prevention):** Adding a dependency edge MUST run a server-side cycle check (`packages/domain`); cyclic graphs (`A -> B -> A`) are rejected with `422 DEPENDENCY_CYCLE_DETECTED`.
+- **BR-06 (Concealed Work Lock):** If a predecessor task has `is_concealed_work = 1` or `requires_inspection_pass = 1` (e.g., concealed electrical conduit or plumbing pressure test before plastering), the successor task MUST remain `blocked` until:
+  1. All predecessor tasks are `completed`, AND
+  2. An `inspections` record with `outcome = 'passed'` is signed by a `supervisor_engineer`, OR
+  3. An authorized `task_overrides` record is created by `contractor_owner` or `supervisor_engineer` with a mandatory written reason (`>= 15` chars), logged to `audit_logs`.
+- **BR-07 (No Structural Certification Claim):** Dependency and inspection checklists are workflow documentation aids. The UI and exported documents MUST include a clear disclaimer that software readiness checks do NOT constitute licensed structural engineering certification.
+
+---
+
+## 3. LabourTrack & MaterialPulse Rules
+
+- **BR-08 (Rate Snapshot Immutability):** `attendance_logs` MUST snapshot `daily_rate_snapshot_paise` at the time of logging so future wage revisions never retroactively alter historical payroll calculations.
+- **BR-09 (Unique Daily Attendance Constraint):** Only one attendance log per `(tenant_id, project_id, worker_user_id, work_date)` is allowed to prevent duplicate wage accruals during offline sync retries. Half-day (`500` milli), full-day (`1000` milli), and overtime (`1500`/`2000` milli) are explicit discrete options.
+- **BR-10 (Stock Integrity & Wastage Visibility):** Material stock (`current_stock_milli`) changes solely via `material_movements` (`receipt`, `issue`, `return`, `wastage_adjustment`). Material wastage variance compares actual issued/wasted quantities against estimated project quantities (`estimated_qty_milli`) without fabricating industry averages.
+
+---
+
+## 4. VoiceOS & AI Boundary Rules
+
+- **BR-11 (Draft-Only Parsing):** Voice transcripts and parser extractions ALWAYS produce a `voice_drafts` record in `pending_confirmation` status. No expense, attendance record, or payment is posted until the human user triggers explicit confirmation (`POST /voice/drafts/:id/confirm` or tapping the large green Confirm button).
+- **BR-12 (Voice Audio Minimization):** Raw voice clips uploaded under `audio_note_fallback` MUST carry `retention_expires_at` (default 30 days after confirmation or 7 days if discarded) and be purged by scheduled cleanup unless explicitly pinned as a disputed-change audio note.
+
+---
+
+## 5. BuildingLife Digital Passport Rules
+
+- **BR-13 (Private Access Only):** Building Passport URLs and QR codes (if generated for physical handover binders) MUST NOT allow unauthenticated public viewing of property plans, concealed wiring/plumbing photos, or warranties. Viewing requires authenticated user access or a revocable, scoped `passport_access_grants` token.
+- **BR-14 (Controlled Ownership Transfer):** Transferring a Building Passport to a property owner requires contractor handover completion (`handover_status = 'ready'`) and logs the transfer event in `audit_logs`.
+
+---
+
+## 6. Tenant Lifecycle & Startup Administration Rules
+
+- **BR-15 (Tenant Suspension Behavior):** Suspending a tenant disables mutating APIs and member logins except read-only export/recovery requests by `contractor_owner`, preserving data integrity for dispute/export compliance.
+- **BR-16 (Audited Support Access):** `platform_admin` cannot inspect tenant project financials unless `contractor_owner` creates a `support_access_grants` record with explicit `reason` and `expires_at` (`<= 24 hours`).

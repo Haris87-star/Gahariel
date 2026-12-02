@@ -1,0 +1,24 @@
+name = "nirmaan-nexus-api"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+# Phase 1: Workers Static Assets boundary prepared for unified deployment.
+# Do NOT run `wrangler deploy` publicly in Phase 1 without founder authorization.
+[assets]
+directory = "../web/dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*"]
+
+[vars]
+APP_ENV = "development"
+APP_VERSION = "0.1.0-phase1"
+STORAGE_MODE = "deferred"
+ALLOWED_ORIGIN = "http://127.0.0.1:5173"
+
+# Phase 2 D1 binding placeholder (not provisioned yet):
+# [[d1_databases]]
+# binding = "DB"
+# database_name = "nirmaan-nexus-dev"
+# database_id = "REPLACE_IN_PHASE_2"

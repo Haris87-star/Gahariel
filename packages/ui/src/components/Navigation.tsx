@@ -1,0 +1,164 @@
+import type { ReactNode } from 'react';
+import { NavLink } from 'react-router';
+import { NirmaanWordmark } from '../brand/NirmaanLogo.js';
+
+export interface NavItem {
+  to: string;
+  label: string;
+  icon: ReactNode;
+  end?: boolean;
+}
+
+export function DesktopSidebar({
+  items,
+  roleLabel,
+  footerSlot,
+  navAriaLabel,
+}: {
+  items: readonly NavItem[];
+  roleLabel: string;
+  footerSlot?: ReactNode;
+  navAriaLabel: string;
+}) {
+  return (
+    <aside className="hidden lg:flex lg:w-72 lg:shrink-0 lg:flex-col lg:border-r lg:border-[rgba(198,164,119,0.22)] lg:bg-[#101113]">
+      <div className="border-b border-[rgba(198,164,119,0.2)] px-6 py-5">
+        <NavLink to="/" className="inline-block rounded-[4px]">
+          <NirmaanWordmark compact />
+        </NavLink>
+        <p className="mt-2 text-sm font-medium text-[#C6A477]">{roleLabel}</p>
+      </div>
+      <nav aria-label={navAriaLabel} className="flex flex-1 flex-col gap-1.5 p-4">
+        {items.map((item) => (
+          <NavLink
+            key={item.to}
+            to={item.to}
+            end={item.end ?? false}
+            className={({ isActive }) =>
+              `flex min-h-[48px] items-center gap-3 rounded-[6px] px-4 py-2.5 text-[15px] font-medium transition-colors ${
+                isActive
+                  ? 'border border-[#C6A477] bg-[#242528] text-[#F1EDE6]'
+                  : 'border border-transparent text-[#b9babd] hover:bg-[#17181B] hover:text-[#F1EDE6]'
+              }`
+            }
+          >
+            <span className="shrink-0 text-[#C6A477]" aria-hidden="true">
+              {item.icon}
+            </span>
+            <span>{item.label}</span>
+          </NavLink>
+        ))}
+      </nav>
+      {footerSlot ? (
+        <div className="border-t border-[rgba(241,237,230,0.12)] p-4">{footerSlot}</div>
+      ) : null}
+    </aside>
+  );
+}
+
+export function MobileBottomNav({
+  items,
+  navAriaLabel,
+}: {
+  items: readonly NavItem[];
+  navAriaLabel: string;
+}) {
+  const visibleItems = items.slice(0, 4);
+  const colsClass =
+    visibleItems.length <= 1
+      ? 'grid-cols-1'
+      : visibleItems.length === 2
+        ? 'grid-cols-2'
+        : visibleItems.length === 3
+          ? 'grid-cols-3'
+          : 'grid-cols-4';
+
+  return (
+    <nav
+      aria-label={navAriaLabel}
+      className="sticky bottom-0 z-40 border-t border-[rgba(198,164,119,0.3)] bg-[#101113]/95 backdrop-blur-sm lg:hidden"
+    >
+      <ul className={`mx-auto grid max-w-lg ${colsClass} gap-1 px-2 py-1.5`}>
+        {visibleItems.map((item) => (
+          <li key={item.to}>
+            <NavLink
+              to={item.to}
+              end={item.end ?? false}
+              className={({ isActive }) =>
+                `flex min-h-[52px] flex-col items-center justify-center gap-1 rounded-[6px] px-1 py-1.5 text-center text-[13px] font-medium ${
+                  isActive
+                    ? 'bg-[#242528] text-[#F1EDE6] border border-[#C6A477]'
+                    : 'text-[#b9babd] hover:text-[#F1EDE6]'
+                }`
+              }
+            >
+              <span aria-hidden="true">{item.icon}</span>
+              <span className="max-w-full truncate">{item.label}</span>
+            </NavLink>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
+export interface AppShellProps {
+  skipToContentLabel: string;
+  roleLabel: string;
+  navItems: readonly NavItem[];
+  navAriaLabel: string;
+  headerActions?: ReactNode;
+  sidebarFooter?: ReactNode;
+  banner?: ReactNode;
+  children: ReactNode;
+}
+
+export function AppShell({
+  skipToContentLabel,
+  roleLabel,
+  navItems,
+  navAriaLabel,
+  headerActions,
+  sidebarFooter,
+  banner,
+  children,
+}: AppShellProps) {
+  return (
+    <div className="flex min-h-screen bg-[#101113] text-[#F1EDE6]">
+      <a href="#main-content" className="nn-skip-link">
+        {skipToContentLabel}
+      </a>
+      <DesktopSidebar
+        items={navItems}
+        roleLabel={roleLabel}
+        footerSlot={sidebarFooter}
+        navAriaLabel={navAriaLabel}
+      />
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-30 border-b border-[rgba(198,164,119,0.22)] bg-[#101113]">
+          <div className="flex min-h-[64px] flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
+            <div className="flex items-center gap-3 min-w-0">
+              <NavLink to="/" className="lg:hidden shrink-0 rounded-[4px]">
+                <NirmaanWordmark compact />
+              </NavLink>
+              <span className="hidden text-sm font-medium text-[#b9babd] lg:inline">
+                {roleLabel}
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center justify-start sm:justify-end gap-2">{headerActions}</div>
+          </div>
+          {banner ? (
+            <div className="border-t border-[rgba(198,164,119,0.2)] bg-[#17181B] px-4 py-2 text-sm sm:px-6">
+              {banner}
+            </div>
+          ) : null}
+        </header>
+
+        <main id="main-content" className="flex-1 px-4 pt-6 pb-8 sm:px-6 lg:pb-10">
+          <div className="mx-auto max-w-6xl">{children}</div>
+        </main>
+        <MobileBottomNav items={navItems} navAriaLabel={navAriaLabel} />
+      </div>
+    </div>
+  );
+}

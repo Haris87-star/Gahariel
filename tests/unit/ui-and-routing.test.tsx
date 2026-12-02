@@ -1,0 +1,178 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter, Route, Routes } from 'react-router';
+import { domAnimation, LazyMotion } from 'motion/react';
+import {
+  Button,
+  ConfirmationControls,
+  ContrastToggle,
+  DataTable,
+  Dialog,
+  EmptyState,
+  ErrorState,
+  InputField,
+  LanguageSelector,
+  LoadingState,
+  MoneyAmount,
+  NirmaanMonogram,
+  NirmaanWordmark,
+  ProgressIndicator,
+  SelectField,
+  StatusIndicator,
+  ToastProvider,
+  VoiceControlButton,
+} from '@nirmaan/ui';
+import { PreferencesProvider } from '../../apps/web/src/state/PreferencesContext.js';
+import PublicLandingPage from '../../apps/web/src/routes/PublicLandingPage.js';
+import ContractorShell from '../../apps/web/src/routes/shells/ContractorShell.js';
+import * as devMode from '../../apps/web/src/config/devMode.js';
+
+describe('Design System Primitives, Routing, i18n, and Production Preview Boundary', () => {
+  afterEach(() => {
+    window.localStorage.clear();
+    document.documentElement.removeAttribute('data-contrast');
+    document.documentElement.lang = 'kn';
+    vi.restoreAllMocks();
+  });
+
+  it('renders design system primitives with accessible roles and INR formatting', () => {
+    const onConfirm = vi.fn();
+    const onCancel = vi.fn();
+    render(
+      <LazyMotion features={domAnimation}>
+        <ToastProvider>
+          <NirmaanMonogram />
+          <NirmaanWordmark showTagline />
+          <Button>Save Entry</Button>
+          <InputField label="Site Name" placeholder="Bengaluru" />
+          <SelectField
+            label="Trade"
+            options={[{ value: 'mason', label: 'Mason' }]}
+            defaultValue="mason"
+          />
+          <StatusIndicator tone="verified" label="Synced" />
+          <ProgressIndicator label="Slab Progress" value={60} />
+          <MoneyAmount paise={350_000} />
+          <DataTable<{ name: string }>
+            caption="Test"
+            columns={[{ key: 'name', header: 'Item', render: (r) => r.name }]}
+            rows={[{ name: 'Cement' }]}
+            rowKey={(r) => r.name}
+            emptyLabel="Empty"
+          />
+          <EmptyState title="Nothing Yet" description="Add item" />
+          <LoadingState label="Loading..." />
+          <ErrorState title="Error" description="Try again" />
+          <VoiceControlButton
+            label="Speak"
+            hint="Kannada"
+            statusTag="Planned"
+            onPress={() => undefined}
+          />
+          <ConfirmationControls
+            confirmLabel="Save"
+            cancelLabel="Cancel"
+            onConfirm={onConfirm}
+            onCancel={onCancel}
+          />
+          <Dialog open={false} onClose={() => undefined} title="Modal" closeLabel="Close">
+            Body
+          </Dialog>
+        </ToastProvider>
+      </LazyMotion>,
+    );
+
+    expect(screen.getByText('₹3,500')).toBeInTheDocument();
+    expect(screen.getByRole('progressbar', { name: 'Slab Progress' })).toHaveAttribute(
+      'aria-valuenow',
+      '60',
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(onConfirm).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
+  it('switches between Kannada and English and persists high-contrast mode', async () => {
+    render(
+      <LazyMotion features={domAnimation}>
+        <PreferencesProvider>
+          <ToastProvider>
+            <MemoryRouter initialEntries={['/']}>
+              <Routes>
+                <Route path="/" element={<PublicLandingPage />} />
+              </Routes>
+            </MemoryRouter>
+          </ToastProvider>
+        </PreferencesProvider>
+      </LazyMotion>,
+    );
+
+    // Defaults to Kannada-first
+    expect(document.documentElement.lang).toBe('kn');
+    expect(screen.getByRole('button', { name: 'ಕನ್ನಡ' })).toHaveAttribute('aria-pressed', 'true');
+
+    // Switch to English
+    fireEvent.click(screen.getByRole('button', { name: 'EN' }));
+    await waitFor(() => {
+      expect(document.documentElement.lang).toBe('en');
+    });
+    expect(window.localStorage.getItem('nn_locale')).toBe('en');
+    expect(
+      screen.getByRole('heading', {
+        name: /Architectural discipline for every site, worker, and rupee/i,
+      }),
+    ).toBeInTheDocument();
+
+    // Toggle High-Contrast Mode
+    fireEvent.click(screen.getByRole('button', { name: /High Contrast/i }));
+    await waitFor(() => {
+      expect(document.documentElement.getAttribute('data-contrast')).toBe('high');
+    });
+    expect(window.localStorage.getItem('nn_contrast')).toBe('high');
+  });
+
+  it('renders LanguageSelector and ContrastToggle cleanly in isolation', () => {
+    const onLocale = vi.fn();
+    const onContrast = vi.fn();
+    render(
+      <>
+        <LanguageSelector locale="en" onChange={onLocale} label="Language" />
+        <ContrastToggle
+          contrast="standard"
+          onToggle={onContrast}
+          label="High Contrast"
+          activeLabel="High Contrast On"
+        />
+      </>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'ಕನ್ನಡ' }));
+    expect(onLocale).toHaveBeenCalledWith('kn');
+    fireEvent.click(screen.getByRole('button', { name: 'High Contrast' }));
+    expect(onContrast).toHaveBeenCalledTimes(1);
+  });
+
+  it('excludes development-only role switching when isDevPreviewsEnabled() is false (production)', () => {
+    vi.spyOn(devMode, 'isDevPreviewsEnabled').mockReturnValue(false);
+
+    render(
+      <LazyMotion features={domAnimation}>
+        <PreferencesProvider>
+          <ToastProvider>
+            <MemoryRouter initialEntries={['/preview/contractor']}>
+              <Routes>
+                <Route path="/preview/contractor" element={<ContractorShell />} />
+                <Route path="/" element={<PublicLandingPage />} />
+              </Routes>
+            </MemoryRouter>
+          </ToastProvider>
+        </PreferencesProvider>
+      </LazyMotion>,
+    );
+
+    expect(screen.queryByLabelText(/Dev Role Shell/i)).not.toBeInTheDocument();
+    expect(
+      screen.getByText(/Authentication Required|ಅಧಿಕೃತ ಲಾಗಿನ್ ಅಗತ್ಯವಿದೆ/i),
+    ).toBeInTheDocument();
+  });
+});

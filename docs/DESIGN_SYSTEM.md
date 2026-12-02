@@ -1,0 +1,81 @@
+# Design System — Imperial Noir
+
+**Identity:** Handcrafted architectural luxury paired with uncompromising site readability and Kannada-first usability.
+
+---
+
+## 1. Official Design Tokens
+
+| Token Name | Hex | Role |
+| :--- | :--- | :--- |
+| `--nn-imperial-black` | `#101113` | Primary application canvas, header/rail surfaces, high-contrast dark background |
+| `--nn-graphite` | `#242528` | Elevated surfaces, cards, sheets, input wells |
+| `--nn-brushed-bronze` | `#C6A477` | Signature architectural hairline borders, active indicators, primary CTA fills (with `#101113` text), monogram |
+| `--nn-pearl-ivory` | `#F1EDE6` | Primary readable text on dark surfaces; warm architectural paper surface for printable quotes/contracts |
+| `--nn-platinum-grey` | `#929395` | Secondary metadata, timestamps, subtle dividers (large/secondary only; check contrast) |
+
+**Semantic Status Tokens (Restrained Architectural Tones — NO Neon):**
+- `--nn-status-verified`: `#3D7A5A` (Muted Emerald — approved, synced, passed inspection)
+- `--nn-status-attention`: `#C68B3C` (Warm Amber — pending review, offline queued)
+- `--nn-status-critical`: `#B54B4B` (Architectural Terracotta Crimson — disputed, rejected, blocked, error)
+
+---
+
+## 2. Typography & Font Licensing
+
+All fonts MUST be **locally bundled** under `packages/ui/fonts/` as `woff2` subsets (with `SIL Open Font License 1.1` included in `packages/ui/fonts/LICENSE.txt`) so slow-3G and offline PWAs never suffer FOUT or external font CDN failures:
+
+1. **Interface & Numerals:** `Manrope` (weights 400, 500, 600, 700) with `font-variant-numeric: tabular-nums` on all INR currency figures and tables.
+2. **Editorial & Brand Headings:** `Cormorant Garamond` (weights 500, 600) used strictly for public business titles, contract cover headers, and architectural section headings—never for dense forms or small mobile labels.
+3. **Kannada Script:** `Noto Sans Kannada` (weights 400, 500, 600, 700) paired with `line-height: 1.55` to prevent ascender/ottakshara clipping.
+
+---
+
+## 3. Custom Architectural `NN` Monogram
+
+- Bespoke geometric SVG monogram (`packages/ui/components/NirmaanMonogram.tsx`) inspired by interlocking structural columns and load-bearing lintels (`1.5px` architectural stroke in `#C6A477` over `#101113`).
+- Provided in 3 sizes (`24px` favicon/nav, `48px` header, `96px` splash/contract seal) with `aria-hidden="true"` when paired with wordmark.
+
+---
+
+## 4. Contrast & Accessibility Rules (WCAG 2.2 AA)
+
+- **Critical Bronze Contrast Guardrail:** `#C6A477` on `#242528` has a contrast ratio of roughly `~5.4:1` (passes AA normal text, tight on small bold text), while `#C6A477` on `#F1EDE6` fails contrast completely. Therefore:
+  - **NEVER** render `#C6A477` text on light (`#F1EDE6`) surfaces (use `#101113` or `#6E522B` dark bronze on paper surfaces).
+  - **Primary Buttons:** `#C6A477` fill with `#101113` bold text (`> 7.5:1` contrast).
+  - **Minimum Body Text:** `15px` (`0.9375rem`) for English, `16px` (`1rem`) for Kannada; minimum `12px` strictly forbidden for interactive labels.
+- **Touch Targets:** Minimum `48x48px` on all interactive buttons, tabs, and checkboxes; `>= 64px` height for primary site & VoiceOS action buttons.
+- **Simplified High-Contrast Accessibility Mode (`data-contrast="high"`):**
+  - Available via one-tap toggle in top bar & login screen (persisted per user + localStorage).
+  - Switches canvas to pure `#000000` (or `#FFFFFF` light paper option) with `#FFFFFF` text, `2px` crisp `#F1EDE6` borders, disables translucent overlays and subtle shadows, enlarges primary labels (`>= 18px`), and replaces subtle icon buttons with bold icon+label tiles.
+- **Reduced Motion:** `MotionConfig reducedMotion="user"` wraps the root app; transitions are subtle (`<= 220ms`, opacity/transform only).
+
+---
+
+## 5. Human-Centred Role Architecture & Zero AI Slop Standards
+
+Nirmaan Nexus must look and operate like a bespoke architectural construction platform—never a generic SaaS template:
+
+- **Prohibited Visual & Content Anti-Patterns:**
+  - Reusing the same generic KPI-grid + table dashboard template across every user role.
+  - Excessive rounded pill cards, translucent glassmorphism layers, neon glows, multi-stop gradients, or decorative sparklines.
+  - Unnecessary status/category badges, random decorative icons, or gratuitous entrance animations.
+  - Artificial marketing hyperbole, repetitive feature blurbs, fake user counts, invented testimonials, placeholder buttons, or unnatural literal Kannada translations.
+- **Role-Specific Design Grammar:**
+  1. **Contractor (Standard):** Operational command center prioritizing fast entry, separated ProfitGuard financial buckets, and ScopeLock pipeline state.
+  2. **Contractor (Simplified / Limited-Literacy):** Single-column/spacious oversized icon tiles (`>= 64px`), prominent Kannada VoiceOS trigger, zero dense tables/charts, spoken guidance, and binary Save/Fix controls.
+  3. **Homeowner / Customer:** Calm editorial progress dossier focused on confidence—approved scope, site photographs, crystal-clear ScopeLock price deltas, and payment ledger.
+  4. **Worker / Subcontractor:** Minimal daily work & transparent wage statement (`OWN` scope only) with clear trade instructions and zero administrative noise.
+  5. **Supplier:** Focused purchase-order & delivery-challan fulfillment workflow.
+  6. **Founder Command Centre:** Distinct platform-governance layout (infra health, hosting quotas, tenant lifecycle, security events, audit stream, release/backup state, subscription analytics) separated visually and structurally from contractor operations.
+
+---
+
+## 6. Mandatory Phase Visual & Craft Quality Gate
+
+Before any phase is approved, engineering MUST:
+1. Render and visually inspect desktop (`1440px`) and mobile (`360px`/`390px`) screens.
+2. Exercise every implemented interactive control and verify live backend behavior where applicable.
+3. Run accessibility (`@axe-core/playwright` WCAG 2.2 AA), responsive overflow, and console-error checks.
+4. Review English and Kannada phrasing for clarity and check for leftover placeholder/stub content.
+5. **Explicitly report any remaining generic, unfinished, or rough design elements** rather than claiming perfection.

@@ -1,0 +1,7 @@
+# Cloudflare Worker Local Development Variables Template
+# Copy to apps/api/.dev.vars for local wrangler dev (never commit .dev.vars)
+APP_ENV=development
+APP_VERSION=0.1.0-phase1
+STORAGE_MODE=deferred
+# CORS origin for local Vite dev server
+ALLOWED_ORIGIN=http://127.0.0.1:5173

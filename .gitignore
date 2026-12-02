@@ -1,0 +1,53 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build outputs
+dist/
+build/
+.wrangler/
+.vite/
+
+# Local databases & wrangler state
+*.sqlite
+*.sqlite3
+*.db
+.wrangler/state/
+
+# Environment secrets & cloud credentials
+.dev.vars
+.env
+.env.*
+!.env.example
+!.dev.vars.example
+*.pem
+*.key
+*credentials*.json
+
+# Testing, QA artifacts, private recordings & temporary browser profiles
+coverage/
+playwright-report/
+test-results/
+qa-artifacts/
+tmp-browser-profile/
+.playwright-mcp/
+*.lcov
+*.webm
+*.wav
+*.ogg
+*.m4a
+
+# Logs & temporary files
+*.log
+npm-debug.log*
+pnpm-debug.log*
+.DS_Store
+Thumbs.db
+*.tmp
+*.bak
+
+# IDE
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+.idea/

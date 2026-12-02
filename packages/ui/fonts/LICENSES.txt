@@ -1,0 +1,23 @@
+Nirmaan Nexus — Locally Bundled Typography License Notices
+
+All fonts bundled in @nirmaan/ui are open-source fonts licensed under the
+SIL Open Font License, Version 1.1 (OFL-1.1), allowing free commercial use,
+modification, and bundling without external runtime CDN dependencies.
+
+1. Manrope
+   Source: @fontsource/manrope (v5.3.0)
+   Copyright 2019 The Manrope Project Authors (https://github.com/sharanda/manrope)
+   License: SIL Open Font License 1.1
+
+2. Cormorant Garamond
+   Source: @fontsource/cormorant-garamond (v5.3.0)
+   Copyright 2015 The Cormorant Project Authors (https://github.com/CatharsisFonts/Cormorant)
+   License: SIL Open Font License 1.1
+
+3. Noto Sans Kannada
+   Source: @fontsource/noto-sans-kannada (v5.3.0)
+   Copyright 2015 Google Inc. (https://github.com/notofonts/kannada)
+   License: SIL Open Font License 1.1
+
+Full SIL Open Font License 1.1 text is bundled with each @fontsource package
+inside node_modules/@fontsource/*/LICENSE.

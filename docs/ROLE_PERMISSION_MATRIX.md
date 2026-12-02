@@ -1,0 +1,54 @@
+# Role & Permission Matrix — Nirmaan Nexus
+
+## 1. Role Definitions
+
+1. **`contractor_owner`**: Full authority within their tenant (owner transfer, billing/plan, support grants, approvals, financials, team management).
+2. **`contractor_manager`**: Operational estimator/manager within their tenant; cannot delete tenant, transfer ownership, or grant platform admin support access.
+3. **`supervisor_engineer`**: Assigned projects only. Manages site tasks, inspections, hidden-work verification, dependency overrides (with mandatory reason), attendance logging, and material receipt verification. Cannot edit contract pricing or view tenant-wide profit across unassigned sites.
+4. **`worker_subcontractor`**: Assigned projects only. Views/hears assigned tasks, submits task progress/photos/material requests, views **only their own** attendance, wage ledger, and subcontractor bills. Zero access to other workers' wages, customer details, or contractor profits.
+5. **`customer`**: Assigned projects only. Views construction progress, `customer_shared` photos, approved quotations, contract versions, customer payment ledger, and Building Passport. Requests ScopeLock changes/cancellations and submits customer approval/dispute actions. **Strictly blocked** from contractor internal cost estimates, `ProfitGuard` margins, supplier PO rates, worker wages, and other projects.
+6. **`supplier`**: Assigned projects/POs only. Views POs addressed to them, logs delivery challans/invoices, and views payout status on their own POs.
+7. **`accountant`**: Authorized tenant/project financial records, expenses, invoices, payments, GST/audit exports. Read-only on engineering/tasks; cannot alter contracts or approve ScopeLock commercial changes.
+8. **`platform_admin`**: SaaS operator. Manages tenant lifecycle (suspend/reactivate), quotas, platform health, and abuse alerts. **Zero routine access to private tenant financial data, contracts, or customer records** unless an active, time-boxed `support_access_grants` record created by `contractor_owner` exists (all access logged in `audit_logs`).
+
+---
+
+## 2. Capability & Data Redaction Matrix
+
+Legend: `FULL` = Create/Read/Update (per workflow rules) | `READ` = View | `OWN` = Own records only | `SUBMIT` = Propose/Draft only | `REDACTED` = Returned without private contractor cost/margin fields | `DENY` = `403 Forbidden`
+
+| Resource / Action | `contractor_owner` | `contractor_manager` | `supervisor_engineer` | `worker_subcontractor` | `customer` | `supplier` | `accountant` | `platform_admin` |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Tenant Settings & Ownership** | FULL | READ | DENY | DENY | DENY | DENY | DENY | Metadata Only* |
+| **Grant Support Access** | FULL | DENY | DENY | DENY | DENY | DENY | DENY | DENY |
+| **Projects (Create / Assign)** | FULL | FULL | READ (Assigned) | READ (Assigned) | READ (Assigned) | READ (Assigned POs) | READ | DENY |
+| **Quotations (Create / Send)** | FULL | FULL | DENY | DENY | READ (REDACTED) | DENY | READ | DENY |
+| **Quotation Customer Approval** | READ | READ | DENY | DENY | APPROVE | DENY | READ | DENY |
+| **Contract Versions (Append)** | SYSTEM/APPROVE | READ | READ (Scope Only) | DENY | READ (REDACTED) | DENY | READ | DENY |
+| **ScopeLock CR (Create/Draft)** | FULL | FULL | SUBMIT | DENY | SUBMIT | DENY | DENY | DENY |
+| **ScopeLock Contractor Approve** | APPROVE | APPROVE (if delegated) | DENY | DENY | DENY | DENY | DENY | DENY |
+| **ScopeLock Customer Approve** | DENY | DENY | DENY | DENY | APPROVE | DENY | DENY | DENY |
+| **ScopeLock Implement (v2)** | EXECUTE | EXECUTE | DENY | DENY | DENY | DENY | DENY | DENY |
+| **ProfitGuard (Margins/Costs)** | FULL | FULL | DENY | DENY | DENY | DENY | READ | DENY |
+| **Customer Payment Ledger** | FULL | FULL | DENY | DENY | READ | DENY | FULL | DENY |
+| **Expenses (Record / View)** | FULL | FULL | SUBMIT/READ (Site) | DENY | DENY | DENY | READ/RECONCILE | DENY |
+| **Attendance & Wages** | FULL | FULL | LOG (Site) | OWN | DENY | DENY | READ | DENY |
+| **Work Tasks & Dependencies** | FULL | FULL | FULL (Site) | OWN (Progress) | READ (Milestones) | DENY | DENY | DENY |
+| **Inspections & HiddenWorks** | READ | READ | FULL (Qualified) | SUBMIT Photo | READ (Approved) | DENY | DENY | DENY |
+| **Dependency Override** | APPROVE (w/ reason) | DENY | APPROVE (w/ reason) | DENY | DENY | DENY | DENY | DENY |
+| **Purchase Orders & Deliveries** | FULL | FULL | VERIFY Delivery | REQUEST Material | DENY | OWN POs | READ | DENY |
+| **Media Assets** | FULL | FULL | Site Uploads | Task Uploads | `customer_shared` | Delivery Challans | Receipts | DENY |
+| **VoiceOS Drafts** | OWN | OWN | OWN | OWN | DENY (P0) | DENY | DENY | DENY |
+| **Building Passport** | FULL | FULL | SUBMIT Records | DENY | READ / TRANSFER | DENY | DENY | DENY |
+| **TrustLedger Audit Logs** | READ | READ | DENY | DENY | Own Project Events | DENY | READ | Platform Events |
+
+*\*Platform Admin sees tenant status, member count, storage bytes, and API error metrics—never financial figures unless a time-boxed `support_access_grants` token is active.*
+
+---
+
+## 3. Mandatory Enforcement Rules
+
+1. **Deny by Default:** Unlisted routes or missing role entries evaluate to `403 Forbidden`.
+2. **Project Membership Check:** For `supervisor_engineer`, `worker_subcontractor`, `customer`, and `supplier`, having a `tenant_membership` alone is **insufficient**; the user must also have a matching `project_memberships` row for `:projectId`.
+3. **DTO Separation:** Customer endpoints must construct responses from explicit allow-listed fields (`CustomerProjectDto`, `CustomerChangeRequestDto`)—never `SELECT *` minus excluded keys—so newly added internal columns cannot accidentally leak.
+4. **Cross-Role Same-User Support:** A single user account may hold multiple roles across different projects or tenants (e.g., an independent plumber working for two contractors). Active tenant switching updates `sessions.active_tenant_id`, and project checks run against `(tenant_id, project_id, user_id)`.
