@@ -120,4 +120,15 @@ export interface TranslationDictionary {
     errorTitle: string;
     errorBody: string;
   };
+  auth: {
+    signIn: string;
+    register: string;
+    openWorkspace: string;
+    signOut: string;
+    recoverLink: string;
+    accessDeniedTitle: string;
+    accessDeniedBody: string;
+    sessionExpiredTitle: string;
+    sessionExpiredBody: string;
+  };
 }

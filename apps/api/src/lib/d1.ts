@@ -1,0 +1,140 @@
+export class ApiHttpError extends Error {
+  readonly status: 400 | 401 | 403 | 404 | 409 | 422 | 429 | 501 | 503;
+  readonly code: string;
+  readonly messageKn?: string;
+  readonly details?: Record<string, unknown>;
+
+  constructor(
+    status: 400 | 401 | 403 | 404 | 409 | 422 | 429 | 501 | 503,
+    code: string,
+    message: string,
+    options: { messageKn?: string; details?: Record<string, unknown> } = {},
+  ) {
+    super(message);
+    this.name = 'ApiHttpError';
+    this.status = status;
+    this.code = code;
+    if (options.messageKn !== undefined) {
+      this.messageKn = options.messageKn;
+    }
+    if (options.details !== undefined) {
+      this.details = options.details;
+    }
+  }
+}
+
+export function requireDb(db?: D1Database): D1Database {
+  if (!db) {
+    throw new ApiHttpError(
+      503,
+      'DATABASE_NOT_CONFIGURED',
+      'Database binding is not configured in this environment.',
+    );
+  }
+  return db;
+}
+
+/**
+ * Executes a D1 batch transaction and maps SQLite constraint / trigger ABORT errors
+ * into deterministic domain errors. Any statement failure aborts the entire batch.
+ */
+export async function executeAtomicBatch(
+  db: D1Database,
+  statements: D1PreparedStatement[],
+): Promise<D1Result[]> {
+  try {
+    return await db.batch(statements);
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+
+    if (msg.includes('OPTIMISTIC_VERSION_CONFLICT') || msg.includes('entity_version_locks')) {
+      throw new ApiHttpError(
+        409,
+        'VERSION_CONFLICT',
+        'Record was modified concurrently. Refresh and retry.',
+      );
+    }
+    if (msg.includes('CHALLENGE_UNAVAILABLE_OR_EXPIRED')) {
+      throw new ApiHttpError(
+        401,
+        'CHALLENGE_UNAVAILABLE',
+        'Authentication challenge expired or was already used.',
+      );
+    }
+    if (msg.includes('INVITATION_UNAVAILABLE_OR_EXPIRED')) {
+      throw new ApiHttpError(
+        409,
+        'INVITATION_UNAVAILABLE',
+        'Invitation is expired, revoked, or already accepted.',
+      );
+    }
+    if (msg.includes('RECOVERY_CODE_UNAVAILABLE')) {
+      throw new ApiHttpError(
+        401,
+        'INVALID_RECOVERY_CODE',
+        'Recovery code is invalid or already used.',
+      );
+    }
+    if (
+      msg.includes('platform_bootstrap_lock') ||
+      msg.includes('UNIQUE constraint failed: platform_bootstrap_lock')
+    ) {
+      throw new ApiHttpError(
+        409,
+        'BOOTSTRAP_ALREADY_COMPLETED',
+        'Founder account has already been provisioned.',
+      );
+    }
+    if (msg.includes('MISSING_ACTIVE_TENANT_MEMBERSHIP')) {
+      throw new ApiHttpError(
+        422,
+        'INVALID_PROJECT_MEMBERSHIP',
+        'User must hold an active membership in the target tenant.',
+      );
+    }
+    if (msg.includes('UNIQUE constraint failed')) {
+      throw new ApiHttpError(409, 'RESOURCE_CONFLICT', 'A conflicting record already exists.');
+    }
+    if (msg.includes('FOREIGN KEY constraint failed')) {
+      throw new ApiHttpError(
+        422,
+        'INVALID_REFERENCE',
+        'Referenced tenant or project record does not exist.',
+      );
+    }
+    throw err;
+  }
+}
+
+export function buildAuditInsert(
+  db: D1Database,
+  params: {
+    tenantId: string;
+    actorUserId: string;
+    actorRole: string;
+    action: string;
+    entityType: string;
+    entityId: string;
+    correlationId: string;
+    details?: Record<string, unknown>;
+    createdAt: string;
+  },
+): D1PreparedStatement {
+  return db
+    .prepare(
+      `INSERT INTO audit_logs (id, tenant_id, actor_user_id, actor_role, action, entity_type, entity_id, correlation_id, details_json, created_at)
+       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)`,
+    )
+    .bind(
+      `aud_${crypto.randomUUID()}`,
+      params.tenantId,
+      params.actorUserId,
+      params.actorRole,
+      params.action,
+      params.entityType,
+      params.entityId,
+      params.correlationId,
+      JSON.stringify(params.details ?? {}),
+      params.createdAt,
+    );
+}

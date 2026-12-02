@@ -25,7 +25,11 @@ export default tseslint.config(
     languageOptions: {
       parserOptions: {
         projectService: {
-          allowDefaultProject: ['apps/web/vite.config.ts', 'vitest.config.mts', 'playwright.config.ts'],
+          allowDefaultProject: [
+            'apps/web/vite.config.ts',
+            'vitest.config.mts',
+            'playwright.config.ts',
+          ],
         },
         tsconfigRootDir: import.meta.dirname,
       },
@@ -52,7 +56,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['scripts/**/*.mjs'],
+    files: ['scripts/**/*.mjs', 'tests/**/*.mjs'],
     languageOptions: {
       globals: {
         Buffer: 'readonly',

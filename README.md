@@ -4,7 +4,7 @@
 
 Nirmaan Nexus is a multi-tenant, Kannada-first, voice-enabled Construction Operating System built for residential and commercial building contractors, their customers, site engineers, supervisors, workers, subcontractors, suppliers, and accountants.
 
-> **Current Stage:** Phase 1 — Imperial Noir Design System & Runnable Engineering Foundation *(Complete & Verified locally)*.
+> **Current Stage:** Phase 1 — Imperial Noir Design System & Runnable Engineering Foundation _(Complete & Verified locally)_.
 > Authentication, D1 database persistence, ScopeLock/ProfitGuard server workflows, and cloud deployment begin in Phase 2+.
 
 ---
@@ -29,6 +29,7 @@ pnpm test:e2e
 ```
 
 Local URLs:
+
 - Frontend Web App: `http://127.0.0.1:5173`
 - Worker API Health: `http://127.0.0.1:8787/api/v1/health`
 - Worker API Version: `http://127.0.0.1:8787/api/v1/version`
@@ -80,26 +81,26 @@ nirmaan-nexus/
 
 ## Documentation Index
 
-| Document | Purpose |
-| :--- | :--- |
-| [AGENTS.md](AGENTS.md) | Non-negotiable engineering, security, verification, and scope rules for AI & human developers |
-| [Product Requirements](docs/PRODUCT_REQUIREMENTS.md) | Vision, personas, 20 integrated modules, P0/P1/P2 scope, functional & non-functional requirements |
-| [System Architecture](docs/SYSTEM_ARCHITECTURE.md) | Modular monolith topology, monorepo boundaries, data flows, failure modes |
-| [Database Schema](docs/DATABASE_SCHEMA.md) | Multi-tenant SQLite/D1 tables, integer-paise columns, indexes, integrity constraints |
-| [API Specification](docs/API_SPECIFICATION.md) | REST/JSON Hono endpoints, idempotency, pagination, error schema, auth headers |
-| [Role & Permission Matrix](docs/ROLE_PERMISSION_MATRIX.md) | 8 roles, resource-level & project-level RBAC, data-redaction boundaries |
-| [Business Rules](docs/BUSINESS_RULES.md) | Core construction domain invariants, dependency rules, overrides, audit rules |
-| [ScopeLock Specification](docs/SCOPELOCK_SPECIFICATION.md) | 11-state change-order FSM, transition matrix, settlement math, append-only contracts |
-| [Financial Engine](docs/FINANCIAL_ENGINE.md) | ProfitGuard deterministic integer-paise formulas, estimates vs actuals, GST, rounding |
-| [VoiceOS Specification](docs/VOICEOS_SPECIFICATION.md) | Kannada/English voice UX, prerecorded audio, noisy-site fallback, privacy & retention |
-| [Design System](docs/DESIGN_SYSTEM.md) | Imperial Noir tokens, typography, NN monogram, luxury rules, high-contrast mode |
-| [Screen Inventory](docs/SCREEN_INVENTORY.md) | Public, Contractor, Customer, Worker, Supervisor, Supplier, Accountant & Admin routes |
-| [Security & Privacy](docs/SECURITY_PRIVACY.md) | Auth, PBKDF2-100k limit, tenant isolation, file uploads, Indian compliance questions |
-| [Offline Sync](docs/OFFLINE_SYNC.md) | Dexie IndexedDB schema, mutation outbox, conflict detection, shared-device logout wipe |
-| [Cloud Deployment](docs/CLOUD_DEPLOYMENT.md) | Cloudflare/Resend/GitHub free-tier analysis, commercial terms, backups, rollback |
-| [Testing Strategy](docs/TESTING_STRATEGY.md) | Unit, financial, cross-tenant negative tests, offline sync, accessibility & release gate |
-| [Implementation Roadmap](docs/IMPLEMENTATION_ROADMAP.md) | Phases 0–11, Dec 25 feasibility assessment, P0/P1/P2 critical path |
-| [Acceptance Criteria](docs/ACCEPTANCE_CRITERIA.md) | Measurable pass/fail verification criteria per phase and core workflow |
-| [Risk Register](docs/RISK_REGISTER.md) | Technical, schedule, budget, literacy, and legal risks with mitigations |
-| [Decision Log](docs/DECISION_LOG.md) | Architectural Decision Records (ADRs) and open questions |
-| [Progress](docs/PROGRESS.md) | Truthful, verified phase tracker |
+| Document                                                   | Purpose                                                                                           |
+| :--------------------------------------------------------- | :------------------------------------------------------------------------------------------------ |
+| [AGENTS.md](AGENTS.md)                                     | Non-negotiable engineering, security, verification, and scope rules for AI & human developers     |
+| [Product Requirements](docs/PRODUCT_REQUIREMENTS.md)       | Vision, personas, 20 integrated modules, P0/P1/P2 scope, functional & non-functional requirements |
+| [System Architecture](docs/SYSTEM_ARCHITECTURE.md)         | Modular monolith topology, monorepo boundaries, data flows, failure modes                         |
+| [Database Schema](docs/DATABASE_SCHEMA.md)                 | Multi-tenant SQLite/D1 tables, integer-paise columns, indexes, integrity constraints              |
+| [API Specification](docs/API_SPECIFICATION.md)             | REST/JSON Hono endpoints, idempotency, pagination, error schema, auth headers                     |
+| [Role & Permission Matrix](docs/ROLE_PERMISSION_MATRIX.md) | 8 roles, resource-level & project-level RBAC, data-redaction boundaries                           |
+| [Business Rules](docs/BUSINESS_RULES.md)                   | Core construction domain invariants, dependency rules, overrides, audit rules                     |
+| [ScopeLock Specification](docs/SCOPELOCK_SPECIFICATION.md) | 11-state change-order FSM, transition matrix, settlement math, append-only contracts              |
+| [Financial Engine](docs/FINANCIAL_ENGINE.md)               | ProfitGuard deterministic integer-paise formulas, estimates vs actuals, GST, rounding             |
+| [VoiceOS Specification](docs/VOICEOS_SPECIFICATION.md)     | Kannada/English voice UX, prerecorded audio, noisy-site fallback, privacy & retention             |
+| [Design System](docs/DESIGN_SYSTEM.md)                     | Imperial Noir tokens, typography, NN monogram, luxury rules, high-contrast mode                   |
+| [Screen Inventory](docs/SCREEN_INVENTORY.md)               | Public, Contractor, Customer, Worker, Supervisor, Supplier, Accountant & Admin routes             |
+| [Security & Privacy](docs/SECURITY_PRIVACY.md)             | Auth, PBKDF2-100k limit, tenant isolation, file uploads, Indian compliance questions              |
+| [Offline Sync](docs/OFFLINE_SYNC.md)                       | Dexie IndexedDB schema, mutation outbox, conflict detection, shared-device logout wipe            |
+| [Cloud Deployment](docs/CLOUD_DEPLOYMENT.md)               | Cloudflare/Resend/GitHub free-tier analysis, commercial terms, backups, rollback                  |
+| [Testing Strategy](docs/TESTING_STRATEGY.md)               | Unit, financial, cross-tenant negative tests, offline sync, accessibility & release gate          |
+| [Implementation Roadmap](docs/IMPLEMENTATION_ROADMAP.md)   | Phases 0–11, Dec 25 feasibility assessment, P0/P1/P2 critical path                                |
+| [Acceptance Criteria](docs/ACCEPTANCE_CRITERIA.md)         | Measurable pass/fail verification criteria per phase and core workflow                            |
+| [Risk Register](docs/RISK_REGISTER.md)                     | Technical, schedule, budget, literacy, and legal risks with mitigations                           |
+| [Decision Log](docs/DECISION_LOG.md)                       | Architectural Decision Records (ADRs) and open questions                                          |
+| [Progress](docs/PROGRESS.md)                               | Truthful, verified phase tracker                                                                  |

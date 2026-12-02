@@ -23,9 +23,7 @@ export function LanguageSelector({
         aria-pressed={locale === 'kn'}
         onClick={() => onChange('kn')}
         className={`min-h-[40px] rounded-[4px] px-3 py-1.5 text-sm font-semibold cursor-pointer transition-colors ${
-          locale === 'kn'
-            ? 'bg-[#C6A477] text-[#101113]'
-            : 'text-[#F1EDE6] hover:bg-[#242528]'
+          locale === 'kn' ? 'bg-[#C6A477] text-[#101113]' : 'text-[#F1EDE6] hover:bg-[#242528]'
         }`}
       >
         ಕನ್ನಡ
@@ -35,9 +33,7 @@ export function LanguageSelector({
         aria-pressed={locale === 'en'}
         onClick={() => onChange('en')}
         className={`min-h-[40px] rounded-[4px] px-3 py-1.5 text-sm font-semibold cursor-pointer transition-colors ${
-          locale === 'en'
-            ? 'bg-[#C6A477] text-[#101113]'
-            : 'text-[#F1EDE6] hover:bg-[#242528]'
+          locale === 'en' ? 'bg-[#C6A477] text-[#101113]' : 'text-[#F1EDE6] hover:bg-[#242528]'
         }`}
       >
         EN

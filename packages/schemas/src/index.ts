@@ -7,23 +7,11 @@ import { z } from 'zod';
 export const MAX_ABS_PAISE = 1_000_000_000_000; // INR 10,000 crore
 export const MAX_MILLI_UNITS = 1_000_000_000; // 1,000,000.000 units
 
-export const paiseSchema = z
-  .number()
-  .int()
-  .min(-MAX_ABS_PAISE)
-  .max(MAX_ABS_PAISE);
+export const paiseSchema = z.number().int().min(-MAX_ABS_PAISE).max(MAX_ABS_PAISE);
 
-export const nonNegativePaiseSchema = z
-  .number()
-  .int()
-  .min(0)
-  .max(MAX_ABS_PAISE);
+export const nonNegativePaiseSchema = z.number().int().min(0).max(MAX_ABS_PAISE);
 
-export const milliUnitsSchema = z
-  .number()
-  .int()
-  .min(0)
-  .max(MAX_MILLI_UNITS);
+export const milliUnitsSchema = z.number().int().min(0).max(MAX_MILLI_UNITS);
 
 export const bpsSchema = z.number().int().min(0).max(10_000);
 
@@ -44,6 +32,27 @@ export const roleCodeSchema = z.enum([
   'platform_admin',
 ]);
 export type RoleCode = z.infer<typeof roleCodeSchema>;
+
+export const tenantRoleSchema = z.enum([
+  'contractor_owner',
+  'contractor_manager',
+  'supervisor_engineer',
+  'worker_subcontractor',
+  'customer',
+  'supplier',
+  'accountant',
+]);
+export type TenantRole = z.infer<typeof tenantRoleSchema>;
+
+export const invitableRoleSchema = z.enum([
+  'contractor_manager',
+  'supervisor_engineer',
+  'worker_subcontractor',
+  'customer',
+  'supplier',
+  'accountant',
+]);
+export type InvitableRole = z.infer<typeof invitableRoleSchema>;
 
 export const scopeLockStateSchema = z.enum([
   'draft',
@@ -106,3 +115,137 @@ export const storageCapabilitiesSchema = z.object({
   note: z.string(),
 });
 export type StorageCapabilities = z.infer<typeof storageCapabilitiesSchema>;
+
+// --- Phase 2: Identity, Passkeys, Sessions, Onboarding, RBAC & Founder Command Centre ---
+
+export const membershipSummarySchema = z.object({
+  tenantId: z.string(),
+  tenantName: z.string(),
+  tenantSlug: z.string(),
+  tenantStatus: z.enum(['active', 'suspended', 'pending_deletion']),
+  roleCode: tenantRoleSchema,
+  tradeType: z.string().nullable(),
+});
+export type MembershipSummary = z.infer<typeof membershipSummarySchema>;
+
+export const userProfileSchema = z.object({
+  id: z.string(),
+  email: z.string().email().nullable(),
+  phoneE164: z.string().nullable(),
+  displayName: z.string(),
+  preferredLocale: localeSchema,
+  highContrastPref: z.boolean(),
+  status: z.enum(['active', 'locked', 'disabled', 'suspended']),
+  isPlatformAdmin: z.boolean(),
+});
+export type UserProfile = z.infer<typeof userProfileSchema>;
+
+export const authMeResponseSchema = z.object({
+  authenticated: z.boolean(),
+  user: userProfileSchema.nullable(),
+  csrfToken: z.string().nullable(),
+  session: z
+    .object({
+      id: z.string(),
+      activeTenantId: z.string().nullable(),
+      authMethod: z.enum(['passkey', 'recovery_code', 'bootstrap', 'invite_enroll']),
+      recentAuthAt: z.string(),
+      idleExpiresAt: z.string(),
+      expiresAt: z.string(),
+    })
+    .nullable(),
+  activeMembership: membershipSummarySchema.nullable(),
+  memberships: z.array(membershipSummarySchema),
+  registrationMode: z.enum(['open', 'restricted', 'disabled']),
+});
+export type AuthMeResponse = z.infer<typeof authMeResponseSchema>;
+
+export const founderBootstrapStatusSchema = z.object({
+  available: z.boolean(),
+  bootstrapped: z.boolean(),
+});
+export type FounderBootstrapStatus = z.infer<typeof founderBootstrapStatusSchema>;
+
+export const founderBootstrapOptionsRequestSchema = z.object({
+  bootstrapToken: z.string().min(16).max(256),
+  email: z.string().trim().email().max(160),
+  displayName: z.string().trim().min(2).max(100),
+  preferredLocale: localeSchema.default('en'),
+});
+
+export const webauthnVerifyBodySchema = z.object({
+  challengeId: z.string().min(10).max(128),
+  credential: z.record(z.string(), z.unknown()),
+  friendlyName: z.string().trim().min(1).max(80).optional(),
+});
+
+export const registerOptionsRequestSchema = z.object({
+  email: z.string().trim().email().max(160),
+  displayName: z.string().trim().min(2).max(100),
+  preferredLocale: localeSchema.default('kn'),
+  highContrastPref: z.boolean().default(false),
+  businessName: z.string().trim().min(2).max(120).optional(),
+  businessCity: z.string().trim().min(2).max(80).optional(),
+  testerAccessCode: z.string().trim().min(4).max(128).optional(),
+  inviteToken: z.string().trim().min(16).max(256).optional(),
+});
+
+export const loginOptionsRequestSchema = z.object({
+  email: z.string().trim().email().max(160).optional(),
+});
+
+export const recoveryRedeemRequestSchema = z.object({
+  email: z.string().trim().email().max(160),
+  recoveryCode: z.string().trim().min(10).max(64),
+});
+
+export const createBusinessRequestSchema = z.object({
+  name: z.string().trim().min(2).max(120),
+  city: z.string().trim().min(2).max(80).default('Bengaluru'),
+  legalName: z.string().trim().min(2).max(160).optional(),
+  clientMutationId: z.string().uuid(),
+});
+
+export const switchWorkspaceRequestSchema = z.object({
+  tenantId: z.string().min(4).max(64),
+});
+
+export const createInvitationRequestSchema = z.object({
+  roleCode: invitableRoleSchema,
+  projectId: z.string().min(4).max(64).optional(),
+  targetEmail: z.string().trim().email().max(160).optional(),
+  targetPhoneE164: z
+    .string()
+    .trim()
+    .regex(/^\+[1-9]\d{6,14}$/)
+    .optional(),
+  recipientName: z.string().trim().min(2).max(100).optional(),
+  expiresInHours: z.number().int().min(1).max(168).default(72),
+});
+
+export const supportGrantCreateSchema = z.object({
+  adminEmail: z.string().trim().email().max(160),
+  reason: z.string().trim().min(10).max(500),
+  scope: z.enum(['metadata_only', 'diagnostic_read']),
+  expiresInHours: z.number().int().min(1).max(24).default(4),
+});
+
+export const adminStatusUpdateSchema = z.object({
+  status: z.enum(['active', 'suspended']),
+  expectedVersion: z.number().int().min(1),
+  reason: z.string().trim().min(5).max(300),
+});
+
+export const projectCreateSchema = z.object({
+  code: z.string().trim().min(2).max(32),
+  name: z.string().trim().min(2).max(140),
+  nameKn: z.string().trim().min(2).max(140).optional(),
+  siteAddress: z.string().trim().min(3).max(240),
+  city: z.string().trim().min(2).max(80).default('Bengaluru'),
+  estimatedCostPaise: nonNegativePaiseSchema.default(0),
+});
+
+export const preferencesUpdateSchema = z.object({
+  preferredLocale: localeSchema.optional(),
+  highContrastPref: z.boolean().optional(),
+});

@@ -3,6 +3,7 @@
 ## 1. Threat Model & Multi-Tenant Isolation
 
 Primary threats addressed:
+
 1. **Cross-Tenant Data Leakage (IDOR / BOLA):** A malicious or buggy client requesting `/projects/:otherTenantProjectId`.
    - **Control:** Every tenant-scoped endpoint resolves `tenant_id` solely from the authenticated `sessions.active_tenant_id` (verified against `tenant_memberships`), and all SQL queries enforce `AND tenant_id = ?`. Negative cross-tenant tests are mandatory in CI.
 2. **Customer Margin / Wage Exposure:** Customer reading contractor `estimated_cost_rate_paise`, `contractor_profit_impact_paise`, or worker wages.
@@ -12,16 +13,18 @@ Primary threats addressed:
 
 ---
 
-## 2. Authentication, Password Hashing & Session Security
+## 2. Authentication, Passkeys & Session Security
 
-- **Password Hashing (Workers Runtime Constraint):**
-  - Cloudflare Workers (`workerd`) enforces a **hard 100,000-iteration ceiling** on `crypto.subtle` PBKDF2 (higher counts throw `NotSupportedError` in production while passing locally).
-  - Implementation: `PBKDF2-SHA256` with `100_000` iterations and `16`-byte CSPRNG salt, stored in versioned format `pbkdf2_sha256$100000$<salt_b64>$<hash_b64>`.
-  - Compensating controls: Minimum 10-character password policy, breached/common password rejection, strict per-account exponential lockout (`5` failed attempts -> 15 min lock), and per-IP rate limiting on `/auth/login`.
+- **Passwordless Passkey-First Authentication (`ADR-013`, supersedes PBKDF2):**
+  - Cloudflare Workers (`workerd`) enforces a `100,000`-iteration cap on `crypto.subtle` PBKDF2 and strict Free-tier CPU budgets. Rather than weakening password stretching below OWASP guidelines, Nirmaan Nexus uses **FIDO2/WebAuthn Passkeys** (`@simplewebauthn/server` v14 + `@simplewebauthn/browser` v14) verified with standard Web Crypto (`ES256`/`RS256`).
+  - Passkeys are bound strictly to `RP_ID` and `EXPECTED_ORIGIN`, require `userVerification: 'required'` for privileged founder accounts, store credential public keys + sign counters in `webauthn_credentials`, and enforce single-use challenge consumption via `auth_challenges` + `token_consumptions` (`RAISE(ABORT)` trigger).
+- **Recovery Codes & Step-Up Re-Authentication:**
+  - Every account receives 8 single-use 128-bit recovery codes stored as per-code salted `SHA-256` hashes in `recovery_codes` (never stored or re-displayed in plaintext after enrollment/rotation).
+  - Redeeming a recovery code establishes a limited-privilege `recovery_code` session requiring passkey re-enrollment; sensitive governance actions (suspending tenants/users, revoking passkeys, rotating recovery codes) enforce a recent WebAuthn step-up assertion (`recent_auth_at <= 15 minutes`).
 - **Sessions:**
   - `32`-byte CSPRNG session token stored **hashed (SHA-256)** in `sessions.token_hash` (cookie theft/DB read cannot replay raw tokens).
-  - Delivered via `__Host-nn_session` cookie (`HttpOnly; Secure; SameSite=Lax; Path=/`), 7-day rolling idle expiry, 30-day absolute max, immediate server-side revocation on logout or password reset.
-- **Account Recovery:** Signed, single-use, SHA-256-hashed reset tokens (`15`-minute TTL) sent via transactional email (Resend). Phone-only low-literacy recovery option flagged in `DECISION_LOG.md` (`ADR-004`).
+  - Delivered via `__Host-nn_session` cookie in HTTPS production (`nn_session` fallback on HTTP `localhost`/`127.0.0.1`), `HttpOnly; SameSite=Lax; Path=/`, 12-hour idle expiry, 7-day absolute max, rotated on workspace switches and immediate server-side revocation on logout / `logout-all` / tenant or user suspension.
+  - Shared-device sign-out wipes IndexedDB Dexie stores, private Cache Storage entries, and `sessionStorage`.
 
 ---
 

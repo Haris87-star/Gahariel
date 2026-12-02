@@ -14,18 +14,14 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
-  primary:
-    'bg-[#C6A477] text-[#101113] border border-[#C6A477] hover:bg-[#d3b68d] font-semibold',
+  primary: 'bg-[#C6A477] text-[#101113] border border-[#C6A477] hover:bg-[#d3b68d] font-semibold',
   secondary:
     'bg-[#242528] text-[#F1EDE6] border border-[rgba(198,164,119,0.38)] hover:border-[#C6A477] hover:bg-[#2c2d31] font-medium',
   ghost:
     'bg-transparent text-[#F1EDE6] border border-transparent hover:border-[rgba(198,164,119,0.35)] hover:bg-[#17181B] font-medium',
-  danger:
-    'bg-[#9B3535] text-[#F1EDE6] border border-[#B54B4B] hover:bg-[#ad4040] font-semibold',
-  confirm:
-    'bg-[#2D5E44] text-[#F1EDE6] border border-[#4f936f] hover:bg-[#367052] font-bold',
-  cancel:
-    'bg-[#242528] text-[#F1EDE6] border-2 border-[#B54B4B] hover:bg-[#332224] font-bold',
+  danger: 'bg-[#9B3535] text-[#F1EDE6] border border-[#B54B4B] hover:bg-[#ad4040] font-semibold',
+  confirm: 'bg-[#2D5E44] text-[#F1EDE6] border border-[#4f936f] hover:bg-[#367052] font-bold',
+  cancel: 'bg-[#242528] text-[#F1EDE6] border-2 border-[#B54B4B] hover:bg-[#332224] font-bold',
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
@@ -60,7 +56,11 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       className={`inline-flex items-center justify-center gap-2.5 transition-colors duration-150 select-none cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${fullWidth ? 'w-full' : ''} ${className}`}
       {...props}
     >
-      {loading ? <Loader2 className="h-5 w-5 animate-spin shrink-0" aria-hidden="true" /> : leftIcon}
+      {loading ? (
+        <Loader2 className="h-5 w-5 animate-spin shrink-0" aria-hidden="true" />
+      ) : (
+        leftIcon
+      )}
       <span>{children}</span>
       {!loading ? rightIcon : null}
     </button>

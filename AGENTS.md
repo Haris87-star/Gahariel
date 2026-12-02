@@ -5,6 +5,7 @@ This file establishes mandatory, persistent rules for all future engineering ses
 ---
 
 ## 1. Truthfulness & Verification Invariant
+
 - **Never claim a feature works unless it has been implemented AND verified** via automated tests or observed runtime execution after the final edit.
 - Distinguish explicitly in every report between:
   - **Implemented & Verified** (with exact command + observed result)
@@ -16,6 +17,7 @@ This file establishes mandatory, persistent rules for all future engineering ses
 ---
 
 ## 2. Sacred Domain & Financial Rules
+
 1. **Zero Floating-Point Currency:** All monetary amounts MUST be stored and calculated as **integer paise** (`1 INR = 100 paise`, column suffix `*_paise`). Quantities MUST use integer milli-units (`*_milli`) and percentages MUST use integer basis points (`*_bps`, e.g., `1800` = `18.00%`). Never use JavaScript `Number` floats for rupees or decimals in financial formulas.
 2. **Estimates vs. Actuals:** ProfitGuard MUST never blend estimated costs, committed POs, and actual posted expenses into a single unlabelled figure.
 3. **No Invented Rates or Fake Stats:** Never hardcode material rates, sample profit margins, or synthetic dashboard KPIs in production code. All sample fixtures belong strictly under `db/seeds/` and test files.
@@ -26,18 +28,20 @@ This file establishes mandatory, persistent rules for all future engineering ses
 ---
 
 ## 3. Multi-Tenancy & Security Invariants
+
 1. **Server-Derived Tenant Context:** NEVER trust `tenant_id` from a request body, query parameter, or client header without verifying authenticated user membership (`tenant_memberships`) and role permissions on the server.
 2. **Row-Level Scoping:** Every query against tenant-owned tables MUST include `WHERE tenant_id = ?` bound to the verified session/request context.
 3. **Customer Privacy Boundary:** Customer-facing endpoints MUST return dedicated DTOs that physically omit contractor cost breakdowns, profit margins, worker wages, worker personal phone numbers, and unrelated projects.
 4. **Unified PWA & Privileged Founder Command Centre:** Maintain one shared installable PWA with role-specific authenticated workspaces—never an unnecessary separate admin frontend. Founder Command Centre routes (`/app/admin/*`) MUST be lazy-loaded, isolated, and gated by mandatory server-side authorization. Public registration MUST NEVER allow creating `platform_admin` accounts. Privileged founder accounts MUST require strong authentication (phishing-resistant MFA or WebAuthn passkeys preferred where supported). Keep dev credentials, source access, infra secrets, and deployment controls outside the public app.
 5. **Admin Access Boundary:** Every privileged Founder Command Centre operation MUST be authorized, validated, and logged to `audit_logs`. Platform/startup admins (`is_platform_admin = 1`) MUST NOT have unrestricted routine read access to tenant financial tables or customer documents. Exceptional support access requires a time-boxed, tenant-authorized `support_access_grants` record and writes to `audit_logs`.
-6. **Workers Runtime Crypto Constraint:** Because Cloudflare Workers (`workerd`) caps `crypto.subtle` PBKDF2 at `100_000` iterations, password hashing MUST use versioned hash strings (`pbkdf2_sha256$100000$<salt>$<hash>`) and never exceed `100_000` iterations in PBKDF2 calls.
+6. **Workers Runtime Crypto & Auth Constraint:** Cloudflare Workers (`workerd`) caps `crypto.subtle` PBKDF2 at `100_000` iterations (below modern OWASP PBKDF2 targets) and Free CPU budgets preclude heavy Argon2id WASM. Primary authentication MUST therefore use passwordless phishing-resistant WebAuthn passkeys (`@simplewebauthn/server`, ES256/RS256) backed by high-entropy single-use 128-bit recovery codes stored as salted SHA-256 hashes—never weakened 100k PBKDF2 password hashes or short PINs.
 7. **No Sensitive IDs:** NEVER collect, store, or prompt for Aadhaar numbers, PAN cards (unless explicitly legally required later for GST invoicing and approved), or biometric templates.
 8. **Secrets Hygiene:** Zero secrets in `apps/web/`, `.git`, logs, or client bundles. Use Wrangler secrets / GitHub encrypted secrets.
 
 ---
 
 ## 4. Offline-First & VoiceOS Invariants
+
 1. **Honest Sync State:** Offline mutations queued in IndexedDB MUST display clear pending/failed states. **Never** display a change-order approval, contract signature, or payment receipt as finalized until the server returns `200`/`201` confirmation.
 2. **Idempotency:** Every mutating POST/PUT/PATCH endpoint supporting offline replay MUST require and enforce an `idempotency_key` (`client_mutation_id`).
 3. **Shared-Device Cleanup:** Logging out MUST clear user/tenant IndexedDB stores, cached private API responses in Cache Storage, and in-memory state.
@@ -46,6 +50,7 @@ This file establishes mandatory, persistent rules for all future engineering ses
 ---
 
 ## 5. UI / Imperial Noir & Accessibility Rules
+
 1. **Exact Official Palette:**
    - Imperial Black: `#101113`
    - Graphite: `#242528`
@@ -61,6 +66,7 @@ This file establishes mandatory, persistent rules for all future engineering ses
 ---
 
 ## 6. Engineering & Repository Rules
+
 - **TypeScript Strict Mode:** `"strict": true`, `"noUncheckedIndexedAccess": true`, `"exactOptionalPropertyTypes": true` across all packages.
 - **No Unapproved Dependencies:** Do not install new npm packages without verifying compatibility with Cloudflare Workers bundle limits and React/Vite versions.
 - **Code Hygiene:** Review AI-generated code against the actual architecture and business rules; remove dead code, duplicated implementations, unnecessary abstractions, unused dependencies, and misleading comments.

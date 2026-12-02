@@ -52,11 +52,11 @@ test.describe('Nirmaan Nexus Phase 1 End-to-End, Accessibility & Visual Audit', 
       .analyze();
     expect(desktopAxe.violations).toEqual([]);
 
-    // Keyboard navigation: open Sign In (Phase 2) dialog and close via Escape
-    await page.getByRole('button', { name: /Sign In \(Phase 2\)/i }).click();
-    await expect(page.getByRole('dialog')).toBeVisible();
-    await page.keyboard.press('Escape');
-    await expect(page.getByRole('dialog')).toBeHidden();
+    // Verify Sign In header link routes cleanly to /login and back
+    const signInLink = page.getByRole('banner').getByRole('link', { name: /Sign In/i });
+    await expect(signInLink).toHaveAttribute('href', '/login');
+    await signInLink.focus();
+    await expect(signInLink).toBeFocused();
 
     // 2. Responsive Overflow Checks across 360px, 390px, 768px, 1440px
     for (const vp of [
@@ -83,7 +83,7 @@ test.describe('Nirmaan Nexus Phase 1 End-to-End, Accessibility & Visual Audit', 
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/system-status');
     await expect(page.getByText('nirmaan-nexus-api')).toBeVisible();
-    await expect(page.getByText('not_configured')).toBeVisible();
+    await expect(page.getByText('connected')).toBeVisible();
     await expect(page.getByText('cloudflare-workers')).toBeVisible();
 
     const unknownApiRes = await request.get('http://127.0.0.1:8787/api/v1/does-not-exist');
@@ -194,9 +194,7 @@ test.describe('Nirmaan Nexus Phase 1 End-to-End, Accessibility & Visual Audit', 
     // Verify production build strictly excludes dev role previews & role switcher
     await page.goto('http://127.0.0.1:4173/preview/contractor');
     await expect(page.getByLabel(/Dev Role Shell|ಪಾತ್ರ ಪರದೆ ಬದಲಿಸಿ/i)).toHaveCount(0);
-    await expect(
-      page.getByText(/Authentication Required|ಅಧಿಕೃತ ಲಾಗಿನ್ ಅಗತ್ಯವಿದೆ/i),
-    ).toBeVisible();
+    await expect(page.getByText(/Authentication Required|ಅಧಿಕೃತ ಲಾಗಿನ್ ಅಗತ್ಯವಿದೆ/i)).toBeVisible();
 
     // Simulate going offline and verifying honest connectivity banner
     await cdp.send('Network.emulateNetworkConditions', {

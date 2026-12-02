@@ -14,9 +14,9 @@ VoiceOS ensures contractors, maistris, and site workers who cannot read or write
    - Cash Received / Payment
    - Site Photo / Audio Note
 4. **Spoken Interpretation + Binary Confirmation:**
-   - Example: Contractor speaks in Kannada: *"ಹತ್ತು ಚೀಲ ಸಿಮೆಂಟ್ ತಂದಿದ್ದೀವಿ, ಒಂದು ಚೀಲಕ್ಕೆ ಮುನ್ನೂರ ಐವತ್ತು ರೂಪಾಯಿ"* ("10 bags cement bought at ₹350 per bag").
+   - Example: Contractor speaks in Kannada: _"ಹತ್ತು ಚೀಲ ಸಿಮೆಂಟ್ ತಂದಿದ್ದೀವಿ, ಒಂದು ಚೀಲಕ್ಕೆ ಮುನ್ನೂರ ಐವತ್ತು ರೂಪಾಯಿ"_ ("10 bags cement bought at ₹350 per bag").
    - System parses a `voice_drafts` record (`qty = 10`, `item = "Cement"`, `unit_rate_paise = 35000`, `total_paise = 350000` / ₹3,500).
-   - System **speaks back** in Kannada (or plays prerecorded audio + numeric readout): *"ಹತ್ತು ಚೀಲ ಸಿಮೆಂಟ್. ಒಟ್ಟು ಮೂರು ಸಾವಿರದ ಐನೂರು ರೂಪಾಯಿ. ಸೇವ್ ಮಾಡಲಾ?"*
+   - System **speaks back** in Kannada (or plays prerecorded audio + numeric readout): _"ಹತ್ತು ಚೀಲ ಸಿಮೆಂಟ್. ಒಟ್ಟು ಮೂರು ಸಾವಿರದ ಐನೂರು ರೂಪಾಯಿ. ಸೇವ್ ಮಾಡಲಾ?"_
    - Screen shows ONLY **large Visual Summary** (Cement icon, `10`, `₹3,500`) + **Green Checkmark ("ಹೌದು / Save")** and **Red Cross / Pencil ("ಬದಲಿಸಿ / Fix")**.
 
 ---
@@ -24,22 +24,23 @@ VoiceOS ensures contractors, maistris, and site workers who cannot read or write
 ## 2. Technical Honesty: Browser Speech Limitations & Fallbacks
 
 Based on verified Chrome/Android Web Speech API behavior:
+
 - **Online-Only Cloud Dependency:** `window.SpeechRecognition` / `webkitSpeechRecognition` with `lang = 'kn-IN'` on Chrome for Android streams audio to Google speech servers and **fails with `event.error === 'network'` when offline**. We MUST NEVER claim offline Kannada speech-to-text in the browser.
 - **Browser Compatibility:** iOS Safari and Firefox Android have partial or missing `SpeechRecognition` support for `kn-IN`.
-- **TTS Availability:** `window.speechSynthesis` relies on Android OS *Speech Services by Google* having the Kannada (`kn-IN` / `kn_IN`) voice pack installed.
+- **TTS Availability:** `window.speechSynthesis` relies on Android OS _Speech Services by Google_ having the Kannada (`kn-IN` / `kn_IN`) voice pack installed.
 
 ### Required Failure & Edge-Case Handling Matrix
 
-| Condition | Detection | Behavior & Fallback |
-| :--- | :--- | :--- |
-| **No Internet Connection** | `!navigator.onLine` or `SpeechRecognition` `network` error | Immediately switch to **Offline Audio-Note Mode** (`MediaRecorder` -> IndexedDB blob) + large visual keypad for entering ₹ amount & category icon, speaking prerecorded offline Kannada audio cue (*"ಇಂಟರ್ನೆಟ್ ಇಲ್ಲ. ಧ್ವನಿ ದಾಖಲಿಸಲಾಗಿದೆ / No internet; voice note saved"*). |
-| **Unsupported Browser** | `!(SpeechRecognition || webkitSpeechRecognition)` | Hide live transcription button; present `MediaRecorder` Voice Note + large Icon & Keypad flow seamlessly. |
-| **Microphone Permission Denied** | `NotAllowedError` / `service-not-allowed` | Play/show visual illustration of Android Chrome mic permission prompt + offer touch-only icon/number flow. |
-| **Background Construction Noise** | Low recognition confidence (`< 0.65`) or `no-speech` / `audio-capture` | Prompt in Kannada to move briefly aside or tap the **Big Number Keypad**; save audio clip for manager review if needed. |
-| **Ambiguous / Misunderstood Amount** | User taps "Fix / ಬದಲಿಸಿ" or parser detects ambiguity (e.g., unit price vs total price) | Open **Guided Correction Sheet** with `+/-` stepper buttons and large `0-9` calculator keypad reading each digit aloud on tap. |
-| **Unavailable `kn-IN` TTS Voice** | `speechSynthesis.getVoices()` lacks `kn*` after `voiceschanged` | Use **locally cached prerecorded Kannada audio clips** (OPUS/MP3 bundled in `apps/web` & Service Worker) for core prompts, confirmations, and digits `0–9`, `"thousand"`, `"hundred"`, `"rupees"`. |
-| **Interrupted Recording** | `visibilitychange` / incoming phone call / `pagehide` | Auto-save partial audio buffer to IndexedDB draft and notify user on return rather than silently discarding. |
-| **Duplicate Voice Submissions** | User taps Confirm twice or network retries | Client disables Confirm button immediately after tap and attaches a unique `client_mutation_id` (`Idempotency-Key`) per `voice_drafts` confirmation. |
+| Condition                            | Detection                                                                            | Behavior & Fallback                                                                                                                                                                                                                                                |
+| :----------------------------------- | :----------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **No Internet Connection**           | `!navigator.onLine` or `SpeechRecognition` `network` error                           | Immediately switch to **Offline Audio-Note Mode** (`MediaRecorder` -> IndexedDB blob) + large visual keypad for entering ₹ amount & category icon, speaking prerecorded offline Kannada audio cue (_"ಇಂಟರ್ನೆಟ್ ಇಲ್ಲ. ಧ್ವನಿ ದಾಖಲಿಸಲಾಗಿದೆ / No internet; voice note saved"_). |
+| **Unsupported Browser**              | `!(SpeechRecognition                                                                 |                                                                                                                                                                                                                                                                    | webkitSpeechRecognition)` | Hide live transcription button; present `MediaRecorder` Voice Note + large Icon & Keypad flow seamlessly. |
+| **Microphone Permission Denied**     | `NotAllowedError` / `service-not-allowed`                                            | Play/show visual illustration of Android Chrome mic permission prompt + offer touch-only icon/number flow.                                                                                                                                                         |
+| **Background Construction Noise**    | Low recognition confidence (`< 0.65`) or `no-speech` / `audio-capture`               | Prompt in Kannada to move briefly aside or tap the **Big Number Keypad**; save audio clip for manager review if needed.                                                                                                                                            |
+| **Ambiguous / Misunderstood Amount** | User taps "Fix / ಬದಲಿಸಿ" or parser detects ambiguity (e.g., unit price vs total price) | Open **Guided Correction Sheet** with `+/-` stepper buttons and large `0-9` calculator keypad reading each digit aloud on tap.                                                                                                                                     |
+| **Unavailable `kn-IN` TTS Voice**    | `speechSynthesis.getVoices()` lacks `kn*` after `voiceschanged`                      | Use **locally cached prerecorded Kannada audio clips** (OPUS/MP3 bundled in `apps/web` & Service Worker) for core prompts, confirmations, and digits `0–9`, `"thousand"`, `"hundred"`, `"rupees"`.                                                                 |
+| **Interrupted Recording**            | `visibilitychange` / incoming phone call / `pagehide`                                | Auto-save partial audio buffer to IndexedDB draft and notify user on return rather than silently discarding.                                                                                                                                                       |
+| **Duplicate Voice Submissions**      | User taps Confirm twice or network retries                                           | Client disables Confirm button immediately after tap and attaches a unique `client_mutation_id` (`Idempotency-Key`) per `voice_drafts` confirmation.                                                                                                               |
 
 ---
 

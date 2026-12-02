@@ -2,7 +2,12 @@ export { NirmaanMonogram, NirmaanWordmark } from './brand/NirmaanLogo.js';
 export type { BrandVariant, MonogramProps, WordmarkProps } from './brand/NirmaanLogo.js';
 
 export { Button, IconButton } from './components/Button.js';
-export type { ButtonProps, ButtonSize, ButtonVariant, IconButtonProps } from './components/Button.js';
+export type {
+  ButtonProps,
+  ButtonSize,
+  ButtonVariant,
+  IconButtonProps,
+} from './components/Button.js';
 
 export { InputField, SelectField, TextAreaField } from './components/FormControls.js';
 export type {
@@ -26,14 +31,14 @@ export {
   Skeleton,
   StatusIndicator,
 } from './components/Feedback.js';
-export type { ProgressIndicatorProps, StatusIndicatorProps, StatusTone } from './components/Feedback.js';
+export type {
+  ProgressIndicatorProps,
+  StatusIndicatorProps,
+  StatusTone,
+} from './components/Feedback.js';
 
 export { DataTable, MoneyAmount, SurfaceCard } from './components/DataDisplay.js';
-export type {
-  DataTableProps,
-  MoneyAmountProps,
-  TableColumn,
-} from './components/DataDisplay.js';
+export type { DataTableProps, MoneyAmountProps, TableColumn } from './components/DataDisplay.js';
 
 export { AppShell, DesktopSidebar, MobileBottomNav } from './components/Navigation.js';
 export type { AppShellProps, NavItem } from './components/Navigation.js';

@@ -1,7 +1,7 @@
 # Database Schema — Cloudflare D1 (SQLite)
 
 All tables use SQLite strict conventions compatible with Cloudflare D1 (`PRAGMA foreign_keys = ON;`).
-**Canonical Table Count:** **39 tables** total across 5 schema groups (5 Identity/Access + 7 Projects/Contracts + 3 ScopeLock + 12 Operations + 12 Finance/Media/Voice/Passports/Audit/Sync). *(Note: Phase 0 initial summary erroneously stated 32; reconciled to 39 in Phase 1.)*
+**Canonical Application Table Count:** **46 application tables** (`db/migrations/0001_init.sql` 39 core tables + `db/migrations/0002_phase2_auth_and_guards.sql` 7 Phase 2 auth/concurrency guard tables; SQLite also tracks `sqlite_sequence` internally). _(Note: Phase 0 initial summary erroneously stated 32; reconciled to 39 in Phase 1 and expanded to 46 in Phase 2.)_
 
 ## 1. Global Schema Conventions
 
@@ -44,8 +44,8 @@ CREATE TABLE users (
   display_name TEXT NOT NULL,
   preferred_locale TEXT NOT NULL DEFAULT 'kn' CHECK (preferred_locale IN ('kn','en')),
   high_contrast_pref INTEGER NOT NULL DEFAULT 0 CHECK (high_contrast_pref IN (0,1)),
-  password_hash TEXT, -- format: pbkdf2_sha256$100000$<salt_b64>$<hash_b64>
-  status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','locked','disabled')),
+  password_hash TEXT, -- Nullable legacy column; Phase 2+ uses passwordless WebAuthn passkeys + recovery_codes (ADR-013)
+  status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','locked','disabled','suspended')),
   is_platform_admin INTEGER NOT NULL DEFAULT 0 CHECK (is_platform_admin IN (0,1)),
   failed_login_count INTEGER NOT NULL DEFAULT 0,
   locked_until TEXT,
@@ -748,3 +748,19 @@ CREATE TABLE idempotency_keys (
   UNIQUE (tenant_id, user_id, client_mutation_id, endpoint)
 );
 ```
+
+---
+
+## 7. Phase 2 Authentication, Recovery & Atomic D1 Guard Tables (`0002_phase2_auth_and_guards.sql`)
+
+To support passwordless FIDO2/WebAuthn passkeys (`ADR-013`) and guarantee strict single-use / optimistic-concurrency atomicity inside Cloudflare D1 `db.batch()` calls (`ADR-014`), migration `0002_phase2_auth_and_guards.sql` adds **7 application tables** (`46` total) and **7 `BEFORE INSERT ... RAISE(ABORT, ...)` triggers**:
+
+- **Added Tables (7):**
+  1. `webauthn_credentials` — Registered passkey credential IDs, SPKI public keys, counters, transports, device type, backup flags, and revocation timestamps.
+  2. `auth_challenges` — Single-use WebAuthn ceremonies (`founder_bootstrap`, `registration`, `login`, `recovery_enroll`, `step_up_reauth`) bound to `expected_rp_id`, `expected_origin`, and short TTLs.
+  3. `recovery_codes` — Salted SHA-256 hashes of 128-bit single-use backup codes per user.
+  4. `auth_rate_limits` — Sliding-window IP/identity request counters inside D1.
+  5. `platform_bootstrap_lock` — Singleton `id = 1` row ensuring one-time founder bootstrap can execute at most once.
+  6. `token_consumptions` — Unique `(token_kind, token_id)` claim ledger inspected by `BEFORE INSERT` triggers so expired, revoked, or previously consumed challenges, invitations, and recovery codes physically abort the entire D1 batch.
+  7. `entity_version_locks` — Unique `(entity_type, entity_id, version_number)` guard rows validated by triggers against `tenants.version`, `users.version`, and `projects.version` to abort stale optimistic updates atomically.
+- **Trigger Guards (7):** `trg_consume_challenge_guard`, `trg_consume_invitation_guard`, `trg_consume_recovery_guard`, `trg_tenant_version_guard`, `trg_user_version_guard`, `trg_project_version_guard`, `trg_project_membership_tenant_guard`.

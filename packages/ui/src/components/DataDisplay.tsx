@@ -37,13 +37,7 @@ export interface DataTableProps<T> {
   emptyLabel: string;
 }
 
-export function DataTable<T>({
-  caption,
-  columns,
-  rows,
-  rowKey,
-  emptyLabel,
-}: DataTableProps<T>) {
+export function DataTable<T>({ caption, columns, rows, rowKey, emptyLabel }: DataTableProps<T>) {
   return (
     <div className="w-full overflow-x-auto rounded-[8px] border border-[rgba(241,237,230,0.18)] bg-[#17181B]">
       <table className="w-full min-w-[540px] border-collapse text-left">
@@ -66,7 +60,10 @@ export function DataTable<T>({
         <tbody className="divide-y divide-[rgba(241,237,230,0.1)]">
           {rows.length === 0 ? (
             <tr>
-              <td colSpan={columns.length} className="px-4 py-6 text-center text-[15px] text-[#929395]">
+              <td
+                colSpan={columns.length}
+                className="px-4 py-6 text-center text-[15px] text-[#929395]"
+              >
                 {emptyLabel}
               </td>
             </tr>

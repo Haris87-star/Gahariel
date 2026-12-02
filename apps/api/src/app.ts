@@ -1,48 +1,16 @@
-import { Hono, type Context } from 'hono';
+import { Hono } from 'hono';
 import { cors } from 'hono/cors';
-import type { z } from 'zod';
-import {
-  healthResponseDataSchema,
-  versionResponseDataSchema,
-} from '@nirmaan/schemas';
+import { healthResponseDataSchema, versionResponseDataSchema } from '@nirmaan/schemas';
+import { ApiHttpError } from './lib/d1.js';
+import { ApiValidationError } from './lib/validation.js';
+import { attachOptionalSession } from './middleware/auth.js';
+import { createAdminRoutes } from './routes/admin.js';
+import { createAuthRoutes } from './routes/auth.js';
+import { createWorkspaceRoutes } from './routes/workspaces.js';
 import { resolveStorageAdapter, StorageDeferredError } from './storage/adapter.js';
 import type { AppEnv } from './types.js';
 
-export class ApiValidationError extends Error {
-  readonly details: Record<string, unknown>;
-
-  constructor(message: string, details: Record<string, unknown>) {
-    super(message);
-    this.name = 'ApiValidationError';
-    this.details = details;
-  }
-}
-
-/**
- * Runtime JSON validation helper for Phase 2+ mutating endpoints.
- */
-export async function parseValidatedJson<T extends z.ZodTypeAny>(
-  c: Context<AppEnv>,
-  schema: T,
-): Promise<z.infer<T>> {
-  let raw: unknown;
-  try {
-    raw = await c.req.json();
-  } catch {
-    throw new ApiValidationError('Invalid JSON request body.', {});
-  }
-
-  const parsed = schema.safeParse(raw);
-  if (!parsed.success) {
-    throw new ApiValidationError('Request validation failed.', {
-      issues: parsed.error.issues.map((issue) => ({
-        path: issue.path.join('.'),
-        message: issue.message,
-      })),
-    });
-  }
-  return parsed.data;
-}
+export { ApiValidationError, parseValidatedJson } from './lib/validation.js';
 
 export function createApp(): Hono<AppEnv> {
   const app = new Hono<AppEnv>();
@@ -68,7 +36,7 @@ export function createApp(): Hono<AppEnv> {
     c.header('Permissions-Policy', 'camera=(), geolocation=(), payment=()');
   });
 
-  // 3. Safe development logging (redacts cookies/auth headers)
+  // 3. Safe development logging (never logs cookies, tokens, or request bodies)
   app.use('/api/*', async (c, next) => {
     const startedAt = Date.now();
     await next();
@@ -106,7 +74,10 @@ export function createApp(): Hono<AppEnv> {
     return middleware(c as Parameters<typeof middleware>[0], next);
   });
 
-  // 5. Health endpoint — reports strictly actual binding/database state
+  // 5. Session context attachment for all /api/* routes
+  app.use('/api/*', attachOptionalSession);
+
+  // 6. Health endpoint — reports strictly actual binding/database state
   app.get('/api/v1/health', async (c) => {
     const storage = resolveStorageAdapter(c.env?.STORAGE_MODE);
     const environment = c.env?.APP_ENV ?? 'development';
@@ -145,12 +116,12 @@ export function createApp(): Hono<AppEnv> {
     );
   });
 
-  // 6. Version & runtime metadata endpoint
+  // 7. Version & runtime metadata endpoint
   app.get('/api/v1/version', (c) => {
     const payload = versionResponseDataSchema.parse({
       service: 'nirmaan-nexus-api',
-      version: c.env?.APP_VERSION ?? '0.1.0-phase1',
-      phase: 'phase-1',
+      version: c.env?.APP_VERSION ?? '0.2.0-phase2',
+      phase: 'phase-2',
       runtime: 'cloudflare-workers',
       environment: c.env?.APP_ENV ?? 'development',
     });
@@ -162,7 +133,7 @@ export function createApp(): Hono<AppEnv> {
     });
   });
 
-  // 7. Storage capability probe (honest deferred state)
+  // 8. Storage capability probe (honest deferred state)
   app.get('/api/v1/storage/status', (c) => {
     const storage = resolveStorageAdapter(c.env?.STORAGE_MODE);
     return c.json({
@@ -172,7 +143,12 @@ export function createApp(): Hono<AppEnv> {
     });
   });
 
-  // 8. Unknown API routes MUST return JSON 404, never frontend HTML
+  // 9. Mount Phase 2 Identity, Workspaces & Founder Command Centre Routes
+  app.route('/api/v1/auth', createAuthRoutes());
+  app.route('/api/v1', createWorkspaceRoutes());
+  app.route('/api/v1/admin', createAdminRoutes());
+
+  // 10. Unknown API routes MUST return JSON 404, never frontend HTML
   app.all('/api/*', (c) => {
     return c.json(
       {
@@ -188,7 +164,7 @@ export function createApp(): Hono<AppEnv> {
     );
   });
 
-  // 9. Static Assets passthrough for unified Workers Static Assets deployment
+  // 11. Static Assets passthrough for unified Workers Static Assets deployment
   app.all('*', async (c) => {
     if (c.env?.ASSETS) {
       return c.env.ASSETS.fetch(c.req.raw);
@@ -206,7 +182,7 @@ export function createApp(): Hono<AppEnv> {
     );
   });
 
-  // 10. Structured global error handler
+  // 12. Structured global error handler
   app.onError((err, c) => {
     const requestId = c.get('requestId') ?? `req_${crypto.randomUUID()}`;
 
@@ -222,6 +198,22 @@ export function createApp(): Hono<AppEnv> {
           },
         },
         400,
+      );
+    }
+
+    if (err instanceof ApiHttpError) {
+      return c.json(
+        {
+          ok: false,
+          error: {
+            code: err.code,
+            message: err.message,
+            ...(err.messageKn ? { message_kn: err.messageKn } : {}),
+            correlation_id: requestId,
+            ...(err.details ? { details: err.details } : {}),
+          },
+        },
+        err.status,
       );
     }
 

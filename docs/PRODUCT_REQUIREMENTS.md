@@ -1,15 +1,16 @@
 # Product Requirements Document (PRD) — Nirmaan Nexus
 
-**Tagline:** *The Art of Building Better*  
+**Tagline:** _The Art of Building Better_  
 **Product Category:** Multi-Tenant Construction Operating System (B2B SaaS + Customer & Workforce Ecosystem)  
 **Initial Target Market:** Bengaluru, Karnataka, India (Pilot: founder's father's contracting business)  
-**Target Private Demonstration Date:** December 25, 2026  
+**Target Private Demonstration Date:** December 25, 2026
 
 ---
 
 ## 1. Executive Summary & Core Problem
 
 Small and mid-sized residential and commercial building contractors in India manage projects worth ₹25 lakhs to ₹5+ crores using fragmented paper notebooks, verbal commitments, WhatsApp voice messages, and informal spreadsheets. This creates four severe operational failures:
+
 1. **Uncontrolled Scope Creep:** Customers frequently change tiles, electrical points, dimensions, or cancel partially built work mid-project. Without structured change orders, contractors absorb unbilled material/labour losses or face disputes over final bills.
 2. **Profit Blindness:** Contractors confuse cash received in the bank with profit earned, failing to separate customer advances, supplier liabilities, unpaid worker wages, and committed material costs.
 3. **Literacy Barrier:** Skilled contractors, maistris, and workers often cannot read or write English—or even Kannada—comfortably. Existing ERP tools built around dense English tables fail on real construction sites.
@@ -21,16 +22,16 @@ Nirmaan Nexus solves all four inside **one coherent multi-tenant platform** powe
 
 ## 2. User Personas & Ecosystem Roles
 
-| Role Code | Primary Persona | Literacy & Device Profile | Core Jobs-to-be-Done |
-| :--- | :--- | :--- | :--- |
-| `contractor_owner` | Contracting business owner (Pilot: founder's father) | Limited literacy; low/mid-tier Android phone; Kannada speech primary | Speak daily expenses & attendance, approve quotes/changes, monitor project profit & cash due |
-| `contractor_manager` | Office manager / estimator | Literate (KN/EN); laptop or tablet | Build quotations, manage contracts, reconcile bills, prepare invoices |
-| `supervisor_engineer` | Site supervisor / civil engineer | Literate; mobile on noisy sites | Verify concealed work, mark inspections, log task progress, enforce dependencies |
-| `worker_subcontractor` | Mason, plumber, electrician, bar bender, painter, centring, daily labour | Varied/low literacy; entry-level Android | View/hear assigned tasks, check attendance & wages, submit voice/photo progress & material requests |
-| `customer` | Homeowner / commercial client | Literate (EN/KN); smartphone/desktop | Track site photos, review/approve ScopeLock changes, view payments & building passport |
-| `supplier` | Hardware, cement, steel, electrical vendor | Literate; smartphone/desktop | Receive POs, submit delivery challans & invoices, track payment status |
-| `accountant` | External CA / internal bookkeeper | Literate; desktop | Export GST-ready expense/receipt ledgers, reconcile cash/bank & audit trails |
-| `platform_admin` | Startup founder / operator (Founder Command Centre) | Technical; desktop/mobile | Platform analytics, tenant/user lifecycle, subscriptions/trials, infra health & quotas, security events, audit logs, authorized support grants, feature flags, backups, announcements & maintenance |
+| Role Code              | Primary Persona                                                          | Literacy & Device Profile                                            | Core Jobs-to-be-Done                                                                                                                                                                                |
+| :--------------------- | :----------------------------------------------------------------------- | :------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `contractor_owner`     | Contracting business owner (Pilot: founder's father)                     | Limited literacy; low/mid-tier Android phone; Kannada speech primary | Speak daily expenses & attendance, approve quotes/changes, monitor project profit & cash due                                                                                                        |
+| `contractor_manager`   | Office manager / estimator                                               | Literate (KN/EN); laptop or tablet                                   | Build quotations, manage contracts, reconcile bills, prepare invoices                                                                                                                               |
+| `supervisor_engineer`  | Site supervisor / civil engineer                                         | Literate; mobile on noisy sites                                      | Verify concealed work, mark inspections, log task progress, enforce dependencies                                                                                                                    |
+| `worker_subcontractor` | Mason, plumber, electrician, bar bender, painter, centring, daily labour | Varied/low literacy; entry-level Android                             | View/hear assigned tasks, check attendance & wages, submit voice/photo progress & material requests                                                                                                 |
+| `customer`             | Homeowner / commercial client                                            | Literate (EN/KN); smartphone/desktop                                 | Track site photos, review/approve ScopeLock changes, view payments & building passport                                                                                                              |
+| `supplier`             | Hardware, cement, steel, electrical vendor                               | Literate; smartphone/desktop                                         | Receive POs, submit delivery challans & invoices, track payment status                                                                                                                              |
+| `accountant`           | External CA / internal bookkeeper                                        | Literate; desktop                                                    | Export GST-ready expense/receipt ledgers, reconcile cash/bank & audit trails                                                                                                                        |
+| `platform_admin`       | Startup founder / operator (Founder Command Centre)                      | Technical; desktop/mobile                                            | Platform analytics, tenant/user lifecycle, subscriptions/trials, infra health & quotas, security events, audit logs, authorized support grants, feature flags, backups, announcements & maintenance |
 
 ---
 
@@ -72,28 +73,28 @@ Given the **December 25, 2026** private demonstration target (23 days from Phase
 
 All 20 modules operate over shared canonical entities (`tenants`, `projects`, `contracts`, `change_requests`, `work_tasks`, `expenses`, `payment_transactions`, `media_assets`, `audit_logs`):
 
-| # | Module | Priority | Primary Entities |
-| :--- | :--- | :--- | :--- |
-| 1 | **LeadConnect** | P0 (Basic) / P2 (CMS) | `leads`, `projects` |
-| 2 | **Quote Intelligence** | P0 | `quotations`, `quotation_items` |
-| 3 | **SmartContract** | P0 | `contracts`, `contract_versions` |
-| 4 | **ScopeLock** | P0 | `change_requests`, `change_request_items`, `change_request_events` |
-| 5 | **ProfitGuard** | P0 | Derived deterministically from `contract_versions`, `change_requests`, `expenses`, `purchase_orders`, `wage_ledgers`, `payment_transactions` |
-| 6 | **SiteVoice (VoiceOS)** | P0 (Expense/Attend) / P1 (Tasks) | `voice_drafts`, `media_assets` |
-| 7 | **MaterialPulse** | P1 | `materials`, `material_movements`, `purchase_orders`, `purchase_order_items` |
-| 8 | **LabourTrack** | P0 (Attend/Wage) / P1 (Subcon bills) | `attendance_logs`, `wage_ledgers`, `subcontractor_bills` |
-| 9 | **SiteSync** | P0 (Photos/Sites) / P1 (Full tasks) | `projects`, `work_tasks`, `media_assets` |
-| 10 | **HiddenWorks** | P1 | `hidden_work_records`, `inspections`, `media_assets` |
-| 11 | **ClientConnect** | P0 | `projects`, `contracts`, `change_requests`, `invoices`, `media_assets` |
-| 12 | **PayTrack** | P0 | `invoices`, `payment_transactions` |
-| 13 | **TrustLedger** | P0 | `audit_logs`, `change_request_events` |
-| 14 | **BuildingLife** | P1 | `building_passports`, `passport_entries`, `passport_access_grants` |
-| 15 | **Dependency Intelligence** | P1 | `work_tasks`, `task_dependencies`, `task_overrides` |
-| 16 | **Business Intelligence** | P2 | Aggregated read models over ProfitGuard & MaterialPulse |
-| 17 | **Worker Network** | P2 | Consent-gated opt-in worker credentials (future schema) |
-| 18 | **Notification Centre** | P0 (In-app) / P1 (Email) | `notifications` |
-| 19 | **Document Centre** | P1 | `media_assets`, deterministic printable views / PDF exports |
-| 20 | **Subscription & Tenant Mgmt** | P0 (Manual) / P2 (Billing) | `tenants`, `support_access_grants` |
+| #   | Module                         | Priority                             | Primary Entities                                                                                                                             |
+| :-- | :----------------------------- | :----------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | **LeadConnect**                | P0 (Basic) / P2 (CMS)                | `leads`, `projects`                                                                                                                          |
+| 2   | **Quote Intelligence**         | P0                                   | `quotations`, `quotation_items`                                                                                                              |
+| 3   | **SmartContract**              | P0                                   | `contracts`, `contract_versions`                                                                                                             |
+| 4   | **ScopeLock**                  | P0                                   | `change_requests`, `change_request_items`, `change_request_events`                                                                           |
+| 5   | **ProfitGuard**                | P0                                   | Derived deterministically from `contract_versions`, `change_requests`, `expenses`, `purchase_orders`, `wage_ledgers`, `payment_transactions` |
+| 6   | **SiteVoice (VoiceOS)**        | P0 (Expense/Attend) / P1 (Tasks)     | `voice_drafts`, `media_assets`                                                                                                               |
+| 7   | **MaterialPulse**              | P1                                   | `materials`, `material_movements`, `purchase_orders`, `purchase_order_items`                                                                 |
+| 8   | **LabourTrack**                | P0 (Attend/Wage) / P1 (Subcon bills) | `attendance_logs`, `wage_ledgers`, `subcontractor_bills`                                                                                     |
+| 9   | **SiteSync**                   | P0 (Photos/Sites) / P1 (Full tasks)  | `projects`, `work_tasks`, `media_assets`                                                                                                     |
+| 10  | **HiddenWorks**                | P1                                   | `hidden_work_records`, `inspections`, `media_assets`                                                                                         |
+| 11  | **ClientConnect**              | P0                                   | `projects`, `contracts`, `change_requests`, `invoices`, `media_assets`                                                                       |
+| 12  | **PayTrack**                   | P0                                   | `invoices`, `payment_transactions`                                                                                                           |
+| 13  | **TrustLedger**                | P0                                   | `audit_logs`, `change_request_events`                                                                                                        |
+| 14  | **BuildingLife**               | P1                                   | `building_passports`, `passport_entries`, `passport_access_grants`                                                                           |
+| 15  | **Dependency Intelligence**    | P1                                   | `work_tasks`, `task_dependencies`, `task_overrides`                                                                                          |
+| 16  | **Business Intelligence**      | P2                                   | Aggregated read models over ProfitGuard & MaterialPulse                                                                                      |
+| 17  | **Worker Network**             | P2                                   | Consent-gated opt-in worker credentials (future schema)                                                                                      |
+| 18  | **Notification Centre**        | P0 (In-app) / P1 (Email)             | `notifications`                                                                                                                              |
+| 19  | **Document Centre**            | P1                                   | `media_assets`, deterministic printable views / PDF exports                                                                                  |
+| 20  | **Subscription & Tenant Mgmt** | P0 (Manual) / P2 (Billing)           | `tenants`, `support_access_grants`                                                                                                           |
 
 ---
 
@@ -112,13 +113,16 @@ All 20 modules operate over shared canonical entities (`tenants`, `projects`, `c
 ## 6. Unified Founder Command Centre & Human-Centred Standards
 
 ### 6.1 Founder Command Centre Progressive Scope
+
 Accessed through the same installable PWA via isolated, lazy-loaded routes (`/app/admin/*`) restricted strictly to server-verified privileged founder accounts (`is_platform_admin = 1` + strong MFA/passkey):
+
 - **Phase 2 / P0 Foundation:** Tenant & user registry, suspension/recovery controls, security events, TrustLedger platform audit logs, authorized `support_access_grants` workflow (never unrestricted routine access to tenant financial tables or customer documents), and basic infra health.
 - **Phase 9–11 / P1 Expansion:** Hosting quota monitoring (`Workers`, `D1`, storage adapter), backup & D1 Time Travel recovery status, release metadata, feature flags, platform announcements, and maintenance controls.
 - **Post-Pilot / P2 SaaS Operations:** Platform-wide business & growth analytics, subscription/revenue management, and pricing/trial tier configuration.
 
-*(Any fictional administrative preview during pre-auth phases MUST be explicitly labelled and excluded from production builds.)*
+_(Any fictional administrative preview during pre-auth phases MUST be explicitly labelled and excluded from production builds.)_
 
 ### 6.2 Human-Centred Design & Zero AI Slop Policy
+
 - Every role workspace MUST be crafted around its user's actual workflow—never cloning one generic card-grid template across Contractor, Homeowner, Worker, Supplier, and Founder screens.
 - Strictly follow the Zero AI Slop and Quality Gate standards defined in [`AGENTS.md`](../AGENTS.md) and [`DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md).

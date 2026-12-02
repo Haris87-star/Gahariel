@@ -12,14 +12,7 @@ export interface OverlayProps {
   footer?: ReactNode;
 }
 
-export function Dialog({
-  open,
-  onClose,
-  title,
-  closeLabel,
-  children,
-  footer,
-}: OverlayProps) {
+export function Dialog({ open, onClose, title, closeLabel, children, footer }: OverlayProps) {
   const titleId = useId();
 
   useEffect(() => {

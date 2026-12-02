@@ -23,6 +23,7 @@ import {
   VoiceControlButton,
 } from '@nirmaan/ui';
 import { PreferencesProvider } from '../../apps/web/src/state/PreferencesContext.js';
+import { AuthProvider } from '../../apps/web/src/state/AuthContext.js';
 import PublicLandingPage from '../../apps/web/src/routes/PublicLandingPage.js';
 import ContractorShell from '../../apps/web/src/routes/shells/ContractorShell.js';
 import * as devMode from '../../apps/web/src/config/devMode.js';
@@ -94,16 +95,37 @@ describe('Design System Primitives, Routing, i18n, and Production Preview Bounda
   });
 
   it('switches between Kannada and English and persists high-contrast mode', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          ok: true,
+          request_id: 'req_test',
+          data: {
+            authenticated: false,
+            user: null,
+            csrfToken: null,
+            session: null,
+            activeMembership: null,
+            memberships: [],
+            registrationMode: 'restricted',
+          },
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      ),
+    );
+
     render(
       <LazyMotion features={domAnimation}>
         <PreferencesProvider>
-          <ToastProvider>
-            <MemoryRouter initialEntries={['/']}>
-              <Routes>
-                <Route path="/" element={<PublicLandingPage />} />
-              </Routes>
-            </MemoryRouter>
-          </ToastProvider>
+          <AuthProvider>
+            <ToastProvider>
+              <MemoryRouter initialEntries={['/']}>
+                <Routes>
+                  <Route path="/" element={<PublicLandingPage />} />
+                </Routes>
+              </MemoryRouter>
+            </ToastProvider>
+          </AuthProvider>
         </PreferencesProvider>
       </LazyMotion>,
     );
@@ -158,21 +180,21 @@ describe('Design System Primitives, Routing, i18n, and Production Preview Bounda
     render(
       <LazyMotion features={domAnimation}>
         <PreferencesProvider>
-          <ToastProvider>
-            <MemoryRouter initialEntries={['/preview/contractor']}>
-              <Routes>
-                <Route path="/preview/contractor" element={<ContractorShell />} />
-                <Route path="/" element={<PublicLandingPage />} />
-              </Routes>
-            </MemoryRouter>
-          </ToastProvider>
+          <AuthProvider>
+            <ToastProvider>
+              <MemoryRouter initialEntries={['/preview/contractor']}>
+                <Routes>
+                  <Route path="/preview/contractor" element={<ContractorShell />} />
+                  <Route path="/" element={<PublicLandingPage />} />
+                </Routes>
+              </MemoryRouter>
+            </ToastProvider>
+          </AuthProvider>
         </PreferencesProvider>
       </LazyMotion>,
     );
 
     expect(screen.queryByLabelText(/Dev Role Shell/i)).not.toBeInTheDocument();
-    expect(
-      screen.getByText(/Authentication Required|ಅಧಿಕೃತ ಲಾಗಿನ್ ಅಗತ್ಯವಿದೆ/i),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/Authentication Required|ಅಧಿಕೃತ ಲಾಗಿನ್ ಅಗತ್ಯವಿದೆ/i)).toBeInTheDocument();
   });
 });

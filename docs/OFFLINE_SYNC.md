@@ -9,6 +9,7 @@ Construction sites in Bengaluru basements, outer layouts, and peri-urban areas f
 Database name: `nirmaan_nexus_v1_<user_id_hash>` (partitioned by user so switching accounts never mixes drafts).
 
 ### Object Stores
+
 1. `cached_read_models`: Read-only snapshots of assigned `projects`, `contracts`, `work_tasks`, and `workers` with `cached_at` timestamp (max age indicator displayed when offline).
 2. `outbox_mutations`:
    - `local_id` (auto-increment)
@@ -24,14 +25,14 @@ Database name: `nirmaan_nexus_v1_<user_id_hash>` (partitioned by user so switchi
 
 ## 2. Strict Boundary: What Can vs. Cannot Finalize Offline
 
-| Action | Offline Capability | Displayed Status |
-| :--- | :--- | :--- |
-| Draft Expense / Attendance / Voice Note | Allowed locally | **"Saved on phone — waiting for internet"** (Amber badge) |
-| Capture Site Photo / HiddenWorks Photo | Allowed locally (compressed) | **"Photo queued on phone"** |
-| View Cached Contract / Quotation / Balance | Read-only cache | Shows **"Last updated at <time> (Offline)"** banner |
-| **Approve Quotation / Sign Contract** | **Blocked offline** | Disabled with clear message: *"Internet required to confirm agreement"* |
-| **ScopeLock `contractor_approved` / `customer_approved` / `implemented`** | **Blocked offline** | Financial & contractual approvals NEVER appear finalized offline |
-| **Record Customer Cash/UPI Payment Receipt** | Draft only (optional P1) | Never shown as settled receipt until server `201` confirmation |
+| Action                                                                    | Offline Capability           | Displayed Status                                                        |
+| :------------------------------------------------------------------------ | :--------------------------- | :---------------------------------------------------------------------- |
+| Draft Expense / Attendance / Voice Note                                   | Allowed locally              | **"Saved on phone — waiting for internet"** (Amber badge)               |
+| Capture Site Photo / HiddenWorks Photo                                    | Allowed locally (compressed) | **"Photo queued on phone"**                                             |
+| View Cached Contract / Quotation / Balance                                | Read-only cache              | Shows **"Last updated at <time> (Offline)"** banner                     |
+| **Approve Quotation / Sign Contract**                                     | **Blocked offline**          | Disabled with clear message: _"Internet required to confirm agreement"_ |
+| **ScopeLock `contractor_approved` / `customer_approved` / `implemented`** | **Blocked offline**          | Financial & contractual approvals NEVER appear finalized offline        |
+| **Record Customer Cash/UPI Payment Receipt**                              | Draft only (optional P1)     | Never shown as settled receipt until server `201` confirmation          |
 
 ---
 
@@ -49,9 +50,10 @@ Database name: `nirmaan_nexus_v1_<user_id_hash>` (partitioned by user so switchi
 ## 4. Shared-Device Security & Logout Cleanup
 
 Contractors and site supervisors frequently hand phones to maistris or share tablets:
+
 - **Explicit Logout Wipe:** Clicking Logout executes:
   1. `POST /api/v1/auth/logout` (best-effort if online; always clears local session state)
   2. Deletes user's `nirmaan_nexus_v1_*` Dexie IndexedDB database (`Dexie.delete(...)`)
   3. Purges private `/api/*` entries from Service Worker `caches`
   4. Resets in-memory React state & redirects to `/login`.
-- **Unsynced Warning:** If `outbox_mutations` has unsynced items at logout time, UI warns the user in Kannada & English: *"X unsynced entries on this phone will be lost if you log out now. Sync first or confirm erase."*
+- **Unsynced Warning:** If `outbox_mutations` has unsynced items at logout time, UI warns the user in Kannada & English: _"X unsynced entries on this phone will be lost if you log out now. Sync first or confirm erase."_

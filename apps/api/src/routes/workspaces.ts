@@ -1,0 +1,961 @@
+import { Hono } from 'hono';
+import { z } from 'zod';
+import {
+  createBusinessRequestSchema,
+  createInvitationRequestSchema,
+  projectCreateSchema,
+  supportGrantCreateSchema,
+  switchWorkspaceRequestSchema,
+  tenantRoleSchema,
+} from '@nirmaan/schemas';
+import { setSessionCookie } from '../lib/cookies.js';
+import { randomTokenBase64Url, sha256Hex, slugifyBusinessName } from '../lib/crypto.js';
+import { ApiHttpError, buildAuditInsert, executeAtomicBatch, requireDb } from '../lib/d1.js';
+import { parseValidatedJson } from '../lib/validation.js';
+import {
+  requireAuth,
+  requireCsrf,
+  requireTenantRole,
+  SESSION_ABSOLUTE_TTL_SECONDS,
+  SESSION_IDLE_TTL_SECONDS,
+} from '../middleware/auth.js';
+import type { AppEnv } from '../types.js';
+
+const assignProjectMemberSchema = z.object({
+  userId: z.string().min(4).max(64),
+  projectRole: tenantRoleSchema.exclude(['contractor_owner']),
+});
+
+export function createWorkspaceRoutes(): Hono<AppEnv> {
+  const routes = new Hono<AppEnv>();
+
+  // 1. Authenticated Business / Tenant Creation (Idempotent to prevent duplicate businesses)
+  routes.post('/businesses', requireAuth, requireCsrf, async (c) => {
+    const db = requireDb(c.env?.DB);
+    const user = c.get('user')!;
+    const currentSession = c.get('session')!;
+    const body = await parseValidatedJson(c, createBusinessRequestSchema);
+    const nowIso = new Date().toISOString();
+
+    const existingIdem = await db
+      .prepare(
+        `SELECT response_status, response_body_json
+         FROM idempotency_keys
+         WHERE tenant_id = 'platform' AND user_id = ?1 AND client_mutation_id = ?2 AND endpoint = '/api/v1/businesses'`,
+      )
+      .bind(user.id, body.clientMutationId)
+      .first<{ response_status: number; response_body_json: string }>();
+
+    if (existingIdem) {
+      return c.json(JSON.parse(existingIdem.response_body_json) as Record<string, unknown>, 201);
+    }
+
+    const tenantId = `ten_${crypto.randomUUID()}`;
+    const slug = slugifyBusinessName(body.name);
+    const responsePayload = {
+      ok: true,
+      request_id: c.get('requestId'),
+      data: {
+        tenantId,
+        slug,
+        name: body.name,
+        city: body.city,
+        roleCode: 'contractor_owner',
+      },
+    };
+
+    const nextSessionId = `ses_${crypto.randomUUID()}`;
+    const rawSessionToken = randomTokenBase64Url(32);
+    const rawCsrfSecret = randomTokenBase64Url(32);
+    const [tokenHash, csrfSecretHash] = await Promise.all([
+      sha256Hex(rawSessionToken),
+      sha256Hex(rawCsrfSecret),
+    ]);
+    const idleExpiresAt = new Date(Date.now() + SESSION_IDLE_TTL_SECONDS * 1000).toISOString();
+    const expiresAt = new Date(Date.now() + SESSION_ABSOLUTE_TTL_SECONDS * 1000).toISOString();
+    const idemExpires = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+
+    await executeAtomicBatch(db, [
+      db
+        .prepare(
+          `INSERT INTO idempotency_keys
+           (id, tenant_id, user_id, client_mutation_id, endpoint, request_sha256, response_status, response_body_json, created_at, expires_at)
+           VALUES (?1, 'platform', ?2, ?3, '/api/v1/businesses', ?4, 201, ?5, ?6, ?7)`,
+        )
+        .bind(
+          `idm_${crypto.randomUUID()}`,
+          user.id,
+          body.clientMutationId,
+          await sha256Hex(JSON.stringify(body)),
+          JSON.stringify(responsePayload),
+          nowIso,
+          idemExpires,
+        ),
+      db
+        .prepare(
+          `INSERT INTO tenants (id, slug, name, legal_name, city, owner_user_id, created_at, updated_at)
+           VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7)`,
+        )
+        .bind(tenantId, slug, body.name, body.legalName ?? null, body.city, user.id, nowIso),
+      db
+        .prepare(
+          `INSERT INTO tenant_memberships
+           (id, tenant_id, user_id, role_code, status, joined_at, updated_at)
+           VALUES (?1, ?2, ?3, 'contractor_owner', 'active', ?4, ?4)`,
+        )
+        .bind(`tm_${crypto.randomUUID()}`, tenantId, user.id, nowIso),
+      db
+        .prepare(`UPDATE sessions SET revoked_at = ?1 WHERE id = ?2`)
+        .bind(nowIso, currentSession.id),
+      db
+        .prepare(
+          `INSERT INTO sessions
+           (id, user_id, token_hash, csrf_secret_hash, active_tenant_id, auth_method, recent_auth_at, idle_expires_at, expires_at, created_at)
+           VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)`,
+        )
+        .bind(
+          nextSessionId,
+          user.id,
+          tokenHash,
+          csrfSecretHash,
+          tenantId,
+          currentSession.authMethod,
+          currentSession.recentAuthAt,
+          idleExpiresAt,
+          expiresAt,
+          nowIso,
+        ),
+      buildAuditInsert(db, {
+        tenantId,
+        actorUserId: user.id,
+        actorRole: 'contractor_owner',
+        action: 'BUSINESS_CREATED',
+        entityType: 'tenant',
+        entityId: tenantId,
+        correlationId: c.get('requestId'),
+        details: { name: body.name, city: body.city },
+        createdAt: nowIso,
+      }),
+    ]);
+
+    setSessionCookie(c, rawSessionToken, SESSION_ABSOLUTE_TTL_SECONDS);
+    return c.json(responsePayload, 201);
+  });
+
+  // 2. List User's Authorized Workspaces
+  routes.get('/businesses', requireAuth, (c) => {
+    return c.json({
+      ok: true,
+      request_id: c.get('requestId'),
+      data: {
+        activeTenantId: c.get('session')?.activeTenantId ?? null,
+        memberships: c.get('memberships') ?? [],
+      },
+    });
+  });
+
+  // 3. Switch Active Workspace (Verifies membership + rotates session token)
+  routes.post('/workspaces/switch', requireAuth, requireCsrf, async (c) => {
+    const db = requireDb(c.env?.DB);
+    const user = c.get('user')!;
+    const currentSession = c.get('session')!;
+    const memberships = c.get('memberships') ?? [];
+    const body = await parseValidatedJson(c, switchWorkspaceRequestSchema);
+
+    const target = memberships.find((m) => m.tenantId === body.tenantId);
+    if (!target) {
+      throw new ApiHttpError(
+        403,
+        'TENANT_ACCESS_DENIED',
+        'You do not hold an active membership in the requested workspace.',
+      );
+    }
+    if (target.tenantStatus !== 'active') {
+      throw new ApiHttpError(403, 'TENANT_SUSPENDED', 'Target business workspace is suspended.');
+    }
+
+    const nowIso = new Date().toISOString();
+    const nextSessionId = `ses_${crypto.randomUUID()}`;
+    const rawSessionToken = randomTokenBase64Url(32);
+    const rawCsrfSecret = randomTokenBase64Url(32);
+    const [tokenHash, csrfSecretHash] = await Promise.all([
+      sha256Hex(rawSessionToken),
+      sha256Hex(rawCsrfSecret),
+    ]);
+    const idleExpiresAt = new Date(Date.now() + SESSION_IDLE_TTL_SECONDS * 1000).toISOString();
+    const expiresAt = new Date(Date.now() + SESSION_ABSOLUTE_TTL_SECONDS * 1000).toISOString();
+
+    await executeAtomicBatch(db, [
+      db
+        .prepare(`UPDATE sessions SET revoked_at = ?1 WHERE id = ?2`)
+        .bind(nowIso, currentSession.id),
+      db
+        .prepare(
+          `INSERT INTO sessions
+           (id, user_id, token_hash, csrf_secret_hash, active_tenant_id, auth_method, recent_auth_at, idle_expires_at, expires_at, created_at)
+           VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)`,
+        )
+        .bind(
+          nextSessionId,
+          user.id,
+          tokenHash,
+          csrfSecretHash,
+          target.tenantId,
+          currentSession.authMethod,
+          currentSession.recentAuthAt,
+          idleExpiresAt,
+          expiresAt,
+          nowIso,
+        ),
+      buildAuditInsert(db, {
+        tenantId: target.tenantId,
+        actorUserId: user.id,
+        actorRole: target.roleCode,
+        action: 'WORKSPACE_SWITCHED',
+        entityType: 'tenant',
+        entityId: target.tenantId,
+        correlationId: c.get('requestId'),
+        createdAt: nowIso,
+      }),
+    ]);
+
+    setSessionCookie(c, rawSessionToken, SESSION_ABSOLUTE_TTL_SECONDS);
+    return c.json({
+      ok: true,
+      request_id: c.get('requestId'),
+      data: { activeMembership: target },
+    });
+  });
+
+  // 4. Tenant Invitations (Create, List, Revoke)
+  routes.post(
+    '/tenants/invitations',
+    requireAuth,
+    requireCsrf,
+    requireTenantRole(['contractor_owner', 'contractor_manager']),
+    async (c) => {
+      const db = requireDb(c.env?.DB);
+      const user = c.get('user')!;
+      const active = c.get('activeMembership')!;
+      const body = await parseValidatedJson(c, createInvitationRequestSchema);
+
+      if (body.projectId) {
+        const proj = await db
+          .prepare(`SELECT id FROM projects WHERE id = ?1 AND tenant_id = ?2`)
+          .bind(body.projectId, active.tenantId)
+          .first<{ id: string }>();
+        if (!proj) {
+          throw new ApiHttpError(
+            404,
+            'PROJECT_NOT_FOUND',
+            'Target project does not belong to your active business.',
+          );
+        }
+      }
+
+      const rawToken = randomTokenBase64Url(32);
+      const tokenHash = await sha256Hex(rawToken);
+      const invitationId = `inv_${crypto.randomUUID()}`;
+      const nowIso = new Date().toISOString();
+      const expiresAt = new Date(Date.now() + body.expiresInHours * 3600 * 1000).toISOString();
+
+      await executeAtomicBatch(db, [
+        db
+          .prepare(
+            `INSERT INTO invitations
+             (id, tenant_id, role_code, project_id, target_email, target_phone_e164, recipient_name, token_hash, expires_at, invited_by_user_id, created_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)`,
+          )
+          .bind(
+            invitationId,
+            active.tenantId,
+            body.roleCode,
+            body.projectId ?? null,
+            body.targetEmail ? body.targetEmail.toLowerCase() : null,
+            body.targetPhoneE164 ?? null,
+            body.recipientName ?? null,
+            tokenHash,
+            expiresAt,
+            user.id,
+            nowIso,
+          ),
+        buildAuditInsert(db, {
+          tenantId: active.tenantId,
+          actorUserId: user.id,
+          actorRole: active.roleCode,
+          action: 'INVITATION_CREATED',
+          entityType: 'invitation',
+          entityId: invitationId,
+          correlationId: c.get('requestId'),
+          details: { roleCode: body.roleCode, projectId: body.projectId ?? null },
+          createdAt: nowIso,
+        }),
+      ]);
+
+      return c.json(
+        {
+          ok: true,
+          request_id: c.get('requestId'),
+          data: {
+            id: invitationId,
+            roleCode: body.roleCode,
+            projectId: body.projectId ?? null,
+            targetEmail: body.targetEmail?.toLowerCase() ?? null,
+            expiresAt,
+            invitePath: `/invite/${rawToken}`,
+            inviteToken: rawToken,
+          },
+        },
+        201,
+      );
+    },
+  );
+
+  routes.get(
+    '/tenants/invitations',
+    requireAuth,
+    requireTenantRole(['contractor_owner', 'contractor_manager']),
+    async (c) => {
+      const db = requireDb(c.env?.DB);
+      const active = c.get('activeMembership')!;
+      const rows = await db
+        .prepare(
+          `SELECT id, role_code, project_id, target_email, recipient_name, expires_at, accepted_at, revoked_at, created_at
+           FROM invitations WHERE tenant_id = ?1 ORDER BY created_at DESC LIMIT 50`,
+        )
+        .bind(active.tenantId)
+        .all<{
+          id: string;
+          role_code: string;
+          project_id: string | null;
+          target_email: string | null;
+          recipient_name: string | null;
+          expires_at: string;
+          accepted_at: string | null;
+          revoked_at: string | null;
+          created_at: string;
+        }>();
+
+      return c.json({
+        ok: true,
+        request_id: c.get('requestId'),
+        data: { invitations: rows.results ?? [] },
+      });
+    },
+  );
+
+  routes.post(
+    '/tenants/invitations/:id/revoke',
+    requireAuth,
+    requireCsrf,
+    requireTenantRole(['contractor_owner', 'contractor_manager']),
+    async (c) => {
+      const db = requireDb(c.env?.DB);
+      const user = c.get('user')!;
+      const active = c.get('activeMembership')!;
+      const invId = c.req.param('id');
+      const nowIso = new Date().toISOString();
+
+      const res = await db
+        .prepare(
+          `UPDATE invitations SET revoked_at = ?1
+           WHERE id = ?2 AND tenant_id = ?3 AND accepted_at IS NULL AND revoked_at IS NULL`,
+        )
+        .bind(nowIso, invId, active.tenantId)
+        .run();
+
+      if ((res.meta.changes ?? 0) === 0) {
+        throw new ApiHttpError(
+          404,
+          'INVITATION_NOT_REVOCABLE',
+          'Pending invitation not found in your business.',
+        );
+      }
+
+      await buildAuditInsert(db, {
+        tenantId: active.tenantId,
+        actorUserId: user.id,
+        actorRole: active.roleCode,
+        action: 'INVITATION_REVOKED',
+        entityType: 'invitation',
+        entityId: invId,
+        correlationId: c.get('requestId'),
+        createdAt: nowIso,
+      }).run();
+
+      return c.json({ ok: true, request_id: c.get('requestId'), data: { revoked: true } });
+    },
+  );
+
+  // 5. Public Invitation Metadata Lookup & Authenticated Single-Use Redemption
+  routes.get('/invitations/:token', async (c) => {
+    const db = requireDb(c.env?.DB);
+    const tokenHash = await sha256Hex(c.req.param('token'));
+    const nowIso = new Date().toISOString();
+
+    const row = await db
+      .prepare(
+        `SELECT i.id, i.role_code, i.target_email, i.recipient_name, i.expires_at, i.accepted_at, i.revoked_at,
+                t.name AS tenant_name, p.name AS project_name
+         FROM invitations i
+         JOIN tenants t ON t.id = i.tenant_id
+         LEFT JOIN projects p ON p.id = i.project_id AND p.tenant_id = i.tenant_id
+         WHERE i.token_hash = ?1`,
+      )
+      .bind(tokenHash)
+      .first<{
+        id: string;
+        role_code: string;
+        target_email: string | null;
+        recipient_name: string | null;
+        expires_at: string;
+        accepted_at: string | null;
+        revoked_at: string | null;
+        tenant_name: string;
+        project_name: string | null;
+      }>();
+
+    if (!row || row.accepted_at || row.revoked_at || row.expires_at <= nowIso) {
+      throw new ApiHttpError(
+        404,
+        'INVITATION_UNAVAILABLE',
+        'This invitation link is expired, revoked, or already redeemed.',
+      );
+    }
+
+    return c.json({
+      ok: true,
+      request_id: c.get('requestId'),
+      data: {
+        tenantName: row.tenant_name,
+        projectName: row.project_name,
+        roleCode: row.role_code,
+        recipientName: row.recipient_name,
+        requiresEmailMatch: Boolean(row.target_email),
+        targetEmailHint: row.target_email
+          ? row.target_email.replace(/(^.).*(@.*$)/, '$1***$2')
+          : null,
+        expiresAt: row.expires_at,
+      },
+    });
+  });
+
+  routes.post('/invitations/:token/accept', requireAuth, requireCsrf, async (c) => {
+    const db = requireDb(c.env?.DB);
+    const user = c.get('user')!;
+    const currentSession = c.get('session')!;
+    const tokenHash = await sha256Hex(c.req.param('token'));
+    const nowIso = new Date().toISOString();
+
+    const inv = await db
+      .prepare(
+        `SELECT id, tenant_id, role_code, project_id, target_email, expires_at, accepted_at, revoked_at
+         FROM invitations WHERE token_hash = ?1`,
+      )
+      .bind(tokenHash)
+      .first<{
+        id: string;
+        tenant_id: string;
+        role_code: string;
+        project_id: string | null;
+        target_email: string | null;
+        expires_at: string;
+        accepted_at: string | null;
+        revoked_at: string | null;
+      }>();
+
+    if (!inv || inv.accepted_at || inv.revoked_at || inv.expires_at <= nowIso) {
+      throw new ApiHttpError(409, 'INVITATION_UNAVAILABLE', 'Invitation cannot be redeemed.');
+    }
+
+    if (inv.target_email && user.email?.toLowerCase() !== inv.target_email.toLowerCase()) {
+      throw new ApiHttpError(
+        403,
+        'INVITATION_RECIPIENT_MISMATCH',
+        'This invitation is bound to a different verified email address.',
+      );
+    }
+
+    const statements: D1PreparedStatement[] = [
+      // Atomic single-use trigger guard FIRST
+      db
+        .prepare(
+          `INSERT INTO token_consumptions (token_kind, token_id, consumed_by_user_id, consumed_at)
+           VALUES ('invitation', ?1, ?2, ?3)`,
+        )
+        .bind(inv.id, user.id, nowIso),
+      db
+        .prepare(`UPDATE invitations SET accepted_at = ?1, accepted_by_user_id = ?2 WHERE id = ?3`)
+        .bind(nowIso, user.id, inv.id),
+      db
+        .prepare(
+          `INSERT INTO tenant_memberships
+           (id, tenant_id, user_id, role_code, status, joined_at, updated_at)
+           VALUES (?1, ?2, ?3, ?4, 'active', ?5, ?5)
+           ON CONFLICT (tenant_id, user_id, role_code) DO UPDATE SET status = 'active', updated_at = excluded.updated_at`,
+        )
+        .bind(`tm_${crypto.randomUUID()}`, inv.tenant_id, user.id, inv.role_code, nowIso),
+    ];
+
+    if (inv.project_id) {
+      statements.push(
+        db
+          .prepare(
+            `INSERT INTO project_memberships
+             (id, tenant_id, project_id, user_id, project_role, assigned_by, created_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?4, ?6)
+             ON CONFLICT (tenant_id, project_id, user_id, project_role) DO NOTHING`,
+          )
+          .bind(
+            `pm_${crypto.randomUUID()}`,
+            inv.tenant_id,
+            inv.project_id,
+            user.id,
+            inv.role_code,
+            nowIso,
+          ),
+      );
+    }
+
+    // Rotate session into the newly joined tenant
+    const nextSessionId = `ses_${crypto.randomUUID()}`;
+    const rawSessionToken = randomTokenBase64Url(32);
+    const rawCsrfSecret = randomTokenBase64Url(32);
+    const [sesHash, csrfHash] = await Promise.all([
+      sha256Hex(rawSessionToken),
+      sha256Hex(rawCsrfSecret),
+    ]);
+    statements.push(
+      db
+        .prepare(`UPDATE sessions SET revoked_at = ?1 WHERE id = ?2`)
+        .bind(nowIso, currentSession.id),
+      db
+        .prepare(
+          `INSERT INTO sessions
+           (id, user_id, token_hash, csrf_secret_hash, active_tenant_id, auth_method, recent_auth_at, idle_expires_at, expires_at, created_at)
+           VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)`,
+        )
+        .bind(
+          nextSessionId,
+          user.id,
+          sesHash,
+          csrfHash,
+          inv.tenant_id,
+          currentSession.authMethod,
+          currentSession.recentAuthAt,
+          new Date(Date.now() + SESSION_IDLE_TTL_SECONDS * 1000).toISOString(),
+          new Date(Date.now() + SESSION_ABSOLUTE_TTL_SECONDS * 1000).toISOString(),
+          nowIso,
+        ),
+      buildAuditInsert(db, {
+        tenantId: inv.tenant_id,
+        actorUserId: user.id,
+        actorRole: inv.role_code,
+        action: 'INVITATION_ACCEPTED',
+        entityType: 'invitation',
+        entityId: inv.id,
+        correlationId: c.get('requestId'),
+        details: { projectId: inv.project_id },
+        createdAt: nowIso,
+      }),
+    );
+
+    await executeAtomicBatch(db, statements);
+    setSessionCookie(c, rawSessionToken, SESSION_ABSOLUTE_TTL_SECONDS);
+
+    return c.json({
+      ok: true,
+      request_id: c.get('requestId'),
+      data: { accepted: true, tenantId: inv.tenant_id, roleCode: inv.role_code },
+    });
+  });
+
+  // 6. Scoped Project Access & Field-Level Privacy Boundary (Phase 2 RBAC Verification)
+  routes.post(
+    '/projects',
+    requireAuth,
+    requireCsrf,
+    requireTenantRole(['contractor_owner', 'contractor_manager']),
+    async (c) => {
+      const db = requireDb(c.env?.DB);
+      const user = c.get('user')!;
+      const active = c.get('activeMembership')!;
+      const body = await parseValidatedJson(c, projectCreateSchema);
+      const projectId = `prj_${crypto.randomUUID()}`;
+      const nowIso = new Date().toISOString();
+
+      await executeAtomicBatch(db, [
+        db
+          .prepare(
+            `INSERT INTO projects
+             (id, tenant_id, code, name, name_kn, site_address, city, estimated_cost_paise, created_by, created_at, updated_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?10)`,
+          )
+          .bind(
+            projectId,
+            active.tenantId,
+            body.code,
+            body.name,
+            body.nameKn ?? null,
+            body.siteAddress,
+            body.city,
+            body.estimatedCostPaise,
+            user.id,
+            nowIso,
+          ),
+        buildAuditInsert(db, {
+          tenantId: active.tenantId,
+          actorUserId: user.id,
+          actorRole: active.roleCode,
+          action: 'PROJECT_CREATED',
+          entityType: 'project',
+          entityId: projectId,
+          correlationId: c.get('requestId'),
+          createdAt: nowIso,
+        }),
+      ]);
+
+      return c.json(
+        {
+          ok: true,
+          request_id: c.get('requestId'),
+          data: { id: projectId, code: body.code, name: body.name },
+        },
+        201,
+      );
+    },
+  );
+
+  routes.get(
+    '/projects',
+    requireAuth,
+    requireTenantRole([
+      'contractor_owner',
+      'contractor_manager',
+      'supervisor_engineer',
+      'worker_subcontractor',
+      'customer',
+      'supplier',
+      'accountant',
+    ]),
+    async (c) => {
+      const db = requireDb(c.env?.DB);
+      const user = c.get('user')!;
+      const active = c.get('activeMembership')!;
+
+      const tenantWideRole =
+        active.roleCode === 'contractor_owner' ||
+        active.roleCode === 'contractor_manager' ||
+        active.roleCode === 'accountant';
+
+      const sql = tenantWideRole
+        ? `SELECT id, code, name, name_kn, site_address, city, status, estimated_cost_paise
+           FROM projects WHERE tenant_id = ?1 ORDER BY created_at DESC LIMIT 50`
+        : `SELECT p.id, p.code, p.name, p.name_kn, p.site_address, p.city, p.status, p.estimated_cost_paise
+           FROM projects p
+           JOIN project_memberships pm ON pm.project_id = p.id AND pm.tenant_id = p.tenant_id
+           WHERE p.tenant_id = ?1 AND pm.user_id = ?2
+           ORDER BY p.created_at DESC LIMIT 50`;
+
+      const res = tenantWideRole
+        ? await db.prepare(sql).bind(active.tenantId).all<{
+            id: string;
+            code: string;
+            name: string;
+            name_kn: string | null;
+            site_address: string;
+            city: string;
+            status: string;
+            estimated_cost_paise: number;
+          }>()
+        : await db.prepare(sql).bind(active.tenantId, user.id).all<{
+            id: string;
+            code: string;
+            name: string;
+            name_kn: string | null;
+            site_address: string;
+            city: string;
+            status: string;
+            estimated_cost_paise: number;
+          }>();
+
+      const includePrivateCosts =
+        active.roleCode === 'contractor_owner' ||
+        active.roleCode === 'contractor_manager' ||
+        active.roleCode === 'accountant';
+
+      // Explicit allow-listed DTO mapping: customer/worker/supplier/supervisor NEVER receive estimated_cost_paise
+      const projects = (res.results ?? []).map((p) =>
+        includePrivateCosts
+          ? {
+              id: p.id,
+              code: p.code,
+              name: p.name,
+              nameKn: p.name_kn,
+              siteAddress: p.site_address,
+              city: p.city,
+              status: p.status,
+              estimatedCostPaise: p.estimated_cost_paise,
+            }
+          : {
+              id: p.id,
+              code: p.code,
+              name: p.name,
+              nameKn: p.name_kn,
+              siteAddress: p.site_address,
+              city: p.city,
+              status: p.status,
+            },
+      );
+
+      return c.json({ ok: true, request_id: c.get('requestId'), data: { projects } });
+    },
+  );
+
+  routes.get(
+    '/projects/:projectId',
+    requireAuth,
+    requireTenantRole([
+      'contractor_owner',
+      'contractor_manager',
+      'supervisor_engineer',
+      'worker_subcontractor',
+      'customer',
+      'supplier',
+      'accountant',
+    ]),
+    async (c) => {
+      const db = requireDb(c.env?.DB);
+      const user = c.get('user')!;
+      const active = c.get('activeMembership')!;
+      const projectId = c.req.param('projectId');
+
+      const project = await db
+        .prepare(
+          `SELECT id, code, name, name_kn, site_address, city, status, estimated_cost_paise
+           FROM projects WHERE id = ?1 AND tenant_id = ?2`,
+        )
+        .bind(projectId, active.tenantId)
+        .first<{
+          id: string;
+          code: string;
+          name: string;
+          name_kn: string | null;
+          site_address: string;
+          city: string;
+          status: string;
+          estimated_cost_paise: number;
+        }>();
+
+      if (!project) {
+        throw new ApiHttpError(404, 'PROJECT_NOT_FOUND', 'Project not found.');
+      }
+
+      const tenantWide =
+        active.roleCode === 'contractor_owner' ||
+        active.roleCode === 'contractor_manager' ||
+        active.roleCode === 'accountant';
+
+      if (!tenantWide) {
+        const pm = await db
+          .prepare(
+            `SELECT id FROM project_memberships
+             WHERE tenant_id = ?1 AND project_id = ?2 AND user_id = ?3`,
+          )
+          .bind(active.tenantId, projectId, user.id)
+          .first<{ id: string }>();
+
+        if (!pm) {
+          throw new ApiHttpError(
+            403,
+            'PROJECT_ACCESS_DENIED',
+            'You are not assigned to this project.',
+          );
+        }
+      }
+
+      const includePrivateCosts = tenantWide;
+      const dto = includePrivateCosts
+        ? {
+            id: project.id,
+            code: project.code,
+            name: project.name,
+            nameKn: project.name_kn,
+            siteAddress: project.site_address,
+            city: project.city,
+            status: project.status,
+            estimatedCostPaise: project.estimated_cost_paise,
+          }
+        : {
+            id: project.id,
+            code: project.code,
+            name: project.name,
+            nameKn: project.name_kn,
+            siteAddress: project.site_address,
+            city: project.city,
+            status: project.status,
+          };
+
+      return c.json({ ok: true, request_id: c.get('requestId'), data: { project: dto } });
+    },
+  );
+
+  routes.post(
+    '/projects/:projectId/members',
+    requireAuth,
+    requireCsrf,
+    requireTenantRole(['contractor_owner', 'contractor_manager']),
+    async (c) => {
+      const db = requireDb(c.env?.DB);
+      const user = c.get('user')!;
+      const active = c.get('activeMembership')!;
+      const projectId = c.req.param('projectId');
+      const body = await parseValidatedJson(c, assignProjectMemberSchema);
+      const nowIso = new Date().toISOString();
+
+      await executeAtomicBatch(db, [
+        db
+          .prepare(
+            `INSERT INTO project_memberships
+             (id, tenant_id, project_id, user_id, project_role, assigned_by, created_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)`,
+          )
+          .bind(
+            `pm_${crypto.randomUUID()}`,
+            active.tenantId,
+            projectId,
+            body.userId,
+            body.projectRole,
+            user.id,
+            nowIso,
+          ),
+        buildAuditInsert(db, {
+          tenantId: active.tenantId,
+          actorUserId: user.id,
+          actorRole: active.roleCode,
+          action: 'PROJECT_MEMBER_ASSIGNED',
+          entityType: 'project',
+          entityId: projectId,
+          correlationId: c.get('requestId'),
+          details: { targetUserId: body.userId, projectRole: body.projectRole },
+          createdAt: nowIso,
+        }),
+      ]);
+
+      return c.json({ ok: true, request_id: c.get('requestId'), data: { assigned: true } }, 201);
+    },
+  );
+
+  // 7. Tenant-Authorized Time-Boxed Support Access Grants
+  routes.post(
+    '/tenants/support-grants',
+    requireAuth,
+    requireCsrf,
+    requireTenantRole(['contractor_owner']),
+    async (c) => {
+      const db = requireDb(c.env?.DB);
+      const user = c.get('user')!;
+      const active = c.get('activeMembership')!;
+      const body = await parseValidatedJson(c, supportGrantCreateSchema);
+
+      const adminUser = await db
+        .prepare(
+          `SELECT id FROM users WHERE email = ?1 AND is_platform_admin = 1 AND status = 'active'`,
+        )
+        .bind(body.adminEmail.toLowerCase())
+        .first<{ id: string }>();
+
+      if (!adminUser) {
+        throw new ApiHttpError(
+          404,
+          'ADMIN_ACCOUNT_NOT_FOUND',
+          'Specified platform administrator account not found.',
+        );
+      }
+
+      const grantId = `sag_${crypto.randomUUID()}`;
+      const nowIso = new Date().toISOString();
+      const expiresAt = new Date(Date.now() + body.expiresInHours * 3600 * 1000).toISOString();
+
+      await executeAtomicBatch(db, [
+        db
+          .prepare(
+            `INSERT INTO support_access_grants
+             (id, tenant_id, granted_by_owner_id, admin_user_id, reason, scope, expires_at, created_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)`,
+          )
+          .bind(
+            grantId,
+            active.tenantId,
+            user.id,
+            adminUser.id,
+            body.reason,
+            body.scope,
+            expiresAt,
+            nowIso,
+          ),
+        buildAuditInsert(db, {
+          tenantId: active.tenantId,
+          actorUserId: user.id,
+          actorRole: 'contractor_owner',
+          action: 'SUPPORT_ACCESS_GRANTED',
+          entityType: 'support_access_grant',
+          entityId: grantId,
+          correlationId: c.get('requestId'),
+          details: { adminUserId: adminUser.id, scope: body.scope, expiresAt },
+          createdAt: nowIso,
+        }),
+      ]);
+
+      return c.json(
+        {
+          ok: true,
+          request_id: c.get('requestId'),
+          data: { grantId, expiresAt, scope: body.scope },
+        },
+        201,
+      );
+    },
+  );
+
+  routes.post(
+    '/tenants/support-grants/:grantId/revoke',
+    requireAuth,
+    requireCsrf,
+    requireTenantRole(['contractor_owner']),
+    async (c) => {
+      const db = requireDb(c.env?.DB);
+      const user = c.get('user')!;
+      const active = c.get('activeMembership')!;
+      const grantId = c.req.param('grantId');
+      const nowIso = new Date().toISOString();
+
+      const res = await db
+        .prepare(
+          `UPDATE support_access_grants SET revoked_at = ?1
+           WHERE id = ?2 AND tenant_id = ?3 AND revoked_at IS NULL`,
+        )
+        .bind(nowIso, grantId, active.tenantId)
+        .run();
+
+      if ((res.meta.changes ?? 0) === 0) {
+        throw new ApiHttpError(404, 'SUPPORT_GRANT_NOT_FOUND', 'Active support grant not found.');
+      }
+
+      await buildAuditInsert(db, {
+        tenantId: active.tenantId,
+        actorUserId: user.id,
+        actorRole: 'contractor_owner',
+        action: 'SUPPORT_ACCESS_REVOKED',
+        entityType: 'support_access_grant',
+        entityId: grantId,
+        correlationId: c.get('requestId'),
+        createdAt: nowIso,
+      }).run();
+
+      return c.json({ ok: true, request_id: c.get('requestId'), data: { revoked: true } });
+    },
+  );
+
+  return routes;
+}

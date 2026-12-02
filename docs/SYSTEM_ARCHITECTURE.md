@@ -104,9 +104,9 @@ Every protected `/api/v1/*` request passes through an ordered Hono middleware ch
 
 ## 6. Key Constraints & Failure Modes
 
-| Constraint | Impact | Architectural Mitigation |
-| :--- | :--- | :--- |
-| Cloudflare Workers Free `10ms` CPU time | Heavy PDF rendering or large JSON transforms could timeout | Keep API payloads paginated (`<= 50` rows); generate printable PDFs client-side or via lightweight browser print CSS; keep D1 queries indexed |
-| `workerd` PBKDF2 `100,000` iteration cap | Higher OWASP counts throw `NotSupportedError` in production | Hard-cap PBKDF2-SHA256 at `100_000` iterations in versioned hash format (`pbkdf2_sha256$100000$...`), enforce rate limiting + lockouts |
-| D1 Free `100,000` rows written/day | Bulk telemetry or noisy polling could exhaust daily write quota | Batch audit/sync writes cleanly; avoid polling loops; use targeted queries |
-| Web Speech API requires Google cloud online | Kannada `SpeechRecognition` fails offline | Never claim offline transcription; fall back to local `MediaRecorder` audio note + icon/number keypad |
+| Constraint                                  | Impact                                                          | Architectural Mitigation                                                                                                                      |
+| :------------------------------------------ | :-------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------- |
+| Cloudflare Workers Free `10ms` CPU time     | Heavy PDF rendering or large JSON transforms could timeout      | Keep API payloads paginated (`<= 50` rows); generate printable PDFs client-side or via lightweight browser print CSS; keep D1 queries indexed |
+| `workerd` PBKDF2 `100,000` iteration cap    | Higher OWASP counts throw `NotSupportedError` in production     | Hard-cap PBKDF2-SHA256 at `100_000` iterations in versioned hash format (`pbkdf2_sha256$100000$...`), enforce rate limiting + lockouts        |
+| D1 Free `100,000` rows written/day          | Bulk telemetry or noisy polling could exhaust daily write quota | Batch audit/sync writes cleanly; avoid polling loops; use targeted queries                                                                    |
+| Web Speech API requires Google cloud online | Kannada `SpeechRecognition` fails offline                       | Never claim offline transcription; fall back to local `MediaRecorder` audio note + icon/number keypad                                         |

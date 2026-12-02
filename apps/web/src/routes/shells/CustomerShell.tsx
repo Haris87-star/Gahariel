@@ -1,10 +1,4 @@
-import {
-  FileCheck2,
-  GitBranch,
-  Home,
-  ReceiptIndianRupee,
-  ShieldCheck,
-} from 'lucide-react';
+import { FileCheck2, GitBranch, Home, ReceiptIndianRupee, ShieldCheck } from 'lucide-react';
 import {
   DataTable,
   MoneyAmount,
@@ -120,7 +114,11 @@ export default function CustomerShell() {
           rows={FICTIONAL_SCOPELOCK_ITEMS}
           emptyLabel="No change requests"
           columns={[
-            { key: 'cr', header: 'CR', render: (r) => <span className="font-mono">{r.crNumber}</span> },
+            {
+              key: 'cr',
+              header: 'CR',
+              render: (r) => <span className="font-mono">{r.crNumber}</span>,
+            },
             {
               key: 'desc',
               header: locale === 'kn' ? 'ಕೆಲಸದ ಬದಲಾವಣೆ' : 'Scope Change',

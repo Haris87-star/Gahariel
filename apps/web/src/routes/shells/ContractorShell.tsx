@@ -182,7 +182,11 @@ export default function ContractorShell() {
             rows={FICTIONAL_SCOPELOCK_ITEMS}
             emptyLabel="No sample items"
             columns={[
-              { key: 'cr', header: 'CR', render: (r) => <span className="font-mono">{r.crNumber}</span> },
+              {
+                key: 'cr',
+                header: 'CR',
+                render: (r) => <span className="font-mono">{r.crNumber}</span>,
+              },
               {
                 key: 'title',
                 header: locale === 'kn' ? 'ವಿವರಣೆ' : 'Description',

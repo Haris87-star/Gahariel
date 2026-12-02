@@ -188,3 +188,18 @@ body {
     scroll-behavior: auto !important;
   }
 }
+
+@keyframes nnHeroEnter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.nn-hero-enter {
+  animation: nnHeroEnter 280ms var(--nn-ease-architectural) both;
+}

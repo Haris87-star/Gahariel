@@ -9,20 +9,19 @@ import {
   Truck,
   Wallet,
 } from 'lucide-react';
-import {
-  EmptyState,
-  MoneyAmount,
-  StatusIndicator,
-  SurfaceCard,
-  type NavItem,
-} from '@nirmaan/ui';
+import { EmptyState, MoneyAmount, StatusIndicator, SurfaceCard, type NavItem } from '@nirmaan/ui';
 import { usePreferences } from '../../state/PreferencesContext.js';
 import { RoleShellLayout } from './RoleShellLayout.js';
 
 export function WorkerShell() {
   const { locale, t } = usePreferences();
   const navItems: NavItem[] = [
-    { to: '/preview/worker', label: t.shells.overview, icon: <HardHat className="h-5 w-5" />, end: true },
+    {
+      to: '/preview/worker',
+      label: t.shells.overview,
+      icon: <HardHat className="h-5 w-5" />,
+      end: true,
+    },
     { to: '/preview/worker#wages', label: t.shells.finance, icon: <Wallet className="h-5 w-5" /> },
   ];
 
@@ -63,7 +62,9 @@ export function WorkerShell() {
           </SurfaceCard>
         </div>
         <EmptyState
-          title={locale === 'kn' ? 'ಹಂತ 6 ರಲ್ಲಿ ಪೂರ್ಣ ಕಾರ್ಯಗತ' : 'Full Worker Task & Audio Flow in Phase 6'}
+          title={
+            locale === 'kn' ? 'ಹಂತ 6 ರಲ್ಲಿ ಪೂರ್ಣ ಕಾರ್ಯಗತ' : 'Full Worker Task & Audio Flow in Phase 6'
+          }
           description={
             locale === 'kn'
               ? 'ಕಾರ್ಮಿಕರಿಗೆ ಅವರ ಸ್ವಂತ ಹಾಜರಾತಿ ಮತ್ತು ಕೂಲಿ ಮಾತ್ರ ಕಾಣಿಸುತ್ತದೆ; ಇತರ ಕಾರ್ಮಿಕರ ವೇತನ ಗೌಪ್ಯವಾಗಿರುತ್ತದೆ.'
@@ -78,8 +79,17 @@ export function WorkerShell() {
 export function SupervisorShell() {
   const { locale, t } = usePreferences();
   const navItems: NavItem[] = [
-    { to: '/preview/supervisor', label: t.shells.overview, icon: <CheckSquare className="h-5 w-5" />, end: true },
-    { to: '/preview/supervisor#sites', label: t.shells.sites, icon: <ClipboardList className="h-5 w-5" /> },
+    {
+      to: '/preview/supervisor',
+      label: t.shells.overview,
+      icon: <CheckSquare className="h-5 w-5" />,
+      end: true,
+    },
+    {
+      to: '/preview/supervisor#sites',
+      label: t.shells.sites,
+      icon: <ClipboardList className="h-5 w-5" />,
+    },
   ];
 
   return (
@@ -113,8 +123,17 @@ export function SupervisorShell() {
 export function SupplierShell() {
   const { locale, t } = usePreferences();
   const navItems: NavItem[] = [
-    { to: '/preview/supplier', label: t.shells.overview, icon: <Truck className="h-5 w-5" />, end: true },
-    { to: '/preview/supplier#orders', label: t.shells.sites, icon: <Package className="h-5 w-5" /> },
+    {
+      to: '/preview/supplier',
+      label: t.shells.overview,
+      icon: <Truck className="h-5 w-5" />,
+      end: true,
+    },
+    {
+      to: '/preview/supplier#orders',
+      label: t.shells.sites,
+      icon: <Package className="h-5 w-5" />,
+    },
   ];
 
   return (
@@ -129,7 +148,9 @@ export function SupplierShell() {
           {t.shells.roles.supplier}
         </h1>
         <EmptyState
-          title={locale === 'kn' ? 'ಸಾಮಗ್ರಿ ಖರೀದಿ ಆದೇಶಗಳು (ಹಂತ 6)' : 'Assigned Purchase Orders (Phase 6)'}
+          title={
+            locale === 'kn' ? 'ಸಾಮಗ್ರಿ ಖರೀದಿ ಆದೇಶಗಳು (ಹಂತ 6)' : 'Assigned Purchase Orders (Phase 6)'
+          }
           description={
             locale === 'kn'
               ? 'ಪೂರೈಕೆದಾರರಿಗೆ ಕೇವಲ ಅವರಿಗೆ ನೀಡಿದ ಖರೀದಿ ಆದೇಶಗಳು, ಡೆಲಿವರಿ ಚಲನ್ ಮತ್ತು ಬಿಲ್ ಸ್ಥಿತಿ ಮಾತ್ರ ಕಾಣಿಸುತ್ತದೆ.'
@@ -144,8 +165,17 @@ export function SupplierShell() {
 export function AccountantShell() {
   const { locale, t } = usePreferences();
   const navItems: NavItem[] = [
-    { to: '/preview/accountant', label: t.shells.overview, icon: <Calculator className="h-5 w-5" />, end: true },
-    { to: '/preview/accountant#ledger', label: t.shells.finance, icon: <Wallet className="h-5 w-5" /> },
+    {
+      to: '/preview/accountant',
+      label: t.shells.overview,
+      icon: <Calculator className="h-5 w-5" />,
+      end: true,
+    },
+    {
+      to: '/preview/accountant#ledger',
+      label: t.shells.finance,
+      icon: <Wallet className="h-5 w-5" />,
+    },
   ];
 
   return (
@@ -177,7 +207,12 @@ export function AccountantShell() {
 export function PlatformAdminShell() {
   const { locale, t } = usePreferences();
   const navItems: NavItem[] = [
-    { to: '/preview/admin', label: t.shells.overview, icon: <Activity className="h-5 w-5" />, end: true },
+    {
+      to: '/preview/admin',
+      label: t.shells.overview,
+      icon: <Activity className="h-5 w-5" />,
+      end: true,
+    },
     { to: '/system-status', label: t.nav.systemStatus, icon: <ShieldAlert className="h-5 w-5" /> },
   ];
 

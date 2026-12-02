@@ -4,7 +4,7 @@ export const en: TranslationDictionary = {
   meta: {
     brandName: 'Nirmaan Nexus',
     tagline: 'The Art of Building Better',
-    phaseBadge: 'Phase 1 · Foundation Preview',
+    phaseBadge: 'Phase 2 · Passkey & Multi-Tenant Identity',
     skipToContent: 'Skip to main content',
     languageGroupLabel: 'Select language',
     highContrastLabel: 'High Contrast',
@@ -52,7 +52,8 @@ export const en: TranslationDictionary = {
     scopelockTitle: 'ScopeLock — Zero silent scope creep',
     scopelockBody:
       'When dimensions shift, tile grades change, or partially completed work is cancelled, ScopeLock guides both parties through an 11-state approval trail, preserves append-only contract versions, and separates material credits from rework costs without automatic penalties.',
-    scopelockStatesTitle: '11 Formal Workflow States (Specified in Phase 0 · Implementation in Phase 4)',
+    scopelockStatesTitle:
+      '11 Formal Workflow States (Specified in Phase 0 · Implementation in Phase 4)',
     profitguardBadge: 'EXACT INTEGER LEDGER',
     profitguardTitle: 'ProfitGuard — Cash in hand is not profit earned',
     profitguardBody:
@@ -130,13 +131,13 @@ export const en: TranslationDictionary = {
     heading: 'ನಿರ್ಮಾಣ್ ನೆಕ್ಸಸ್ · ಸುಲಭ ಮೋಡ್',
     subheading: 'ದೊಡ್ಡ ಗುಂಡಿಗಳು ಮತ್ತು ಕನ್ನಡ ಧ್ವನಿ ನಿಯಂತ್ರಣ (ಪೂರ್ವವೀಕ್ಷಣೆ)',
     voiceButtonLabel: 'ಮಾತನಾಡಿ ದಾಖಲಿಸಿ (ಹಂತ 7)',
-    voiceButtonHint:
-      'ಉದಾಹರಣೆ: “ಹತ್ತು ಚೀಲ ಸಿಮೆಂಟ್ 350 ರೂಪಾಯಿ” — Phase 1 ರಲ್ಲಿ ನಕಲಿ ಧ್ವನಿ ಫಲಿತಾಂಶ ತೋರಿಸುವುದಿಲ್ಲ.',
+    voiceButtonHint: 'ಉದಾಹರಣೆ: “ಹತ್ತು ಚೀಲ ಸಿಮೆಂಟ್ 350 ರೂಪಾಯಿ” — Phase 1 ರಲ್ಲಿ ನಕಲಿ ಧ್ವನಿ ಫಲಿತಾಂಶ ತೋರಿಸುವುದಿಲ್ಲ.',
     voicePlannedTag: 'Phase 7 Planned · No Fake Speech',
     voicePlannedDialogTitle: 'Kannada VoiceOS Capture (Scheduled Phase 7)',
     voicePlannedDialogBody:
       'Per Phase 1 engineering rules, live Kannada speech recognition and prerecorded audio confirmations are not simulated here. In Phase 7, tapping this control will parse real kn-IN speech online or save an offline audio-note draft with explicit Save/Cancel confirmation.',
-    spokenNavNote: 'Spoken-navigation preview: Every tile pairs a recognizable icon with large bilingual labels and >= 64px touch targets.',
+    spokenNavNote:
+      'Spoken-navigation preview: Every tile pairs a recognizable icon with large bilingual labels and >= 64px touch targets.',
     confirmLabel: 'ಹೌದು — ಉಳಿಸಿ (Save)',
     cancelLabel: 'ಬೇಡ — ಬದಲಿಸಿ (Fix)',
     confirmToastTitle: 'Preview Confirmation Pattern Tested',
@@ -162,5 +163,18 @@ export const en: TranslationDictionary = {
     errorTitle: 'Backend API Unreachable',
     errorBody:
       'Start both local services with `pnpm dev` from the repository root so `/api/v1/health` responds on port 8787.',
+  },
+  auth: {
+    signIn: 'Sign In',
+    register: 'Create Account',
+    openWorkspace: 'Open Workspace',
+    signOut: 'Sign Out',
+    recoverLink: 'Use Recovery Code',
+    accessDeniedTitle: 'Access Denied',
+    accessDeniedBody:
+      'Your account does not hold the required workspace or platform permissions for this route.',
+    sessionExpiredTitle: 'Session Expired',
+    sessionExpiredBody:
+      'For site security, your session expired or was revoked. Sign in again with your passkey.',
   },
 };

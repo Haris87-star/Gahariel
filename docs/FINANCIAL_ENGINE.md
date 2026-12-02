@@ -43,12 +43,12 @@ Given a project $P$ at point in time $T$:
    Sum of contractor's internal `estimated_cost_rate_paise * quantity_milli / 1000` (from active contract/quote items + approved CR internal cost impact), or project-level contractor estimate if itemized costs are not yet entered. **Private to Contractor & Accountant.**
 5. **Actual Expenses (`actual_expenses_paise`):**
    Sum of `expenses.total_paise` where `approval_status = 'confirmed'` (includes confirmed material purchases, site expenses, equipment, demolition, and wage payouts/accruals—preventing double counting between `wage_ledgers` and `expenses` by linking wage payouts cleanly).
-   - *Double-Count Prevention Rule:* Daily worker wages accrue in `wage_ledgers` (`entry_type = 'accrual'`); payouts record `entry_type = 'payout'`. ProfitGuard computes labour cost as $\max(\text{TotalAccruedWages}, \text{TotalWagePayouts})$ rather than summing both `expenses` + `attendance_logs` + `wage_ledgers`.
+   - _Double-Count Prevention Rule:_ Daily worker wages accrue in `wage_ledgers` (`entry_type = 'accrual'`); payouts record `entry_type = 'payout'`. ProfitGuard computes labour cost as $\max(\text{TotalAccruedWages}, \text{TotalWagePayouts})$ rather than summing both `expenses` + `attendance_logs` + `wage_ledgers`.
 6. **Committed Expenses (`committed_expenses_paise`):**
    Unbilled/undelivered balance of issued `purchase_orders` (`ordered_value - invoiced_expense_value`) + approved unpaid `subcontractor_bills`.
 7. **Expected Remaining Expenses (`expected_remaining_expenses_paise`):**
    $$\max(0, \text{EstimatedProjectCost} - (\text{ActualExpenses} + \text{CommittedExpenses}))$$
-   *(Explicitly flagged as an estimate; contractors can also override remaining cost forecast manually with an audit note.)*
+   _(Explicitly flagged as an estimate; contractors can also override remaining cost forecast manually with an audit note.)_
 8. **Projected Final Cost (`projected_final_cost_paise`):**
    $$\text{ActualExpenses} + \text{CommittedExpenses} + \text{ExpectedRemainingExpenses}$$
 9. **Projected Gross Profit (`projected_gross_profit_paise`):**
@@ -58,7 +58,7 @@ Given a project $P$ at point in time $T$:
     $\sum(\text{customer\_payment}) - \sum(\text{customer\_refund})$ from `payment_transactions`.
 11. **Outstanding Customer Payment (`customer_outstanding_paise`):**
     $$\text{RevisedContract} - \text{CashReceived}$$
-    *(Note: `scopelock_credit` reduces `RevisedContract` via implemented negative CRs, so it is never subtracted twice!)*
+    _(Note: `scopelock_credit` reduces `RevisedContract` via implemented negative CRs, so it is never subtracted twice!)_
 12. **Supplier Liabilities (`supplier_liabilities_paise`):**
     Sum of confirmed unpaid supplier expenses (`expenses.payment_state = 'unpaid_liability'`) + delivered unpaid PO balances.
 13. **Worker Liabilities (`worker_liabilities_paise`):**
@@ -83,4 +83,4 @@ Given a project $P$ at point in time $T$:
   - `cash_received_paise`
   - `customer_outstanding_paise`
   - `invoices` and `payment_transactions`
-  Internal cost estimates, actual contractor expenses, supplier/worker liabilities, and profit margins are **never queried or serialized** on customer routes.
+    Internal cost estimates, actual contractor expenses, supplier/worker liabilities, and profit margins are **never queried or serialized** on customer routes.

@@ -16,11 +16,7 @@ import {
   StatusIndicator,
   SurfaceCard,
 } from '@nirmaan/ui';
-import {
-  fetchApiHealth,
-  fetchApiVersion,
-  fetchStorageStatus,
-} from '../lib/apiClient.js';
+import { fetchApiHealth, fetchApiVersion, fetchStorageStatus } from '../lib/apiClient.js';
 import { usePreferences } from '../state/PreferencesContext.js';
 
 export default function SystemStatusPage() {

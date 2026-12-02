@@ -2,7 +2,10 @@ import { Hono } from 'hono';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { ApiValidationError, createApp, parseValidatedJson } from '../../apps/api/src/app.js';
-import { DeferredStorageAdapter, StorageDeferredError } from '../../apps/api/src/storage/adapter.js';
+import {
+  DeferredStorageAdapter,
+  StorageDeferredError,
+} from '../../apps/api/src/storage/adapter.js';
 import type { AppEnv } from '../../apps/api/src/types.js';
 
 describe('Nirmaan Nexus Hono Worker API', () => {
@@ -42,7 +45,7 @@ describe('Nirmaan Nexus Hono Worker API', () => {
     const res = await app.request(
       'http://127.0.0.1:8787/api/v1/version',
       { method: 'GET' },
-      { APP_ENV: 'test', APP_VERSION: '0.1.0-phase1' },
+      { APP_ENV: 'test', APP_VERSION: '0.2.0-phase2' },
     );
     expect(res.status).toBe(200);
     const body = await res.json<{
@@ -50,9 +53,9 @@ describe('Nirmaan Nexus Hono Worker API', () => {
       data: { phase: string; runtime: string; version: string };
     }>();
     expect(body.ok).toBe(true);
-    expect(body.data.phase).toBe('phase-1');
+    expect(body.data.phase).toBe('phase-2');
     expect(body.data.runtime).toBe('cloudflare-workers');
-    expect(body.data.version).toBe('0.1.0-phase1');
+    expect(body.data.version).toBe('0.2.0-phase2');
   });
 
   it('returns structured JSON 404 for unknown API routes (never HTML)', async () => {
@@ -81,7 +84,10 @@ describe('Nirmaan Nexus Hono Worker API', () => {
         return c.json({ ok: true, data });
       } catch (err) {
         if (err instanceof ApiValidationError) {
-          return c.json({ ok: false, error: { code: 'VALIDATION_ERROR', details: err.details } }, 400);
+          return c.json(
+            { ok: false, error: { code: 'VALIDATION_ERROR', details: err.details } },
+            400,
+          );
         }
         throw err;
       }

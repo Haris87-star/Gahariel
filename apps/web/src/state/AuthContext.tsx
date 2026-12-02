@@ -1,0 +1,191 @@
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react';
+import type { AuthMeResponse, MembershipSummary, UserProfile } from '@nirmaan/schemas';
+import { z } from 'zod';
+import { apiRequest, ClientApiError, fetchAuthMe } from '../lib/apiClient.js';
+
+interface AuthContextValue {
+  loading: boolean;
+  authenticated: boolean;
+  sessionExpired: boolean;
+  user: UserProfile | null;
+  csrfToken: string | null;
+  session: AuthMeResponse['session'];
+  activeMembership: MembershipSummary | null;
+  memberships: MembershipSummary[];
+  registrationMode: AuthMeResponse['registrationMode'];
+  refreshAuth: () => Promise<AuthMeResponse | null>;
+  logout: () => Promise<void>;
+  markSessionExpired: () => void;
+}
+
+const AuthContext = createContext<AuthContextValue | null>(null);
+
+async function clearSharedDeviceLocalData(): Promise<void> {
+  // 1. Delete Dexie IndexedDB local stores
+  if (typeof indexedDB !== 'undefined') {
+    try {
+      const { default: Dexie } = await import('dexie');
+      await Dexie.delete('nirmaan_nexus_phase1_prefs');
+    } catch {
+      // Ignore deletion errors on restricted browsers
+    }
+  }
+  // 2. Purge any Cache Storage entries except app-shell static cache if needed; purge all caches cleanly
+  if (typeof caches !== 'undefined') {
+    try {
+      const keys = await caches.keys();
+      await Promise.all(keys.map((k) => caches.delete(k)));
+    } catch {
+      // Ignore cache API errors
+    }
+  }
+  // 3. Clear sessionStorage
+  try {
+    window.sessionStorage.clear();
+  } catch {
+    // Ignore
+  }
+}
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [loading, setLoading] = useState(true);
+  const [sessionExpired, setSessionExpired] = useState(false);
+  const [authData, setAuthData] = useState<AuthMeResponse>({
+    authenticated: false,
+    user: null,
+    csrfToken: null,
+    session: null,
+    activeMembership: null,
+    memberships: [],
+    registrationMode: 'restricted',
+  });
+
+  const refreshAuth = useCallback(async (): Promise<AuthMeResponse | null> => {
+    try {
+      const res = await fetchAuthMe();
+      setAuthData(res.data);
+      setSessionExpired(false);
+      return res.data;
+    } catch (err) {
+      if (err instanceof ClientApiError && err.status === 401) {
+        setSessionExpired(true);
+      }
+      setAuthData((prev) => ({
+        ...prev,
+        authenticated: false,
+        user: null,
+        csrfToken: null,
+        session: null,
+        activeMembership: null,
+        memberships: [],
+      }));
+      return null;
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    void fetchAuthMe()
+      .then((res) => {
+        if (!active) return;
+        setAuthData(res.data);
+        setSessionExpired(false);
+        setLoading(false);
+      })
+      .catch((err: unknown) => {
+        if (!active) return;
+        if (err instanceof ClientApiError && err.status === 401) {
+          setSessionExpired(true);
+        }
+        setAuthData((prev) => ({
+          ...prev,
+          authenticated: false,
+          user: null,
+          csrfToken: null,
+          session: null,
+          activeMembership: null,
+          memberships: [],
+        }));
+        setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const logout = useCallback(async () => {
+    try {
+      if (authData.csrfToken) {
+        await apiRequest('/api/v1/auth/logout', z.object({ loggedOut: z.boolean() }), {
+          method: 'POST',
+          csrfToken: authData.csrfToken,
+        });
+      }
+    } catch {
+      // Best-effort server revocation even if offline
+    } finally {
+      await clearSharedDeviceLocalData();
+      setAuthData((prev) => ({
+        ...prev,
+        authenticated: false,
+        user: null,
+        csrfToken: null,
+        session: null,
+        activeMembership: null,
+        memberships: [],
+      }));
+      setSessionExpired(false);
+    }
+  }, [authData.csrfToken]);
+
+  const markSessionExpired = useCallback(() => {
+    setSessionExpired(true);
+    setAuthData((prev) => ({
+      ...prev,
+      authenticated: false,
+      user: null,
+      csrfToken: null,
+      session: null,
+      activeMembership: null,
+      memberships: [],
+    }));
+  }, []);
+
+  const value = useMemo<AuthContextValue>(
+    () => ({
+      loading,
+      authenticated: authData.authenticated,
+      sessionExpired,
+      user: authData.user,
+      csrfToken: authData.csrfToken,
+      session: authData.session,
+      activeMembership: authData.activeMembership,
+      memberships: authData.memberships,
+      registrationMode: authData.registrationMode,
+      refreshAuth,
+      logout,
+      markSessionExpired,
+    }),
+    [loading, authData, sessionExpired, refreshAuth, logout, markSessionExpired],
+  );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+export function useAuth(): AuthContextValue {
+  const ctx = useContext(AuthContext);
+  if (!ctx) {
+    throw new Error('useAuth must be used within AuthProvider');
+  }
+  return ctx;
+}

@@ -10,21 +10,16 @@ import {
   Sparkles,
   Users,
 } from 'lucide-react';
-import { m } from 'motion/react';
 import {
-  Button,
   ContrastToggle,
-  Dialog,
   LanguageSelector,
   NirmaanMonogram,
   NirmaanWordmark,
   StatusIndicator,
 } from '@nirmaan/ui';
 import { isDevPreviewsEnabled } from '../config/devMode.js';
-import {
-  ECOSYSTEM_MODULES_MATRIX,
-  SCOPELOCK_FSM_STATES,
-} from '../data/previewFixtures.js';
+import { ECOSYSTEM_MODULES_MATRIX, SCOPELOCK_FSM_STATES } from '../data/productCatalog.js';
+import { useAuth } from '../state/AuthContext.js';
 import { usePreferences } from '../state/PreferencesContext.js';
 
 /**
@@ -41,12 +36,53 @@ function ArchitecturalElevationGraphic() {
       aria-label="Architectural elevation wireframe illustration"
       className="h-auto w-full"
     >
-      <rect x="1" y="1" width="458" height="358" rx="8" fill="#17181B" stroke="#C6A477" strokeOpacity="0.35" />
+      <rect
+        x="1"
+        y="1"
+        width="458"
+        height="358"
+        rx="8"
+        fill="#17181B"
+        stroke="#C6A477"
+        strokeOpacity="0.35"
+      />
       {/* Datum grid lines */}
-      <line x1="36" y1="300" x2="424" y2="300" stroke="#F1EDE6" strokeOpacity="0.3" strokeWidth="1.5" />
-      <line x1="36" y1="220" x2="424" y2="220" stroke="#C6A477" strokeOpacity="0.22" strokeDasharray="4 4" />
-      <line x1="36" y1="140" x2="424" y2="140" stroke="#C6A477" strokeOpacity="0.22" strokeDasharray="4 4" />
-      <line x1="36" y1="68" x2="424" y2="68" stroke="#C6A477" strokeOpacity="0.18" strokeDasharray="4 4" />
+      <line
+        x1="36"
+        y1="300"
+        x2="424"
+        y2="300"
+        stroke="#F1EDE6"
+        strokeOpacity="0.3"
+        strokeWidth="1.5"
+      />
+      <line
+        x1="36"
+        y1="220"
+        x2="424"
+        y2="220"
+        stroke="#C6A477"
+        strokeOpacity="0.22"
+        strokeDasharray="4 4"
+      />
+      <line
+        x1="36"
+        y1="140"
+        x2="424"
+        y2="140"
+        stroke="#C6A477"
+        strokeOpacity="0.22"
+        strokeDasharray="4 4"
+      />
+      <line
+        x1="36"
+        y1="68"
+        x2="424"
+        y2="68"
+        stroke="#C6A477"
+        strokeOpacity="0.18"
+        strokeDasharray="4 4"
+      />
 
       {/* Main structural frame */}
       <rect x="86" y="76" width="212" height="224" stroke="#F1EDE6" strokeWidth="2" />
@@ -56,8 +92,24 @@ function ArchitecturalElevationGraphic() {
       <rect x="284" y="132" width="120" height="8" fill="#C6A477" fillOpacity="0.7" />
 
       {/* Columns & structural bays */}
-      <line x1="156" y1="76" x2="156" y2="300" stroke="#C6A477" strokeWidth="1.5" strokeOpacity="0.7" />
-      <line x1="228" y1="76" x2="228" y2="300" stroke="#C6A477" strokeWidth="1.5" strokeOpacity="0.7" />
+      <line
+        x1="156"
+        y1="76"
+        x2="156"
+        y2="300"
+        stroke="#C6A477"
+        strokeWidth="1.5"
+        strokeOpacity="0.7"
+      />
+      <line
+        x1="228"
+        y1="76"
+        x2="228"
+        y2="300"
+        stroke="#C6A477"
+        strokeWidth="1.5"
+        strokeOpacity="0.7"
+      />
 
       {/* Window openings */}
       <rect x="104" y="100" width="36" height="32" stroke="#F1EDE6" strokeOpacity="0.6" />
@@ -71,10 +123,24 @@ function ArchitecturalElevationGraphic() {
       <line x1="42" y1="64" x2="54" y2="64" stroke="#929395" strokeWidth="1" />
       <line x1="42" y1="300" x2="54" y2="300" stroke="#929395" strokeWidth="1" />
 
-      <text x="86" y="330" fill="#929395" fontSize="11" fontFamily="Manrope, sans-serif" letterSpacing="1.5">
+      <text
+        x="86"
+        y="330"
+        fill="#929395"
+        fontSize="11"
+        fontFamily="Manrope, sans-serif"
+        letterSpacing="1.5"
+      >
         ELEVATION A-01 · SCOPELOCK VERIFIED DATUM
       </text>
-      <text x="320" y="96" fill="#C6A477" fontSize="11" fontFamily="Manrope, sans-serif" letterSpacing="1.4">
+      <text
+        x="320"
+        y="96"
+        fill="#C6A477"
+        fontSize="11"
+        fontFamily="Manrope, sans-serif"
+        letterSpacing="1.4"
+      >
         +9.45 M
       </text>
     </svg>
@@ -83,8 +149,8 @@ function ArchitecturalElevationGraphic() {
 
 export default function PublicLandingPage() {
   const { locale, contrast, isOnline, t, setLocale, toggleContrast } = usePreferences();
+  const { authenticated } = useAuth();
   const [openFaq, setOpenFaq] = useState<number | null>(0);
-  const [authDialogOpen, setAuthDialogOpen] = useState(false);
   const devPreviews = isDevPreviewsEnabled();
 
   return (
@@ -155,9 +221,12 @@ export default function PublicLandingPage() {
               label={t.meta.highContrastLabel}
               activeLabel={t.meta.highContrastActiveLabel}
             />
-            <Button variant="secondary" onClick={() => setAuthDialogOpen(true)}>
-              {t.nav.authPhase2Cta}
-            </Button>
+            <Link
+              to={authenticated ? '/app' : '/login'}
+              className="inline-flex min-h-[48px] items-center rounded-[6px] border border-[rgba(198,164,119,0.55)] bg-[#242528] px-4 py-2 text-sm font-semibold text-[#F1EDE6] transition-colors hover:border-[#C6A477]"
+            >
+              {authenticated ? t.auth.openWorkspace : t.auth.signIn}
+            </Link>
           </div>
         </div>
       </header>
@@ -166,12 +235,7 @@ export default function PublicLandingPage() {
         {/* Hero Section */}
         <section className="nn-arch-grid border-b border-[rgba(198,164,119,0.2)]">
           <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-10 px-4 py-12 sm:px-6 lg:grid-cols-12 lg:py-20">
-            <m.div
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-              className="flex flex-col items-start gap-6 lg:col-span-7"
-            >
+            <div className="nn-hero-enter flex flex-col items-start gap-6 lg:col-span-7">
               <div className="flex flex-wrap items-center gap-3">
                 <StatusIndicator tone="bronze" label={t.meta.phaseBadge} />
                 <StatusIndicator
@@ -193,19 +257,22 @@ export default function PublicLandingPage() {
               </p>
 
               <div className="flex flex-wrap items-center gap-4 pt-1">
-                {devPreviews ? (
+                <Link
+                  to={authenticated ? '/app' : '/register'}
+                  className="inline-flex min-h-[56px] items-center gap-2.5 rounded-[8px] bg-[#C6A477] px-6 py-3 text-base font-bold text-[#101113] transition-colors hover:bg-[#d3b68d]"
+                >
+                  <span>{authenticated ? t.auth.openWorkspace : t.auth.register}</span>
+                  <ArrowRight className="h-5 w-5" aria-hidden="true" />
+                </Link>
+
+                {!authenticated ? (
                   <Link
-                    to="/preview/contractor"
-                    className="inline-flex min-h-[56px] items-center gap-2.5 rounded-[8px] bg-[#C6A477] px-6 py-3 text-base font-bold text-[#101113] transition-colors hover:bg-[#d3b68d]"
+                    to="/login"
+                    className="inline-flex min-h-[56px] items-center gap-2 rounded-[8px] border border-[#C6A477] bg-[#242528] px-6 py-3 text-base font-semibold text-[#F1EDE6] transition-colors hover:bg-[#17181B]"
                   >
-                    <span>{t.landing.heroPrimaryCta}</span>
-                    <ArrowRight className="h-5 w-5" aria-hidden="true" />
+                    <span>{t.auth.signIn}</span>
                   </Link>
-                ) : (
-                  <Button size="lg" onClick={() => setAuthDialogOpen(true)}>
-                    {t.nav.authPhase2Cta}
-                  </Button>
-                )}
+                ) : null}
 
                 <Link
                   to="/system-status"
@@ -216,7 +283,7 @@ export default function PublicLandingPage() {
               </div>
 
               <p className="text-sm text-[#b9babd]">{t.landing.heroNote}</p>
-            </m.div>
+            </div>
 
             <div className="lg:col-span-5">
               <div className="rounded-[10px] border border-[rgba(198,164,119,0.3)] bg-[#17181B] p-4">
@@ -367,10 +434,7 @@ export default function PublicLandingPage() {
                     key={bucket}
                     className="flex items-start gap-3 text-[15px] font-medium text-[#F1EDE6]"
                   >
-                    <Sparkles
-                      className="mt-1 h-4 w-4 shrink-0 text-[#C6A477]"
-                      aria-hidden="true"
-                    />
+                    <Sparkles className="mt-1 h-4 w-4 shrink-0 text-[#C6A477]" aria-hidden="true" />
                     <span>{bucket}</span>
                   </li>
                 ))}
@@ -380,7 +444,10 @@ export default function PublicLandingPage() {
         </section>
 
         {/* VoiceOS Literacy-First Spotlight */}
-        <section id="voiceos" className="border-b border-[rgba(241,237,230,0.12)] bg-[#17181B] py-16">
+        <section
+          id="voiceos"
+          className="border-b border-[rgba(241,237,230,0.12)] bg-[#17181B] py-16"
+        >
           <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-8 px-4 sm:px-6 lg:grid-cols-12">
             <div className="lg:col-span-8">
               <p className="text-xs font-semibold tracking-[0.18em] text-[#C6A477] uppercase">
@@ -513,18 +580,6 @@ export default function PublicLandingPage() {
           </div>
         </div>
       </footer>
-
-      <Dialog
-        open={authDialogOpen}
-        onClose={() => setAuthDialogOpen(false)}
-        title={t.landing.authDialogTitle}
-        closeLabel={t.landing.authDialogClose}
-        footer={
-          <Button onClick={() => setAuthDialogOpen(false)}>{t.landing.authDialogClose}</Button>
-        }
-      >
-        <p>{t.landing.authDialogBody}</p>
-      </Dialog>
     </div>
   );
 }

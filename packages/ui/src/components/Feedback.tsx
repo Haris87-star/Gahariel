@@ -1,12 +1,5 @@
 import type { ReactNode } from 'react';
-import {
-  AlertCircle,
-  CheckCircle2,
-  Clock,
-  FolderOpen,
-  Loader2,
-  ShieldAlert,
-} from 'lucide-react';
+import { AlertCircle, CheckCircle2, Clock, FolderOpen, Loader2, ShieldAlert } from 'lucide-react';
 import { Button } from './Button.js';
 
 export type StatusTone = 'neutral' | 'bronze' | 'verified' | 'attention' | 'critical';
@@ -59,12 +52,7 @@ export interface ProgressIndicatorProps {
   valueText?: string;
 }
 
-export function ProgressIndicator({
-  label,
-  value,
-  max = 100,
-  valueText,
-}: ProgressIndicatorProps) {
+export function ProgressIndicator({ label, value, max = 100, valueText }: ProgressIndicatorProps) {
   const safeMax = max <= 0 ? 100 : max;
   const clamped = Math.max(0, Math.min(safeMax, value));
   const pct = Math.round((clamped / safeMax) * 100);
@@ -160,9 +148,6 @@ export function ErrorState({
 
 export function Skeleton({ className = 'h-6 w-full' }: { className?: string }) {
   return (
-    <div
-      aria-hidden="true"
-      className={`animate-pulse rounded-[6px] bg-[#242528] ${className}`}
-    />
+    <div aria-hidden="true" className={`animate-pulse rounded-[6px] bg-[#242528] ${className}`} />
   );
 }

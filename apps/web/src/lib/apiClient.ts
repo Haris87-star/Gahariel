@@ -1,42 +1,102 @@
 import {
   apiSuccessEnvelopeSchema,
+  authMeResponseSchema,
+  founderBootstrapStatusSchema,
   healthResponseDataSchema,
   storageCapabilitiesSchema,
   versionResponseDataSchema,
-  type HealthResponseData,
-  type StorageCapabilities,
-  type VersionResponseData,
+  type AuthMeResponse,
+  type FounderBootstrapStatus,
 } from '@nirmaan/schemas';
-import type { z } from 'zod';
+import { z } from 'zod';
 
-function resolveApiUrl(path: string): string {
+export class ClientApiError extends Error {
+  readonly status: number;
+  readonly code: string;
+  readonly correlationId: string | undefined;
+
+  constructor(status: number, code: string, message: string, correlationId?: string) {
+    super(message);
+    this.name = 'ClientApiError';
+    this.status = status;
+    this.code = code;
+    this.correlationId = correlationId;
+  }
+}
+
+export function resolveApiUrl(path: string): string {
   const base = (import.meta.env.VITE_API_BASE_URL ?? '').trim().replace(/\/+$/, '');
   return base ? `${base}${path}` : path;
 }
 
-async function fetchJsonEnvelope<TOutput>(
+export async function apiRequest<TOutput>(
   path: string,
   schema: z.ZodType<TOutput>,
+  options: {
+    method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
+    body?: unknown;
+    csrfToken?: string | null;
+  } = {},
 ): Promise<{ requestId: string; data: TOutput }> {
+  const headers: Record<string, string> = {
+    Accept: 'application/json',
+  };
+  if (options.body !== undefined) {
+    headers['Content-Type'] = 'application/json';
+  }
+  if (options.csrfToken) {
+    headers['X-CSRF-Token'] = options.csrfToken;
+  }
+
   const response = await fetch(resolveApiUrl(path), {
-    headers: { Accept: 'application/json' },
+    method: options.method ?? 'GET',
+    credentials: 'include',
+    headers,
+    ...(options.body !== undefined ? { body: JSON.stringify(options.body) } : {}),
   });
-  const json: unknown = await response.json();
+
+  const json: unknown = await response.json().catch(() => null);
+  if (!response.ok) {
+    const errObj =
+      json && typeof json === 'object' && 'error' in json
+        ? (json as { error?: { code?: string; message?: string; correlation_id?: string } }).error
+        : undefined;
+    throw new ClientApiError(
+      response.status,
+      errObj?.code ?? `HTTP_${response.status}`,
+      errObj?.message ?? `Request failed with status ${response.status}.`,
+      errObj?.correlation_id,
+    );
+  }
+
   const parsed = apiSuccessEnvelopeSchema(schema).parse(json);
   return { requestId: parsed.request_id, data: parsed.data };
 }
 
-export async function fetchApiHealth(): Promise<{ requestId: string; data: HealthResponseData }> {
-  return fetchJsonEnvelope('/api/v1/health', healthResponseDataSchema);
+export function fetchApiHealth() {
+  return apiRequest('/api/v1/health', healthResponseDataSchema);
 }
 
-export async function fetchApiVersion(): Promise<{ requestId: string; data: VersionResponseData }> {
-  return fetchJsonEnvelope('/api/v1/version', versionResponseDataSchema);
+export function fetchApiVersion() {
+  return apiRequest('/api/v1/version', versionResponseDataSchema);
 }
 
-export async function fetchStorageStatus(): Promise<{
+export function fetchStorageStatus() {
+  return apiRequest('/api/v1/storage/status', storageCapabilitiesSchema);
+}
+
+export function fetchAuthMe(): Promise<{ requestId: string; data: AuthMeResponse }> {
+  return apiRequest('/api/v1/auth/me', authMeResponseSchema);
+}
+
+export function fetchFounderBootstrapStatus(): Promise<{
   requestId: string;
-  data: StorageCapabilities;
+  data: FounderBootstrapStatus;
 }> {
-  return fetchJsonEnvelope('/api/v1/storage/status', storageCapabilitiesSchema);
+  return apiRequest('/api/v1/auth/founder-bootstrap/status', founderBootstrapStatusSchema);
 }
+
+export const webauthnOptionsResponseSchema = z.object({
+  challengeId: z.string(),
+  options: z.record(z.string(), z.unknown()),
+});

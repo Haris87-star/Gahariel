@@ -1,4 +1,12 @@
 # Database Migrations
 
-Phase 1 establishes the workspace structure only.
-SQLite / Cloudflare D1 schema migrations (`0001_init.sql`, etc.) implementing the 39 tables specified in [`docs/DATABASE_SCHEMA.md`](../../docs/DATABASE_SCHEMA.md) will be authored and verified in **Phase 2**.
+Authoritative SQLite / Cloudflare D1 schema migrations:
+
+- `0001_init.sql` — 39 core multi-tenant construction, contract, ScopeLock, ledger, media, voice, passport, and audit tables (`docs/DATABASE_SCHEMA.md`).
+- `0002_phase2_auth_and_guards.sql` — 7 WebAuthn passkey, challenge, recovery code, rate-limit, founder bootstrap lock, and atomic D1 batch concurrency guard tables + SQLite `RAISE(ABORT)` triggers (46 total tables).
+
+Apply locally in order:
+
+```powershell
+pnpm --filter @nirmaan/api exec wrangler d1 migrations apply nirmaan-nexus-local --local
+```

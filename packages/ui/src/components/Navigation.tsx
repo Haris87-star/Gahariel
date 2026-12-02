@@ -145,7 +145,9 @@ export function AppShell({
                 {roleLabel}
               </span>
             </div>
-            <div className="flex flex-wrap items-center justify-start sm:justify-end gap-2">{headerActions}</div>
+            <div className="flex flex-wrap items-center justify-start sm:justify-end gap-2">
+              {headerActions}
+            </div>
           </div>
           {banner ? (
             <div className="border-t border-[rgba(198,164,119,0.2)] bg-[#17181B] px-4 py-2 text-sm sm:px-6">

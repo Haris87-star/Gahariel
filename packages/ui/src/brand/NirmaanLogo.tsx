@@ -38,15 +38,7 @@ export function NirmaanMonogram({
       aria-label={title}
       {...props}
     >
-      <rect
-        x="4"
-        y="4"
-        width="56"
-        height="56"
-        rx="4"
-        stroke={palette.primary}
-        strokeWidth="2"
-      />
+      <rect x="4" y="4" width="56" height="56" rx="4" stroke={palette.primary} strokeWidth="2" />
       {/* Left structural N column + diagonal tie */}
       <path
         d="M15 48V16L31 44V16"
@@ -87,8 +79,7 @@ export function NirmaanWordmark({
 }: WordmarkProps) {
   const isLightText = variant === 'bronze' || variant === 'ivory';
   const titleColor = isLightText ? 'text-[#F1EDE6]' : 'text-[#101113]';
-  const subColor =
-    variant === 'black' ? 'text-[#242528]' : 'text-[#C6A477]';
+  const subColor = variant === 'black' ? 'text-[#242528]' : 'text-[#C6A477]';
 
   return (
     <span className={`inline-flex items-center gap-3 ${className}`}>

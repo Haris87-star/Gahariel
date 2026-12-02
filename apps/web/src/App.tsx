@@ -1,32 +1,101 @@
 import { lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
-import { domAnimation, LazyMotion, MotionConfig } from 'motion/react';
+import { LazyMotion, MotionConfig } from 'motion/react';
 import { LoadingState, ToastProvider } from '@nirmaan/ui';
+import { AuthProvider } from './state/AuthContext.js';
 import { PreferencesProvider, usePreferences } from './state/PreferencesContext.js';
 import PublicLandingPage from './routes/PublicLandingPage.js';
+import ProductionBlockedPage from './routes/shells/ProductionBlockedPage.js';
+import { RequireAuth, RequirePlatformAdmin } from './routes/app/AppShellGuards.js';
+
+const loadMotionFeatures = () => import('motion/react').then((mod) => mod.domAnimation);
+
+// Statically gated at build time so Vite excludes dev preview shells & fixtures from production bundles
+const DEV_PREVIEWS_BUNDLED =
+  import.meta.env.DEV || import.meta.env.VITE_ENABLE_DEV_PREVIEWS === 'true';
 
 // Route-level code splitting: heavy/role workspaces never load on landing startup
 const SystemStatusPage = lazy(() => import('./routes/SystemStatusPage.js'));
-const ContractorShell = lazy(() => import('./routes/shells/ContractorShell.js'));
-const ContractorSimplifiedShell = lazy(
-  () => import('./routes/shells/ContractorSimplifiedShell.js'),
+
+// Phase 2 Auth & Onboarding Routes
+const LoginPage = lazy(() => import('./routes/auth/LoginPage.js'));
+const RegisterPage = lazy(() => import('./routes/auth/RegisterPage.js'));
+const RecoverPage = lazy(() => import('./routes/auth/RecoverPage.js'));
+const FounderSetupPage = lazy(() => import('./routes/auth/FounderSetupPage.js'));
+const InviteAcceptPage = lazy(() => import('./routes/auth/InviteAcceptPage.js'));
+const AccessDeniedPage = lazy(() =>
+  import('./routes/auth/SecurityPages.js').then((m) => ({ default: m.AccessDeniedPage })),
 );
-const CustomerShell = lazy(() => import('./routes/shells/CustomerShell.js'));
-const WorkerShell = lazy(() =>
-  import('./routes/shells/EcosystemRoleShells.js').then((m) => ({ default: m.WorkerShell })),
+const SessionExpiredPage = lazy(() =>
+  import('./routes/auth/SecurityPages.js').then((m) => ({ default: m.SessionExpiredPage })),
 );
-const SupervisorShell = lazy(() =>
-  import('./routes/shells/EcosystemRoleShells.js').then((m) => ({ default: m.SupervisorShell })),
+
+// Phase 2 Authenticated Role Workspaces & Isolated Founder Command Centre
+const WorkspaceHubPage = lazy(() => import('./routes/app/WorkspaceHubPage.js'));
+const ContractorWorkspacePage = lazy(() => import('./routes/app/ContractorWorkspacePage.js'));
+const SecuritySettingsPage = lazy(() => import('./routes/app/SecuritySettingsPage.js'));
+const CustomerWorkspacePage = lazy(() =>
+  import('./routes/app/RoleWorkspacePages.js').then((m) => ({ default: m.CustomerWorkspacePage })),
 );
-const SupplierShell = lazy(() =>
-  import('./routes/shells/EcosystemRoleShells.js').then((m) => ({ default: m.SupplierShell })),
+const WorkerWorkspacePage = lazy(() =>
+  import('./routes/app/RoleWorkspacePages.js').then((m) => ({ default: m.WorkerWorkspacePage })),
 );
-const AccountantShell = lazy(() =>
-  import('./routes/shells/EcosystemRoleShells.js').then((m) => ({ default: m.AccountantShell })),
+const SupervisorWorkspacePage = lazy(() =>
+  import('./routes/app/RoleWorkspacePages.js').then((m) => ({
+    default: m.SupervisorWorkspacePage,
+  })),
 );
-const PlatformAdminShell = lazy(() =>
-  import('./routes/shells/EcosystemRoleShells.js').then((m) => ({ default: m.PlatformAdminShell })),
+const SupplierWorkspacePage = lazy(() =>
+  import('./routes/app/RoleWorkspacePages.js').then((m) => ({ default: m.SupplierWorkspacePage })),
 );
+const AccountantWorkspacePage = lazy(() =>
+  import('./routes/app/RoleWorkspacePages.js').then((m) => ({
+    default: m.AccountantWorkspacePage,
+  })),
+);
+const FounderCommandCentrePage = lazy(() => import('./routes/app/FounderCommandCentrePage.js'));
+
+// Development-only preview shells (strictly excluded from production bundles)
+const ContractorShell = DEV_PREVIEWS_BUNDLED
+  ? lazy(() => import('./routes/shells/ContractorShell.js'))
+  : ProductionBlockedPage;
+const ContractorSimplifiedShell = DEV_PREVIEWS_BUNDLED
+  ? lazy(() => import('./routes/shells/ContractorSimplifiedShell.js'))
+  : ProductionBlockedPage;
+const CustomerShell = DEV_PREVIEWS_BUNDLED
+  ? lazy(() => import('./routes/shells/CustomerShell.js'))
+  : ProductionBlockedPage;
+const WorkerShell = DEV_PREVIEWS_BUNDLED
+  ? lazy(() =>
+      import('./routes/shells/EcosystemRoleShells.js').then((m) => ({ default: m.WorkerShell })),
+    )
+  : ProductionBlockedPage;
+const SupervisorShell = DEV_PREVIEWS_BUNDLED
+  ? lazy(() =>
+      import('./routes/shells/EcosystemRoleShells.js').then((m) => ({
+        default: m.SupervisorShell,
+      })),
+    )
+  : ProductionBlockedPage;
+const SupplierShell = DEV_PREVIEWS_BUNDLED
+  ? lazy(() =>
+      import('./routes/shells/EcosystemRoleShells.js').then((m) => ({ default: m.SupplierShell })),
+    )
+  : ProductionBlockedPage;
+const AccountantShell = DEV_PREVIEWS_BUNDLED
+  ? lazy(() =>
+      import('./routes/shells/EcosystemRoleShells.js').then((m) => ({
+        default: m.AccountantShell,
+      })),
+    )
+  : ProductionBlockedPage;
+const PlatformAdminShell = DEV_PREVIEWS_BUNDLED
+  ? lazy(() =>
+      import('./routes/shells/EcosystemRoleShells.js').then((m) => ({
+        default: m.PlatformAdminShell,
+      })),
+    )
+  : ProductionBlockedPage;
 
 function RouteFallback() {
   const { t } = usePreferences();
@@ -45,6 +114,35 @@ export function AppRoutes() {
       <Routes>
         <Route path="/" element={<PublicLandingPage />} />
         <Route path="/system-status" element={<SystemStatusPage />} />
+
+        {/* Auth & Onboarding */}
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
+        <Route path="/recover" element={<RecoverPage />} />
+        <Route path="/founder-setup" element={<FounderSetupPage />} />
+        <Route path="/invite/:token" element={<InviteAcceptPage />} />
+        <Route path="/access-denied" element={<AccessDeniedPage />} />
+        <Route path="/session-expired" element={<SessionExpiredPage />} />
+
+        {/* Authenticated Workspaces */}
+        <Route element={<RequireAuth />}>
+          <Route path="/app" element={<WorkspaceHubPage />} />
+          <Route path="/app/contractor" element={<ContractorWorkspacePage />} />
+          <Route path="/app/contractor/simple" element={<ContractorWorkspacePage simpleMode />} />
+          <Route path="/app/customer" element={<CustomerWorkspacePage />} />
+          <Route path="/app/worker" element={<WorkerWorkspacePage />} />
+          <Route path="/app/supervisor" element={<SupervisorWorkspacePage />} />
+          <Route path="/app/supplier" element={<SupplierWorkspacePage />} />
+          <Route path="/app/accountant" element={<AccountantWorkspacePage />} />
+          <Route path="/app/security" element={<SecuritySettingsPage />} />
+        </Route>
+
+        {/* Isolated Founder Command Centre */}
+        <Route element={<RequirePlatformAdmin />}>
+          <Route path="/app/admin" element={<FounderCommandCentrePage />} />
+        </Route>
+
+        {/* Dev Previews (dev-only) */}
         <Route path="/preview/contractor" element={<ContractorShell />} />
         <Route path="/preview/contractor-simple" element={<ContractorSimplifiedShell />} />
         <Route path="/preview/customer" element={<CustomerShell />} />
@@ -53,6 +151,7 @@ export function AppRoutes() {
         <Route path="/preview/supplier" element={<SupplierShell />} />
         <Route path="/preview/accountant" element={<AccountantShell />} />
         <Route path="/preview/admin" element={<PlatformAdminShell />} />
+
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Suspense>
@@ -61,14 +160,16 @@ export function AppRoutes() {
 
 export default function App() {
   return (
-    <LazyMotion features={domAnimation}>
+    <LazyMotion features={loadMotionFeatures}>
       <MotionConfig reducedMotion="user">
         <PreferencesProvider>
-          <ToastProvider>
-            <BrowserRouter>
-              <AppRoutes />
-            </BrowserRouter>
-          </ToastProvider>
+          <AuthProvider>
+            <ToastProvider>
+              <BrowserRouter>
+                <AppRoutes />
+              </BrowserRouter>
+            </ToastProvider>
+          </AuthProvider>
         </PreferencesProvider>
       </MotionConfig>
     </LazyMotion>

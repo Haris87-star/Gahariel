@@ -6,15 +6,16 @@
 
 ## 1. Official Design Tokens
 
-| Token Name | Hex | Role |
-| :--- | :--- | :--- |
-| `--nn-imperial-black` | `#101113` | Primary application canvas, header/rail surfaces, high-contrast dark background |
-| `--nn-graphite` | `#242528` | Elevated surfaces, cards, sheets, input wells |
+| Token Name            | Hex       | Role                                                                                                           |
+| :-------------------- | :-------- | :------------------------------------------------------------------------------------------------------------- |
+| `--nn-imperial-black` | `#101113` | Primary application canvas, header/rail surfaces, high-contrast dark background                                |
+| `--nn-graphite`       | `#242528` | Elevated surfaces, cards, sheets, input wells                                                                  |
 | `--nn-brushed-bronze` | `#C6A477` | Signature architectural hairline borders, active indicators, primary CTA fills (with `#101113` text), monogram |
-| `--nn-pearl-ivory` | `#F1EDE6` | Primary readable text on dark surfaces; warm architectural paper surface for printable quotes/contracts |
-| `--nn-platinum-grey` | `#929395` | Secondary metadata, timestamps, subtle dividers (large/secondary only; check contrast) |
+| `--nn-pearl-ivory`    | `#F1EDE6` | Primary readable text on dark surfaces; warm architectural paper surface for printable quotes/contracts        |
+| `--nn-platinum-grey`  | `#929395` | Secondary metadata, timestamps, subtle dividers (large/secondary only; check contrast)                         |
 
 **Semantic Status Tokens (Restrained Architectural Tones — NO Neon):**
+
 - `--nn-status-verified`: `#3D7A5A` (Muted Emerald — approved, synced, passed inspection)
 - `--nn-status-attention`: `#C68B3C` (Warm Amber — pending review, offline queued)
 - `--nn-status-critical`: `#B54B4B` (Architectural Terracotta Crimson — disputed, rejected, blocked, error)
@@ -74,6 +75,7 @@ Nirmaan Nexus must look and operate like a bespoke architectural construction pl
 ## 6. Mandatory Phase Visual & Craft Quality Gate
 
 Before any phase is approved, engineering MUST:
+
 1. Render and visually inspect desktop (`1440px`) and mobile (`360px`/`390px`) screens.
 2. Exercise every implemented interactive control and verify live backend behavior where applicable.
 3. Run accessibility (`@axe-core/playwright` WCAG 2.2 AA), responsive overflow, and console-error checks.

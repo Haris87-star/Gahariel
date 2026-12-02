@@ -1,36 +1,40 @@
 # Progress Tracker — Nirmaan Nexus
 
 **Last Updated:** December 2, 2026  
-**Active Phase:** Phase 1 — Imperial Noir Design System & Runnable Engineering Foundation *(Completed)*
+**Active Phase:** Phase 2 — Secure Identity, Database, Founder Access, GitHub & Private Cloud Staging
 
 ---
 
 ## Phase Status Summary
 
-| Phase | Name | Status | Verification Evidence |
-| :---: | :--- | :---: | :--- |
-| **0** | Master Blueprint, Architecture & Engineering Foundation | **Completed (Docs Only)** | 23 specification & governance files authored; reconciled to 39 DB tables + composite FKs in Phase 1 |
-| **1** | Imperial Noir Design System & Monorepo Foundation | **Completed & Verified** | `pnpm typecheck`, `pnpm lint`, `pnpm build` (Vite + Wrangler dry-run), `pnpm test` (15/15 Vitest), `pnpm test:e2e` (2/2 Playwright + `@axe-core/playwright` + 8 visual audit screenshots) |
-| **2** | Authentication, D1 Database & Multi-Tenant Authorization | Not Started | — |
-| **3** | Contractor Business Management Core | Not Started | — |
-| **4** | ScopeLock & ProfitGuard Engines | Not Started | — |
-| **5** | Customer Portal & Public LeadConnect | Not Started | — |
-| **6** | Workers, Subcontractors, Supervisors & Suppliers | Not Started | — |
-| **7** | Kannada VoiceOS & Accessibility | Not Started | — |
-| **8** | Dependency Intelligence, HiddenWorks & Building Passports | Not Started | — |
-| **9** | Cloud Deployment, Offline Sync & CI/CD | Not Started | — |
-| **10** | Security Hardening, E2E Testing & Optimization | Not Started | — |
-| **11** | Private Release, Founder Demonstration & Pilot Readiness | Not Started | — |
+| Phase  | Name                                                      |                                           Status                                            | Verification Evidence                                                                                                                                                                                                                                                                                                                |
+| :----: | :-------------------------------------------------------- | :-----------------------------------------------------------------------------------------: | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **0**  | Master Blueprint, Architecture & Engineering Foundation   |                                  **Completed (Docs Only)**                                  | 23 specification & governance files authored; reconciled in Phase 1 & expanded to 46 tables in Phase 2                                                                                                                                                                                                                               |
+| **1**  | Imperial Noir Design System & Monorepo Foundation         |                      **Completed & Verified (Remediated in Phase 2)**                       | `ws` vulnerability patched, `format:check` fixed, production bundle stripped of preview fixtures (`~135 kB` landing JS gzip `<= 160 kB`)                                                                                                                                                                                             |
+| **2**  | Secure Identity, Database, Founder Access & Staging       | **Implementation & Local Verification Complete (Remote Push/Deploy Pending Founder Login)** | Migrations `0001`+`0002` applied cleanly (`46` app tables + 7 atomic triggers); `format:check`, `typecheck`, `lint`, `audit`, `build` (landing JS ~135 kB gzip, zero preview fixtures in `dist/`), `test` (21/21 unit + D1 integration), and `test:e2e` (3/3 Playwright Chrome WebAuthn + Axe WCAG 2.2 AA + 11 screenshots) passing. |
+| **3**  | Contractor Business Management Core                       |                                         Not Started                                         | —                                                                                                                                                                                                                                                                                                                                    |
+| **4**  | ScopeLock & ProfitGuard Engines                           |                                         Not Started                                         | —                                                                                                                                                                                                                                                                                                                                    |
+| **5**  | Customer Portal & Public LeadConnect                      |                                         Not Started                                         | —                                                                                                                                                                                                                                                                                                                                    |
+| **6**  | Workers, Subcontractors, Supervisors & Suppliers          |                                         Not Started                                         | —                                                                                                                                                                                                                                                                                                                                    |
+| **7**  | Kannada VoiceOS & Accessibility                           |                                         Not Started                                         | —                                                                                                                                                                                                                                                                                                                                    |
+| **8**  | Dependency Intelligence, HiddenWorks & Building Passports |                                         Not Started                                         | —                                                                                                                                                                                                                                                                                                                                    |
+| **9**  | Cloud Deployment, Offline Sync & CI/CD                    |                                         Not Started                                         | —                                                                                                                                                                                                                                                                                                                                    |
+| **10** | Security Hardening, E2E Testing & Optimization            |                                         Not Started                                         | —                                                                                                                                                                                                                                                                                                                                    |
+| **11** | Private Release, Founder Demonstration & Pilot Readiness  |                                         Not Started                                         | —                                                                                                                                                                                                                                                                                                                                    |
 
 ---
 
-## Truthful Capability Status (End of Phase 1)
-- **Implemented & Verified:**
-  - Local Git repository (`git init`, no remote) + `pnpm` workspace (`apps/web`, `apps/api`, `packages/schemas`, `packages/domain`, `packages/ui`, `tests`).
-  - Strict TypeScript (`5.9.3`), ESLint (`10.16.0`), Prettier (`3.10.1`), Vitest (`5.1.2`), Playwright (`1.65.2`), `@axe-core/playwright` (`4.14.1`).
-  - Imperial Noir design system (`@nirmaan/ui`) with local `Manrope`, `Cormorant Garamond`, `Noto Sans Kannada` fonts (`SIL OFL 1.1`), original SVG/PNG brand assets, High-Contrast accessibility mode, and Kannada/English i18n (`kn`/`en` with native-speaker review flagged).
-  - Public Landing Page, Live System Status Page, PWA Manifest + Service Worker (bypassing `/api/*`), and development-only role shells (strictly disabled in production builds).
-  - Hono Cloudflare Worker API (`apps/api`) with `/api/v1/health`, `/api/v1/version`, `/api/v1/storage/status`, JSON 404 handling, security headers, and `MediaStorageAdapter` (`DeferredStorageAdapter`).
-  - Exact integer-paise formatting (`formatInrFromPaise`) and `BigInt` `mulDivHalfUp` helpers (`packages/domain`).
-- **Planned / Not Started (Explicitly Deferred to Phases 2–11):**
-  - Production authentication, D1 SQLite migrations, tenant/project RBAC enforcement, contractor ledger persistence, ScopeLock server workflows, customer approvals, Kannada Web Speech recognition, cloud object storage, billing, and remote deployment.
+## Truthful Capability Status (Phase 2)
+
+- **Implemented:**
+  - Genuine D1 SQLite migrations `0001_init.sql` (39 tables) + `0002_phase2_auth_and_guards.sql` (7 tables + 7 `BEFORE INSERT ... RAISE(ABORT)` atomic triggers).
+  - Passwordless FIDO2/WebAuthn Passkey authentication (`@simplewebauthn/server` + `@simplewebauthn/browser`), 8 single-use 128-bit recovery codes, step-up re-authentication, CSRF + Origin validation, and session rotation/revocation.
+  - One-time `/founder-setup` provisioning + isolated lazy-loaded `/app/admin` Founder Command Centre showing real D1 telemetry only, audited suspend/reactivate, and explicit `support_access_grants` authorization checks.
+  - Self-service contractor registration, workspace switching, idempotent business creation, role/project-scoped invitations, and role-tailored authenticated views (`/app/contractor`, `/app/contractor/simple`, `/app/customer`, `/app/worker`, `/app/supervisor`, `/app/supplier`, `/app/accountant`, `/app/security`).
+  - Shared-device sign-out clearing IndexedDB Dexie stores, private Cache Storage entries, and `sessionStorage`.
+  - GitHub Actions CI workflow (`.github/workflows/ci.yml`) and local Git `main` + `develop` history.
+- **Blocked Externally (Requires Founder Interactive Login):**
+  - Private GitHub remote push (`Haris87-star/nirmaan-nexus`) — `gh` CLI is not installed on this host and remote repository returns not found without GitHub authentication.
+  - Remote Cloudflare staging deployment (`wrangler` login is unauthenticated on this host); all D1 migrations and Worker API + Web tests run locally against real local D1 + `wrangler dev`.
+- **Planned / Not Started (Phases 3–11):**
+  - Quotations, SmartContract revisions, ScopeLock interactive workflow, ProfitGuard cost/margin ledger, worker attendance/wage accrual, Kannada ASR voice transcription, R2 object storage media uploads, and billing/plan administration.

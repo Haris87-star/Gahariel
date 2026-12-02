@@ -1,4 +1,4 @@
-const SHELL_CACHE = 'nn-app-shell-v1';
+const SHELL_CACHE = 'nn-app-shell-v2';
 const APP_SHELL_URLS = [
   '/',
   '/manifest.webmanifest',
@@ -8,9 +8,7 @@ const APP_SHELL_URLS = [
 ];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(SHELL_CACHE).then((cache) => cache.addAll(APP_SHELL_URLS)),
-  );
+  event.waitUntil(caches.open(SHELL_CACHE).then((cache) => cache.addAll(APP_SHELL_URLS)));
   self.skipWaiting();
 });
 
@@ -20,9 +18,7 @@ self.addEventListener('activate', (event) => {
       .keys()
       .then((keys) =>
         Promise.all(
-          keys
-            .filter((key) => key !== SHELL_CACHE)
-            .map((staleKey) => caches.delete(staleKey)),
+          keys.filter((key) => key !== SHELL_CACHE).map((staleKey) => caches.delete(staleKey)),
         ),
       )
       .then(() => self.clients.claim()),
