@@ -24,6 +24,7 @@ import {
 } from '@nirmaan/ui';
 import { PreferencesProvider } from '../../apps/web/src/state/PreferencesContext.js';
 import { AuthProvider } from '../../apps/web/src/state/AuthContext.js';
+import { humanizeRole, humanizeStatus } from '../../apps/web/src/i18n/statusLabels.js';
 import PublicLandingPage from '../../apps/web/src/routes/PublicLandingPage.js';
 import ContractorShell from '../../apps/web/src/routes/shells/ContractorShell.js';
 import * as devMode from '../../apps/web/src/config/devMode.js';
@@ -194,7 +195,17 @@ describe('Design System Primitives, Routing, i18n, and Production Preview Bounda
       </LazyMotion>,
     );
 
-    expect(screen.queryByLabelText(/Dev Role Shell/i)).not.toBeInTheDocument();
-    expect(screen.getByText(/Authentication Required|ಅಧಿಕೃತ ಲಾಗಿನ್ ಅಗತ್ಯವಿದೆ/i)).toBeInTheDocument();
+    expect(screen.queryByLabelText(/Dev Role Shell|Switch preview role/i)).not.toBeInTheDocument();
+    expect(
+      screen.getByText(/Sign-In Required|Authentication Required|ಸೈನ್ ಇನ್ ಅಗತ್ಯವಿದೆ/i),
+    ).toBeInTheDocument();
+  });
+
+  it('maps raw workflow enums and role codes to natural human English & Kannada copy', () => {
+    expect(humanizeStatus('contractor_approved', 'en').label).toBe('Awaiting customer approval');
+    expect(humanizeStatus('implemented', 'en').label).toBe('Work change completed');
+    expect(humanizeStatus('contractor_approved', 'kn').label).toBe('ಮನೆ ಮಾಲೀಕರ ಒಪ್ಪಿಗೆಗೆ ಬಾಕಿ');
+    expect(humanizeRole('customer', 'en')).toBe('Homeowner');
+    expect(humanizeRole('customer', 'kn')).toBe('ಮನೆ ಮಾಲೀಕ');
   });
 });

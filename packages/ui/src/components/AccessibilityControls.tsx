@@ -17,12 +17,15 @@ export function LanguageSelector({
       aria-label={label}
       className="inline-flex min-h-[48px] items-center rounded-[6px] border border-[rgba(198,164,119,0.35)] bg-[#17181B] p-1"
     >
-      <Globe className="mx-2 h-4 w-4 text-[#C6A477] shrink-0" aria-hidden="true" />
+      <Globe
+        className="mx-1.5 hidden h-4 w-4 shrink-0 text-[#C6A477] sm:block"
+        aria-hidden="true"
+      />
       <button
         type="button"
         aria-pressed={locale === 'kn'}
         onClick={() => onChange('kn')}
-        className={`min-h-[40px] rounded-[4px] px-3 py-1.5 text-sm font-semibold cursor-pointer transition-colors ${
+        className={`min-h-[40px] rounded-[4px] px-2.5 py-1.5 text-sm font-semibold cursor-pointer transition-colors sm:px-3 ${
           locale === 'kn' ? 'bg-[#C6A477] text-[#101113]' : 'text-[#F1EDE6] hover:bg-[#242528]'
         }`}
       >
@@ -32,7 +35,7 @@ export function LanguageSelector({
         type="button"
         aria-pressed={locale === 'en'}
         onClick={() => onChange('en')}
-        className={`min-h-[40px] rounded-[4px] px-3 py-1.5 text-sm font-semibold cursor-pointer transition-colors ${
+        className={`min-h-[40px] rounded-[4px] px-2.5 py-1.5 text-sm font-semibold cursor-pointer transition-colors sm:px-3 ${
           locale === 'en' ? 'bg-[#C6A477] text-[#101113]' : 'text-[#F1EDE6] hover:bg-[#242528]'
         }`}
       >

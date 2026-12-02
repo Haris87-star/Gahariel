@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { startAuthentication } from '@simplewebauthn/browser';
 import type { PublicKeyCredentialRequestOptionsJSON } from '@simplewebauthn/browser';
 import { Activity, Building2, ShieldCheck } from 'lucide-react';
@@ -14,7 +14,9 @@ import {
 } from '@nirmaan/ui';
 import { z } from 'zod';
 import { apiRequest, ClientApiError, webauthnOptionsResponseSchema } from '../../lib/apiClient.js';
+import { humanizeStatus } from '../../i18n/statusLabels.js';
 import { useAuth } from '../../state/AuthContext.js';
+import { usePreferences } from '../../state/PreferencesContext.js';
 import { AuthenticatedShell } from './AppShellGuards.js';
 
 const adminOverviewSchema = z.object({
@@ -85,6 +87,7 @@ const statusPatchSchema = z.object({ status: z.string(), version: z.number() }).
 
 export default function FounderCommandCentrePage() {
   const { csrfToken, refreshAuth } = useAuth();
+  const { locale } = usePreferences();
   const { pushToast } = useToast();
 
   const [loading, setLoading] = useState(true);
@@ -100,7 +103,7 @@ export default function FounderCommandCentrePage() {
   );
   const [supportError, setSupportError] = useState<string | null>(null);
 
-  const loadAdminConsole = useCallback(async () => {
+  async function reloadAdminConsole() {
     setLoading(true);
     setLoadError(null);
     try {
@@ -121,7 +124,7 @@ export default function FounderCommandCentrePage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }
 
   useEffect(() => {
     let active = true;
@@ -196,8 +199,8 @@ export default function FounderCommandCentrePage() {
           throw err;
         }
       }
-      pushToast({ title: `Tenant ${tenant.name} -> ${nextStatus}`, tone: 'verified' });
-      await loadAdminConsole();
+      pushToast({ title: `Tenant ${tenant.name} updated`, tone: 'verified' });
+      await reloadAdminConsole();
     } catch (err) {
       pushToast({
         title: err instanceof ClientApiError ? err.message : 'Unable to update tenant status',
@@ -233,8 +236,8 @@ export default function FounderCommandCentrePage() {
           throw err;
         }
       }
-      pushToast({ title: `User ${target.displayName} -> ${nextStatus}`, tone: 'verified' });
-      await loadAdminConsole();
+      pushToast({ title: `User ${target.displayName} updated`, tone: 'verified' });
+      await reloadAdminConsole();
     } catch (err) {
       pushToast({
         title: err instanceof ClientApiError ? err.message : 'Unable to update user status',
@@ -279,16 +282,16 @@ export default function FounderCommandCentrePage() {
   return (
     <AuthenticatedShell roleLabel="Founder Command Centre" navItems={navItems}>
       <div className="space-y-8">
-        <div className="border-b border-[rgba(198,164,119,0.28)] pb-5">
-          <p className="text-xs font-semibold uppercase tracking-widest text-[#C6A477]">
-            Privileged Platform Governance
+        <div className="border-b border-[rgba(198,164,119,0.24)] pb-5">
+          <p className="text-xs font-semibold tracking-widest text-[#C6A477] uppercase">
+            Platform Governance & Health
           </p>
-          <h1 className="mt-1 font-display text-3xl font-semibold text-[#F1EDE6]">
+          <h1 className="mt-1 font-editorial text-3xl font-semibold text-[#F1EDE6] sm:text-4xl">
             Founder Command Centre
           </h1>
-          <p className="mt-2 text-[15px] text-[#b9babd]">
-            Live Cloudflare D1 telemetry and audited platform administration. Zero fabricated
-            metrics or unrestricted private tenant reads.
+          <p className="mt-2 max-w-2xl text-[15px] text-[#b9babd]">
+            Live database telemetry, tenant lifecycle controls, security audit trail, and
+            owner-authorized support access.
           </p>
         </div>
 
@@ -298,65 +301,63 @@ export default function FounderCommandCentrePage() {
           <StatusIndicator tone="critical" label={loadError} />
         ) : (
           <>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
-              <SurfaceCard elevated>
-                <p className="text-xs font-semibold uppercase tracking-wider text-[#C6A477]">
+            {/* Editorial Flat Hairline Metric Strip (Replaces Generic Box Grid) */}
+            <div className="grid grid-cols-2 divide-x divide-[rgba(198,164,119,0.2)] border-y border-[rgba(198,164,119,0.2)] sm:grid-cols-3 lg:grid-cols-5">
+              <div className="px-4 py-4">
+                <p className="text-xs font-semibold tracking-wider text-[#C6A477] uppercase">
                   Businesses
                 </p>
-                <p className="text-xs text-[#929395]">Live D1 count</p>
-                <p className="pt-2 font-display text-3xl font-semibold tabular-nums text-[#F1EDE6]">
+                <p className="mt-1 font-editorial text-3xl font-semibold tabular-nums text-[#F1EDE6]">
                   {overview.registeredBusinesses}
                 </p>
-              </SurfaceCard>
-              <SurfaceCard elevated>
-                <p className="text-xs font-semibold uppercase tracking-wider text-[#C6A477]">
+              </div>
+              <div className="px-4 py-4">
+                <p className="text-xs font-semibold tracking-wider text-[#C6A477] uppercase">
                   Active Tenants
                 </p>
-                <p className="text-xs text-[#929395]">Live D1 count</p>
-                <p className="pt-2 font-display text-3xl font-semibold tabular-nums text-[#F1EDE6]">
+                <p className="mt-1 font-editorial text-3xl font-semibold tabular-nums text-[#F1EDE6]">
                   {overview.activeBusinesses}
                 </p>
-              </SurfaceCard>
-              <SurfaceCard elevated>
-                <p className="text-xs font-semibold uppercase tracking-wider text-[#C6A477]">
+              </div>
+              <div className="border-t border-[rgba(198,164,119,0.2)] px-4 py-4 sm:border-t-0">
+                <p className="text-xs font-semibold tracking-wider text-[#C6A477] uppercase">
                   Users
                 </p>
-                <p className="text-xs text-[#929395]">Live D1 count</p>
-                <p className="pt-2 font-display text-3xl font-semibold tabular-nums text-[#F1EDE6]">
+                <p className="mt-1 font-editorial text-3xl font-semibold tabular-nums text-[#F1EDE6]">
                   {overview.registeredUsers}
                 </p>
-              </SurfaceCard>
-              <SurfaceCard elevated>
-                <p className="text-xs font-semibold uppercase tracking-wider text-[#C6A477]">
+              </div>
+              <div className="border-t border-[rgba(198,164,119,0.2)] px-4 py-4 lg:border-t-0">
+                <p className="text-xs font-semibold tracking-wider text-[#C6A477] uppercase">
                   Active Sessions
                 </p>
-                <p className="text-xs text-[#929395]">Live D1 count</p>
-                <p className="pt-2 font-display text-3xl font-semibold tabular-nums text-[#F1EDE6]">
+                <p className="mt-1 font-editorial text-3xl font-semibold tabular-nums text-[#F1EDE6]">
                   {overview.activeSessions}
                 </p>
-              </SurfaceCard>
-              <SurfaceCard elevated>
-                <p className="text-xs font-semibold uppercase tracking-wider text-[#C6A477]">
+              </div>
+              <div className="border-t border-[rgba(198,164,119,0.2)] px-4 py-4 lg:border-t-0">
+                <p className="text-xs font-semibold tracking-wider text-[#C6A477] uppercase">
                   Audit Events
                 </p>
-                <p className="text-xs text-[#929395]">{overview.environment}</p>
-                <p className="pt-2 font-display text-3xl font-semibold tabular-nums text-[#C6A477]">
+                <p className="mt-1 font-editorial text-3xl font-semibold tabular-nums text-[#C6A477]">
                   {overview.totalAuditEvents}
                 </p>
-              </SurfaceCard>
+              </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3 rounded-[8px] border border-[rgba(241,237,230,0.16)] bg-[#17181B] px-5 py-4 text-sm">
+            <div className="flex flex-wrap items-center gap-3 border-l-2 border-[#C6A477] pl-4 text-sm text-[#b9babd]">
               <Activity className="h-4 w-4 text-[#C6A477]" aria-hidden="true" />
               <span>D1 Database: {overview.databaseStatus}</span>
               <span aria-hidden="true">·</span>
-              <span>Storage Adapter: {overview.storageMode}</span>
+              <span>Storage: {overview.storageMode}</span>
               <span aria-hidden="true">·</span>
               <span>Build: {overview.appVersion}</span>
+              <span aria-hidden="true">·</span>
+              <span>Environment: {overview.environment}</span>
             </div>
 
             <section className="space-y-3">
-              <h2 className="font-display text-2xl font-semibold text-[#F1EDE6]">
+              <h2 className="font-editorial text-2xl font-semibold text-[#F1EDE6]">
                 Registered Construction Businesses
               </h2>
               <DataTable
@@ -376,12 +377,10 @@ export default function FounderCommandCentrePage() {
                   {
                     key: 'status',
                     header: 'Status',
-                    render: (t) => (
-                      <StatusIndicator
-                        tone={t.status === 'active' ? 'verified' : 'critical'}
-                        label={`${t.status} (v${t.version})`}
-                      />
-                    ),
+                    render: (t) => {
+                      const s = humanizeStatus(t.status, locale);
+                      return <StatusIndicator tone={s.tone} label={`${s.label} (v${t.version})`} />;
+                    },
                   },
                   {
                     key: 'action',
@@ -402,7 +401,9 @@ export default function FounderCommandCentrePage() {
             </section>
 
             <section className="space-y-3">
-              <h2 className="font-display text-2xl font-semibold text-[#F1EDE6]">Platform Users</h2>
+              <h2 className="font-editorial text-2xl font-semibold text-[#F1EDE6]">
+                Platform Users
+              </h2>
               <DataTable
                 caption="Platform Users"
                 rows={users}
@@ -420,12 +421,10 @@ export default function FounderCommandCentrePage() {
                   {
                     key: 'status',
                     header: 'Status',
-                    render: (u) => (
-                      <StatusIndicator
-                        tone={u.status === 'active' ? 'verified' : 'critical'}
-                        label={u.status}
-                      />
-                    ),
+                    render: (u) => {
+                      const s = humanizeStatus(u.status, locale);
+                      return <StatusIndicator tone={s.tone} label={s.label} />;
+                    },
                   },
                   {
                     key: 'action',
@@ -454,8 +453,8 @@ export default function FounderCommandCentrePage() {
                   Tenant Support Summary Inspection
                 </h2>
                 <p className="text-sm text-[#929395]">
-                  Strictly gated by tenant-owner support_access_grants. Fails closed with 403
-                  SUPPORT_GRANT_REQUIRED otherwise.
+                  Requires an active tenant-owner authorization grant. Unlicensed tenant reads
+                  return HTTP 403.
                 </p>
               </div>
               <form
@@ -493,8 +492,8 @@ export default function FounderCommandCentrePage() {
             </SurfaceCard>
 
             <section className="space-y-3">
-              <h2 className="font-display text-2xl font-semibold text-[#F1EDE6]">
-                Recent Security & Governance Audit Trail
+              <h2 className="font-editorial text-2xl font-semibold text-[#F1EDE6]">
+                Security & Governance Audit Trail
               </h2>
               <DataTable
                 caption="Audit Logs"
@@ -526,23 +525,6 @@ export default function FounderCommandCentrePage() {
                 ]}
               />
             </section>
-
-            <SurfaceCard>
-              <div className="space-y-1">
-                <h2 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
-                  Planned Founder Capabilities (Phases 3–11)
-                </h2>
-                <p className="text-sm text-[#929395]">
-                  Explicitly unimplemented in Phase 2 — never mocked with placeholder charts.
-                </p>
-              </div>
-              <div className="grid grid-cols-1 gap-3 pt-4 text-sm text-[#b9babd] sm:grid-cols-2">
-                <p>• Subscription tier pricing & trial billing controls</p>
-                <p>• Hosting quota telemetry & automated D1 snapshot status</p>
-                <p>• Feature flags & tenant cohort announcements</p>
-                <p>• System maintenance banner & release governance</p>
-              </div>
-            </SurfaceCard>
           </>
         )}
       </div>

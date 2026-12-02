@@ -57,6 +57,9 @@ test.describe('Nirmaan Nexus Phase 2 WebAuthn, RBAC, Workspaces & Visual Audit',
     await page.evaluate(() => document.fonts.ready);
     await page.getByRole('button', { name: 'EN', exact: true }).click();
     await expect(page.getByRole('link', { name: /Create Account/i })).toBeVisible();
+    // Marketing landing page must not display technical jargon or raw DB enum identifiers
+    const landingText = await page.locator('main').innerText();
+    expect(landingText).not.toMatch(/contractor_approved|implemented|P0|P1|P2|\bDTO\b/);
     await page.screenshot({
       path: path.join(SCREENSHOT_DIR, '01-landing-desktop.png'),
       fullPage: true,
@@ -163,26 +166,27 @@ test.describe('Nirmaan Nexus Phase 2 WebAuthn, RBAC, Workspaces & Visual Audit',
     await contractorPage.getByRole('button', { name: /Open Workspace/i }).click();
     await expect(contractorPage).toHaveURL(/\/app\/contractor$/);
 
-    // Non-admin contractor accessing /app/admin sees Access Denied cleanly
+    // Non-admin contractor accessing /app/admin sees Access Restricted cleanly
     await contractorPage.goto('/app/admin');
-    await expect(contractorPage.getByRole('heading', { name: /Access Denied/i })).toBeVisible();
+    await expect(contractorPage.getByRole('heading', { name: /Access Restricted/i })).toBeVisible();
     await contractorPage.screenshot({
       path: path.join(SCREENSHOT_DIR, '06-access-denied.png'),
       fullPage: true,
     });
 
-    // Return to /app/contractor, create project & customer invitation
+    // Return to /app/contractor, create site & customer invitation
     await contractorPage.goto('/app/contractor');
-    await contractorPage.getByLabel(/Project code/i).fill('BLR-01');
-    await contractorPage.getByLabel(/Project name/i).fill('Indiranagar Residence');
+    await contractorPage.getByLabel(/Site code/i).fill('BLR-01');
+    await contractorPage.getByLabel(/Site name/i).fill('Indiranagar Residence');
     await contractorPage.getByLabel(/Estimated budget/i).fill('4500000');
     await contractorPage.getByLabel(/Site address/i).fill('12th Main, HAL 2nd Stage');
-    await contractorPage.getByRole('button', { name: /Save Project/i }).click();
+    await contractorPage.getByRole('button', { name: /Save Site/i }).click();
 
     await expect(contractorPage.getByRole('cell', { name: 'Indiranagar Residence' })).toBeVisible();
     await expect(contractorPage.getByText('₹45,00,000')).toBeVisible();
+    await expect(contractorPage.getByText('Planning in progress')).toBeVisible();
 
-    await contractorPage.getByLabel(/Scope to project/i).selectOption({ index: 1 });
+    await contractorPage.getByLabel(/Scope to site/i).selectOption({ index: 1 });
     await contractorPage.getByLabel(/Recipient name/i).fill('Suresh Homeowner');
     await contractorPage.getByRole('button', { name: /Generate Invitation Link/i }).click();
     const inviteUrlLocator = contractorPage.locator('p.break-all');
@@ -198,16 +202,53 @@ test.describe('Nirmaan Nexus Phase 2 WebAuthn, RBAC, Workspaces & Visual Audit',
       fullPage: true,
     });
 
-    // Simplified Kannada High-Contrast Mobile View (390x844)
-    await contractorPage.setViewportSize({ width: 390, height: 844 });
+    // Simplified Kannada High-Contrast Mobile View & Responsive Regression (320px, 360px, 390px, 430px)
     await contractorPage.goto('/app/contractor/simple');
+    for (const vp of [
+      { width: 320, height: 640 },
+      { width: 360, height: 800 },
+      { width: 390, height: 844 },
+      { width: 430, height: 932 },
+    ]) {
+      await contractorPage.setViewportSize(vp);
+      const overflow = await contractorPage.evaluate(
+        () => document.documentElement.scrollWidth > window.innerWidth,
+      );
+      expect(overflow, `Simplified mobile overflow at ${vp.width}x${vp.height}`).toBe(false);
+    }
+
+    await contractorPage.setViewportSize({ width: 390, height: 844 });
+    // Verify compact header height and unobstructed scroll above fixed bottom navigation
+    const headerBox = await contractorPage.locator('header').first().boundingBox();
+    expect(headerBox).not.toBeNull();
+    expect(headerBox!.height).toBeLessThanOrEqual(84);
+
+    await contractorPage.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    const navBox = await contractorPage.getByTestId('mobile-bottom-nav').boundingBox();
+    const lastActionBox = await contractorPage.locator('main button').last().boundingBox();
+    expect(navBox).not.toBeNull();
+    expect(lastActionBox).not.toBeNull();
+    expect(lastActionBox!.y + lastActionBox!.height).toBeLessThanOrEqual(navBox!.y + 2);
+
+    await contractorPage.evaluate(() => window.scrollTo(0, 0));
     await contractorPage.getByRole('button', { name: 'ಕನ್ನಡ', exact: true }).click();
+    await expect(
+      contractorPage.getByRole('button', { name: 'ಮಾತನಾಡಿ', exact: true }).first(),
+    ).toBeVisible();
+    await expect(
+      contractorPage.getByRole('button', { name: 'ಲೆಕ್ಕ ಕೇಳಿ', exact: true }),
+    ).toBeVisible();
+
+    // Expand mobile preferences menu and enable High Contrast
+    await contractorPage
+      .getByRole('button', { name: /ಸೆಟ್ಟಿಂಗ್ ಮತ್ತು ಮೆನು|Account & settings menu/i })
+      .click();
     await contractorPage.getByRole('button', { name: /ಹೆಚ್ಚು ಕಾಂಟ್ರಾಸ್ಟ್|High Contrast/i }).click();
     await expect(contractorPage.locator('html')).toHaveAttribute('data-contrast', 'high');
-    const simpleOverflow = await contractorPage.evaluate(
-      () => document.documentElement.scrollWidth > window.innerWidth,
-    );
-    expect(simpleOverflow).toBe(false);
+    // Close menu cleanly before taking simplified screenshot
+    await contractorPage
+      .getByRole('button', { name: /ಸೆಟ್ಟಿಂಗ್ ಮತ್ತು ಮೆನು|Account & settings menu/i })
+      .click();
     const simpleAxe = await new AxeBuilder({ page: contractorPage })
       .withTags(['wcag2a', 'wcag2aa', 'wcag22aa'])
       .analyze();
@@ -240,8 +281,10 @@ test.describe('Nirmaan Nexus Phase 2 WebAuthn, RBAC, Workspaces & Visual Audit',
 
     await expect(customerPage).toHaveURL(/\/app\/customer$/);
     await expect(customerPage.getByText('Indiranagar Residence')).toBeVisible();
-    // Privacy invariant: contractor internal estimate is omitted from homeowner view
+    // Privacy invariant & human language: no internal builder costs and no technical DTO jargon
     await expect(customerPage.getByText('45,00,000')).toHaveCount(0);
+    const custBody = await customerPage.locator('main').innerText();
+    expect(custBody).not.toMatch(/\bDTO\b|contractor_approved|implemented/);
     await customerPage.screenshot({
       path: path.join(SCREENSHOT_DIR, '10-customer-workspace.png'),
       fullPage: true,

@@ -100,9 +100,11 @@ export function SurfaceCard({
 }) {
   return (
     <section
-      className={`rounded-[8px] border border-[rgba(241,237,230,0.16)] ${
-        elevated ? 'bg-[#242528]' : 'bg-[#17181B]'
-      } p-5 ${className}`}
+      className={`rounded-[6px] border ${
+        elevated
+          ? 'border-[rgba(198,164,119,0.28)] bg-[#1C1D20]'
+          : 'border-[rgba(241,237,230,0.1)] bg-[#151619]'
+      } p-5 sm:p-6 ${className}`}
     >
       {children}
     </section>

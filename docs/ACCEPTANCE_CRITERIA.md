@@ -37,6 +37,8 @@ Every requirement below must be verified empirically before marking its correspo
 - **AC-OFF-01:** Creating 5 offline drafts, closing and reopening the browser, and restoring internet syncs all 5 drafts once (exact idempotency; zero duplicates).
 - **AC-OFF-02:** Clicking Logout deletes the user's Dexie IndexedDB database and private Service Worker API cache entries.
 - **AC-UI-01:** All P0 screens pass `@axe-core/playwright` WCAG 2.2 AA rules in both Imperial Noir and High-Contrast (`data-contrast="high"`) modes at `360x800` viewport with touch targets `>= 48x48px`.
+- **AC-UI-02:** Responsive layouts across `320px`, `360px`, `390px`, and `430px` mobile viewports render with zero horizontal overflow (`scrollWidth <= innerWidth`), single-row compact headers (secondary controls cleanly tucked in an accessible menu), `viewport-fit=cover` safe-area support, and non-overlapping bottom clearance above fixed mobile navigation at full scroll.
+- **AC-UI-03:** User-facing copy displays zero raw database enums (`contractor_approved`, `implemented`) or internal engineering jargon (`DTO`, `P0/P1/P2`, phase tags) outside developer-only previews.
 - **AC-OPS-01 (Laptop-Off Gate):** Deployed app passes full end-to-end smoke test (Contractor login -> Voice expense -> ScopeLock CR -> Customer approval -> ProfitGuard check) from an independent mobile phone on cellular 4G while the founder's laptop is completely switched off.
 
 ## 6. Founder Command Centre, Security & Craft Quality Gate Criteria

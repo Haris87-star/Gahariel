@@ -58,10 +58,12 @@ test.describe('Nirmaan Nexus Phase 1 End-to-End, Accessibility & Visual Audit', 
     await signInLink.focus();
     await expect(signInLink).toBeFocused();
 
-    // 2. Responsive Overflow Checks across 360px, 390px, 768px, 1440px
+    // 2. Responsive Overflow Checks across 320px, 360px, 390px, 430px, 768px, 1440px
     for (const vp of [
+      { width: 320, height: 640 },
       { width: 360, height: 800 },
       { width: 390, height: 844 },
+      { width: 430, height: 932 },
       { width: 768, height: 1024 },
       { width: 1440, height: 900 },
     ]) {
@@ -106,7 +108,7 @@ test.describe('Nirmaan Nexus Phase 1 End-to-End, Accessibility & Visual Audit', 
     await page.getByRole('button', { name: 'ಕನ್ನಡ' }).click();
     await page.goto('/preview/contractor-simple');
     await page.evaluate(() => document.fonts.ready);
-    await expect(page.getByText(/ನಿರ್ಮಾಣ್ ನೆಕ್ಸಸ್ · ಸುಲಭ ಮೋಡ್/)).toBeVisible();
+    await expect(page.getByText(/ಸರಳ ಸೈಟ್ ಮೋಡ್/)).toBeVisible();
     await page.screenshot({
       path: path.join(SCREENSHOT_DIR, '04-contractor-simplified-kannada.png'),
       fullPage: true,
@@ -193,8 +195,12 @@ test.describe('Nirmaan Nexus Phase 1 End-to-End, Accessibility & Visual Audit', 
 
     // Verify production build strictly excludes dev role previews & role switcher
     await page.goto('http://127.0.0.1:4173/preview/contractor');
-    await expect(page.getByLabel(/Dev Role Shell|ಪಾತ್ರ ಪರದೆ ಬದಲಿಸಿ/i)).toHaveCount(0);
-    await expect(page.getByText(/Authentication Required|ಅಧಿಕೃತ ಲಾಗಿನ್ ಅಗತ್ಯವಿದೆ/i)).toBeVisible();
+    await expect(page.getByLabel(/Dev Role Shell|Switch preview role|ಪಾತ್ರ ಪರದೆ ಬದಲಿಸಿ/i)).toHaveCount(
+      0,
+    );
+    await expect(
+      page.getByText(/Sign-In Required|Authentication Required|ಸೈನ್ ಇನ್ ಅಗತ್ಯವಿದೆ/i),
+    ).toBeVisible();
 
     // Simulate going offline and verifying honest connectivity banner
     await cdp.send('Network.emulateNetworkConditions', {
@@ -207,7 +213,9 @@ test.describe('Nirmaan Nexus Phase 1 End-to-End, Accessibility & Visual Audit', 
     await page.goto('http://127.0.0.1:4173/').catch(() => undefined);
     await page.evaluate(() => window.dispatchEvent(new Event('offline')));
     await expect(
-      page.getByRole('status').filter({ hasText: /You are offline|ಇಂಟರ್ನೆಟ್ ಸಂಪರ್ಕ ಇಲ್ಲ/i }),
+      page
+        .getByRole('status')
+        .filter({ hasText: /No internet connection|You are offline|ಇಂಟರ್ನೆಟ್ ಸಂಪರ್ಕ ಇಲ್ಲ/i }),
     ).toBeVisible();
     await context.setOffline(false);
   });

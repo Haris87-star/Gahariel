@@ -41,7 +41,7 @@ export interface TranslationDictionary {
     scopelockBadge: string;
     scopelockTitle: string;
     scopelockBody: string;
-    scopelockStatesTitle: string;
+    scopelockSteps: readonly { title: string; detail: string }[];
     profitguardBadge: string;
     profitguardTitle: string;
     profitguardBody: string;
@@ -50,15 +50,13 @@ export interface TranslationDictionary {
     voiceTitle: string;
     voiceBody: string;
     voiceHonestNote: string;
-    modulesTitle: string;
-    modulesSubtitle: string;
+    capabilitiesTitle: string;
+    capabilitiesSubtitle: string;
+    capabilities: readonly { title: string; summary: string }[];
     faqTitle: string;
     faqs: readonly { q: string; a: string }[];
     footerOrigin: string;
     footerDisclaimer: string;
-    authDialogTitle: string;
-    authDialogBody: string;
-    authDialogClose: string;
   };
   shells: {
     devBanner: string;
@@ -100,12 +98,14 @@ export interface TranslationDictionary {
     confirmToastTitle: string;
     cancelToastTitle: string;
     actions: {
+      speak: { title: string; subtitle: string };
       expenses: { title: string; subtitle: string };
+      payments: { title: string; subtitle: string };
       workers: { title: string; subtitle: string };
       materials: { title: string; subtitle: string };
       work: { title: string; subtitle: string };
       photos: { title: string; subtitle: string };
-      changes: { title: string; subtitle: string };
+      listenAccounts: { title: string; subtitle: string };
     };
   };
   statusPage: {

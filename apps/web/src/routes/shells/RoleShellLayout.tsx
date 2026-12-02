@@ -49,6 +49,9 @@ export function RoleShellLayout({
       roleLabel={roleLabel}
       navItems={navItems}
       navAriaLabel={t.shells.navAriaLabel}
+      persistentActions={
+        <LanguageSelector locale={locale} onChange={setLocale} label={t.meta.languageGroupLabel} />
+      }
       banner={
         <div className="flex flex-wrap items-center justify-between gap-2 text-[#F1EDE6]">
           <span className="font-medium text-[#C6A477]">{t.shells.devBanner}</span>
@@ -78,11 +81,6 @@ export function RoleShellLayout({
               </option>
             ))}
           </select>
-          <LanguageSelector
-            locale={locale}
-            onChange={setLocale}
-            label={t.meta.languageGroupLabel}
-          />
           <ContrastToggle
             contrast={contrast}
             onToggle={toggleContrast}

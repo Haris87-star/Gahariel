@@ -12,6 +12,7 @@ import {
 import { z } from 'zod';
 import type { ContrastMode, Locale } from '@nirmaan/schemas';
 import { apiRequest } from '../../lib/apiClient.js';
+import { humanizeRole } from '../../i18n/statusLabels.js';
 import { useAuth } from '../../state/AuthContext.js';
 import { usePreferences } from '../../state/PreferencesContext.js';
 import { AccessDeniedPage } from '../auth/SecurityPages.js';
@@ -146,6 +147,14 @@ export function AuthenticatedShell({ roleLabel, navItems, children }: Authentica
       roleLabel={roleLabel}
       navItems={fullNav}
       navAriaLabel={t.shells.navAriaLabel}
+      menuToggleLabel={locale === 'kn' ? 'ಸೆಟ್ಟಿಂಗ್ ಮತ್ತು ಮೆನು' : 'Account & settings menu'}
+      persistentActions={
+        <LanguageSelector
+          locale={locale}
+          onChange={handleLocaleChange}
+          label={t.meta.languageGroupLabel}
+        />
+      }
       banner={
         !isOnline ? (
           <div className="flex items-center gap-2 text-[#f0b65a]">
@@ -173,7 +182,7 @@ export function AuthenticatedShell({ roleLabel, navItems, children }: Authentica
               >
                 {memberships.map((m) => (
                   <option key={m.tenantId} value={m.tenantId}>
-                    {m.tenantName} ({m.roleCode})
+                    {m.tenantName} ({humanizeRole(m.roleCode, locale)})
                   </option>
                 ))}
               </select>
@@ -190,11 +199,6 @@ export function AuthenticatedShell({ roleLabel, navItems, children }: Authentica
             </Link>
           ) : null}
 
-          <LanguageSelector
-            locale={locale}
-            onChange={handleLocaleChange}
-            label={t.meta.languageGroupLabel}
-          />
           <ContrastToggle
             contrast={contrast}
             onToggle={handleContrastToggle}

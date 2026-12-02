@@ -64,11 +64,15 @@ Nirmaan Nexus must look and operate like a bespoke architectural construction pl
   - Artificial marketing hyperbole, repetitive feature blurbs, fake user counts, invented testimonials, placeholder buttons, or unnatural literal Kannada translations.
 - **Role-Specific Design Grammar:**
   1. **Contractor (Standard):** Operational command center prioritizing fast entry, separated ProfitGuard financial buckets, and ScopeLock pipeline state.
-  2. **Contractor (Simplified / Limited-Literacy):** Single-column/spacious oversized icon tiles (`>= 64px`), prominent Kannada VoiceOS trigger, zero dense tables/charts, spoken guidance, and binary Save/Fix controls.
-  3. **Homeowner / Customer:** Calm editorial progress dossier focused on confidence—approved scope, site photographs, crystal-clear ScopeLock price deltas, and payment ledger.
-  4. **Worker / Subcontractor:** Minimal daily work & transparent wage statement (`OWN` scope only) with clear trade instructions and zero administrative noise.
+  2. **Contractor (Simplified / Limited-Literacy):** Prominent centered Microphone CTA (`ಮಾತನಾಡಿ` / Speak) above a compact 2-column grid of 8 recognizable operational icons (`Speak`, `Expenses`, `Payments`, `Workers`, `Materials`, `Work`, `Photographs`, `Listen to accounts`) using crisp, natural local Kannada labels (`>= 64px` touch targets), zero lengthy Kannada paragraphs or dev phase vocabulary, and binary Save/Fix confirmation patterns.
+  3. **Homeowner / Customer:** Calm editorial progress dossier focused on confidence—project photographs, milestones, upcoming activities, pending work-change approvals, payment transparency, construction documents, and building passport—without technical `DTO` phrasing or contractor cost clutter.
+  4. **Worker / Subcontractor:** Lightweight mobile-first view prioritizing assigned site work, attendance, wage/payment clarity, materials requests, site photos, and spoken cues with oversized controls.
   5. **Supplier:** Focused purchase-order & delivery-challan fulfillment workflow.
-  6. **Founder Command Centre:** Distinct platform-governance layout (infra health, hosting quotas, tenant lifecycle, security events, audit stream, release/backup state, subscription analytics) separated visually and structurally from contractor operations.
+  6. **Founder Command Centre:** Distinct platform-governance layout (infra health, hosting quotas, tenant lifecycle, security events, audit stream, release/backup state) separated visually and structurally from contractor operations.
+- **Mobile Navigation & Landing Craft Rules:**
+  - Public landing pages foreground customer/homeowner/contractor value and architectural storytelling rather than internal phase numbers, `P0/P1/P2` tags, or 20-card grids.
+  - Mobile layouts (`320px`, `360px`, `390px`, `430px`) keep headers single-row and compact via an accessible drawer/menu for secondary preferences, anchor bottom navigation with `env(safe-area-inset-bottom)`, and reserve `main` bottom padding so fixed navigation never obscures scrolled content.
+  - Raw database enum labels (`contractor_approved`, `implemented`, `planning`, etc.) MUST be mapped to human-readable EN/KN status labels in every user-facing workspace.
 
 ---
 
@@ -76,7 +80,7 @@ Nirmaan Nexus must look and operate like a bespoke architectural construction pl
 
 Before any phase is approved, engineering MUST:
 
-1. Render and visually inspect desktop (`1440px`) and mobile (`360px`/`390px`) screens.
+1. Render and visually inspect desktop (`1440px`) and mobile (`320px`/`360px`/`390px`/`430px`) screens, verifying scrolling clearance above fixed bottom bars.
 2. Exercise every implemented interactive control and verify live backend behavior where applicable.
 3. Run accessibility (`@axe-core/playwright` WCAG 2.2 AA), responsive overflow, and console-error checks.
 4. Review English and Kannada phrasing for clarity and check for leftover placeholder/stub content.
