@@ -77,6 +77,45 @@ async function handleCreateExpense(c: Context<AppEnv>, forcedProjectId?: string)
     await verifyProjectAccess(db, active.tenantId, user.id, active.roleCode, projectId);
   }
 
+  let commitmentRow: {
+    id: string;
+    original_committed_paise: number;
+    incurred_consumed_paise: number;
+    status: string;
+  } | null = null;
+  if (body.commitmentId) {
+    if (!projectId || scope !== 'project') {
+      throw new ApiHttpError(
+        400,
+        'COMMITMENT_REQUIRES_PROJECT',
+        'Open commitments can only be linked to site-scoped expenses.',
+      );
+    }
+    commitmentRow = await db
+      .prepare(
+        `SELECT id, original_committed_paise, incurred_consumed_paise, status
+         FROM project_commitments
+         WHERE id = ?1 AND tenant_id = ?2 AND project_id = ?3`,
+      )
+      .bind(body.commitmentId, active.tenantId, projectId)
+      .first<{
+        id: string;
+        original_committed_paise: number;
+        incurred_consumed_paise: number;
+        status: string;
+      }>();
+    if (!commitmentRow) {
+      throw new ApiHttpError(404, 'COMMITMENT_NOT_FOUND', 'Project commitment not found.');
+    }
+    if (commitmentRow.status === 'cancelled') {
+      throw new ApiHttpError(
+        409,
+        'COMMITMENT_CANCELLED',
+        'Cancelled commitments cannot absorb new expenses.',
+      );
+    }
+  }
+
   if (body.category === 'custom') {
     if (!body.customCategoryId) {
       throw new ApiHttpError(400, 'CUSTOM_CATEGORY_REQUIRED', 'Select a custom category.');
@@ -131,39 +170,71 @@ async function handleCreateExpense(c: Context<AppEnv>, forcedProjectId?: string)
         totalPaise,
         expenseDate: body.expenseDate,
         paymentState: body.paymentState,
+        commitmentId: body.commitmentId ?? null,
         approvalStatus: 'confirmed',
       },
     },
   };
 
+  const expenseInsertStmt = commitmentRow
+    ? db
+        .prepare(
+          `INSERT INTO expenses
+           (id, tenant_id, project_id, expense_scope, category, custom_category_id, description,
+            vendor_name, payment_method, reference_no, amount_paise, tax_paise, total_paise,
+            expense_date, payment_state, commitment_id, approval_status, created_by, created_at, updated_at)
+           VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, 'confirmed', ?17, ?18, ?18)`,
+        )
+        .bind(
+          expenseId,
+          active.tenantId,
+          projectId,
+          scope,
+          body.category,
+          body.customCategoryId ?? null,
+          body.description,
+          body.vendorName ?? null,
+          body.paymentMethod,
+          body.referenceNo ?? null,
+          body.amountPaise,
+          body.taxPaise,
+          totalPaise,
+          body.expenseDate,
+          body.paymentState,
+          commitmentRow.id,
+          user.id,
+          nowIso,
+        )
+    : db
+        .prepare(
+          `INSERT INTO expenses
+           (id, tenant_id, project_id, expense_scope, category, custom_category_id, description,
+            vendor_name, payment_method, reference_no, amount_paise, tax_paise, total_paise,
+            expense_date, payment_state, approval_status, created_by, created_at, updated_at)
+           VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, 'confirmed', ?16, ?17, ?17)`,
+        )
+        .bind(
+          expenseId,
+          active.tenantId,
+          projectId,
+          scope,
+          body.category,
+          body.customCategoryId ?? null,
+          body.description,
+          body.vendorName ?? null,
+          body.paymentMethod,
+          body.referenceNo ?? null,
+          body.amountPaise,
+          body.taxPaise,
+          totalPaise,
+          body.expenseDate,
+          body.paymentState,
+          user.id,
+          nowIso,
+        );
+
   const batch: D1PreparedStatement[] = [
-    db
-      .prepare(
-        `INSERT INTO expenses
-         (id, tenant_id, project_id, expense_scope, category, custom_category_id, description,
-          vendor_name, payment_method, reference_no, amount_paise, tax_paise, total_paise,
-          expense_date, payment_state, approval_status, created_by, created_at, updated_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, 'confirmed', ?16, ?17, ?17)`,
-      )
-      .bind(
-        expenseId,
-        active.tenantId,
-        projectId,
-        scope,
-        body.category,
-        body.customCategoryId ?? null,
-        body.description,
-        body.vendorName ?? null,
-        body.paymentMethod,
-        body.referenceNo ?? null,
-        body.amountPaise,
-        body.taxPaise,
-        totalPaise,
-        body.expenseDate,
-        body.paymentState,
-        user.id,
-        nowIso,
-      ),
+    expenseInsertStmt,
     buildAuditInsert(db, {
       tenantId: active.tenantId,
       actorUserId: user.id,
@@ -178,10 +249,29 @@ async function handleCreateExpense(c: Context<AppEnv>, forcedProjectId?: string)
         category: body.category,
         totalPaise,
         paymentState: body.paymentState,
+        commitmentId: body.commitmentId ?? null,
       },
       createdAt: nowIso,
     }),
   ];
+
+  if (commitmentRow) {
+    batch.push(
+      db
+        .prepare(
+          `UPDATE project_commitments
+           SET incurred_consumed_paise = MIN(original_committed_paise, incurred_consumed_paise + ?1),
+               status = CASE
+                 WHEN incurred_consumed_paise + ?1 >= original_committed_paise THEN 'fulfilled'
+                 ELSE 'partially_incurred'
+               END,
+               version = version + 1,
+               updated_at = ?2
+           WHERE id = ?3 AND tenant_id = ?4 AND status <> 'cancelled'`,
+        )
+        .bind(totalPaise, nowIso, commitmentRow.id, active.tenantId),
+    );
+  }
 
   if (idem.key && idem.requestSha256) {
     batch.unshift(
@@ -502,6 +592,7 @@ export function createPhase3LedgerLabourRoutes(): Hono<AppEnv> {
           project_id: string | null;
           expense_scope: string;
           approval_status: string;
+          commitment_id: string | null;
           total_paise: number;
         }>();
 
@@ -532,6 +623,26 @@ export function createPhase3LedgerLabourRoutes(): Hono<AppEnv> {
           createdAt: nowIso,
         }),
       ];
+
+      if (existing.commitment_id) {
+        batch.push(
+          db
+            .prepare(
+              `UPDATE project_commitments
+               SET incurred_consumed_paise = MAX(0, incurred_consumed_paise - ?1),
+                   status = CASE
+                     WHEN status = 'cancelled' THEN 'cancelled'
+                     WHEN MAX(0, incurred_consumed_paise - ?1) = 0 THEN 'open'
+                     WHEN MAX(0, incurred_consumed_paise - ?1) < original_committed_paise THEN 'partially_incurred'
+                     ELSE 'fulfilled'
+                   END,
+                   version = version + 1,
+                   updated_at = ?2
+               WHERE id = ?3 AND tenant_id = ?4`,
+            )
+            .bind(existing.total_paise, nowIso, existing.commitment_id, active.tenantId),
+        );
+      }
 
       let replacementId: string | null = null;
       if (body.replacementExpense) {

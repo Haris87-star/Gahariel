@@ -10,6 +10,8 @@ import { createAuthRoutes } from './routes/auth.js';
 import { createPhase3CustomersProjectsRoutes } from './routes/phase3-customers-projects.js';
 import { createPhase3LedgerLabourRoutes } from './routes/phase3-ledger-labour.js';
 import { createPhase3QuotesContractsRoutes } from './routes/phase3-quotes-contracts.js';
+import { createPhase4ProfitGuardRoutes } from './routes/phase4-profitguard.js';
+import { createPhase4ScopeLockRoutes } from './routes/phase4-scopelock.js';
 import { createWorkspaceRoutes } from './routes/workspaces.js';
 import { resolveStorageAdapter, StorageDeferredError } from './storage/adapter.js';
 import type { AppEnv } from './types.js';
@@ -154,6 +156,8 @@ export function createApp(): Hono<AppEnv> {
   app.route('/api/v1', createPhase3CustomersProjectsRoutes());
   app.route('/api/v1', createPhase3QuotesContractsRoutes());
   app.route('/api/v1', createPhase3LedgerLabourRoutes());
+  app.route('/api/v1', createPhase4ScopeLockRoutes());
+  app.route('/api/v1', createPhase4ProfitGuardRoutes());
   app.route('/api/v1/admin', createAdminRoutes());
 
   // 10. Unknown API routes MUST return JSON 404, never frontend HTML

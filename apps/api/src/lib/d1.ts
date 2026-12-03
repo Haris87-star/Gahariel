@@ -92,6 +92,33 @@ export async function executeAtomicBatch(
         'User must hold an active membership in the target tenant.',
       );
     }
+    if (msg.includes('CONTRACT_VERSION_STALE') || msg.includes('contract_implementation_locks')) {
+      throw new ApiHttpError(
+        409,
+        'CONTRACT_VERSION_STALE',
+        'Contract moved to a newer version while this change was pending. Rebase onto the latest version first.',
+        {
+          messageKn: 'ಒಪ್ಪಂದವು ಈಗಾಗಲೇ ಹೊಸ ಆವೃತ್ತಿಗೆ ಬದಲಾಗಿದೆ. ದಯವಿಟ್ಟು ಹೊಸ ಆವೃತ್ತಿಗೆ ರೀಬೇಸ್ ಮಾಡಿ.',
+        },
+      );
+    }
+    if (msg.includes('idx_cr_mat_rec_unique_ref')) {
+      throw new ApiHttpError(
+        409,
+        'MATERIAL_RECOVERY_DUPLICATE',
+        'This material reference has already been credited in a change request recovery.',
+        {
+          messageKn: 'ಈ ಸಾಮಗ್ರಿ ಉಲ್ಲೇಖವನ್ನು ಈಗಾಗಲೇ ಬದಲಾವಣೆ ವಿನಂತಿಯಲ್ಲಿ ಮರುಪಡೆಯಲಾಗಿದೆ.',
+        },
+      );
+    }
+    if (msg.includes('CHANGE_REQUEST_EVENT_IMMUTABLE')) {
+      throw new ApiHttpError(
+        409,
+        'CHANGE_REQUEST_EVENT_IMMUTABLE',
+        'ScopeLock transition history entries are strictly append-only.',
+      );
+    }
     if (msg.includes('QUOTATION_REVISION_IMMUTABLE')) {
       throw new ApiHttpError(
         409,
