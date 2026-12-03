@@ -39,7 +39,12 @@ export interface DataTableProps<T> {
 
 export function DataTable<T>({ caption, columns, rows, rowKey, emptyLabel }: DataTableProps<T>) {
   return (
-    <div className="w-full overflow-x-auto rounded-[8px] border border-[rgba(241,237,230,0.18)] bg-[#17181B]">
+    <div
+      role="region"
+      aria-label={caption}
+      tabIndex={0}
+      className="w-full overflow-x-auto rounded-[8px] border border-[rgba(241,237,230,0.18)] bg-[#17181B] focus-visible:outline-2 focus-visible:outline-[#C6A477]"
+    >
       <table className="w-full min-w-[540px] border-collapse text-left">
         <caption className="sr-only">{caption}</caption>
         <thead>

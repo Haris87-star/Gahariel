@@ -203,6 +203,50 @@ const STATUS_LABELS: Record<string, { en: HumanStatus; kn: HumanStatus }> = {
     en: { label: 'Credited', tone: 'verified' },
     kn: { label: 'ಜಮಾ ಆಗಿದೆ', tone: 'verified' },
   },
+  published: {
+    en: { label: 'Published to homeowner', tone: 'verified' },
+    kn: { label: 'ಮನೆ ಮಾಲೀಕರಿಗೆ ಪ್ರಕಟಿಸಲಾಗಿದೆ', tone: 'verified' },
+  },
+  corrected: {
+    en: { label: 'Corrected update', tone: 'attention' },
+    kn: { label: 'ತಿದ್ದಲಾದ ವರದಿ', tone: 'attention' },
+  },
+  partially_paid: {
+    en: { label: 'Partially settled', tone: 'attention' },
+    kn: { label: 'ಭಾಗಶಃ ಪಾವತಿ', tone: 'attention' },
+  },
+  void: {
+    en: { label: 'Cancelled request', tone: 'neutral' },
+    kn: { label: 'ರದ್ದಾದ ವಿನಂತಿ', tone: 'neutral' },
+  },
+  new: {
+    en: { label: 'New enquiry', tone: 'bronze' },
+    kn: { label: 'ಹೊಸ ವಿಚಾರಣೆ', tone: 'bronze' },
+  },
+  contacted: {
+    en: { label: 'Contacted', tone: 'attention' },
+    kn: { label: 'ಸಂಪರ್ಕಿಸಲಾಗಿದೆ', tone: 'attention' },
+  },
+  under_discussion: {
+    en: { label: 'Under discussion', tone: 'bronze' },
+    kn: { label: 'ಚರ್ಚೆಯಲ್ಲಿದೆ', tone: 'bronze' },
+  },
+  quoted: {
+    en: { label: 'Quotation prepared', tone: 'bronze' },
+    kn: { label: 'ಕೊಟೇಷನ್ ಸಿದ್ಧವಾಗಿದೆ', tone: 'bronze' },
+  },
+  converted: {
+    en: { label: 'Converted to project', tone: 'verified' },
+    kn: { label: 'ಯೋಜನೆಯಾಗಿ ಬದಲಾಗಿದೆ', tone: 'verified' },
+  },
+  closed_unsuccessful: {
+    en: { label: 'Closed', tone: 'neutral' },
+    kn: { label: 'ಮುಕ್ತಾಯ', tone: 'neutral' },
+  },
+  spam: {
+    en: { label: 'Marked as spam', tone: 'critical' },
+    kn: { label: 'ಸ್ಪ್ಯಾಮ್ ಗುರುತು', tone: 'critical' },
+  },
 };
 
 export function humanizeStatus(rawStatus: string, locale: Locale): HumanStatus {

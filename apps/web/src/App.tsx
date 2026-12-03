@@ -16,6 +16,8 @@ const DEV_PREVIEWS_BUNDLED =
 
 // Route-level code splitting: heavy/role workspaces never load on landing startup
 const SystemStatusPage = lazy(() => import('./routes/SystemStatusPage.js'));
+const PublicBusinessProfilePage = lazy(() => import('./routes/PublicBusinessProfilePage.js'));
+const FounderVisionPage = lazy(() => import('./routes/FounderVisionPage.js'));
 
 // Phase 2 Auth & Onboarding Routes
 const LoginPage = lazy(() => import('./routes/auth/LoginPage.js'));
@@ -60,9 +62,21 @@ const ContractorPaymentsPage = lazy(() =>
 const ContractorLabourPage = lazy(() => import('./routes/app/ContractorLabourPage.js'));
 const ContractorScopeLockPage = lazy(() => import('./routes/app/ContractorScopeLockPage.js'));
 const ContractorProfitGuardPage = lazy(() => import('./routes/app/ContractorProfitGuardPage.js'));
+const ContractorLeadConnectPage = lazy(() => import('./routes/app/ContractorLeadConnectPage.js'));
+const NotificationsPage = lazy(() => import('./routes/app/NotificationsPage.js'));
 const SecuritySettingsPage = lazy(() => import('./routes/app/SecuritySettingsPage.js'));
 const CustomerWorkspacePage = lazy(() =>
-  import('./routes/app/RoleWorkspacePages.js').then((m) => ({ default: m.CustomerWorkspacePage })),
+  import('./routes/app/CustomerWorkspacePages.js').then((m) => ({ default: m.CustomerHomePage })),
+);
+const CustomerProjectDetailPage = lazy(() =>
+  import('./routes/app/CustomerWorkspacePages.js').then((m) => ({
+    default: m.CustomerProjectDetailPage,
+  })),
+);
+const CustomerPaymentsPage = lazy(() =>
+  import('./routes/app/CustomerWorkspacePages.js').then((m) => ({
+    default: m.CustomerPaymentsPage,
+  })),
 );
 const WorkerWorkspacePage = lazy(() =>
   import('./routes/app/RoleWorkspacePages.js').then((m) => ({ default: m.WorkerWorkspacePage })),
@@ -140,6 +154,8 @@ export function AppRoutes() {
     <Suspense fallback={<RouteFallback />}>
       <Routes>
         <Route path="/" element={<PublicLandingPage />} />
+        <Route path="/about" element={<FounderVisionPage />} />
+        <Route path="/b/:tenantSlug" element={<PublicBusinessProfilePage />} />
         <Route path="/system-status" element={<SystemStatusPage />} />
 
         {/* Auth & Onboarding */}
@@ -186,7 +202,12 @@ export function AppRoutes() {
             path="/app/contractor/projects/:projectId/profitguard"
             element={<ContractorProfitGuardPage />}
           />
+          <Route path="/app/contractor/leads" element={<ContractorLeadConnectPage />} />
           <Route path="/app/customer" element={<CustomerWorkspacePage />} />
+          <Route path="/app/customer/projects" element={<CustomerProjectDetailPage />} />
+          <Route path="/app/customer/projects/:projectId" element={<CustomerProjectDetailPage />} />
+          <Route path="/app/customer/payments" element={<CustomerPaymentsPage />} />
+          <Route path="/app/notifications" element={<NotificationsPage />} />
           <Route path="/app/worker" element={<WorkerWorkspacePage />} />
           <Route path="/app/supervisor" element={<SupervisorWorkspacePage />} />
           <Route path="/app/supplier" element={<SupplierWorkspacePage />} />

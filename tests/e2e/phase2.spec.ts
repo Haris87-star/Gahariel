@@ -186,6 +186,7 @@ test.describe('Nirmaan Nexus Phase 2 WebAuthn, RBAC, Workspaces & Visual Audit',
     await expect(contractorPage.getByText('₹45,00,000')).toBeVisible();
     await expect(contractorPage.getByText('Planning in progress')).toBeVisible();
 
+    await contractorPage.locator('summary', { hasText: /Team & Homeowner Invitations/i }).click();
     await contractorPage.getByLabel(/Scope to site/i).selectOption({ index: 1 });
     await contractorPage.getByLabel(/Recipient name/i).fill('Suresh Homeowner');
     await contractorPage.getByRole('button', { name: /Generate Invitation Link/i }).click();
@@ -236,7 +237,7 @@ test.describe('Nirmaan Nexus Phase 2 WebAuthn, RBAC, Workspaces & Visual Audit',
       contractorPage.getByRole('button', { name: 'ಮಾತನಾಡಿ', exact: true }).first(),
     ).toBeVisible();
     await expect(
-      contractorPage.getByRole('button', { name: 'ಲೆಕ್ಕ ಕೇಳಿ', exact: true }),
+      contractorPage.getByRole('button', { name: 'ಲೆಕ್ಕ ಕೇಳಿ', exact: true }).first(),
     ).toBeVisible();
 
     // Expand mobile preferences menu and enable High Contrast

@@ -5,12 +5,16 @@ import {
   Building2,
   Check,
   Delete,
+  FileSpreadsheet,
   GitBranch,
   Hammer,
   HardHat,
   IndianRupee,
   Layers,
+  Megaphone,
   Mic,
+  UserCheck,
+  Users,
   Volume2,
   Wallet,
   X,
@@ -32,6 +36,8 @@ import { useContractorNavItems } from './ContractorNav.js';
 
 type ActiveSimpleFlow =
   null | 'voice' | 'expense' | 'payment' | 'sites' | 'attendance' | 'wages' | 'accounts' | 'photos';
+
+type SimpleCategory = null | 'projects' | 'workers' | 'money' | 'customers';
 
 export interface SimpleProjectItem {
   id: string;
@@ -130,6 +136,7 @@ export function ContractorSimpleGuidedView({
   const navItems = useContractorNavItems(locale);
 
   const [flow, setFlow] = useState<ActiveSimpleFlow>(null);
+  const [activeCategory, setActiveCategory] = useState<SimpleCategory>(null);
   const [selectedSiteId, setSelectedSiteId] = useState(projects[0]?.id ?? '');
   const [selectedExpCat, setSelectedExpCat] = useState('cement');
   const [amountDigits, setAmountDigits] = useState('');
@@ -144,6 +151,7 @@ export function ContractorSimpleGuidedView({
   const effectiveWorkerId = selectedWorkerId || workers[0]?.id || '';
 
   function openFlow(next: ActiveSimpleFlow) {
+    setActiveCategory(null);
     setAmountDigits('');
     setConfirmReady(false);
     setFlowMutationId(createMutationId());
@@ -338,36 +346,30 @@ export function ContractorSimpleGuidedView({
     }
   }
 
-  const simpleTiles = [
+  const primaryCategories = [
     {
-      key: 'expense' as const,
-      label: t.simplified.actions.expenses.title,
-      icon: <Wallet className="h-8 w-8 text-[#C6A477]" aria-hidden="true" />,
+      key: 'projects' as const,
+      label: locale === 'kn' ? 'ಯೋಜನೆಗಳು' : 'Projects',
+      hint: locale === 'kn' ? 'ಸೈಟ್, ಪ್ರಗತಿ, ಬದಲಾವಣೆ' : 'Sites, updates & changes',
+      icon: <Building2 className="h-9 w-9 text-[#C6A477]" aria-hidden="true" />,
     },
     {
-      key: 'payment' as const,
-      label: t.simplified.actions.payments.title,
-      icon: <IndianRupee className="h-8 w-8 text-[#C6A477]" aria-hidden="true" />,
+      key: 'workers' as const,
+      label: locale === 'kn' ? 'ಕಾರ್ಮಿಕರು' : 'Workers',
+      hint: locale === 'kn' ? 'ಹಾಜರಾತಿ ಮತ್ತು ಕೂಲಿ' : 'Attendance & daily wages',
+      icon: <HardHat className="h-9 w-9 text-[#C6A477]" aria-hidden="true" />,
     },
     {
-      key: 'wages' as const,
-      label: t.simplified.actions.workers.title,
-      icon: <HardHat className="h-8 w-8 text-[#C6A477]" aria-hidden="true" />,
+      key: 'money' as const,
+      label: locale === 'kn' ? 'ಹಣ' : 'Money',
+      hint: locale === 'kn' ? 'ಖರ್ಚು, ಬಂದ ಹಣ, ಲೆಕ್ಕ' : 'Expenses, receipts & summary',
+      icon: <IndianRupee className="h-9 w-9 text-[#C6A477]" aria-hidden="true" />,
     },
     {
-      key: 'attendance' as const,
-      label: locale === 'kn' ? 'ಹಾಜರಾತಿ' : 'Attendance',
-      icon: <Hammer className="h-8 w-8 text-[#C6A477]" aria-hidden="true" />,
-    },
-    {
-      key: 'sites' as const,
-      label: locale === 'kn' ? 'ಸೈಟ್‌ಗಳು' : 'Sites',
-      icon: <Building2 className="h-8 w-8 text-[#C6A477]" aria-hidden="true" />,
-    },
-    {
-      key: 'accounts' as const,
-      label: t.simplified.actions.listenAccounts.title,
-      icon: <Volume2 className="h-8 w-8 text-[#C6A477]" aria-hidden="true" />,
+      key: 'customers' as const,
+      label: locale === 'kn' ? 'ಗ್ರಾಹಕರು' : 'Customers',
+      hint: locale === 'kn' ? 'ಕೊಟೇಷನ್, ಆಹ್ವಾನ, ವಿಚಾರಣೆ' : 'Quotes, invites & enquiries',
+      icon: <Users className="h-9 w-9 text-[#C6A477]" aria-hidden="true" />,
     },
   ];
 
@@ -401,7 +403,40 @@ export function ContractorSimpleGuidedView({
           </Link>
         </div>
 
-        {/* Prominent Centered Microphone Entry Point (Honest Phase 7 Preview Note) */}
+        {/* Calm Daily Business Summary Strip + Spoken Read-Back Entry */}
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-[rgba(198,164,119,0.28)] bg-[#17181B] px-4 py-3.5">
+          <div className="flex flex-wrap gap-5 text-sm">
+            <div>
+              <p className="text-xs text-[#929395]">{locale === 'kn' ? 'ಬಂದ ಹಣ' : 'Received'}</p>
+              <p className="font-editorial text-xl font-bold text-[#63c18c]">
+                <MoneyAmount paise={summary.paymentsReceivedPaise} />
+              </p>
+            </div>
+            <div>
+              <p className="text-xs text-[#929395]">{locale === 'kn' ? 'ಖರ್ಚು' : 'Expenses'}</p>
+              <p className="font-editorial text-xl font-bold text-[#F1EDE6]">
+                <MoneyAmount paise={summary.expensesIncurredPaise} />
+              </p>
+            </div>
+            <div>
+              <p className="text-xs text-[#929395]">{locale === 'kn' ? 'ಬಾಕಿ ಕೂಲಿ' : 'Wages Due'}</p>
+              <p className="font-editorial text-xl font-bold text-[#C68B3C]">
+                <MoneyAmount paise={summary.outstandingWagesPaise} />
+              </p>
+            </div>
+          </div>
+          <Button
+            type="button"
+            variant="secondary"
+            size="accessible"
+            onClick={() => openFlow('accounts')}
+            leftIcon={<Volume2 className="h-5 w-5 text-[#C6A477]" aria-hidden="true" />}
+          >
+            {t.simplified.actions.listenAccounts.title}
+          </Button>
+        </div>
+
+        {/* Single Prominent Centered VoiceOS Entry Point */}
         <div className="flex flex-col items-center justify-center rounded-[8px] border border-[#C6A477] bg-[#17181B] px-5 py-6 text-center">
           <button
             type="button"
@@ -414,50 +449,188 @@ export function ContractorSimpleGuidedView({
           <p className="mt-3 text-xl font-bold text-[#F1EDE6]">{t.simplified.voiceButtonLabel}</p>
           <p className="mt-1 max-w-sm text-sm text-[#b9babd]">
             {locale === 'kn'
-              ? 'ದೊಡ್ಡ ಬಟನ್ ಮತ್ತು ಸಂಖ್ಯಾ ಕೀಪ್ಯಾಡ್ ಮೂಲಕ ಖರ್ಚು, ಪಾವತಿ ಮತ್ತು ಹಾಜರಾತಿ ಈಗಲೇ ದಾಖಲಿಸಿ.'
-              : 'Record expenses, money received, and worker attendance right now using big icon taps and the number keypad.'}
+              ? 'ಕೆಳಗಿನ 4 ಮುಖ್ಯ ವಿಭಾಗಗಳಲ್ಲಿ ಒಂದನ್ನು ಒತ್ತಿ ಅಥವಾ ಮಾತನಾಡಿ ದಾಖಲಿಸಿ.'
+              : 'Tap speak or pick one of the four clear categories below.'}
           </p>
         </div>
 
-        {/* Clean 2-Column Large Icon Action Grid */}
+        {/* Clean 2x2 Grid of Strictly 4 Primary Categories */}
         <div className="grid grid-cols-2 gap-3 sm:gap-4">
-          {simpleTiles.map((tile) => (
+          {primaryCategories.map((cat) => (
             <button
-              key={tile.key}
+              key={cat.key}
               type="button"
-              onClick={() => openFlow(tile.key)}
-              className="flex min-h-[100px] cursor-pointer flex-col items-center justify-center gap-2.5 rounded-[8px] border border-[rgba(198,164,119,0.32)] bg-[#17181B] p-4 text-center transition-colors hover:border-[#C6A477] hover:bg-[#242528]"
+              onClick={() => setActiveCategory(cat.key)}
+              className="flex min-h-[124px] cursor-pointer flex-col items-center justify-center gap-2 rounded-[8px] border border-[rgba(198,164,119,0.36)] bg-[#17181B] p-4 text-center transition-colors hover:border-[#C6A477] hover:bg-[#242528]"
             >
-              <span>{tile.icon}</span>
-              <span className="text-base font-bold text-[#F1EDE6] sm:text-lg">{tile.label}</span>
+              <span>{cat.icon}</span>
+              <span className="text-lg font-bold text-[#F1EDE6] sm:text-xl">{cat.label}</span>
+              <span className="text-xs text-[#929395]">{cat.hint}</span>
             </button>
           ))}
+        </div>
+      </div>
+
+      {/* Category Contextual Sheets (Progressive Disclosure — 1 Tap Into Action) */}
+      <Dialog
+        open={activeCategory === 'projects'}
+        onClose={() => setActiveCategory(null)}
+        title={locale === 'kn' ? 'ಯೋಜನೆಗಳು ಮತ್ತು ಸೈಟ್ ಕೆಲಸ' : 'Projects & Site Work'}
+        closeLabel={locale === 'kn' ? 'ಮುಚ್ಚಿ' : 'Close'}
+      >
+        <div className="grid grid-cols-1 gap-3">
           <button
             type="button"
-            onClick={() => void navigate('/app/contractor/scopelock')}
-            className="flex min-h-[100px] cursor-pointer flex-col items-center justify-center gap-2.5 rounded-[8px] border border-[rgba(198,164,119,0.32)] bg-[#17181B] p-4 text-center transition-colors hover:border-[#C6A477] hover:bg-[#242528]"
+            onClick={() => openFlow('sites')}
+            className="flex min-h-[58px] cursor-pointer items-center gap-3 rounded-[8px] border border-[rgba(198,164,119,0.34)] bg-[#101113] px-4 py-3 text-left text-base font-bold text-[#F1EDE6] hover:border-[#C6A477]"
           >
+            <Building2 className="h-6 w-6 shrink-0 text-[#C6A477]" aria-hidden="true" />
             <span>
-              <GitBranch className="h-8 w-8 text-[#C6A477]" aria-hidden="true" />
-            </span>
-            <span className="text-base font-bold text-[#F1EDE6] sm:text-lg">
-              {locale === 'kn' ? 'ಕೆಲಸ ಬದಲಾವಣೆ' : 'Work Changes'}
+              {locale === 'kn' ? 'ನನ್ನ ಸೈಟ್‌ಗಳು ಮತ್ತು ವರದಿ ಪ್ರಕಟಿಸಿ' : 'My Sites & Progress Updates'}
             </span>
           </button>
           <button
             type="button"
-            onClick={() => void navigate('/app/contractor/profitguard')}
-            className="flex min-h-[100px] cursor-pointer flex-col items-center justify-center gap-2.5 rounded-[8px] border border-[rgba(198,164,119,0.32)] bg-[#17181B] p-4 text-center transition-colors hover:border-[#C6A477] hover:bg-[#242528]"
+            onClick={() => {
+              setActiveCategory(null);
+              void navigate('/app/contractor/scopelock');
+            }}
+            className="flex min-h-[58px] cursor-pointer items-center gap-3 rounded-[8px] border border-[rgba(198,164,119,0.34)] bg-[#101113] px-4 py-3 text-left text-base font-bold text-[#F1EDE6] hover:border-[#C6A477]"
           >
+            <GitBranch className="h-6 w-6 shrink-0 text-[#C6A477]" aria-hidden="true" />
+            <span>{locale === 'kn' ? 'ಕೆಲಸ ಬದಲಾವಣೆ (ScopeLock)' : 'Work Changes (ScopeLock)'}</span>
+          </button>
+        </div>
+      </Dialog>
+
+      <Dialog
+        open={activeCategory === 'workers'}
+        onClose={() => setActiveCategory(null)}
+        title={locale === 'kn' ? 'ಕಾರ್ಮಿಕರು ಮತ್ತು ಕೂಲಿ' : 'Workers & Daily Wages'}
+        closeLabel={locale === 'kn' ? 'ಮುಚ್ಚಿ' : 'Close'}
+      >
+        <div className="grid grid-cols-1 gap-3">
+          <button
+            type="button"
+            onClick={() => openFlow('attendance')}
+            className="flex min-h-[58px] cursor-pointer items-center gap-3 rounded-[8px] border border-[rgba(198,164,119,0.34)] bg-[#101113] px-4 py-3 text-left text-base font-bold text-[#F1EDE6] hover:border-[#C6A477]"
+          >
+            <Hammer className="h-6 w-6 shrink-0 text-[#C6A477]" aria-hidden="true" />
+            <span>{locale === 'kn' ? 'ಹಾಜರಾತಿ ದಾಖಲಿಸಿ' : 'Mark Today Attendance'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => openFlow('wages')}
+            className="flex min-h-[58px] cursor-pointer items-center gap-3 rounded-[8px] border border-[rgba(198,164,119,0.34)] bg-[#101113] px-4 py-3 text-left text-base font-bold text-[#F1EDE6] hover:border-[#C6A477]"
+          >
+            <HardHat className="h-6 w-6 shrink-0 text-[#C6A477]" aria-hidden="true" />
+            <span>{locale === 'kn' ? 'ಕೂಲಿ ಪಾವತಿ ಮಾಡಿ' : 'Pay Worker Wages'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setActiveCategory(null);
+              void navigate('/app/contractor/labour');
+            }}
+            className="flex min-h-[58px] cursor-pointer items-center gap-3 rounded-[8px] border border-[rgba(198,164,119,0.34)] bg-[#101113] px-4 py-3 text-left text-base font-bold text-[#F1EDE6] hover:border-[#C6A477]"
+          >
+            <Users className="h-6 w-6 shrink-0 text-[#C6A477]" aria-hidden="true" />
+            <span>{locale === 'kn' ? 'ಕಾರ್ಮಿಕರ ಪಟ್ಟಿ' : 'Workers Directory'}</span>
+          </button>
+        </div>
+      </Dialog>
+
+      <Dialog
+        open={activeCategory === 'money'}
+        onClose={() => setActiveCategory(null)}
+        title={locale === 'kn' ? 'ಹಣ, ಖರ್ಚು ಮತ್ತು ಪಾವತಿ' : 'Money, Expenses & Receipts'}
+        closeLabel={locale === 'kn' ? 'ಮುಚ್ಚಿ' : 'Close'}
+      >
+        <div className="grid grid-cols-1 gap-3">
+          <button
+            type="button"
+            onClick={() => openFlow('expense')}
+            className="flex min-h-[58px] cursor-pointer items-center gap-3 rounded-[8px] border border-[#C6A477] bg-[#101113] px-4 py-3 text-left text-base font-bold text-[#F1EDE6] hover:bg-[#242528]"
+          >
+            <Wallet className="h-6 w-6 shrink-0 text-[#C6A477]" aria-hidden="true" />
+            <span>{t.simplified.actions.expenses.title}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => openFlow('payment')}
+            className="flex min-h-[58px] cursor-pointer items-center gap-3 rounded-[8px] border border-[rgba(198,164,119,0.34)] bg-[#101113] px-4 py-3 text-left text-base font-bold text-[#F1EDE6] hover:border-[#C6A477]"
+          >
+            <IndianRupee className="h-6 w-6 shrink-0 text-[#C6A477]" aria-hidden="true" />
+            <span>{t.simplified.actions.payments.title}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => openFlow('accounts')}
+            className="flex min-h-[58px] cursor-pointer items-center gap-3 rounded-[8px] border border-[rgba(198,164,119,0.34)] bg-[#101113] px-4 py-3 text-left text-base font-bold text-[#F1EDE6] hover:border-[#C6A477]"
+          >
+            <Volume2 className="h-6 w-6 shrink-0 text-[#C6A477]" aria-hidden="true" />
+            <span>{t.simplified.actions.listenAccounts.title}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setActiveCategory(null);
+              void navigate('/app/contractor/profitguard');
+            }}
+            className="flex min-h-[58px] cursor-pointer items-center gap-3 rounded-[8px] border border-[rgba(198,164,119,0.34)] bg-[#101113] px-4 py-3 text-left text-base font-bold text-[#F1EDE6] hover:border-[#C6A477]"
+          >
+            <Layers className="h-6 w-6 shrink-0 text-[#C6A477]" aria-hidden="true" />
+            <span>{locale === 'kn' ? 'ಲಾಭ-ವೆಚ್ಚ ಎಚ್ಚರಿಕೆ' : 'Profit & Warnings'}</span>
+          </button>
+        </div>
+      </Dialog>
+
+      <Dialog
+        open={activeCategory === 'customers'}
+        onClose={() => setActiveCategory(null)}
+        title={locale === 'kn' ? 'ಗ್ರಾಹಕರು, ಕೊಟೇಷನ್ ಮತ್ತು ವಿಚಾರಣೆ' : 'Customers, Quotes & Enquiries'}
+        closeLabel={locale === 'kn' ? 'ಮುಚ್ಚಿ' : 'Close'}
+      >
+        <div className="grid grid-cols-1 gap-3">
+          <button
+            type="button"
+            onClick={() => {
+              setActiveCategory(null);
+              void navigate('/app/contractor/customers');
+            }}
+            className="flex min-h-[58px] cursor-pointer items-center gap-3 rounded-[8px] border border-[rgba(198,164,119,0.34)] bg-[#101113] px-4 py-3 text-left text-base font-bold text-[#F1EDE6] hover:border-[#C6A477]"
+          >
+            <UserCheck className="h-6 w-6 shrink-0 text-[#C6A477]" aria-hidden="true" />
             <span>
-              <Layers className="h-8 w-8 text-[#C6A477]" aria-hidden="true" />
+              {locale === 'kn' ? 'ಗ್ರಾಹಕರ ಪಟ್ಟಿ ಮತ್ತು ಆಹ್ವಾನ' : 'Customers & Invite Homeowner'}
             </span>
-            <span className="text-base font-bold text-[#F1EDE6] sm:text-lg">
-              {locale === 'kn' ? 'ಲಾಭ-ವೆಚ್ಚ ಎಚ್ಚರಿಕೆ' : 'Profit & Warnings'}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setActiveCategory(null);
+              void navigate('/app/contractor/quotes');
+            }}
+            className="flex min-h-[58px] cursor-pointer items-center gap-3 rounded-[8px] border border-[rgba(198,164,119,0.34)] bg-[#101113] px-4 py-3 text-left text-base font-bold text-[#F1EDE6] hover:border-[#C6A477]"
+          >
+            <FileSpreadsheet className="h-6 w-6 shrink-0 text-[#C6A477]" aria-hidden="true" />
+            <span>{locale === 'kn' ? 'ಕೊಟೇಷನ್ ಮತ್ತು ಒಪ್ಪಂದ' : 'Quotations & Agreements'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setActiveCategory(null);
+              void navigate('/app/contractor/leads');
+            }}
+            className="flex min-h-[58px] cursor-pointer items-center gap-3 rounded-[8px] border border-[rgba(198,164,119,0.34)] bg-[#101113] px-4 py-3 text-left text-base font-bold text-[#F1EDE6] hover:border-[#C6A477]"
+          >
+            <Megaphone className="h-6 w-6 shrink-0 text-[#C6A477]" aria-hidden="true" />
+            <span>
+              {locale === 'kn' ? 'ಹೊಸ ವಿಚಾರಣೆಗಳು ಮತ್ತು ವ್ಯಾಪಾರ ಪುಟ' : 'Enquiries & Business Page'}
             </span>
           </button>
         </div>
-      </div>
+      </Dialog>
 
       {/* Honest VoiceOS Phase 7 Dialog */}
       <Dialog

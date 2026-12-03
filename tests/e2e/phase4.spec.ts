@@ -77,7 +77,8 @@ test.describe('Nirmaan Nexus Phase 4 — ScopeLock, Contract Revisions, ProfitGu
     await pageA.getByRole('button', { name: /Save Site/i }).click();
     await expect(pageA.getByRole('link', { name: 'HSR Layout Residence' })).toBeVisible();
 
-    // Create Customer Invite bound to HSR Layout Residence
+    // Create Customer Invite bound to HSR Layout Residence (expand progressive disclosure panel)
+    await pageA.locator('summary', { hasText: /Team & Homeowner Invitations/i }).click();
     await pageA.getByLabel(/Scope to site/i).selectOption({ index: 1 });
     await pageA.getByLabel(/Recipient name \(optional\)/i).fill('Deepa Kulkarni');
     await pageA.getByRole('button', { name: /Generate Invitation Link/i }).click();

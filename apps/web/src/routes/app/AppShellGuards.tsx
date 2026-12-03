@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router';
-import { KeyRound, LogOut, ShieldCheck, WifiOff } from 'lucide-react';
+import { Bell, KeyRound, LogOut, ShieldCheck, WifiOff } from 'lucide-react';
 import {
   AppShell,
   Button,
@@ -198,6 +198,14 @@ export function AuthenticatedShell({ roleLabel, navItems, children }: Authentica
               <span>{t.shells.roles.admin}</span>
             </Link>
           ) : null}
+
+          <Link
+            to="/app/notifications"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[6px] border border-[rgba(198,164,119,0.34)] bg-[#17181B] px-3 py-1.5 text-sm font-medium text-[#F1EDE6] hover:border-[#C6A477]"
+          >
+            <Bell className="h-4 w-4 text-[#C6A477]" aria-hidden="true" />
+            <span>{locale === 'kn' ? 'ಸೂಚನೆಗಳು' : 'Alerts'}</span>
+          </Link>
 
           <ContrastToggle
             contrast={contrast}

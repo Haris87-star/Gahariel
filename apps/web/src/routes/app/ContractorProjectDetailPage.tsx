@@ -12,7 +12,9 @@ import {
   Layers,
   Plus,
   ReceiptText,
+  Share2,
   Trash2,
+  UserX,
 } from 'lucide-react';
 import {
   Button,
@@ -31,9 +33,13 @@ import { localizeApiError, localizeApiErrorToast } from '../../i18n/errorMessage
 import { apiRequest } from '../../lib/apiClient.js';
 import {
   CONSTRUCTION_CATEGORIES,
+  createMutationId,
   labelFromCatalog,
   parsePercentToBps,
+  parseRupeesToPaise,
+  todayIsoIst,
 } from '../../lib/moneyInput.js';
+import { buildManualWhatsAppShareUrl } from '../../lib/shareLinks.js';
 import { humanizeStatus } from '../../i18n/statusLabels.js';
 import { useAuth } from '../../state/AuthContext.js';
 import { usePreferences } from '../../state/PreferencesContext.js';
@@ -117,6 +123,51 @@ const milestonesResponseSchema = z.object({
   ),
 });
 
+const projectUpdatesListSchema = z.object({
+  updates: z.array(
+    z.object({
+      id: z.string(),
+      updateDate: z.string(),
+      title: z.string(),
+      workCompleted: z.string(),
+      currentActivity: z.string(),
+      upcomingWork: z.string().nullable(),
+      internalPrivateNotes: z.string().nullable().optional(),
+      status: z.string(),
+      version: z.number(),
+    }),
+  ),
+});
+
+const paymentRequestsListSchema = z.object({
+  paymentRequests: z.array(
+    z.object({
+      id: z.string(),
+      invoiceNumber: z.string(),
+      title: z.string(),
+      totalPaise: z.number(),
+      allocatedPaidPaise: z.number(),
+      remainingDuePaise: z.number(),
+      dueDate: z.string().nullable(),
+      status: z.string(),
+      version: z.number(),
+    }),
+  ),
+});
+
+const projectMembersListSchema = z.object({
+  members: z.array(
+    z.object({
+      id: z.string(),
+      userId: z.string(),
+      projectRole: z.string(),
+      status: z.string(),
+      displayName: z.string(),
+      email: z.string().nullable(),
+    }),
+  ),
+});
+
 const milestoneMutationSchema = z.object({
   milestone: z.object({ id: z.string() }).optional(),
   status: z.string().optional(),
@@ -158,19 +209,48 @@ export default function ContractorProjectDetailPage() {
   const [nextStatus, setNextStatus] = useState('active');
   const [saving, setSaving] = useState(false);
 
+  // ClientConnect Progress Updates, Stage Payment Requests & Access Management
+  const [updates, setUpdates] = useState<z.infer<typeof projectUpdatesListSchema>['updates']>([]);
+  const [paymentRequests, setPaymentRequests] = useState<
+    z.infer<typeof paymentRequestsListSchema>['paymentRequests']
+  >([]);
+  const [members, setMembers] = useState<z.infer<typeof projectMembersListSchema>['members']>([]);
+  const [updDate, setUpdDate] = useState(todayIsoIst());
+  const [updTitle, setUpdTitle] = useState('');
+  const [updCompleted, setUpdCompleted] = useState('');
+  const [updOngoing, setUpdOngoing] = useState('');
+  const [updUpcoming, setUpdUpcoming] = useState('');
+  const [updPrivateNote, setUpdPrivateNote] = useState('');
+  const [prTitle, setPrTitle] = useState('');
+  const [prAmountRupees, setPrAmountRupees] = useState('');
+  const [prDueDate, setPrDueDate] = useState('');
+
   async function loadProjectWorkspace() {
     if (!projectId) return;
     try {
-      const [projRes, sumRes, msRes] = await Promise.all([
+      const [projRes, sumRes, msRes, updRes, prRes, memRes] = await Promise.all([
         apiRequest(`/api/v1/projects/${projectId}`, projectDetailSchema),
         apiRequest(`/api/v1/projects/${projectId}/summary`, projectSummaryResponseSchema),
         apiRequest(`/api/v1/projects/${projectId}/milestones`, milestonesResponseSchema),
+        apiRequest(`/api/v1/projects/${projectId}/updates`, projectUpdatesListSchema).catch(() => ({
+          data: { updates: [] },
+        })),
+        apiRequest(
+          `/api/v1/projects/${projectId}/payment-requests`,
+          paymentRequestsListSchema,
+        ).catch(() => ({ data: { paymentRequests: [] } })),
+        apiRequest(`/api/v1/projects/${projectId}/members`, projectMembersListSchema).catch(() => ({
+          data: { members: [] },
+        })),
       ]);
       setError(null);
       setProject(projRes.data.project);
       setNextStatus(projRes.data.project.status);
       setSummaryData(sumRes.data);
       setMilestones(msRes.data.milestones);
+      setUpdates(updRes.data.updates);
+      setPaymentRequests(prRes.data.paymentRequests);
+      setMembers(memRes.data.members);
     } catch (err) {
       setError(
         localizeApiError(
@@ -224,6 +304,161 @@ export default function ContractorProjectDetailPage() {
       });
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function handleSaveProjectUpdate(publishImmediately: boolean) {
+    if (!projectId) return;
+    setSaving(true);
+    try {
+      await apiRequest(
+        `/api/v1/projects/${projectId}/updates`,
+        z.object({ update: z.object({ id: z.string() }) }),
+        {
+          method: 'POST',
+          csrfToken,
+          body: {
+            updateDate: updDate,
+            title: updTitle.trim(),
+            workCompleted: updCompleted.trim(),
+            currentActivity: updOngoing.trim(),
+            ...(updUpcoming.trim() ? { upcomingWork: updUpcoming.trim() } : {}),
+            ...(updPrivateNote.trim() ? { internalPrivateNotes: updPrivateNote.trim() } : {}),
+            publishImmediately,
+            clientMutationId: createMutationId(),
+          },
+        },
+      );
+      setUpdTitle('');
+      setUpdCompleted('');
+      setUpdOngoing('');
+      setUpdUpcoming('');
+      setUpdPrivateNote('');
+      pushToast({
+        title: publishImmediately ? 'Progress update published to homeowner' : 'Update draft saved',
+        titleKn: publishImmediately
+          ? 'ಸೈಟ್ ಪ್ರಗತಿ ವರದಿಯನ್ನು ಗ್ರಾಹಕರಿಗೆ ಪ್ರಕಟಿಸಲಾಗಿದೆ'
+          : 'ಪ್ರಗತಿ ವರದಿಯ ಕರಡು ಉಳಿಸಲಾಗಿದೆ',
+        tone: 'verified',
+      });
+      await loadProjectWorkspace();
+    } catch (err) {
+      pushToast({
+        ...localizeApiErrorToast(
+          err,
+          'Unable to save progress update.',
+          'ಪ್ರಗತಿ ವರದಿಯನ್ನು ಉಳಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.',
+        ),
+        tone: 'critical',
+      });
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleUpdateAction(
+    updateId: string,
+    version: number,
+    action: 'publish' | 'withdraw',
+  ) {
+    setSaving(true);
+    try {
+      await apiRequest(
+        `/api/v1/project-updates/${updateId}/action`,
+        z.object({ updateId: z.string(), status: z.string() }),
+        {
+          method: 'POST',
+          csrfToken,
+          body: { action, expectedVersion: version },
+        },
+      );
+      pushToast({
+        title: action === 'publish' ? 'Progress update published' : 'Progress update withdrawn',
+        titleKn: action === 'publish' ? 'ಪ್ರಗತಿ ವರದಿ ಪ್ರಕಟಿಸಲಾಗಿದೆ' : 'ಪ್ರಗತಿ ವರದಿ ಹಿಂಪಡೆಯಲಾಗಿದೆ',
+        tone: 'verified',
+      });
+      await loadProjectWorkspace();
+    } catch (err) {
+      pushToast({
+        ...localizeApiErrorToast(err, 'Unable to update post.', 'ವರದಿ ಸ್ಥಿತಿ ಬದಲಾಯಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.'),
+        tone: 'critical',
+      });
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleCreateStagePaymentRequest(event: FormEvent) {
+    event.preventDefault();
+    if (!projectId) return;
+    const paise = parseRupeesToPaise(prAmountRupees);
+    if (!paise || paise <= 0) {
+      pushToast({
+        title: 'Enter valid rupee amount',
+        titleKn: 'ಸರಿಯಾದ ಪಾವತಿ ಮೊತ್ತ ನಮೂದಿಸಿ',
+        tone: 'critical',
+      });
+      return;
+    }
+    setSaving(true);
+    try {
+      await apiRequest(
+        `/api/v1/projects/${projectId}/payment-requests`,
+        z.object({ paymentRequest: z.object({ id: z.string() }) }),
+        {
+          method: 'POST',
+          csrfToken,
+          body: {
+            title: prTitle.trim(),
+            amountPaise: paise,
+            ...(prDueDate ? { dueDate: prDueDate } : {}),
+            issueImmediately: true,
+            clientMutationId: createMutationId(),
+          },
+        },
+      );
+      setPrTitle('');
+      setPrAmountRupees('');
+      setPrDueDate('');
+      pushToast({
+        title: 'Stage payment request issued to homeowner',
+        titleKn: 'ಹಂತದ ಪಾವತಿ ವಿನಂತಿಯನ್ನು ಗ್ರಾಹಕರಿಗೆ ಕಳುಹಿಸಲಾಗಿದೆ',
+        tone: 'verified',
+      });
+      await loadProjectWorkspace();
+    } catch (err) {
+      pushToast({
+        ...localizeApiErrorToast(
+          err,
+          'Unable to issue stage payment request.',
+          'ಹಂತದ ಪಾವತಿ ವಿನಂತಿ ರಚಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.',
+        ),
+        tone: 'critical',
+      });
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleRevokeMember(membershipId: string) {
+    if (!projectId) return;
+    try {
+      await apiRequest(
+        `/api/v1/projects/${projectId}/members/${membershipId}/revoke`,
+        z.object({ revoked: z.boolean() }),
+        { method: 'POST', csrfToken, body: {} },
+      );
+      pushToast({
+        title: 'Customer/member project access revoked',
+        titleKn: 'ಯೋಜನೆ ಪ್ರವೇಶವನ್ನು ರದ್ದುಗೊಳಿಸಲಾಗಿದೆ',
+        tone: 'attention',
+      });
+      await loadProjectWorkspace();
+    } catch (err) {
+      pushToast({
+        ...localizeApiErrorToast(err, 'Unable to revoke access.', 'ಪ್ರವೇಶ ರದ್ದುಗೊಳಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.'),
+        tone: 'critical',
+      });
     }
   }
 
@@ -615,6 +850,207 @@ export default function ContractorProjectDetailPage() {
                 </div>
               </form>
             </SurfaceCard>
+
+            {/* ClientConnect: Daily Progress Updates */}
+            <details className="rounded-[8px] border border-[rgba(198,164,119,0.28)] bg-[#141518] p-5">
+              <summary className="cursor-pointer font-editorial text-xl font-semibold text-[#F1EDE6]">
+                {locale === 'kn'
+                  ? `ಗ್ರಾಹಕರಿಗಾಗಿ ದೈನಂದಿನ ಪ್ರಗತಿ ವರದಿಗಳು (${updates.length})`
+                  : `ClientConnect Daily Progress Updates (${updates.length})`}
+              </summary>
+              <div className="mt-4 space-y-4">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <InputField
+                    label={locale === 'kn' ? 'ವರದಿ ದಿನಾಂಕ' : 'Update Date'}
+                    type="date"
+                    value={updDate}
+                    onChange={(e) => setUpdDate(e.target.value)}
+                  />
+                  <InputField
+                    label={locale === 'kn' ? 'ಶೀರ್ಷಿಕೆ' : 'Update Title'}
+                    value={updTitle}
+                    onChange={(e) => setUpdTitle(e.target.value)}
+                  />
+                </div>
+                <InputField
+                  label={locale === 'kn' ? 'ಮುಗಿದ ಕೆಲಸ' : 'Work Completed (Customer Visible)'}
+                  value={updCompleted}
+                  onChange={(e) => setUpdCompleted(e.target.value)}
+                />
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <InputField
+                    label={
+                      locale === 'kn' ? 'ಪ್ರಸ್ತುತ ನಡೆಯುತ್ತಿರುವ ಕೆಲಸ' : 'Current Construction Activity'
+                    }
+                    value={updOngoing}
+                    onChange={(e) => setUpdOngoing(e.target.value)}
+                  />
+                  <InputField
+                    label={locale === 'kn' ? 'ಮುಂದಿನ ಯೋಜಿತ ಕೆಲಸ' : 'Upcoming Planned Work'}
+                    value={updUpcoming}
+                    onChange={(e) => setUpdUpcoming(e.target.value)}
+                  />
+                </div>
+                <InputField
+                  label={
+                    locale === 'kn'
+                      ? 'ಖಾಸಗಿ ಸೈಟ್ ಟಿಪ್ಪಣಿ (ಗ್ರಾಹಕರಿಗೆ ಕಾಣುವುದಿಲ್ಲ)'
+                      : 'Private Internal Site Notes (Never Shown to Customer)'
+                  }
+                  value={updPrivateNote}
+                  onChange={(e) => setUpdPrivateNote(e.target.value)}
+                />
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    loading={saving}
+                    onClick={() => void handleSaveProjectUpdate(false)}
+                  >
+                    {locale === 'kn' ? 'ಕರಡು ಉಳಿಸಿ' : 'Save Draft'}
+                  </Button>
+                  <Button
+                    type="button"
+                    loading={saving}
+                    onClick={() => void handleSaveProjectUpdate(true)}
+                  >
+                    {locale === 'kn' ? 'ಗ್ರಾಹಕರಿಗೆ ಪ್ರಕಟಿಸಿ' : 'Publish to Homeowner'}
+                  </Button>
+                </div>
+                {updates.map((u) => (
+                  <SurfaceCard key={u.id}>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <p className="font-semibold text-[#F1EDE6]">
+                          {u.title} ({formatIndiaDate(u.updateDate, locale)})
+                        </p>
+                        <p className="text-sm text-[#b9babd]">{u.workCompleted}</p>
+                        {u.internalPrivateNotes ? (
+                          <p className="mt-1 text-xs text-[#C68B3C]">
+                            Internal only: {u.internalPrivateNotes}
+                          </p>
+                        ) : null}
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <StatusIndicator
+                          tone={humanizeStatus(u.status, locale).tone}
+                          label={humanizeStatus(u.status, locale).label}
+                        />
+                        {u.status === 'draft' ? (
+                          <Button
+                            type="button"
+                            size="md"
+                            onClick={() => void handleUpdateAction(u.id, u.version, 'publish')}
+                          >
+                            {locale === 'kn' ? 'ಪ್ರಕಟಿಸಿ' : 'Publish'}
+                          </Button>
+                        ) : null}
+                      </div>
+                    </div>
+                  </SurfaceCard>
+                ))}
+              </div>
+            </details>
+
+            {/* ClientConnect: Stage Payment Requests & Customer Access */}
+            <details className="rounded-[8px] border border-[rgba(198,164,119,0.28)] bg-[#141518] p-5">
+              <summary className="cursor-pointer font-editorial text-xl font-semibold text-[#F1EDE6]">
+                {locale === 'kn'
+                  ? `ಹಂತದ ಪಾವತಿ ವಿನಂತಿಗಳು (${paymentRequests.length}) ಮತ್ತು ಗ್ರಾಹಕರ ಪ್ರವೇಶ`
+                  : `Stage Payment Requests (${paymentRequests.length}) & Customer Access`}
+              </summary>
+              <div className="mt-4 space-y-5">
+                <form
+                  onSubmit={(e) => void handleCreateStagePaymentRequest(e)}
+                  className="grid grid-cols-1 gap-3 sm:grid-cols-4"
+                >
+                  <InputField
+                    label={locale === 'kn' ? 'ಹಂತದ ಶೀರ್ಷಿಕೆ' : 'Stage Title'}
+                    value={prTitle}
+                    onChange={(e) => setPrTitle(e.target.value)}
+                    required
+                  />
+                  <InputField
+                    label={locale === 'kn' ? 'ಮೊತ್ತ (₹)' : 'Amount (₹)'}
+                    value={prAmountRupees}
+                    onChange={(e) => setPrAmountRupees(e.target.value)}
+                    required
+                  />
+                  <InputField
+                    label={locale === 'kn' ? 'ಕೊನೆಯ ದಿನಾಂಕ' : 'Due Date'}
+                    type="date"
+                    value={prDueDate}
+                    onChange={(e) => setPrDueDate(e.target.value)}
+                  />
+                  <div className="flex items-end">
+                    <Button type="submit" loading={saving} className="w-full">
+                      {locale === 'kn' ? 'ವಿನಂತಿ ಕಳುಹಿಸಿ' : 'Issue Request'}
+                    </Button>
+                  </div>
+                </form>
+
+                {paymentRequests.map((pr) => (
+                  <SurfaceCard key={pr.id}>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <p className="font-mono text-xs text-[#C6A477]">{pr.invoiceNumber}</p>
+                        <p className="font-semibold text-[#F1EDE6]">{pr.title}</p>
+                      </div>
+                      <div className="text-right">
+                        <p className="font-editorial text-lg font-bold text-[#F1EDE6]">
+                          <MoneyAmount paise={pr.totalPaise} />
+                        </p>
+                        <p className="text-xs text-[#929395]">
+                          {locale === 'kn' ? 'ಬಾಕಿ:' : 'Remaining:'}{' '}
+                          <MoneyAmount paise={pr.remainingDuePaise} />
+                        </p>
+                      </div>
+                    </div>
+                  </SurfaceCard>
+                ))}
+
+                <div className="border-t border-[rgba(241,237,230,0.1)] pt-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-sm font-semibold text-[#F1EDE6]">
+                      {locale === 'kn' ? 'ಯೋಜನೆಯ ಗ್ರಾಹಕರು ಮತ್ತು ತಂಡ' : 'Project Access & Sharing'}
+                    </p>
+                    <a
+                      href={buildManualWhatsAppShareUrl(
+                        `${project.name} — ClientConnect Portal`,
+                        `/app/customer/projects/${project.id}`,
+                      )}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[6px] border border-[#C6A477] px-3 py-1.5 text-sm font-semibold text-[#C6A477] hover:bg-[#17181B]"
+                    >
+                      <Share2 className="h-4 w-4" aria-hidden="true" />
+                      <span>{locale === 'kn' ? 'WhatsApp ಲಿಂಕ್ ಹಂಚಿ' : 'Share Portal Link'}</span>
+                    </a>
+                  </div>
+                  {members.map((m) => (
+                    <div
+                      key={m.id}
+                      className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-[rgba(241,237,230,0.12)] px-3 py-2 text-sm"
+                    >
+                      <span>
+                        {m.displayName} ({m.projectRole}) · {m.status}
+                      </span>
+                      {m.status === 'active' ? (
+                        <Button
+                          type="button"
+                          variant="danger"
+                          size="md"
+                          leftIcon={<UserX className="h-4 w-4" aria-hidden="true" />}
+                          onClick={() => void handleRevokeMember(m.id)}
+                        >
+                          {locale === 'kn' ? 'ಪ್ರವೇಶ ರದ್ದು' : 'Revoke Access'}
+                        </Button>
+                      ) : null}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </details>
 
             {/* Lifecycle & Safe Archive / Delete Controls */}
             <SurfaceCard>

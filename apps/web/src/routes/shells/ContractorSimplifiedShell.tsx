@@ -1,16 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
-import {
-  BrickWall,
-  Camera,
-  Hammer,
-  IndianRupee,
-  LayoutDashboard,
-  Mic,
-  Users,
-  Volume2,
-  Wallet,
-} from 'lucide-react';
+import { Building2, HardHat, IndianRupee, LayoutDashboard, Mic, Users } from 'lucide-react';
 import {
   Button,
   ConfirmationControls,
@@ -42,46 +32,26 @@ export default function ContractorSimplifiedShell() {
     },
   ];
 
-  const operationalActions = [
+  const categories = [
     {
-      key: 'speak',
-      icon: <Mic className="h-7 w-7 text-[#C6A477]" aria-hidden="true" />,
-      ...t.simplified.actions.speak,
-    },
-    {
-      key: 'expenses',
-      icon: <Wallet className="h-7 w-7 text-[#C6A477]" aria-hidden="true" />,
-      ...t.simplified.actions.expenses,
-    },
-    {
-      key: 'payments',
-      icon: <IndianRupee className="h-7 w-7 text-[#C6A477]" aria-hidden="true" />,
-      ...t.simplified.actions.payments,
+      key: 'projects',
+      icon: <Building2 className="h-8 w-8 text-[#C6A477]" aria-hidden="true" />,
+      title: locale === 'kn' ? 'ಯೋಜನೆಗಳು' : 'Projects',
     },
     {
       key: 'workers',
-      icon: <Users className="h-7 w-7 text-[#C6A477]" aria-hidden="true" />,
-      ...t.simplified.actions.workers,
+      icon: <HardHat className="h-8 w-8 text-[#C6A477]" aria-hidden="true" />,
+      title: t.simplified.actions.workers.title,
     },
     {
-      key: 'materials',
-      icon: <BrickWall className="h-7 w-7 text-[#C6A477]" aria-hidden="true" />,
-      ...t.simplified.actions.materials,
+      key: 'money',
+      icon: <IndianRupee className="h-8 w-8 text-[#C6A477]" aria-hidden="true" />,
+      title: locale === 'kn' ? 'ಹಣ ಮತ್ತು ಖರ್ಚು' : 'Money',
     },
     {
-      key: 'work',
-      icon: <Hammer className="h-7 w-7 text-[#C6A477]" aria-hidden="true" />,
-      ...t.simplified.actions.work,
-    },
-    {
-      key: 'photos',
-      icon: <Camera className="h-7 w-7 text-[#C6A477]" aria-hidden="true" />,
-      ...t.simplified.actions.photos,
-    },
-    {
-      key: 'listenAccounts',
-      icon: <Volume2 className="h-7 w-7 text-[#C6A477]" aria-hidden="true" />,
-      ...t.simplified.actions.listenAccounts,
+      key: 'customers',
+      icon: <Users className="h-8 w-8 text-[#C6A477]" aria-hidden="true" />,
+      title: locale === 'kn' ? 'ಗ್ರಾಹಕರು' : 'Customers',
     },
   ];
 
@@ -121,27 +91,23 @@ export default function ContractorSimplifiedShell() {
           <p className="mt-1 max-w-md text-sm text-[#b9babd]">{t.simplified.voiceButtonHint}</p>
         </div>
 
-        {/* Compact Two-Column Operational Icon Grid (8 Recognizable Actions) */}
+        {/* Four Primary Operational Categories */}
         <div className="grid grid-cols-2 gap-3 sm:gap-4">
-          {operationalActions.map((tile) => (
+          {categories.map((tile) => (
             <button
               key={tile.key}
               type="button"
-              onClick={() => {
-                if (tile.key === 'speak') {
-                  setVoiceModalOpen(true);
-                } else {
-                  pushToast({
-                    tone: 'info',
-                    title: tile.title,
-                    description:
-                      locale === 'kn'
-                        ? 'ಈ ವಿಭಾಗವು ಪೈಲಟ್ ನವೀಕರಣದಲ್ಲಿ ಸಕ್ರಿಯಗೊಳ್ಳುತ್ತದೆ.'
-                        : 'Live data entry activates in upcoming business release.',
-                  });
-                }
-              }}
-              className="flex min-h-[96px] cursor-pointer flex-col items-center justify-center gap-2.5 rounded-[8px] border border-[rgba(198,164,119,0.34)] bg-[#17181B] p-4 text-center transition-colors hover:border-[#C6A477] hover:bg-[#242528]"
+              onClick={() =>
+                pushToast({
+                  tone: 'info',
+                  title: tile.title,
+                  description:
+                    locale === 'kn'
+                      ? 'ಈ ವಿಭಾಗದ ಲೈವ್ ಡೇಟಾ ಸೈನ್ ಇನ್ ಮಾಡಿದ ನಂತರ ಲಭ್ಯವಿರುತ್ತದೆ.'
+                      : 'Live category actions activate once signed in.',
+                })
+              }
+              className="flex min-h-[112px] cursor-pointer flex-col items-center justify-center gap-2.5 rounded-[8px] border border-[rgba(198,164,119,0.34)] bg-[#17181B] p-4 text-center transition-colors hover:border-[#C6A477] hover:bg-[#242528]"
             >
               <span>{tile.icon}</span>
               <span className="text-base font-bold text-[#F1EDE6] sm:text-lg">{tile.title}</span>
@@ -158,12 +124,14 @@ export default function ContractorSimplifiedShell() {
               pushToast({
                 tone: 'verified',
                 title: t.simplified.confirmToastTitle,
+                titleKn: 'ಉಳಿಸುವ ದೃಢೀಕರಣ ಪರೀಕ್ಷಿಸಲಾಗಿದೆ',
               })
             }
             onCancel={() =>
               pushToast({
                 tone: 'attention',
                 title: t.simplified.cancelToastTitle,
+                titleKn: 'ತಿದ್ದುಪಡಿ ಕ್ರಿಯೆ ಪರೀಕ್ಷಿಸಲಾಗಿದೆ',
               })
             }
           />
@@ -174,14 +142,16 @@ export default function ContractorSimplifiedShell() {
         open={voiceModalOpen}
         onClose={() => setVoiceModalOpen(false)}
         title={t.simplified.voicePlannedDialogTitle}
-        closeLabel={locale === 'kn' ? 'ಸರಿ' : 'Close'}
+        closeLabel={locale === 'kn' ? 'ಮುಚ್ಚಿ' : 'Close'}
         footer={
           <Button size="accessible" onClick={() => setVoiceModalOpen(false)}>
-            {locale === 'kn' ? 'ಸರಿ' : 'Close'}
+            {locale === 'kn' ? 'ಸರಿ' : 'Understood'}
           </Button>
         }
       >
-        <p>{t.simplified.voicePlannedDialogBody}</p>
+        <p className="text-base leading-relaxed text-[#F1EDE6]">
+          {t.simplified.voicePlannedDialogBody}
+        </p>
       </Dialog>
     </RoleShellLayout>
   );

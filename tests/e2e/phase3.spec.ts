@@ -243,9 +243,10 @@ test.describe('Nirmaan Nexus Phase 3 — Contractor Business Core E2E, Visual & 
 
     await pageA.setViewportSize({ width: 390, height: 844 });
     await pageA.getByRole('button', { name: 'ಕನ್ನಡ', exact: true }).click();
-    await expect(pageA.getByRole('button', { name: 'ಖರ್ಚು', exact: true })).toBeVisible();
+    await expect(pageA.getByRole('button', { name: /ಹಣ/i })).toBeVisible();
 
-    // Open Kannada guided Expense keypad -> enter 500 -> Confirm -> Persist
+    // Open Money category -> Kannada guided Expense keypad -> enter 500 -> Confirm -> Persist
+    await pageA.getByRole('button', { name: /ಹಣ/i }).click();
     await pageA.getByRole('button', { name: 'ಖರ್ಚು', exact: true }).click();
     await pageA.getByRole('button', { name: '5', exact: true }).click();
     await pageA.getByRole('button', { name: '0', exact: true }).click();

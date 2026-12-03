@@ -3,17 +3,12 @@ import { Link } from 'react-router';
 import {
   Check,
   Copy,
-  FileSignature,
   FileSpreadsheet,
   GitBranch,
   HardHat,
-  IndianRupee,
-  Layers,
   Plus,
-  ReceiptText,
   ShieldAlert,
   UserPlus,
-  Users,
 } from 'lucide-react';
 import {
   Button,
@@ -527,69 +522,38 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
           <StatusIndicator tone="critical" label={loadError} />
         ) : (
           <>
-            {/* Quick Operational Links */}
+            {/* Focused Contextual Shortcuts (Primary modules live cleanly inside ContractorSubNav / Mobile 4-nav) */}
             <div className="flex flex-wrap gap-2.5">
               <Link
-                to="/app/contractor/customers"
-                className="inline-flex min-h-[48px] items-center gap-2 rounded-[6px] border border-[rgba(198,164,119,0.35)] bg-[#17181B] px-4 py-2 text-sm font-semibold text-[#F1EDE6] hover:border-[#C6A477]"
-              >
-                <Users className="h-4 w-4 text-[#C6A477]" aria-hidden="true" />
-                <span>
-                  {locale === 'kn' ? 'ಗ್ರಾಹಕರು' : 'Customers'} (
-                  {dashboard?.counts.activeCustomers ?? 0})
-                </span>
-              </Link>
-              <Link
                 to="/app/contractor/quotes"
-                className="inline-flex min-h-[48px] items-center gap-2 rounded-[6px] border border-[rgba(198,164,119,0.35)] bg-[#17181B] px-4 py-2 text-sm font-semibold text-[#F1EDE6] hover:border-[#C6A477]"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] border border-[rgba(198,164,119,0.35)] bg-[#17181B] px-3.5 py-2 text-sm font-semibold text-[#F1EDE6] hover:border-[#C6A477]"
               >
                 <FileSpreadsheet className="h-4 w-4 text-[#C6A477]" aria-hidden="true" />
-                <span>{locale === 'kn' ? 'ಕೊಟೇಷನ್' : 'Quotations'}</span>
-              </Link>
-              <Link
-                to="/app/contractor/contracts"
-                className="inline-flex min-h-[48px] items-center gap-2 rounded-[6px] border border-[rgba(198,164,119,0.35)] bg-[#17181B] px-4 py-2 text-sm font-semibold text-[#F1EDE6] hover:border-[#C6A477]"
-              >
-                <FileSignature className="h-4 w-4 text-[#C6A477]" aria-hidden="true" />
-                <span>{locale === 'kn' ? 'ಒಪ್ಪಂದಗಳು' : 'SmartContract v1'}</span>
+                <span>{locale === 'kn' ? 'ಕೊಟೇಷನ್ ಮತ್ತು ಒಪ್ಪಂದ' : 'Quotes & Contracts'}</span>
               </Link>
               <Link
                 to="/app/contractor/scopelock"
-                className="inline-flex min-h-[48px] items-center gap-2 rounded-[6px] border border-[rgba(198,164,119,0.35)] bg-[#17181B] px-4 py-2 text-sm font-semibold text-[#F1EDE6] hover:border-[#C6A477]"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] border border-[rgba(198,164,119,0.35)] bg-[#17181B] px-3.5 py-2 text-sm font-semibold text-[#F1EDE6] hover:border-[#C6A477]"
               >
                 <GitBranch className="h-4 w-4 text-[#C6A477]" aria-hidden="true" />
                 <span>{locale === 'kn' ? 'ಕೆಲಸ ಬದಲಾವಣೆ' : 'ScopeLock'}</span>
               </Link>
               <Link
-                to="/app/contractor/profitguard"
-                className="inline-flex min-h-[48px] items-center gap-2 rounded-[6px] border border-[rgba(198,164,119,0.35)] bg-[#17181B] px-4 py-2 text-sm font-semibold text-[#F1EDE6] hover:border-[#C6A477]"
-              >
-                <Layers className="h-4 w-4 text-[#C6A477]" aria-hidden="true" />
-                <span>{locale === 'kn' ? 'ಲಾಭ-ವೆಚ್ಚ ವಿಶ್ಲೇಷಣೆ' : 'ProfitGuard'}</span>
-              </Link>
-              <Link
-                to="/app/contractor/expenses"
-                className="inline-flex min-h-[48px] items-center gap-2 rounded-[6px] border border-[rgba(198,164,119,0.35)] bg-[#17181B] px-4 py-2 text-sm font-semibold text-[#F1EDE6] hover:border-[#C6A477]"
-              >
-                <ReceiptText className="h-4 w-4 text-[#C6A477]" aria-hidden="true" />
-                <span>{locale === 'kn' ? 'ಖರ್ಚು ಸೇರಿಸಿ' : 'Expenses'}</span>
-              </Link>
-              <Link
-                to="/app/contractor/payments"
-                className="inline-flex min-h-[48px] items-center gap-2 rounded-[6px] border border-[rgba(198,164,119,0.35)] bg-[#17181B] px-4 py-2 text-sm font-semibold text-[#F1EDE6] hover:border-[#C6A477]"
-              >
-                <IndianRupee className="h-4 w-4 text-[#C6A477]" aria-hidden="true" />
-                <span>{locale === 'kn' ? 'ಪಾವತಿಗಳು' : 'PayTrack'}</span>
-              </Link>
-              <Link
                 to="/app/contractor/labour"
-                className="inline-flex min-h-[48px] items-center gap-2 rounded-[6px] border border-[rgba(198,164,119,0.35)] bg-[#17181B] px-4 py-2 text-sm font-semibold text-[#F1EDE6] hover:border-[#C6A477]"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] border border-[rgba(198,164,119,0.35)] bg-[#17181B] px-3.5 py-2 text-sm font-semibold text-[#F1EDE6] hover:border-[#C6A477]"
               >
                 <HardHat className="h-4 w-4 text-[#C6A477]" aria-hidden="true" />
                 <span>
                   {locale === 'kn' ? 'ಕಾರ್ಮಿಕರು' : 'LabourTrack'} (
                   {dashboard?.counts.activeWorkers ?? 0})
                 </span>
+              </Link>
+              <Link
+                to="/app/contractor/leads"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] border border-[rgba(198,164,119,0.35)] bg-[#17181B] px-3.5 py-2 text-sm font-semibold text-[#F1EDE6] hover:border-[#C6A477]"
+              >
+                <UserPlus className="h-4 w-4 text-[#C6A477]" aria-hidden="true" />
+                <span>{locale === 'kn' ? 'ವಿಚಾರಣೆ ಮತ್ತು ವ್ಯಾಪಾರ ಪುಟ' : 'LeadConnect & Profile'}</span>
               </Link>
             </div>
 
@@ -768,480 +732,510 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
                 />
               )}
 
-              <SurfaceCard elevated>
-                <div className="space-y-1">
-                  <h3 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
-                    {locale === 'kn' ? 'ಹೊಸ ಸೈಟ್ ಸೇರಿಸಿ' : 'Add Construction Site'}
-                  </h3>
-                  <p className="text-sm text-[#b9babd]">
-                    {locale === 'kn'
-                      ? 'ಅಂದಾಜು ಮೊತ್ತವನ್ನು ರೂಪಾಯಿಗಳಲ್ಲಿ ನಮೂದಿಸಿ.'
-                      : 'Enter estimated budget in Indian Rupees and link a directory customer if applicable.'}
-                  </p>
-                </div>
-                <form
-                  onSubmit={(e) => void handleCreateProject(e)}
-                  className="space-y-4 pt-4"
-                  noValidate
-                >
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                    <InputField
-                      label={locale === 'kn' ? 'ಸೈಟ್ ಕೋಡ್' : 'Site code'}
-                      placeholder={locale === 'kn' ? 'ಉದಾ: BLR-VILLA-01' : 'BLR-VILLA-01'}
-                      value={projCode}
-                      onChange={(e) => setProjCode(e.target.value)}
-                      required
-                    />
-                    <InputField
-                      label={locale === 'kn' ? 'ಸೈಟ್ ಹೆಸರು' : 'Site name'}
-                      placeholder={locale === 'kn' ? 'ಉದಾ: ಇಂದಿರಾನಗರ ಮನೆ' : 'Indiranagar Residence'}
-                      value={projName}
-                      onChange={(e) => setProjName(e.target.value)}
-                      required
-                    />
-                    <InputField
-                      label={locale === 'kn' ? 'ಅಂದಾಜು ಬಜೆಟ್ (₹)' : 'Estimated budget (₹)'}
-                      inputMode="decimal"
-                      placeholder="4500000"
-                      value={projEstimateRupees}
-                      onChange={(e) => setProjEstimateRupees(e.target.value)}
-                    />
-                  </div>
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
-                    <div className="sm:col-span-2">
-                      <InputField
-                        label={locale === 'kn' ? 'ಸೈಟ್ ವಿಳಾಸ' : 'Site address'}
-                        placeholder={
-                          locale === 'kn'
-                            ? '12ನೇ ಮುಖ್ಯ ರಸ್ತೆ, ಎಚ್‌ಎಎಲ್ 2ನೇ ಹಂತ'
-                            : '12th Main, HAL 2nd Stage'
-                        }
-                        value={projAddress}
-                        onChange={(e) => setProjAddress(e.target.value)}
-                        required
-                      />
+              <details open={projects.length === 0}>
+                <summary className="inline-flex min-h-[48px] cursor-pointer list-none items-center gap-2 rounded-[6px] border border-[#C6A477] bg-[#17181B] px-4 py-2 text-sm font-semibold text-[#F1EDE6] hover:bg-[#242528]">
+                  <Plus className="h-4 w-4 text-[#C6A477]" aria-hidden="true" />
+                  <span>{locale === 'kn' ? 'ಹೊಸ ಸೈಟ್ ಸೇರಿಸಿ' : 'Add Construction Site'}</span>
+                </summary>
+                <div className="mt-4">
+                  <SurfaceCard elevated>
+                    <div className="space-y-1">
+                      <h3 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
+                        {locale === 'kn' ? 'ಹೊಸ ಸೈಟ್ ಸೇರಿಸಿ' : 'Add Construction Site'}
+                      </h3>
+                      <p className="text-sm text-[#b9babd]">
+                        {locale === 'kn'
+                          ? 'ಅಂದಾಜು ಮೊತ್ತವನ್ನು ರೂಪಾಯಿಗಳಲ್ಲಿ ನಮೂದಿಸಿ.'
+                          : 'Enter estimated budget in Indian Rupees and link a directory customer if applicable.'}
+                      </p>
                     </div>
-                    <InputField
-                      label={locale === 'kn' ? 'ನಗರ' : 'City'}
-                      value={projCity}
-                      onChange={(e) => setProjCity(e.target.value)}
-                    />
-                    <SelectField
-                      label={locale === 'kn' ? 'ಗ್ರಾಹಕರು (ಐಚ್ಛಿಕ)' : 'Customer (optional)'}
-                      value={projCustomerId}
-                      onChange={(e) => setProjCustomerId(e.target.value)}
-                      options={[
-                        { value: '', label: locale === 'kn' ? 'ಯಾರನ್ನೂ ಜೋಡಿಸಿಲ್ಲ' : 'None linked yet' },
-                        ...customers.map((c) => ({ value: c.id, label: c.displayName })),
-                      ]}
-                    />
-                  </div>
-                  <SelectField
-                    label={locale === 'kn' ? 'ನಿರ್ಮಾಣ ವರ್ಗ' : 'Construction category'}
-                    value={projCategory}
-                    onChange={(e) => setProjCategory(e.target.value)}
-                    options={CONSTRUCTION_CATEGORIES.map((c) => ({
-                      value: c.value,
-                      label: c[locale],
-                    }))}
-                  />
-                  {projError ? (
-                    <p role="alert" className="text-sm font-medium text-[#ff9393]">
-                      {projError}
-                    </p>
-                  ) : null}
-                  <Button
-                    type="submit"
-                    loading={creatingProj}
-                    disabled={!isOnline}
-                    leftIcon={<Plus className="h-4 w-4" aria-hidden="true" />}
-                  >
-                    {locale === 'kn' ? 'ಸೈಟ್ ಉಳಿಸಿ' : 'Save Site'}
-                  </Button>
-                </form>
-              </SurfaceCard>
-            </section>
-
-            {/* Recent Activity Feeds (Persisted Records Only) */}
-            {dashboard ? (
-              <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-                <SurfaceCard>
-                  <div className="flex items-center justify-between">
-                    <h3 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
-                      {locale === 'kn' ? 'ಇತ್ತೀಚಿನ ಖರ್ಚುಗಳು' : 'Recent Expenses'}
-                    </h3>
-                    <Link
-                      to="/app/contractor/expenses"
-                      className="text-xs text-[#C6A477] hover:underline"
+                    <form
+                      onSubmit={(e) => void handleCreateProject(e)}
+                      className="space-y-4 pt-4"
+                      noValidate
                     >
-                      {locale === 'kn' ? 'ಖರ್ಚು ಪಟ್ಟಿ ತೆರೆಯಿರಿ →' : 'Open Ledger →'}
-                    </Link>
-                  </div>
-                  {dashboard.recentExpenses.length === 0 ? (
-                    <p className="pt-3 text-sm text-[#929395]">
-                      {locale === 'kn' ? 'ಇನ್ನೂ ಖರ್ಚುಗಳನ್ನು ನಮೂದಿಸಿಲ್ಲ.' : 'No expenses posted yet.'}
-                    </p>
-                  ) : (
-                    <ul className="divide-y divide-[rgba(241,237,230,0.08)] pt-2 text-sm">
-                      {dashboard.recentExpenses.map((e) => (
-                        <li key={e.id} className="flex items-center justify-between gap-2 py-2.5">
-                          <div>
-                            <p className="font-medium text-[#F1EDE6]">{e.description}</p>
-                            <p className="text-xs text-[#929395]">
-                              {labelFromCatalog(EXPENSE_CATEGORIES, e.category, locale)} ·{' '}
-                              {e.projectName ?? (locale === 'kn' ? 'ಸಾಮಾನ್ಯ ವೆಚ್ಚ' : 'Overhead')} ·{' '}
-                              {formatIndiaDate(e.expenseDate, locale)}
-                            </p>
-                          </div>
-                          <span className="font-semibold tabular-nums text-[#F1EDE6]">
-                            <MoneyAmount paise={e.totalPaise} />
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </SurfaceCard>
-
-                <SurfaceCard>
-                  <div className="flex items-center justify-between">
-                    <h3 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
-                      {locale === 'kn'
-                        ? 'ಇತ್ತೀಚಿನ ಕೊಟೇಷನ್ ಮತ್ತು ಒಪ್ಪಂದಗಳು'
-                        : 'Recent Quotations & Agreements'}
-                    </h3>
-                    <Link
-                      to="/app/contractor/quotes"
-                      className="text-xs text-[#C6A477] hover:underline"
-                    >
-                      {locale === 'kn' ? 'ಕೊಟೇಷನ್ ತೆರೆಯಿರಿ →' : 'Open Quotes →'}
-                    </Link>
-                  </div>
-                  {dashboard.recentQuotations.length === 0 &&
-                  dashboard.activeContracts.length === 0 ? (
-                    <p className="pt-3 text-sm text-[#929395]">
-                      {locale === 'kn'
-                        ? 'ಇನ್ನೂ ಯಾವುದೇ ಕೊಟೇಷನ್ ಅಥವಾ ಒಪ್ಪಂದ ರಚಿಸಲಾಗಿಲ್ಲ.'
-                        : 'No quotations or agreements created yet.'}
-                    </p>
-                  ) : (
-                    <ul className="divide-y divide-[rgba(241,237,230,0.08)] pt-2 text-sm">
-                      {dashboard.recentQuotations.map((q) => (
-                        <li key={q.id} className="flex items-center justify-between gap-2 py-2.5">
-                          <Link
-                            to={`/app/contractor/quotes/${q.id}`}
-                            className="font-medium text-[#C6A477] hover:underline"
-                          >
-                            {q.quoteNumber} v{q.revisionNumber} · {q.projectName}
-                          </Link>
-                          <MoneyAmount paise={q.totalPaise} />
-                        </li>
-                      ))}
-                      {dashboard.activeContracts.map((ct) => (
-                        <li key={ct.id} className="flex items-center justify-between gap-2 py-2.5">
-                          <Link
-                            to={`/app/contractor/contracts/${ct.id}`}
-                            className="font-medium text-[#F1EDE6] hover:underline"
-                          >
-                            {ct.contractNumber} · {ct.title ?? ct.projectName}
-                          </Link>
-                          <MoneyAmount paise={ct.agreedAmountPaise} />
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </SurfaceCard>
-              </section>
-            ) : null}
-
-            {/* Preserved Phase 2 Team & Homeowner Invitations */}
-            <section aria-labelledby="invitations-heading" className="space-y-4">
-              <h2
-                id="invitations-heading"
-                className="font-editorial text-2xl font-semibold text-[#F1EDE6]"
-              >
-                {locale === 'kn' ? 'ತಂಡ ಮತ್ತು ಗ್ರಾಹಕರ ಆಹ್ವಾನಗಳು' : 'Team & Homeowner Invitations'}
-              </h2>
-
-              <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-                <SurfaceCard elevated>
-                  <div className="space-y-1">
-                    <h3 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
-                      {locale === 'kn' ? 'ಏಕ-ಬಳಕೆಯ ಆಹ್ವಾನ ರಚಿಸಿ' : 'Invite to Workspace'}
-                    </h3>
-                    <p className="text-sm text-[#b9babd]">
-                      {locale === 'kn'
-                        ? 'ಮನೆ ಮಾಲೀಕರು, ಕಾರ್ಮಿಕರು ಅಥವಾ ಎಂಜಿನಿಯರ್‌ಗಳಿಗೆ ಸುರಕ್ಷಿತ ಆಹ್ವಾನ ಲಿಂಕ್.'
-                        : 'Send a single-use link to homeowners, site workers, supervisors, suppliers, or accountants.'}
-                    </p>
-                  </div>
-                  <form
-                    onSubmit={(e) => void handleCreateInvitation(e)}
-                    className="space-y-4 pt-4"
-                    noValidate
-                  >
-                    <SelectField
-                      label={locale === 'kn' ? 'ಪಾತ್ರ' : 'Role'}
-                      value={inviteRole}
-                      onChange={(e) => setInviteRole(e.target.value)}
-                      options={[
-                        { value: 'customer', label: humanizeRole('customer', locale) },
-                        {
-                          value: 'worker_subcontractor',
-                          label: humanizeRole('worker_subcontractor', locale),
-                        },
-                        {
-                          value: 'supervisor_engineer',
-                          label: humanizeRole('supervisor_engineer', locale),
-                        },
-                        { value: 'supplier', label: humanizeRole('supplier', locale) },
-                        { value: 'accountant', label: humanizeRole('accountant', locale) },
-                        {
-                          value: 'contractor_manager',
-                          label: humanizeRole('contractor_manager', locale),
-                        },
-                      ]}
-                    />
-
-                    {projects.length > 0 ? (
+                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                        <InputField
+                          label={locale === 'kn' ? 'ಸೈಟ್ ಕೋಡ್' : 'Site code'}
+                          placeholder={locale === 'kn' ? 'ಉದಾ: BLR-VILLA-01' : 'BLR-VILLA-01'}
+                          value={projCode}
+                          onChange={(e) => setProjCode(e.target.value)}
+                          required
+                        />
+                        <InputField
+                          label={locale === 'kn' ? 'ಸೈಟ್ ಹೆಸರು' : 'Site name'}
+                          placeholder={
+                            locale === 'kn' ? 'ಉದಾ: ಇಂದಿರಾನಗರ ಮನೆ' : 'Indiranagar Residence'
+                          }
+                          value={projName}
+                          onChange={(e) => setProjName(e.target.value)}
+                          required
+                        />
+                        <InputField
+                          label={locale === 'kn' ? 'ಅಂದಾಜು ಬಜೆಟ್ (₹)' : 'Estimated budget (₹)'}
+                          inputMode="decimal"
+                          placeholder="4500000"
+                          value={projEstimateRupees}
+                          onChange={(e) => setProjEstimateRupees(e.target.value)}
+                        />
+                      </div>
+                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
+                        <div className="sm:col-span-2">
+                          <InputField
+                            label={locale === 'kn' ? 'ಸೈಟ್ ವಿಳಾಸ' : 'Site address'}
+                            placeholder={
+                              locale === 'kn'
+                                ? '12ನೇ ಮುಖ್ಯ ರಸ್ತೆ, ಎಚ್‌ಎಎಲ್ 2ನೇ ಹಂತ'
+                                : '12th Main, HAL 2nd Stage'
+                            }
+                            value={projAddress}
+                            onChange={(e) => setProjAddress(e.target.value)}
+                            required
+                          />
+                        </div>
+                        <InputField
+                          label={locale === 'kn' ? 'ನಗರ' : 'City'}
+                          value={projCity}
+                          onChange={(e) => setProjCity(e.target.value)}
+                        />
+                        <SelectField
+                          label={locale === 'kn' ? 'ಗ್ರಾಹಕರು (ಐಚ್ಛಿಕ)' : 'Customer (optional)'}
+                          value={projCustomerId}
+                          onChange={(e) => setProjCustomerId(e.target.value)}
+                          options={[
+                            {
+                              value: '',
+                              label: locale === 'kn' ? 'ಯಾರನ್ನೂ ಜೋಡಿಸಿಲ್ಲ' : 'None linked yet',
+                            },
+                            ...customers.map((c) => ({ value: c.id, label: c.displayName })),
+                          ]}
+                        />
+                      </div>
                       <SelectField
-                        label={locale === 'kn' ? 'ಸೈಟ್ (ಐಚ್ಛಿಕ)' : 'Scope to site (optional)'}
-                        value={inviteProjectId}
-                        onChange={(e) => setInviteProjectId(e.target.value)}
-                        options={[
-                          {
-                            value: '',
-                            label: locale === 'kn' ? 'ಯಾವುದೇ ನಿರ್ದಿಷ್ಟ ಸೈಟ್ ಇಲ್ಲ' : 'No site binding',
-                          },
-                          ...projects.map((p) => ({ value: p.id, label: `${p.code} — ${p.name}` })),
-                        ]}
+                        label={locale === 'kn' ? 'ನಿರ್ಮಾಣ ವರ್ಗ' : 'Construction category'}
+                        value={projCategory}
+                        onChange={(e) => setProjCategory(e.target.value)}
+                        options={CONSTRUCTION_CATEGORIES.map((c) => ({
+                          value: c.value,
+                          label: c[locale],
+                        }))}
                       />
-                    ) : null}
-
-                    <InputField
-                      label={locale === 'kn' ? 'ಹೆಸರು (ಐಚ್ಛಿಕ)' : 'Recipient name (optional)'}
-                      value={inviteRecipientName}
-                      onChange={(e) => setInviteRecipientName(e.target.value)}
-                    />
-                    <InputField
-                      label={locale === 'kn' ? 'ಇಮೇಲ್ (ಐಚ್ಛಿಕ)' : 'Bind to email (optional)'}
-                      type="email"
-                      value={inviteEmail}
-                      onChange={(e) => setInviteEmail(e.target.value)}
-                    />
-
-                    {inviteError ? (
-                      <p role="alert" className="text-sm font-medium text-[#ff9393]">
-                        {inviteError}
-                      </p>
-                    ) : null}
-
-                    <Button
-                      type="submit"
-                      loading={creatingInvite}
-                      disabled={!isOnline}
-                      leftIcon={<UserPlus className="h-4 w-4" aria-hidden="true" />}
-                    >
-                      {locale === 'kn' ? 'ಆಹ್ವಾನ ಲಿಂಕ್ ರಚಿಸಿ' : 'Generate Invitation Link'}
-                    </Button>
-                  </form>
-
-                  {latestInviteUrl ? (
-                    <div className="mt-4 space-y-2 rounded-[6px] border border-[#C6A477] bg-[#101113] p-4">
-                      <p className="text-xs font-semibold tracking-wider text-[#C6A477] uppercase">
-                        {locale === 'kn' ? 'ಏಕ-ಬಳಕೆಯ ಆಹ್ವಾನ ಲಿಂಕ್' : 'One-Time Invitation Link'}
-                      </p>
-                      <p className="font-mono text-xs break-all text-[#F1EDE6]">
-                        {latestInviteUrl}
-                      </p>
-                      <Button
-                        type="button"
-                        size="md"
-                        variant="secondary"
-                        onClick={() => {
-                          void navigator.clipboard.writeText(latestInviteUrl);
-                          setCopiedInvite(true);
-                        }}
-                        leftIcon={
-                          copiedInvite ? (
-                            <Check className="h-4 w-4 text-[#63c18c]" aria-hidden="true" />
-                          ) : (
-                            <Copy className="h-4 w-4" aria-hidden="true" />
-                          )
-                        }
-                      >
-                        {copiedInvite
-                          ? locale === 'kn'
-                            ? 'ನಕಲಿಸಲಾಗಿದೆ'
-                            : 'Copied'
-                          : locale === 'kn'
-                            ? 'ಆಹ್ವಾನ ಲಿಂಕ್ ನಕಲಿಸಿ'
-                            : 'Copy invite link'}
-                      </Button>
-                    </div>
-                  ) : null}
-                </SurfaceCard>
-
-                <SurfaceCard>
-                  <div className="space-y-1">
-                    <h3 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
-                      {locale === 'kn' ? 'ಆಹ್ವಾನಗಳ ಪಟ್ಟಿ' : 'Issued Invitations'}
-                    </h3>
-                    <p className="text-sm text-[#929395]">
-                      {invitations.length}{' '}
-                      {locale === 'kn'
-                        ? 'ದಾಖಲೆಗಳು'
-                        : invitations.length === 1
-                          ? 'record'
-                          : 'records'}
-                    </p>
-                  </div>
-                  {invitations.length === 0 ? (
-                    <p className="pt-4 text-sm text-[#929395]">
-                      {locale === 'kn'
-                        ? 'ಇನ್ನೂ ಯಾವುದೇ ಆಹ್ವಾನ ಕಳುಹಿಸಲಾಗಿಲ್ಲ.'
-                        : 'No invitations issued yet.'}
-                    </p>
-                  ) : (
-                    <ul className="divide-y divide-[rgba(241,237,230,0.1)] pt-4">
-                      {invitations.map((inv) => {
-                        const rawState = inv.revoked_at
-                          ? 'revoked'
-                          : inv.accepted_at
-                            ? 'accepted'
-                            : 'pending';
-                        const statusInfo = humanizeStatus(rawState, locale);
-                        return (
-                          <li
-                            key={inv.id}
-                            className="flex flex-wrap items-center justify-between gap-2 py-3"
-                          >
-                            <div className="min-w-0">
-                              <p className="text-sm font-semibold text-[#F1EDE6]">
-                                {inv.recipient_name ??
-                                  inv.target_email ??
-                                  humanizeRole(inv.role_code, locale)}
-                              </p>
-                              <p className="text-xs text-[#929395]">
-                                {humanizeRole(inv.role_code, locale)}
-                              </p>
-                            </div>
-                            <div className="flex items-center gap-2">
-                              <StatusIndicator tone={statusInfo.tone} label={statusInfo.label} />
-                              {rawState === 'pending' ? (
-                                <Button
-                                  type="button"
-                                  size="md"
-                                  variant="ghost"
-                                  onClick={() => void handleRevokeInvitation(inv.id)}
-                                >
-                                  {locale === 'kn' ? 'ರದ್ದು' : 'Revoke'}
-                                </Button>
-                              ) : null}
-                            </div>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  )}
-                </SurfaceCard>
-              </div>
-            </section>
-
-            {activeMembership?.roleCode === 'contractor_owner' ? (
-              <section aria-labelledby="support-grant-heading" className="space-y-4">
-                <h2
-                  id="support-grant-heading"
-                  className="font-editorial text-2xl font-semibold text-[#F1EDE6]"
-                >
-                  {locale === 'kn' ? 'ತಾತ್ಕಾಲಿಕ ಬೆಂಬಲ ಅನುಮತಿ' : 'Time-Boxed Support Access'}
-                </h2>
-                <SurfaceCard elevated>
-                  <div className="space-y-1">
-                    <h3 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
-                      {locale === 'kn'
-                        ? 'ಸ್ಥಾಪಕ ತಾಂತ್ರಿಕ ಸಹಾಯ ಅನುಮತಿ'
-                        : 'Founder Diagnostic Authorization'}
-                    </h3>
-                    <p className="text-sm text-[#b9babd]">
-                      {locale === 'kn'
-                        ? 'ನೀವು ಕೆಳಗೆ ತಾತ್ಕಾಲಿಕ ಸಮಯ-ಸೀಮಿತ ಅನುಮತಿ ನೀಡದ ಹೊರತು ಪ್ಲಾಟ್‌ಫಾರ್ಮ್ ಬೆಂಬಲ ತಂಡವು ನಿಮ್ಮ ವ್ಯವಹಾರದ ದಾಖಲೆಗಳನ್ನು ನೋಡಲು ಸಾಧ್ಯವಿಲ್ಲ.'
-                        : 'Platform support cannot inspect business records unless you grant temporary time-boxed access below.'}
-                    </p>
-                  </div>
-                  <form
-                    onSubmit={(e) => void handleGrantSupport(e)}
-                    className="space-y-4 pt-4"
-                    noValidate
-                  >
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                      <InputField
-                        label={locale === 'kn' ? 'ಸ್ಥಾಪಕ ಅಡ್ಮಿನ್ ಇಮೇಲ್' : 'Founder Admin Email'}
-                        type="email"
-                        value={supportAdminEmail}
-                        onChange={(e) => setSupportAdminEmail(e.target.value)}
-                        required
-                      />
-                      <SelectField
-                        label={locale === 'kn' ? 'ಪ್ರವೇಶ ವ್ಯಾಪ್ತಿ' : 'Access Scope'}
-                        value={supportScope}
-                        onChange={(e) =>
-                          setSupportScope(e.target.value as 'metadata_only' | 'diagnostic_read')
-                        }
-                        options={[
-                          {
-                            value: 'metadata_only',
-                            label:
-                              locale === 'kn' ? 'ಮೆಟಾಡೇಟಾ ಮಾತ್ರ (4 ಗಂಟೆ)' : 'Metadata Only (4 hours)',
-                          },
-                          {
-                            value: 'diagnostic_read',
-                            label:
-                              locale === 'kn' ? 'ಪರಿಶೀಲನಾ ಓದು (4 ಗಂಟೆ)' : 'Diagnostic Read (4 hours)',
-                          },
-                        ]}
-                      />
-                    </div>
-                    <InputField
-                      label={locale === 'kn' ? 'ಬೆಂಬಲ ಕಾರಣ' : 'Support Reason'}
-                      placeholder={
-                        locale === 'kn'
-                          ? 'ಸೈಟ್ ಅಥವಾ ಕಾರ್ಯಕ್ಷೇತ್ರ ಸೆಟಪ್ ಸಹಾಯಕ್ಕಾಗಿ'
-                          : 'Assist with site setup or workspace configuration'
-                      }
-                      value={supportReason}
-                      onChange={(e) => setSupportReason(e.target.value)}
-                      required
-                    />
-                    {supportError ? (
-                      <p role="alert" className="text-sm font-medium text-[#ff9393]">
-                        {supportError}
-                      </p>
-                    ) : null}
-                    <div className="flex flex-wrap items-center gap-3">
+                      {projError ? (
+                        <p role="alert" className="text-sm font-medium text-[#ff9393]">
+                          {projError}
+                        </p>
+                      ) : null}
                       <Button
                         type="submit"
-                        variant="secondary"
-                        loading={supportSubmitting}
+                        loading={creatingProj}
                         disabled={!isOnline}
-                        leftIcon={<ShieldAlert className="h-4 w-4" aria-hidden="true" />}
+                        leftIcon={<Plus className="h-4 w-4" aria-hidden="true" />}
                       >
-                        {locale === 'kn' ? '4 ಗಂಟೆಯ ಬೆಂಬಲ ಅನುಮತಿ ನೀಡಿ' : 'Grant 4-Hour Support Access'}
+                        {locale === 'kn' ? 'ಸೈಟ್ ಉಳಿಸಿ' : 'Save Site'}
                       </Button>
-                      {activeGrantInfo ? (
+                    </form>
+                  </SurfaceCard>
+                </div>
+              </details>
+            </section>
+
+            {/* Recent Activity Feeds (Progressive Disclosure) */}
+            {dashboard ? (
+              <details className="rounded-[8px] border border-[rgba(198,164,119,0.22)] bg-[#141518] p-4">
+                <summary className="cursor-pointer font-editorial text-xl font-semibold text-[#F1EDE6]">
+                  {locale === 'kn'
+                    ? 'ಇತ್ತೀಚಿನ ಖರ್ಚು, ಕೊಟೇಷನ್ ಮತ್ತು ಒಪ್ಪಂದಗಳು'
+                    : 'Recent Expenses, Quotations & Agreements'}
+                </summary>
+                <div className="mt-4 grid grid-cols-1 gap-6 lg:grid-cols-2">
+                  <SurfaceCard>
+                    <div className="flex items-center justify-between">
+                      <h3 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
+                        {locale === 'kn' ? 'ಇತ್ತೀಚಿನ ಖರ್ಚುಗಳು' : 'Recent Expenses'}
+                      </h3>
+                      <Link
+                        to="/app/contractor/expenses"
+                        className="text-xs text-[#C6A477] hover:underline"
+                      >
+                        {locale === 'kn' ? 'ಖರ್ಚು ಪಟ್ಟಿ ತೆರೆಯಿರಿ →' : 'Open Ledger →'}
+                      </Link>
+                    </div>
+                    {dashboard.recentExpenses.length === 0 ? (
+                      <p className="pt-3 text-sm text-[#929395]">
+                        {locale === 'kn' ? 'ಇನ್ನೂ ಖರ್ಚುಗಳನ್ನು ನಮೂದಿಸಿಲ್ಲ.' : 'No expenses posted yet.'}
+                      </p>
+                    ) : (
+                      <ul className="divide-y divide-[rgba(241,237,230,0.08)] pt-2 text-sm">
+                        {dashboard.recentExpenses.map((e) => (
+                          <li key={e.id} className="flex items-center justify-between gap-2 py-2.5">
+                            <div>
+                              <p className="font-medium text-[#F1EDE6]">{e.description}</p>
+                              <p className="text-xs text-[#929395]">
+                                {labelFromCatalog(EXPENSE_CATEGORIES, e.category, locale)} ·{' '}
+                                {e.projectName ?? (locale === 'kn' ? 'ಸಾಮಾನ್ಯ ವೆಚ್ಚ' : 'Overhead')} ·{' '}
+                                {formatIndiaDate(e.expenseDate, locale)}
+                              </p>
+                            </div>
+                            <span className="font-semibold tabular-nums text-[#F1EDE6]">
+                              <MoneyAmount paise={e.totalPaise} />
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </SurfaceCard>
+
+                  <SurfaceCard>
+                    <div className="flex items-center justify-between">
+                      <h3 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
+                        {locale === 'kn'
+                          ? 'ಇತ್ತೀಚಿನ ಕೊಟೇಷನ್ ಮತ್ತು ಒಪ್ಪಂದಗಳು'
+                          : 'Recent Quotations & Agreements'}
+                      </h3>
+                      <Link
+                        to="/app/contractor/quotes"
+                        className="text-xs text-[#C6A477] hover:underline"
+                      >
+                        {locale === 'kn' ? 'ಕೊಟೇಷನ್ ತೆರೆಯಿರಿ →' : 'Open Quotes →'}
+                      </Link>
+                    </div>
+                    {dashboard.recentQuotations.length === 0 &&
+                    dashboard.activeContracts.length === 0 ? (
+                      <p className="pt-3 text-sm text-[#929395]">
+                        {locale === 'kn'
+                          ? 'ಇನ್ನೂ ಯಾವುದೇ ಕೊಟೇಷನ್ ಅಥವಾ ಒಪ್ಪಂದ ರಚಿಸಲಾಗಿಲ್ಲ.'
+                          : 'No quotations or agreements created yet.'}
+                      </p>
+                    ) : (
+                      <ul className="divide-y divide-[rgba(241,237,230,0.08)] pt-2 text-sm">
+                        {dashboard.recentQuotations.map((q) => (
+                          <li key={q.id} className="flex items-center justify-between gap-2 py-2.5">
+                            <Link
+                              to={`/app/contractor/quotes/${q.id}`}
+                              className="font-medium text-[#C6A477] hover:underline"
+                            >
+                              {q.quoteNumber} v{q.revisionNumber} · {q.projectName}
+                            </Link>
+                            <MoneyAmount paise={q.totalPaise} />
+                          </li>
+                        ))}
+                        {dashboard.activeContracts.map((ct) => (
+                          <li
+                            key={ct.id}
+                            className="flex items-center justify-between gap-2 py-2.5"
+                          >
+                            <Link
+                              to={`/app/contractor/contracts/${ct.id}`}
+                              className="font-medium text-[#F1EDE6] hover:underline"
+                            >
+                              {ct.contractNumber} · {ct.title ?? ct.projectName}
+                            </Link>
+                            <MoneyAmount paise={ct.agreedAmountPaise} />
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </SurfaceCard>
+                </div>
+              </details>
+            ) : null}
+
+            {/* Preserved Phase 2 Team & Homeowner Invitations (Progressive Disclosure) */}
+            <details className="rounded-[8px] border border-[rgba(198,164,119,0.22)] bg-[#141518] p-4">
+              <summary className="cursor-pointer font-editorial text-2xl font-semibold text-[#F1EDE6]">
+                {locale === 'kn' ? 'ತಂಡ ಮತ್ತು ಗ್ರಾಹಕರ ಆಹ್ವಾನಗಳು' : 'Team & Homeowner Invitations'} (
+                {invitations.length})
+              </summary>
+              <div className="mt-4 space-y-4">
+                <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                  <SurfaceCard elevated>
+                    <div className="space-y-1">
+                      <h3 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
+                        {locale === 'kn' ? 'ಏಕ-ಬಳಕೆಯ ಆಹ್ವಾನ ರಚಿಸಿ' : 'Invite to Workspace'}
+                      </h3>
+                      <p className="text-sm text-[#b9babd]">
+                        {locale === 'kn'
+                          ? 'ಮನೆ ಮಾಲೀಕರು, ಕಾರ್ಮಿಕರು ಅಥವಾ ಎಂಜಿನಿಯರ್‌ಗಳಿಗೆ ಸುರಕ್ಷಿತ ಆಹ್ವಾನ ಲಿಂಕ್.'
+                          : 'Send a single-use link to homeowners, site workers, supervisors, suppliers, or accountants.'}
+                      </p>
+                    </div>
+                    <form
+                      onSubmit={(e) => void handleCreateInvitation(e)}
+                      className="space-y-4 pt-4"
+                      noValidate
+                    >
+                      <SelectField
+                        label={locale === 'kn' ? 'ಪಾತ್ರ' : 'Role'}
+                        value={inviteRole}
+                        onChange={(e) => setInviteRole(e.target.value)}
+                        options={[
+                          { value: 'customer', label: humanizeRole('customer', locale) },
+                          {
+                            value: 'worker_subcontractor',
+                            label: humanizeRole('worker_subcontractor', locale),
+                          },
+                          {
+                            value: 'supervisor_engineer',
+                            label: humanizeRole('supervisor_engineer', locale),
+                          },
+                          { value: 'supplier', label: humanizeRole('supplier', locale) },
+                          { value: 'accountant', label: humanizeRole('accountant', locale) },
+                          {
+                            value: 'contractor_manager',
+                            label: humanizeRole('contractor_manager', locale),
+                          },
+                        ]}
+                      />
+
+                      {projects.length > 0 ? (
+                        <SelectField
+                          label={locale === 'kn' ? 'ಸೈಟ್ (ಐಚ್ಛಿಕ)' : 'Scope to site (optional)'}
+                          value={inviteProjectId}
+                          onChange={(e) => setInviteProjectId(e.target.value)}
+                          options={[
+                            {
+                              value: '',
+                              label: locale === 'kn' ? 'ಯಾವುದೇ ನಿರ್ದಿಷ್ಟ ಸೈಟ್ ಇಲ್ಲ' : 'No site binding',
+                            },
+                            ...projects.map((p) => ({
+                              value: p.id,
+                              label: `${p.code} — ${p.name}`,
+                            })),
+                          ]}
+                        />
+                      ) : null}
+
+                      <InputField
+                        label={locale === 'kn' ? 'ಹೆಸರು (ಐಚ್ಛಿಕ)' : 'Recipient name (optional)'}
+                        value={inviteRecipientName}
+                        onChange={(e) => setInviteRecipientName(e.target.value)}
+                      />
+                      <InputField
+                        label={locale === 'kn' ? 'ಇಮೇಲ್ (ಐಚ್ಛಿಕ)' : 'Bind to email (optional)'}
+                        type="email"
+                        value={inviteEmail}
+                        onChange={(e) => setInviteEmail(e.target.value)}
+                      />
+
+                      {inviteError ? (
+                        <p role="alert" className="text-sm font-medium text-[#ff9393]">
+                          {inviteError}
+                        </p>
+                      ) : null}
+
+                      <Button
+                        type="submit"
+                        loading={creatingInvite}
+                        disabled={!isOnline}
+                        leftIcon={<UserPlus className="h-4 w-4" aria-hidden="true" />}
+                      >
+                        {locale === 'kn' ? 'ಆಹ್ವಾನ ಲಿಂಕ್ ರಚಿಸಿ' : 'Generate Invitation Link'}
+                      </Button>
+                    </form>
+
+                    {latestInviteUrl ? (
+                      <div className="mt-4 space-y-2 rounded-[6px] border border-[#C6A477] bg-[#101113] p-4">
+                        <p className="text-xs font-semibold tracking-wider text-[#C6A477] uppercase">
+                          {locale === 'kn' ? 'ಏಕ-ಬಳಕೆಯ ಆಹ್ವಾನ ಲಿಂಕ್' : 'One-Time Invitation Link'}
+                        </p>
+                        <p className="font-mono text-xs break-all text-[#F1EDE6]">
+                          {latestInviteUrl}
+                        </p>
                         <Button
                           type="button"
-                          variant="danger"
-                          onClick={() => void handleRevokeSupportGrant(activeGrantInfo.grantId)}
+                          size="md"
+                          variant="secondary"
+                          onClick={() => {
+                            void navigator.clipboard.writeText(latestInviteUrl);
+                            setCopiedInvite(true);
+                          }}
+                          leftIcon={
+                            copiedInvite ? (
+                              <Check className="h-4 w-4 text-[#63c18c]" aria-hidden="true" />
+                            ) : (
+                              <Copy className="h-4 w-4" aria-hidden="true" />
+                            )
+                          }
+                        >
+                          {copiedInvite
+                            ? locale === 'kn'
+                              ? 'ನಕಲಿಸಲಾಗಿದೆ'
+                              : 'Copied'
+                            : locale === 'kn'
+                              ? 'ಆಹ್ವಾನ ಲಿಂಕ್ ನಕಲಿಸಿ'
+                              : 'Copy invite link'}
+                        </Button>
+                      </div>
+                    ) : null}
+                  </SurfaceCard>
+
+                  <SurfaceCard>
+                    <div className="space-y-1">
+                      <h3 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
+                        {locale === 'kn' ? 'ಆಹ್ವಾನಗಳ ಪಟ್ಟಿ' : 'Issued Invitations'}
+                      </h3>
+                      <p className="text-sm text-[#929395]">
+                        {invitations.length}{' '}
+                        {locale === 'kn'
+                          ? 'ದಾಖಲೆಗಳು'
+                          : invitations.length === 1
+                            ? 'record'
+                            : 'records'}
+                      </p>
+                    </div>
+                    {invitations.length === 0 ? (
+                      <p className="pt-4 text-sm text-[#929395]">
+                        {locale === 'kn'
+                          ? 'ಇನ್ನೂ ಯಾವುದೇ ಆಹ್ವಾನ ಕಳುಹಿಸಲಾಗಿಲ್ಲ.'
+                          : 'No invitations issued yet.'}
+                      </p>
+                    ) : (
+                      <ul className="divide-y divide-[rgba(241,237,230,0.1)] pt-4">
+                        {invitations.map((inv) => {
+                          const rawState = inv.revoked_at
+                            ? 'revoked'
+                            : inv.accepted_at
+                              ? 'accepted'
+                              : 'pending';
+                          const statusInfo = humanizeStatus(rawState, locale);
+                          return (
+                            <li
+                              key={inv.id}
+                              className="flex flex-wrap items-center justify-between gap-2 py-3"
+                            >
+                              <div className="min-w-0">
+                                <p className="text-sm font-semibold text-[#F1EDE6]">
+                                  {inv.recipient_name ??
+                                    inv.target_email ??
+                                    humanizeRole(inv.role_code, locale)}
+                                </p>
+                                <p className="text-xs text-[#929395]">
+                                  {humanizeRole(inv.role_code, locale)}
+                                </p>
+                              </div>
+                              <div className="flex items-center gap-2">
+                                <StatusIndicator tone={statusInfo.tone} label={statusInfo.label} />
+                                {rawState === 'pending' ? (
+                                  <Button
+                                    type="button"
+                                    size="md"
+                                    variant="ghost"
+                                    onClick={() => void handleRevokeInvitation(inv.id)}
+                                  >
+                                    {locale === 'kn' ? 'ರದ್ದು' : 'Revoke'}
+                                  </Button>
+                                ) : null}
+                              </div>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    )}
+                  </SurfaceCard>
+                </div>
+              </div>
+            </details>
+
+            {activeMembership?.roleCode === 'contractor_owner' ? (
+              <details className="rounded-[8px] border border-[rgba(198,164,119,0.22)] bg-[#141518] p-4">
+                <summary className="cursor-pointer font-editorial text-xl font-semibold text-[#F1EDE6]">
+                  {locale === 'kn' ? 'ತಾತ್ಕಾಲಿಕ ಬೆಂಬಲ ಅನುಮತಿ' : 'Time-Boxed Support Access'}
+                </summary>
+                <div className="mt-4">
+                  <SurfaceCard elevated>
+                    <div className="space-y-1">
+                      <h3 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
+                        {locale === 'kn'
+                          ? 'ಸ್ಥಾಪಕ ತಾಂತ್ರಿಕ ಸಹಾಯ ಅನುಮತಿ'
+                          : 'Founder Diagnostic Authorization'}
+                      </h3>
+                      <p className="text-sm text-[#b9babd]">
+                        {locale === 'kn'
+                          ? 'ನೀವು ಕೆಳಗೆ ತಾತ್ಕಾಲಿಕ ಸಮಯ-ಸೀಮಿತ ಅನುಮತಿ ನೀಡದ ಹೊರತು ಪ್ಲಾಟ್‌ಫಾರ್ಮ್ ಬೆಂಬಲ ತಂಡವು ನಿಮ್ಮ ವ್ಯವಹಾರದ ದಾಖಲೆಗಳನ್ನು ನೋಡಲು ಸಾಧ್ಯವಿಲ್ಲ.'
+                          : 'Platform support cannot inspect business records unless you grant temporary time-boxed access below.'}
+                      </p>
+                    </div>
+                    <form
+                      onSubmit={(e) => void handleGrantSupport(e)}
+                      className="space-y-4 pt-4"
+                      noValidate
+                    >
+                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                        <InputField
+                          label={locale === 'kn' ? 'ಸ್ಥಾಪಕ ಅಡ್ಮಿನ್ ಇಮೇಲ್' : 'Founder Admin Email'}
+                          type="email"
+                          value={supportAdminEmail}
+                          onChange={(e) => setSupportAdminEmail(e.target.value)}
+                          required
+                        />
+                        <SelectField
+                          label={locale === 'kn' ? 'ಪ್ರವೇಶ ವ್ಯಾಪ್ತಿ' : 'Access Scope'}
+                          value={supportScope}
+                          onChange={(e) =>
+                            setSupportScope(e.target.value as 'metadata_only' | 'diagnostic_read')
+                          }
+                          options={[
+                            {
+                              value: 'metadata_only',
+                              label:
+                                locale === 'kn'
+                                  ? 'ಮೆಟಾಡೇಟಾ ಮಾತ್ರ (4 ಗಂಟೆ)'
+                                  : 'Metadata Only (4 hours)',
+                            },
+                            {
+                              value: 'diagnostic_read',
+                              label:
+                                locale === 'kn'
+                                  ? 'ಪರಿಶೀಲನಾ ಓದು (4 ಗಂಟೆ)'
+                                  : 'Diagnostic Read (4 hours)',
+                            },
+                          ]}
+                        />
+                      </div>
+                      <InputField
+                        label={locale === 'kn' ? 'ಬೆಂಬಲ ಕಾರಣ' : 'Support Reason'}
+                        placeholder={
+                          locale === 'kn'
+                            ? 'ಸೈಟ್ ಅಥವಾ ಕಾರ್ಯಕ್ಷೇತ್ರ ಸೆಟಪ್ ಸಹಾಯಕ್ಕಾಗಿ'
+                            : 'Assist with site setup or workspace configuration'
+                        }
+                        value={supportReason}
+                        onChange={(e) => setSupportReason(e.target.value)}
+                        required
+                      />
+                      {supportError ? (
+                        <p role="alert" className="text-sm font-medium text-[#ff9393]">
+                          {supportError}
+                        </p>
+                      ) : null}
+                      <div className="flex flex-wrap items-center gap-3">
+                        <Button
+                          type="submit"
+                          variant="secondary"
+                          loading={supportSubmitting}
+                          disabled={!isOnline}
+                          leftIcon={<ShieldAlert className="h-4 w-4" aria-hidden="true" />}
                         >
                           {locale === 'kn'
-                            ? `ಸಕ್ರಿಯ ಅನುಮತಿ ರದ್ದುಗೊಳಿಸಿ (${activeGrantInfo.scope})`
-                            : `Revoke Active Grant (${activeGrantInfo.scope})`}
+                            ? '4 ಗಂಟೆಯ ಬೆಂಬಲ ಅನುಮತಿ ನೀಡಿ'
+                            : 'Grant 4-Hour Support Access'}
                         </Button>
-                      ) : null}
-                    </div>
-                  </form>
-                </SurfaceCard>
-              </section>
+                        {activeGrantInfo ? (
+                          <Button
+                            type="button"
+                            variant="danger"
+                            onClick={() => void handleRevokeSupportGrant(activeGrantInfo.grantId)}
+                          >
+                            {locale === 'kn'
+                              ? `ಸಕ್ರಿಯ ಅನುಮತಿ ರದ್ದುಗೊಳಿಸಿ (${activeGrantInfo.scope})`
+                              : `Revoke Active Grant (${activeGrantInfo.scope})`}
+                          </Button>
+                        ) : null}
+                      </div>
+                    </form>
+                  </SurfaceCard>
+                </div>
+              </details>
             ) : null}
           </>
         )}

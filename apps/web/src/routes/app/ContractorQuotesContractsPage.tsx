@@ -480,6 +480,39 @@ export function ContractorQuotesPage() {
     }
   }
 
+  async function handleConvertAcceptedQuoteToContract() {
+    if (!detail) return;
+    setSaving(true);
+    try {
+      const res = await apiRequest(
+        `/api/v1/quotations/${detail.quotation.id}/convert-to-contract`,
+        z.object({ contract: z.object({ id: z.string() }), alreadyConverted: z.boolean() }),
+        {
+          method: 'POST',
+          csrfToken,
+          body: { finalizeImmediately: true },
+        },
+      );
+      pushToast({
+        title: 'SmartContract v1 created & activated',
+        titleKn: 'ಸ್ಮಾರ್ಟ್ ಒಪ್ಪಂದ v1 ರಚಿಸಿ ಸಕ್ರಿಯಗೊಳಿಸಲಾಗಿದೆ',
+        tone: 'verified',
+      });
+      void navigate(`/app/contractor/contracts/${res.data.contract.id}`);
+    } catch (err) {
+      pushToast({
+        ...localizeApiErrorToast(
+          err,
+          'Unable to convert quotation to contract.',
+          'ಕೊಟೇಷನ್‌ನಿಂದ ಒಪ್ಪಂದ ರಚಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.',
+        ),
+        tone: 'critical',
+      });
+    } finally {
+      setSaving(false);
+    }
+  }
+
   if (quoteId) {
     return (
       <AuthenticatedShell roleLabel={t.shells.roles.contractor} navItems={navItems}>
@@ -511,6 +544,16 @@ export function ContractorQuotesPage() {
                     onClick={() => void handleIssueQuote()}
                   >
                     {locale === 'kn' ? 'ಕೊಟೇಷನ್ ಬಿಡುಗಡೆ ಮಾಡಿ' : 'Issue Quotation'}
+                  </Button>
+                ) : null}
+                {detail.quotation.status === 'customer_approved' ? (
+                  <Button
+                    type="button"
+                    loading={saving}
+                    leftIcon={<FileSignature className="h-4 w-4" aria-hidden="true" />}
+                    onClick={() => void handleConvertAcceptedQuoteToContract()}
+                  >
+                    {locale === 'kn' ? 'SmartContract v1 ಸಕ್ರಿಯಗೊಳಿಸಿ' : 'Activate SmartContract v1'}
                   </Button>
                 ) : null}
                 <Button
@@ -1369,6 +1412,43 @@ export function ContractorContractsPage() {
                         {locale === 'kn'
                           ? 'ಒಪ್ಪಂದ v1 ಬಿಡುಗಡೆ ಮಾಡಿ (ಷರತ್ತು ಲಾಕ್)'
                           : 'Issue Agreement v1 (Lock Terms)'}
+                      </Button>
+                    ) : !detail.contract.currentVersionId ? (
+                      <Button
+                        type="button"
+                        loading={saving}
+                        leftIcon={<CheckCircle2 className="h-4 w-4" aria-hidden="true" />}
+                        onClick={() => {
+                          void (async () => {
+                            setSaving(true);
+                            try {
+                              await apiRequest(
+                                `/api/v1/contracts/${detail.contract.id}/approve-v1`,
+                                z.object({ contractId: z.string(), contractStage: z.string() }),
+                                { method: 'POST', csrfToken, body: {} },
+                              );
+                              pushToast({
+                                title: 'Agreement v1 countersigned & active',
+                                titleKn: 'ಒಪ್ಪಂದ v1 ದೃಢೀಕರಿಸಿ ಸಕ್ರಿಯಗೊಳಿಸಲಾಗಿದೆ',
+                                tone: 'verified',
+                              });
+                              await loadDetail(detail.contract.id);
+                            } catch (err) {
+                              pushToast({
+                                ...localizeApiErrorToast(
+                                  err,
+                                  'Unable to countersign agreement.',
+                                  'ಒಪ್ಪಂದ ದೃಢೀಕರಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.',
+                                ),
+                                tone: 'critical',
+                              });
+                            } finally {
+                              setSaving(false);
+                            }
+                          })();
+                        }}
+                      >
+                        {locale === 'kn' ? 'ಸಹಿ ಮಾಡಿ ಒಪ್ಪಂದ v1 ಸಕ್ರಿಯಗೊಳಿಸಿ' : 'Countersign & Activate v1'}
                       </Button>
                     ) : null}
 

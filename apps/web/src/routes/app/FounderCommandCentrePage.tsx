@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { Link } from 'react-router';
 import { startAuthentication } from '@simplewebauthn/browser';
 import type { PublicKeyCredentialRequestOptionsJSON } from '@simplewebauthn/browser';
 import { Activity, Building2, ShieldCheck } from 'lucide-react';
@@ -576,6 +577,27 @@ export default function FounderCommandCentrePage() {
                 ) : null}
               </form>
             </SurfaceCard>
+
+            <section className="space-y-3">
+              <h2 className="font-editorial text-2xl font-semibold text-[#F1EDE6]">
+                {isKn ? 'ಸ್ಥಾಪಕರ ಪುಟ ಪ್ರಕಟಣೆ ನಿಯಂತ್ರಣ' : 'Founder & Vision Publication Controls'}
+              </h2>
+              <SurfaceCard>
+                <p className="text-sm text-[#b9babd]">
+                  {isKn
+                    ? 'ಸ್ಥಾಪಕ ಹರೀಶ್ ಪಿ. ಅವರ ಜೀವನಚರಿತ್ರೆ ಮತ್ತು ಭಾವಚಿತ್ರವನ್ನು ಸ್ಪಷ್ಟ ಅನುಮೋದನೆಯ ನಂತರ ಮಾತ್ರ /about ಪುಟದಲ್ಲಿ ಪ್ರಕಟಿಸಿ.'
+                    : 'Keep personal founder biography and portrait unpublished on /about until explicitly approved for publication.'}
+                </p>
+                <div className="mt-4 flex flex-wrap gap-3">
+                  <Link
+                    to="/about"
+                    className="inline-flex min-h-[44px] items-center rounded-[6px] border border-[rgba(198,164,119,0.4)] px-3.5 py-2 text-sm font-semibold text-[#C6A477] hover:bg-[#17181B]"
+                  >
+                    {isKn ? 'ಸ್ಥಾಪಕರ ಪುಟ ನೋಡಿ (/about)' : 'Preview /about Page'}
+                  </Link>
+                </div>
+              </SurfaceCard>
+            </section>
 
             <section className="space-y-3">
               <h2 className="font-editorial text-2xl font-semibold text-[#F1EDE6]">

@@ -610,6 +610,12 @@ export default function PublicLandingPage() {
 
           <div className="flex flex-wrap items-center gap-3">
             <Link
+              to="/about"
+              className="inline-flex min-h-[48px] items-center rounded-[6px] border border-[rgba(241,237,230,0.2)] px-4 py-2 text-sm font-medium text-[#F1EDE6] hover:border-[#C6A477]"
+            >
+              {locale === 'kn' ? 'ಸ್ಥಾಪಕರು ಮತ್ತು ದೃಷ್ಟಿಕೋನ' : 'Founder & Vision'}
+            </Link>
+            <Link
               to="/system-status"
               className="inline-flex min-h-[48px] items-center rounded-[6px] border border-[rgba(241,237,230,0.2)] px-4 py-2 text-sm font-medium text-[#F1EDE6] hover:border-[#C6A477]"
             >
