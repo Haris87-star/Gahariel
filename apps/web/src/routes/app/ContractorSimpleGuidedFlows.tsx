@@ -15,7 +15,8 @@ import {
 } from 'lucide-react';
 import { Button, Dialog, MoneyAmount, SurfaceCard, useToast } from '@nirmaan/ui';
 import { z } from 'zod';
-import { apiRequest, ClientApiError } from '../../lib/apiClient.js';
+import { localizeApiError } from '../../i18n/errorMessages.js';
+import { apiRequest } from '../../lib/apiClient.js';
 import {
   createMutationId,
   EXPENSE_CATEGORIES,
@@ -60,10 +61,12 @@ function BigNumericKeypad({
   value,
   onChange,
   label,
+  backspaceLabel,
 }: {
   value: string;
   onChange: (next: string) => void;
   label: string;
+  backspaceLabel: string;
 }) {
   const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '00', '0'];
 
@@ -94,7 +97,7 @@ function BigNumericKeypad({
         ))}
         <button
           type="button"
-          aria-label="Backspace"
+          aria-label={backspaceLabel}
           onClick={() => onChange(value.slice(0, -1))}
           className="flex min-h-[56px] cursor-pointer items-center justify-center rounded-[6px] border border-[rgba(181,75,75,0.5)] bg-[#17181B] text-[#ff9393] hover:bg-[#242528]"
         >
@@ -189,7 +192,7 @@ export function ContractorSimpleGuidedView({
       await onMutated();
     } catch (err) {
       pushToast({
-        title: err instanceof ClientApiError ? err.message : 'Unable to save expense',
+        title: localizeApiError(err, locale, 'Unable to save expense', 'ಖರ್ಚು ಉಳಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ'),
         tone: 'critical',
       });
     } finally {
@@ -233,7 +236,7 @@ export function ContractorSimpleGuidedView({
       await onMutated();
     } catch (err) {
       pushToast({
-        title: err instanceof ClientApiError ? err.message : 'Unable to save payment',
+        title: localizeApiError(err, locale, 'Unable to save payment', 'ಪಾವತಿ ಉಳಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ'),
         tone: 'critical',
       });
     } finally {
@@ -273,7 +276,12 @@ export function ContractorSimpleGuidedView({
       await onMutated();
     } catch (err) {
       pushToast({
-        title: err instanceof ClientApiError ? err.message : 'Unable to save attendance',
+        title: localizeApiError(
+          err,
+          locale,
+          'Unable to save attendance',
+          'ಹಾಜರಾತಿ ಉಳಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ',
+        ),
         tone: 'critical',
       });
     } finally {
@@ -284,7 +292,10 @@ export function ContractorSimpleGuidedView({
   async function submitSimpleWagePay() {
     const amountPaise = parseRupeesToPaise(amountDigits);
     if (!effectiveWorkerId || !amountPaise || amountPaise <= 0) {
-      pushToast({ title: 'Select worker and rupee amount', tone: 'critical' });
+      pushToast({
+        title: locale === 'kn' ? 'ಕಾರ್ಮಿಕರು ಮತ್ತು ಮೊತ್ತವನ್ನು ಆಯ್ಕೆ ಮಾಡಿ' : 'Select worker and rupee amount',
+        tone: 'critical',
+      });
       return;
     }
     setSubmitting(true);
@@ -309,7 +320,12 @@ export function ContractorSimpleGuidedView({
       await onMutated();
     } catch (err) {
       pushToast({
-        title: err instanceof ClientApiError ? err.message : 'Unable to record wage payout',
+        title: localizeApiError(
+          err,
+          locale,
+          'Unable to record wage payout',
+          'ಕೂಲಿ ಪಾವತಿ ದಾಖಲಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ',
+        ),
         tone: 'critical',
       });
     } finally {
@@ -538,6 +554,7 @@ export function ContractorSimpleGuidedView({
               value={amountDigits}
               onChange={setAmountDigits}
               label={locale === 'kn' ? 'ಖರ್ಚಿನ ಮೊತ್ತ (₹)' : 'Expense Amount (₹)'}
+              backspaceLabel={locale === 'kn' ? 'ಅಳಿಸಿ' : 'Backspace'}
             />
             <Button
               type="button"
@@ -560,7 +577,9 @@ export function ContractorSimpleGuidedView({
         closeLabel={locale === 'kn' ? 'ರದ್ದು' : 'Cancel'}
       >
         {projects.length === 0 ? (
-          <p className="text-sm text-[#F1EDE6]">Register a site first.</p>
+          <p className="text-sm text-[#F1EDE6]">
+            {locale === 'kn' ? 'ಮೊದಲು ಸೈಟ್ ಸೇರಿಸಿ.' : 'Register a site first.'}
+          </p>
         ) : confirmReady ? (
           <div className="space-y-4">
             <SurfaceCard elevated>
@@ -607,6 +626,7 @@ export function ContractorSimpleGuidedView({
               value={amountDigits}
               onChange={setAmountDigits}
               label={locale === 'kn' ? 'ಬಂದ ಹಣ (₹)' : 'Received Amount (₹)'}
+              backspaceLabel={locale === 'kn' ? 'ಅಳಿಸಿ' : 'Backspace'}
             />
             <Button
               type="button"
@@ -712,7 +732,9 @@ export function ContractorSimpleGuidedView({
         closeLabel={locale === 'kn' ? 'ಮುಚ್ಚಿ' : 'Close'}
       >
         {workers.length === 0 ? (
-          <p className="text-sm text-[#F1EDE6]">No workers added yet.</p>
+          <p className="text-sm text-[#F1EDE6]">
+            {locale === 'kn' ? 'ಇನ್ನೂ ಕಾರ್ಮಿಕರನ್ನು ಸೇರಿಸಿಲ್ಲ.' : 'No workers added yet.'}
+          </p>
         ) : (
           <div className="space-y-4">
             <div className="grid grid-cols-1 gap-2">
@@ -739,6 +761,7 @@ export function ContractorSimpleGuidedView({
               value={amountDigits}
               onChange={setAmountDigits}
               label={locale === 'kn' ? 'ಕೊಟ್ಟ ಹಣ (₹)' : 'Payout Amount (₹)'}
+              backspaceLabel={locale === 'kn' ? 'ಅಳಿಸಿ' : 'Backspace'}
             />
             <Button
               type="button"
@@ -759,10 +782,12 @@ export function ContractorSimpleGuidedView({
         open={flow === 'sites'}
         onClose={() => setFlow(null)}
         title={locale === 'kn' ? 'ನನ್ನ ನಿರ್ಮಾಣ ಸೈಟ್‌ಗಳು' : 'My Construction Sites'}
-        closeLabel="Close"
+        closeLabel={locale === 'kn' ? 'ಮುಚ್ಚಿ' : 'Close'}
       >
         {projects.length === 0 ? (
-          <p className="text-sm text-[#F1EDE6]">No active sites yet.</p>
+          <p className="text-sm text-[#F1EDE6]">
+            {locale === 'kn' ? 'ಇನ್ನೂ ಸಕ್ರಿಯ ಸೈಟ್‌ಗಳಿಲ್ಲ.' : 'No active sites yet.'}
+          </p>
         ) : (
           <ul className="space-y-2">
             {projects.map((p) => (
@@ -791,7 +816,7 @@ export function ContractorSimpleGuidedView({
         open={flow === 'accounts'}
         onClose={() => setFlow(null)}
         title={t.simplified.actions.listenAccounts.title}
-        closeLabel="Close"
+        closeLabel={locale === 'kn' ? 'ಮುಚ್ಚಿ' : 'Close'}
       >
         <div className="space-y-3 text-base text-[#F1EDE6]">
           <p className="text-xs text-[#929395]">

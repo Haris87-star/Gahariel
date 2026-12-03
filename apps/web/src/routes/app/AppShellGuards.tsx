@@ -147,7 +147,7 @@ export function AuthenticatedShell({ roleLabel, navItems, children }: Authentica
       roleLabel={roleLabel}
       navItems={fullNav}
       navAriaLabel={t.shells.navAriaLabel}
-      menuToggleLabel={locale === 'kn' ? 'ಸೆಟ್ಟಿಂಗ್ ಮತ್ತು ಮೆನು' : 'Account & settings menu'}
+      menuToggleLabel={t.meta.menuToggleLabel}
       persistentActions={
         <LanguageSelector
           locale={locale}
@@ -195,7 +195,7 @@ export function AuthenticatedShell({ roleLabel, navItems, children }: Authentica
               className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[6px] border border-[#C6A477] bg-[#242528] px-3 py-1.5 text-sm font-medium text-[#F1EDE6]"
             >
               <ShieldCheck className="h-4 w-4 text-[#C6A477]" aria-hidden="true" />
-              <span>Founder Console</span>
+              <span>{t.shells.roles.admin}</span>
             </Link>
           ) : null}
 

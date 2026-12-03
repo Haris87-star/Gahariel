@@ -256,10 +256,14 @@ test.describe('Nirmaan Nexus Phase 3 — Contractor Business Core E2E, Visual & 
     await expect(pageA.getByText(/ಖರ್ಚು ಉಳಿಸಲಾಗಿದೆ|Expense saved/i)).toBeVisible();
 
     // Enable High Contrast & capture mobile Kannada screenshot
-    await pageA.getByRole('button', { name: /ಸೆಟ್ಟಿಂಗ್ ಮತ್ತು ಮೆನು|Account & settings menu/i }).click();
+    await pageA
+      .getByRole('button', { name: /ಖಾತೆ ಮತ್ತು ಸೆಟ್ಟಿಂಗ್ ಮೆನು|ಸೆಟ್ಟಿಂಗ್ ಮತ್ತು ಮೆನು|Account & settings menu/i })
+      .click();
     await pageA.getByRole('button', { name: /ಹೆಚ್ಚು ಕಾಂಟ್ರಾಸ್ಟ್|High Contrast/i }).click();
     await expect(pageA.locator('html')).toHaveAttribute('data-contrast', 'high');
-    await pageA.getByRole('button', { name: /ಸೆಟ್ಟಿಂಗ್ ಮತ್ತು ಮೆನು|Account & settings menu/i }).click();
+    await pageA
+      .getByRole('button', { name: /ಖಾತೆ ಮತ್ತು ಸೆಟ್ಟಿಂಗ್ ಮೆನು|ಸೆಟ್ಟಿಂಗ್ ಮತ್ತು ಮೆನು|Account & settings menu/i })
+      .click();
     await runAxeAudit(pageA, '/app/contractor/simple (kn high-contrast mobile)');
     await pageA.screenshot({
       path: path.join(SCREENSHOT_DIR, '09-simple-kn-mobile-390.png'),

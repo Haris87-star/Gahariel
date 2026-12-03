@@ -7,7 +7,10 @@ export function AccessDeniedPage() {
   const { t } = usePreferences();
 
   return (
-    <AuthPageShell title={t.auth.accessDeniedTitle} subtitle="HTTP 403 · Authorization Required">
+    <AuthPageShell
+      title={t.auth.accessDeniedTitle}
+      subtitle={`HTTP 403 · ${t.auth.accessDeniedSubtitle}`}
+    >
       <div className="space-y-5">
         <div className="flex items-start gap-3 rounded-[6px] border border-[#B54B4B] bg-[rgba(181,75,75,0.16)] p-4">
           <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-[#ff9393]" aria-hidden="true" />
@@ -24,7 +27,7 @@ export function AccessDeniedPage() {
             to="/"
             className="inline-flex min-h-[48px] items-center justify-center rounded-[6px] border border-[rgba(241,237,230,0.24)] bg-[#17181B] px-5 py-2.5 text-sm font-semibold text-[#F1EDE6]"
           >
-            Nirmaan Nexus
+            {t.meta.brandName}
           </Link>
         </div>
       </div>
@@ -38,7 +41,7 @@ export function SessionExpiredPage() {
   return (
     <AuthPageShell
       title={t.auth.sessionExpiredTitle}
-      subtitle="HTTP 401 · Re-authentication Required"
+      subtitle={`HTTP 401 · ${t.auth.sessionExpiredSubtitle}`}
     >
       <div className="space-y-5">
         <div className="flex items-start gap-3 rounded-[6px] border border-[#C68B3C] bg-[rgba(198,139,60,0.16)] p-4">

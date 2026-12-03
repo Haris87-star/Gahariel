@@ -14,7 +14,9 @@ import {
 } from 'lucide-react';
 import { Button, InputField, LoadingState, StatusIndicator } from '@nirmaan/ui';
 import { z } from 'zod';
-import { apiRequest, ClientApiError, webauthnOptionsResponseSchema } from '../../lib/apiClient.js';
+import { localizeApiError } from '../../i18n/errorMessages.js';
+import { humanizeRole } from '../../i18n/statusLabels.js';
+import { apiRequest, webauthnOptionsResponseSchema } from '../../lib/apiClient.js';
 import { useAuth } from '../../state/AuthContext.js';
 import { usePreferences } from '../../state/PreferencesContext.js';
 import { AuthPageShell } from './AuthPageShell.js';
@@ -106,11 +108,12 @@ export default function InviteAcceptPage() {
       .catch((err) => {
         if (!active) return;
         setLoadError(
-          err instanceof ClientApiError
-            ? err.message
-            : locale === 'kn'
-              ? 'ಆಹ್ವಾನ ಲಿಂಕ್ ಮಾನ್ಯವಾಗಿಲ್ಲ ಅಥವಾ ಅವಧಿ ಮೀರಿದೆ.'
-              : 'Invitation link is invalid or has expired.',
+          localizeApiError(
+            err,
+            locale,
+            'Invitation link is invalid or has expired.',
+            'ಆಹ್ವಾನ ಲಿಂಕ್ ಮಾನ್ಯವಾಗಿಲ್ಲ ಅಥವಾ ಅವಧಿ ಮೀರಿದೆ.',
+          ),
         );
         setLoadingInvite(false);
       });
@@ -136,11 +139,7 @@ export default function InviteAcceptPage() {
       void navigate('/app', { replace: true });
     } catch (err) {
       setActionError(
-        err instanceof ClientApiError
-          ? err.message
-          : locale === 'kn'
-            ? 'ಆಹ್ವಾನ ಸ್ವೀಕರಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.'
-            : 'Unable to accept invitation.',
+        localizeApiError(err, locale, 'Unable to accept invitation.', 'ಆಹ್ವಾನ ಸ್ವೀಕರಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.'),
       );
     } finally {
       setSubmitting(false);
@@ -188,11 +187,12 @@ export default function InviteAcceptPage() {
       await refreshAuth();
     } catch (err) {
       setActionError(
-        err instanceof ClientApiError
-          ? err.message
-          : locale === 'kn'
-            ? 'ಖಾತೆ ರಚಿಸಿ ಆಹ್ವಾನ ಸ್ವೀಕರಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.'
-            : 'Unable to create account and accept invitation.',
+        localizeApiError(
+          err,
+          locale,
+          'Unable to create account and accept invitation.',
+          'ಖಾತೆ ರಚಿಸಿ ಆಹ್ವಾನ ಸ್ವೀಕರಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.',
+        ),
       );
     } finally {
       setSubmitting(false);
@@ -214,7 +214,10 @@ export default function InviteAcceptPage() {
         <LoadingState label={locale === 'kn' ? 'ಆಹ್ವಾನ ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ' : 'Verifying invitation'} />
       ) : loadError || !invite || !roleMeta ? (
         <div className="space-y-4">
-          <StatusIndicator tone="critical" label={loadError ?? 'Invalid invitation'} />
+          <StatusIndicator
+            tone="critical"
+            label={loadError ?? (locale === 'kn' ? 'ಅಮಾನ್ಯ ಆಹ್ವಾನ' : 'Invalid invitation')}
+          />
           <Link to="/" className="inline-block text-sm text-[#C6A477] underline">
             {locale === 'kn' ? 'ಮುಖಪುಟಕ್ಕೆ ಹಿಂತಿರುಗಿ' : 'Back to home'}
           </Link>
@@ -260,7 +263,7 @@ export default function InviteAcceptPage() {
               </div>
               <div className="min-w-0 space-y-1">
                 <p className="text-xs font-semibold uppercase tracking-wider text-[#C6A477]">
-                  {roleMeta.label}
+                  {humanizeRole(invite.roleCode, locale)}
                 </p>
                 <h2 className="text-xl font-semibold text-[#F1EDE6]">{invite.tenantName}</h2>
                 <p className="text-sm text-[#b9babd]">

@@ -26,7 +26,9 @@ import {
   useToast,
 } from '@nirmaan/ui';
 import { z } from 'zod';
-import { apiRequest, ClientApiError } from '../../lib/apiClient.js';
+import { formatIndiaDate } from '@nirmaan/domain';
+import { localizeApiError } from '../../i18n/errorMessages.js';
+import { apiRequest } from '../../lib/apiClient.js';
 import {
   CONSTRUCTION_CATEGORIES,
   EXPENSE_CATEGORIES,
@@ -277,11 +279,12 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
       setWorkers(wrkRes.data.workers);
     } catch (err) {
       setLoadError(
-        err instanceof ClientApiError
-          ? err.message
-          : locale === 'kn'
-            ? 'ಕಾರ್ಯಕ್ಷೇತ್ರ ಡೇಟಾ ಲೋಡ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.'
-            : 'Unable to load business workspace data.',
+        localizeApiError(
+          err,
+          locale,
+          'Unable to load business workspace data.',
+          'ಕಾರ್ಯಕ್ಷೇತ್ರ ಡೇಟಾ ಲೋಡ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.',
+        ),
       );
     } finally {
       setLoading(false);
@@ -331,7 +334,9 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
       });
       await refreshWorkspaceData();
     } catch (err) {
-      setProjError(err instanceof ClientApiError ? err.message : 'Unable to create site.');
+      setProjError(
+        localizeApiError(err, locale, 'Unable to create site.', 'ಸೈಟ್ ರಚಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.'),
+      );
     } finally {
       setCreatingProj(false);
     }
@@ -360,7 +365,9 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
       setInviteEmail('');
       await refreshWorkspaceData();
     } catch (err) {
-      setInviteError(err instanceof ClientApiError ? err.message : 'Unable to create invitation.');
+      setInviteError(
+        localizeApiError(err, locale, 'Unable to create invitation.', 'ಆಹ್ವಾನ ರಚಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.'),
+      );
     } finally {
       setCreatingInvite(false);
     }
@@ -376,7 +383,12 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
       await refreshWorkspaceData();
     } catch (err) {
       pushToast({
-        title: err instanceof ClientApiError ? err.message : 'Unable to cancel invitation',
+        title: localizeApiError(
+          err,
+          locale,
+          'Unable to cancel invitation',
+          'ಆಹ್ವಾನ ರದ್ದುಗೊಳಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ',
+        ),
         tone: 'critical',
       });
     }
@@ -399,10 +411,18 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
       });
       setActiveGrantInfo(res.data);
       setSupportReason('');
-      pushToast({ title: 'Temporary support access granted', tone: 'verified' });
+      pushToast({
+        title: locale === 'kn' ? 'ತಾತ್ಕಾಲಿಕ ಬೆಂಬಲ ಅನುಮತಿ ನೀಡಲಾಗಿದೆ' : 'Temporary support access granted',
+        tone: 'verified',
+      });
     } catch (err) {
       setSupportError(
-        err instanceof ClientApiError ? err.message : 'Unable to grant support access.',
+        localizeApiError(
+          err,
+          locale,
+          'Unable to grant support access.',
+          'ಬೆಂಬಲ ಅನುಮತಿ ನೀಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.',
+        ),
       );
     } finally {
       setSupportSubmitting(false);
@@ -417,10 +437,13 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
         csrfToken,
       });
       setActiveGrantInfo(null);
-      pushToast({ title: 'Support access ended immediately', tone: 'verified' });
+      pushToast({
+        title: locale === 'kn' ? 'ಬೆಂಬಲ ಅನುಮತಿ ತಕ್ಷಣವೇ ರದ್ದುಗೊಂಡಿದೆ' : 'Support access ended immediately',
+        tone: 'verified',
+      });
     } catch (err) {
       pushToast({
-        title: err instanceof ClientApiError ? err.message : 'Unable to revoke access',
+        title: localizeApiError(err, locale, 'Unable to revoke access', 'ಅನುಮತಿ ಹಿಂಪಡೆಯಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ'),
         tone: 'critical',
       });
     }
@@ -481,8 +504,9 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
         <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[rgba(198,164,119,0.22)] pb-5">
           <div>
             <p className="text-xs font-semibold tracking-widest text-[#C6A477] uppercase">
-              {activeMembership?.tenantName ?? 'Business Workspace'} ·{' '}
-              {humanizeRole(activeMembership?.roleCode ?? '', locale)}
+              {activeMembership?.tenantName ??
+                (locale === 'kn' ? 'ವ್ಯವಹಾರ ಕಾರ್ಯಕ್ಷೇತ್ರ' : 'Business Workspace')}{' '}
+              · {humanizeRole(activeMembership?.roleCode ?? '', locale)}
             </p>
             <h1 className="mt-1 font-editorial text-3xl font-semibold text-[#F1EDE6]">
               {locale === 'kn' ? 'ಗುತ್ತಿಗೆದಾರರ ಕಾರ್ಯಾಚರಣೆ' : 'Contractor Operations'}
@@ -557,7 +581,11 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
 
             {/* Genuine Persisted Financial Separation Strip */}
             {dashboard ? (
-              <section aria-label="Business financial summary">
+              <section
+                aria-label={
+                  locale === 'kn' ? 'ವ್ಯವಹಾರದ ಹಣಕಾಸು ಸಾರಾಂಶ' : 'Business financial summary'
+                }
+              >
                 <div className="grid grid-cols-2 divide-x divide-[rgba(198,164,119,0.18)] border-y border-[rgba(198,164,119,0.18)] lg:grid-cols-6">
                   <div className="px-3 py-4">
                     <p className="text-xs font-semibold tracking-wider text-[#C6A477] uppercase">
@@ -591,7 +619,8 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
                       <MoneyAmount paise={dashboard.summary.expensesIncurredPaise} />
                     </p>
                     <p className="text-xs text-[#929395]">
-                      Paid: <MoneyAmount paise={dashboard.summary.expensesPaidPaise} />
+                      {locale === 'kn' ? 'ಪಾವತಿಸಿದ್ದು:' : 'Paid:'}{' '}
+                      <MoneyAmount paise={dashboard.summary.expensesPaidPaise} />
                     </p>
                   </div>
                   <div className="border-t border-[rgba(198,164,119,0.18)] px-3 py-4 lg:border-t-0">
@@ -602,7 +631,8 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
                       <MoneyAmount paise={dashboard.summary.outstandingWagesPaise} />
                     </p>
                     <p className="text-xs text-[#929395]">
-                      Earned: <MoneyAmount paise={dashboard.summary.wagesEarnedPaise} />
+                      {locale === 'kn' ? 'ಗಳಿಸಿದ್ದು:' : 'Earned:'}{' '}
+                      <MoneyAmount paise={dashboard.summary.wagesEarnedPaise} />
                     </p>
                   </div>
                   <div className="border-t border-[rgba(198,164,119,0.18)] px-3 py-4 lg:border-t-0">
@@ -610,21 +640,25 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
                       {locale === 'kn' ? 'ಇಂದಿನ ಹಾಜರಾತಿ' : "Today's Crew"}
                     </p>
                     <p className="mt-1 font-editorial text-2xl font-semibold tabular-nums text-[#F1EDE6]">
-                      {dashboard.todayAttendance.present} full · {dashboard.todayAttendance.halfDay}{' '}
-                      half
+                      {dashboard.todayAttendance.present} {locale === 'kn' ? 'ಪೂರ್ಣ' : 'full'} ·{' '}
+                      {dashboard.todayAttendance.halfDay} {locale === 'kn' ? 'ಅರ್ಧ' : 'half'}
                     </p>
                     <p className="text-xs text-[#929395]">
-                      <MoneyAmount paise={dashboard.todayAttendance.accruedWagesPaise} /> accrued
+                      <MoneyAmount paise={dashboard.todayAttendance.accruedWagesPaise} />{' '}
+                      {locale === 'kn' ? 'ಸೇರಿದ ಕೂಲಿ' : 'accrued'}
                     </p>
                   </div>
                 </div>
                 <p className="mt-2 text-xs text-[#929395]">
-                  Net operating cash movement (Inflow − Paid Expenses − Paid Wages):{' '}
+                  {locale === 'kn'
+                    ? 'ನಿವ್ವಳ ನಗದು ಚಲನೆ (ಒಳಹರಿವು − ಪಾವತಿಸಿದ ಖರ್ಚು − ಪಾವತಿಸಿದ ಕೂಲಿ): '
+                    : 'Net operating cash movement (Inflow − Paid Expenses − Paid Wages): '}
                   <strong className="text-[#F1EDE6]">
                     <MoneyAmount paise={dashboard.summary.netOperatingCashMovementPaise} showSign />
                   </strong>{' '}
-                  (cash position only — excludes unpaid supplier liabilities and accrued unpaid
-                  wages).
+                  {locale === 'kn'
+                    ? '(ನಗದು ಸ್ಥಿತಿ ಮಾತ್ರ — ಪಾವತಿಸದ ವ್ಯಾಪಾರಿ ಬಾಕಿ ಮತ್ತು ಬಾಕಿ ಕೂಲಿ ಹೊರತುಪಡಿಸಿದೆ).'
+                    : '(cash position only — excludes unpaid supplier liabilities and accrued unpaid wages).'}
                 </p>
               </section>
             ) : null}
@@ -642,7 +676,7 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
                   <div className="w-full sm:w-64">
                     <InputField
                       label={locale === 'kn' ? 'ಸೈಟ್ ಹುಡುಕಿ' : 'Filter sites'}
-                      placeholder="Code, name, or city"
+                      placeholder={locale === 'kn' ? 'ಕೋಡ್, ಹೆಸರು ಅಥವಾ ನಗರ' : 'Code, name, or city'}
                       value={siteFilter}
                       onChange={(e) => setSiteFilter(e.target.value)}
                     />
@@ -661,10 +695,10 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
                 />
               ) : (
                 <DataTable
-                  caption="Registered Tenant Sites"
+                  caption={locale === 'kn' ? 'ನೋಂದಾಯಿತ ಸೈಟ್‌ಗಳು' : 'Registered Tenant Sites'}
                   rows={filteredProjects}
                   rowKey={(r) => r.id}
-                  emptyLabel="No sites"
+                  emptyLabel={locale === 'kn' ? 'ಸೈಟ್‌ಗಳಿಲ್ಲ' : 'No sites'}
                   columns={[
                     {
                       key: 'code',
@@ -739,14 +773,14 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                     <InputField
                       label={locale === 'kn' ? 'ಸೈಟ್ ಕೋಡ್' : 'Site code'}
-                      placeholder="BLR-VILLA-01"
+                      placeholder={locale === 'kn' ? 'ಉದಾ: BLR-VILLA-01' : 'BLR-VILLA-01'}
                       value={projCode}
                       onChange={(e) => setProjCode(e.target.value)}
                       required
                     />
                     <InputField
                       label={locale === 'kn' ? 'ಸೈಟ್ ಹೆಸರು' : 'Site name'}
-                      placeholder="Indiranagar Residence"
+                      placeholder={locale === 'kn' ? 'ಉದಾ: ಇಂದಿರಾನಗರ ಮನೆ' : 'Indiranagar Residence'}
                       value={projName}
                       onChange={(e) => setProjName(e.target.value)}
                       required
@@ -763,7 +797,11 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
                     <div className="sm:col-span-2">
                       <InputField
                         label={locale === 'kn' ? 'ಸೈಟ್ ವಿಳಾಸ' : 'Site address'}
-                        placeholder="12th Main, HAL 2nd Stage"
+                        placeholder={
+                          locale === 'kn'
+                            ? '12ನೇ ಮುಖ್ಯ ರಸ್ತೆ, ಎಚ್‌ಎಎಲ್ 2ನೇ ಹಂತ'
+                            : '12th Main, HAL 2nd Stage'
+                        }
                         value={projAddress}
                         onChange={(e) => setProjAddress(e.target.value)}
                         required
@@ -816,17 +854,19 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
                 <SurfaceCard>
                   <div className="flex items-center justify-between">
                     <h3 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
-                      Recent Expenses
+                      {locale === 'kn' ? 'ಇತ್ತೀಚಿನ ಖರ್ಚುಗಳು' : 'Recent Expenses'}
                     </h3>
                     <Link
                       to="/app/contractor/expenses"
                       className="text-xs text-[#C6A477] hover:underline"
                     >
-                      Open Ledger →
+                      {locale === 'kn' ? 'ಖರ್ಚು ಪಟ್ಟಿ ತೆರೆಯಿರಿ →' : 'Open Ledger →'}
                     </Link>
                   </div>
                   {dashboard.recentExpenses.length === 0 ? (
-                    <p className="pt-3 text-sm text-[#929395]">No expenses posted yet.</p>
+                    <p className="pt-3 text-sm text-[#929395]">
+                      {locale === 'kn' ? 'ಇನ್ನೂ ಖರ್ಚುಗಳನ್ನು ನಮೂದಿಸಿಲ್ಲ.' : 'No expenses posted yet.'}
+                    </p>
                   ) : (
                     <ul className="divide-y divide-[rgba(241,237,230,0.08)] pt-2 text-sm">
                       {dashboard.recentExpenses.map((e) => (
@@ -835,7 +875,8 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
                             <p className="font-medium text-[#F1EDE6]">{e.description}</p>
                             <p className="text-xs text-[#929395]">
                               {labelFromCatalog(EXPENSE_CATEGORIES, e.category, locale)} ·{' '}
-                              {e.projectName ?? 'Overhead'} · {e.expenseDate}
+                              {e.projectName ?? (locale === 'kn' ? 'ಸಾಮಾನ್ಯ ವೆಚ್ಚ' : 'Overhead')} ·{' '}
+                              {formatIndiaDate(e.expenseDate, locale)}
                             </p>
                           </div>
                           <span className="font-semibold tabular-nums text-[#F1EDE6]">
@@ -850,19 +891,23 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
                 <SurfaceCard>
                   <div className="flex items-center justify-between">
                     <h3 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
-                      Recent Quotations & Agreements
+                      {locale === 'kn'
+                        ? 'ಇತ್ತೀಚಿನ ಕೊಟೇಷನ್ ಮತ್ತು ಒಪ್ಪಂದಗಳು'
+                        : 'Recent Quotations & Agreements'}
                     </h3>
                     <Link
                       to="/app/contractor/quotes"
                       className="text-xs text-[#C6A477] hover:underline"
                     >
-                      Open Quotes →
+                      {locale === 'kn' ? 'ಕೊಟೇಷನ್ ತೆರೆಯಿರಿ →' : 'Open Quotes →'}
                     </Link>
                   </div>
                   {dashboard.recentQuotations.length === 0 &&
                   dashboard.activeContracts.length === 0 ? (
                     <p className="pt-3 text-sm text-[#929395]">
-                      No quotations or agreements created yet.
+                      {locale === 'kn'
+                        ? 'ಇನ್ನೂ ಯಾವುದೇ ಕೊಟೇಷನ್ ಅಥವಾ ಒಪ್ಪಂದ ರಚಿಸಲಾಗಿಲ್ಲ.'
+                        : 'No quotations or agreements created yet.'}
                     </p>
                   ) : (
                     <ul className="divide-y divide-[rgba(241,237,230,0.08)] pt-2 text-sm">
@@ -989,7 +1034,7 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
                   {latestInviteUrl ? (
                     <div className="mt-4 space-y-2 rounded-[6px] border border-[#C6A477] bg-[#101113] p-4">
                       <p className="text-xs font-semibold tracking-wider text-[#C6A477] uppercase">
-                        One-Time Invitation Link
+                        {locale === 'kn' ? 'ಏಕ-ಬಳಕೆಯ ಆಹ್ವಾನ ಲಿಂಕ್' : 'One-Time Invitation Link'}
                       </p>
                       <p className="font-mono text-xs break-all text-[#F1EDE6]">
                         {latestInviteUrl}
@@ -1010,7 +1055,13 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
                           )
                         }
                       >
-                        {copiedInvite ? 'Copied' : 'Copy invite link'}
+                        {copiedInvite
+                          ? locale === 'kn'
+                            ? 'ನಕಲಿಸಲಾಗಿದೆ'
+                            : 'Copied'
+                          : locale === 'kn'
+                            ? 'ಆಹ್ವಾನ ಲಿಂಕ್ ನಕಲಿಸಿ'
+                            : 'Copy invite link'}
                       </Button>
                     </div>
                   ) : null}
@@ -1022,7 +1073,12 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
                       {locale === 'kn' ? 'ಆಹ್ವಾನಗಳ ಪಟ್ಟಿ' : 'Issued Invitations'}
                     </h3>
                     <p className="text-sm text-[#929395]">
-                      {invitations.length} {invitations.length === 1 ? 'record' : 'records'}
+                      {invitations.length}{' '}
+                      {locale === 'kn'
+                        ? 'ದಾಖಲೆಗಳು'
+                        : invitations.length === 1
+                          ? 'record'
+                          : 'records'}
                     </p>
                   </div>
                   {invitations.length === 0 ? (
@@ -1088,11 +1144,14 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
                 <SurfaceCard elevated>
                   <div className="space-y-1">
                     <h3 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
-                      Founder Diagnostic Authorization
+                      {locale === 'kn'
+                        ? 'ಸ್ಥಾಪಕ ತಾಂತ್ರಿಕ ಸಹಾಯ ಅನುಮತಿ'
+                        : 'Founder Diagnostic Authorization'}
                     </h3>
                     <p className="text-sm text-[#b9babd]">
-                      Platform support cannot inspect business records unless you grant temporary
-                      time-boxed access below.
+                      {locale === 'kn'
+                        ? 'ನೀವು ಕೆಳಗೆ ತಾತ್ಕಾಲಿಕ ಸಮಯ-ಸೀಮಿತ ಅನುಮತಿ ನೀಡದ ಹೊರತು ಪ್ಲಾಟ್‌ಫಾರ್ಮ್ ಬೆಂಬಲ ತಂಡವು ನಿಮ್ಮ ವ್ಯವಹಾರದ ದಾಖಲೆಗಳನ್ನು ನೋಡಲು ಸಾಧ್ಯವಿಲ್ಲ.'
+                        : 'Platform support cannot inspect business records unless you grant temporary time-boxed access below.'}
                     </p>
                   </div>
                   <form
@@ -1102,27 +1161,39 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
                   >
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                       <InputField
-                        label="Founder Admin Email"
+                        label={locale === 'kn' ? 'ಸ್ಥಾಪಕ ಅಡ್ಮಿನ್ ಇಮೇಲ್' : 'Founder Admin Email'}
                         type="email"
                         value={supportAdminEmail}
                         onChange={(e) => setSupportAdminEmail(e.target.value)}
                         required
                       />
                       <SelectField
-                        label="Access Scope"
+                        label={locale === 'kn' ? 'ಪ್ರವೇಶ ವ್ಯಾಪ್ತಿ' : 'Access Scope'}
                         value={supportScope}
                         onChange={(e) =>
                           setSupportScope(e.target.value as 'metadata_only' | 'diagnostic_read')
                         }
                         options={[
-                          { value: 'metadata_only', label: 'Metadata Only (4 hours)' },
-                          { value: 'diagnostic_read', label: 'Diagnostic Read (4 hours)' },
+                          {
+                            value: 'metadata_only',
+                            label:
+                              locale === 'kn' ? 'ಮೆಟಾಡೇಟಾ ಮಾತ್ರ (4 ಗಂಟೆ)' : 'Metadata Only (4 hours)',
+                          },
+                          {
+                            value: 'diagnostic_read',
+                            label:
+                              locale === 'kn' ? 'ಪರಿಶೀಲನಾ ಓದು (4 ಗಂಟೆ)' : 'Diagnostic Read (4 hours)',
+                          },
                         ]}
                       />
                     </div>
                     <InputField
-                      label="Support Reason"
-                      placeholder="Assist with site setup or workspace configuration"
+                      label={locale === 'kn' ? 'ಬೆಂಬಲ ಕಾರಣ' : 'Support Reason'}
+                      placeholder={
+                        locale === 'kn'
+                          ? 'ಸೈಟ್ ಅಥವಾ ಕಾರ್ಯಕ್ಷೇತ್ರ ಸೆಟಪ್ ಸಹಾಯಕ್ಕಾಗಿ'
+                          : 'Assist with site setup or workspace configuration'
+                      }
                       value={supportReason}
                       onChange={(e) => setSupportReason(e.target.value)}
                       required
@@ -1140,7 +1211,7 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
                         disabled={!isOnline}
                         leftIcon={<ShieldAlert className="h-4 w-4" aria-hidden="true" />}
                       >
-                        Grant 4-Hour Support Access
+                        {locale === 'kn' ? '4 ಗಂಟೆಯ ಬೆಂಬಲ ಅನುಮತಿ ನೀಡಿ' : 'Grant 4-Hour Support Access'}
                       </Button>
                       {activeGrantInfo ? (
                         <Button
@@ -1148,7 +1219,9 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
                           variant="danger"
                           onClick={() => void handleRevokeSupportGrant(activeGrantInfo.grantId)}
                         >
-                          Revoke Active Grant ({activeGrantInfo.scope})
+                          {locale === 'kn'
+                            ? `ಸಕ್ರಿಯ ಅನುಮತಿ ರದ್ದುಗೊಳಿಸಿ (${activeGrantInfo.scope})`
+                            : `Revoke Active Grant (${activeGrantInfo.scope})`}
                         </Button>
                       ) : null}
                     </div>

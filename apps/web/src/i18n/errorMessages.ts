@@ -1,0 +1,69 @@
+import type { Locale } from '@nirmaan/schemas';
+import { ClientApiError } from '../lib/apiClient.js';
+
+const ERROR_CODE_KN: Record<string, string> = {
+  UNAUTHENTICATED: 'ಮುಂದುವರಿಯಲು ದಯವಿಟ್ಟು ಸೈನ್ ಇನ್ ಮಾಡಿ.',
+  FORBIDDEN: 'ಈ ಕ್ರಿಯೆಗೆ ನಿಮಗೆ ಅನುಮತಿ ಇಲ್ಲ.',
+  RECENT_AUTH_REQUIRED: 'ಸುರಕ್ಷತೆಗಾಗಿ ದಯವಿಟ್ಟು ಪಾಸ್‌ಕೀ ಮೂಲಕ ಮತ್ತೊಮ್ಮೆ ದೃಢೀಕರಿಸಿ.',
+  RESTRICTED_REGISTRATION: 'ಈ ಪರಿಸರದಲ್ಲಿ ಆಹ್ವಾನ ಲಿಂಕ್ ಅಥವಾ ಪ್ರವೇಶ ಕೋಡ್ ಮೂಲಕ ಮಾತ್ರ ಖಾತೆ ತೆರೆಯಬಹುದು.',
+  REGISTRATION_DISABLED: 'ಪ್ರಸ್ತುತ ಹೊಸ ನೋಂದಣಿ ಸ್ಥಗಿತಗೊಳಿಸಲಾಗಿದೆ.',
+  BOOTSTRAP_LOCKED: 'ಸ್ಥಾಪಕ ಖಾತೆ ಈಗಾಗಲೇ ಸಿದ್ಧವಾಗಿದೆ ಮತ್ತು ಶಾಶ್ವತವಾಗಿ ಲಾಕ್ ಆಗಿದೆ.',
+  VALIDATION_ERROR: 'ದಯವಿಟ್ಟು ನಮೂದಿಸಿದ ವಿವರಗಳನ್ನು ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
+  NOT_FOUND: 'ಕೇಳಿದ ದಾಖಲೆ ಕಂಡುಬಂದಿಲ್ಲ.',
+  VERSION_CONFLICT: 'ಈ ದಾಖಲೆ ಬೇರೆಯವರಿಂದ ಬದಲಾಗಿದೆ. ದಯವಿಟ್ಟು ಪುಟ ರಿಫ್ರೆಶ್ ಮಾಡಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
+  CONTRACT_VERSION_STALE: 'ಒಪ್ಪಂದವು ಈಗಾಗಲೇ ಹೊಸ ಆವೃತ್ತಿಗೆ ಬದಲಾಗಿದೆ. ದಯವಿಟ್ಟು ಪುನಃ ಪರಿಶೀಲಿಸಿ ಉಳಿಸಿ.',
+  SCOPELOCK_INVALID_TRANSITION: 'ಪ್ರಸ್ತುತ ಹಂತದಿಂದ ಈ ಬದಲಾವಣೆಯನ್ನು ಮಾಡಲು ಸಾಧ್ಯವಿಲ್ಲ.',
+  SCOPELOCK_TERMINAL_STATE: 'ಮುಕ್ತಾಯಗೊಂಡ ಕೆಲಸದ ಬದಲಾವಣೆಯನ್ನು ಇನ್ನು ಬದಲಾಯಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ.',
+  QUOTATION_IMMUTABLE: 'ಕಳುಹಿಸಿದ ಅಥವಾ ಒಪ್ಪಿದ ಕೊಟೇಷನ್ ಅನ್ನು ತಿದ್ದುಪಡಿ ಮಾಡಲು ಸಾಧ್ಯವಿಲ್ಲ.',
+  CONTRACT_STAGE_IMMUTABLE: 'ಅಂತಿಮಗೊಂಡ ಒಪ್ಪಂದದ ನಿಯಮಗಳನ್ನು ನೇರವಾಗಿ ಬದಲಾಯಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ.',
+  ATTENDANCE_DUPLICATE: 'ಈ ಕಾರ್ಮಿಕರಿಗೆ ಇಂದಿನ ಹಾಜರಾತಿ ಈಗಾಗಲೇ ದಾಖಲಾಗಿದೆ.',
+  PROJECT_HAS_RECORDS: 'ಈ ಸೈಟ್‌ನಲ್ಲಿ ಈಗಾಗಲೇ ಲೆಕ್ಕಪತ್ರ ಅಥವಾ ಒಪ್ಪಂದಗಳಿರುವುದರಿಂದ ಅಳಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ.',
+  SUPPORT_GRANT_REQUIRED: 'ಮಾಲೀಕರ ಅನುಮತಿ ದಾಖಲೆ (Support Grant) ಇಲ್ಲದೆ ವೀಕ್ಷಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ.',
+  IDEMPOTENCY_KEY_REQUIRED: 'ದಾಖಲೆ ಸುರಕ್ಷತೆಗಾಗಿ ದಯವಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
+  IDEMPOTENCY_KEY_REUSE_MISMATCH: 'ಬೇರೆ ವಿವರಗಳೊಂದಿಗೆ ಹಳೆಯ ವಿನಂತಿಯನ್ನು ಮರುಬಳಕೆ ಮಾಡಲು ಸಾಧ್ಯವಿಲ್ಲ.',
+  RATE_LIMITED: 'ತುಂಬಾ ಬಾರಿ ಪ್ರಯತ್ನಿಸಲಾಗಿದೆ. ದಯವಿಟ್ಟು ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
+  CSRF_INVALID: 'ಸುರಕ್ಷತಾ ಟೋಕನ್ ಮುಗಿದಿದೆ. ದಯವಿಟ್ಟು ಪುಟವನ್ನು ರಿಫ್ರೆಶ್ ಮಾಡಿ.',
+  ORIGIN_MISMATCH: 'ಅಸುರಕ್ಷಿತ ವಿನಂತಿಯನ್ನು ನಿರ್ಬಂಧಿಸಲಾಗಿದೆ.',
+  MEDIA_STORAGE_DEFERRED: 'ಕ್ಲೌಡ್ ಫೋಟೋ/ಆಡಿಯೋ ಸಂಗ್ರಹಣೆ ಇನ್ನೂ ಸಕ್ರಿಯಗೊಂಡಿಲ್ಲ.',
+  PAYMENT_ALREADY_CONFIRMED: 'ಈ ಪಾವತಿ ಈಗಾಗಲೇ ದೃಢೀಕರಿಸಲ್ಪಟ್ಟಿದೆ.',
+  PAYMENT_ALREADY_REVERSED: 'ಈ ಪಾವತಿ ಈಗಾಗಲೇ ರದ್ದುಪಡಿಸಲ್ಪಟ್ಟಿದೆ.',
+  EXPENSE_ALREADY_REVERSED: 'ಈ ಖರ್ಚು ಈಗಾಗಲೇ ರದ್ದುಪಡಿಸಲ್ಪಟ್ಟಿದೆ.',
+  OVERPAYMENT_OR_REFUND_EXCEEDS_RECEIPTS: 'ಮರುಪಾವತಿ ಮೊತ್ತವು ಸ್ವೀಕರಿಸಿದ ಹಣಕ್ಕಿಂತ ಹೆಚ್ಚಿರಬಾರದು.',
+  SCHEDULE_CONFLICT: 'ಈ ಸಮಯದಲ್ಲಿ ಕಾರ್ಮಿಕರಿಗೆ ಮತ್ತೊಂದು ಶಿಫ್ಟ್ ಅಥವಾ ಅಡ್ಡಿ ಇದೆ.',
+  FEATURE_NOT_ENTITLED: 'ಈ ಸೌಲಭ್ಯ ನಿಮ್ಮ ಪ್ರಸ್ತುತ ಯೋಜನೆಯಲ್ಲಿ ಲಭ್ಯವಿಲ್ಲ.',
+};
+
+const ERROR_CODE_EN: Record<string, string> = {
+  UNAUTHENTICATED: 'Please sign in to continue.',
+  FORBIDDEN: 'You do not have permission to perform this action.',
+  RECENT_AUTH_REQUIRED: 'Please verify your passkey again to authorize this sensitive change.',
+  VERSION_CONFLICT: 'This record was updated elsewhere. Refresh and try again.',
+  CONTRACT_VERSION_STALE:
+    'The contract moved to a newer version. Rebase this change onto the latest version first.',
+  SCOPELOCK_INVALID_TRANSITION: 'This status step is not allowed from the current change state.',
+  SCOPELOCK_TERMINAL_STATE: 'Closed or completed change orders cannot be edited.',
+  QUOTATION_IMMUTABLE: 'Issued quotations cannot be modified directly. Create a revision instead.',
+  ATTENDANCE_DUPLICATE: 'Attendance is already recorded for this worker and shift.',
+  PROJECT_HAS_RECORDS: 'Sites with active agreements, expenses, or wages cannot be deleted.',
+  SUPPORT_GRANT_REQUIRED: 'Owner support authorization is required before viewing this summary.',
+  RATE_LIMITED: 'Too many requests in a short window. Please wait a moment and try again.',
+};
+
+/**
+ * Resolves a human-friendly localized error message without leaking raw technical codes in Kannada mode.
+ */
+export function localizeApiError(
+  err: unknown,
+  locale: Locale,
+  fallbackEn: string,
+  fallbackKn: string,
+): string {
+  if (err instanceof ClientApiError) {
+    if (locale === 'kn') {
+      if (err.messageKn) return err.messageKn;
+      return ERROR_CODE_KN[err.code] ?? fallbackKn;
+    }
+    return ERROR_CODE_EN[err.code] ?? err.message ?? fallbackEn;
+  }
+  return locale === 'kn' ? fallbackKn : fallbackEn;
+}

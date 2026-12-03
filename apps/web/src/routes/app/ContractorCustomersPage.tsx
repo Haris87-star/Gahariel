@@ -14,7 +14,8 @@ import {
   useToast,
 } from '@nirmaan/ui';
 import { z } from 'zod';
-import { apiRequest, ClientApiError } from '../../lib/apiClient.js';
+import { localizeApiError } from '../../i18n/errorMessages.js';
+import { apiRequest } from '../../lib/apiClient.js';
 import { humanizeStatus } from '../../i18n/statusLabels.js';
 import { useAuth } from '../../state/AuthContext.js';
 import { usePreferences } from '../../state/PreferencesContext.js';
@@ -150,7 +151,14 @@ export default function ContractorCustomersPage() {
       setError(null);
       setCustomers(res.data.customers);
     } catch (err) {
-      setError(err instanceof ClientApiError ? err.message : 'Unable to load customer directory.');
+      setError(
+        localizeApiError(
+          err,
+          locale,
+          'Unable to load customer directory.',
+          'ಗ್ರಾಹಕರ ಪಟ್ಟಿಯನ್ನು ಲೋಡ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.',
+        ),
+      );
     } finally {
       setLoading(false);
     }
@@ -166,7 +174,14 @@ export default function ContractorCustomersPage() {
       setEditAddress(res.data.customer.address ?? '');
       setEditNotes(res.data.customer.requirementsNotes ?? '');
     } catch (err) {
-      setError(err instanceof ClientApiError ? err.message : 'Unable to load customer record.');
+      setError(
+        localizeApiError(
+          err,
+          locale,
+          'Unable to load customer record.',
+          'ಗ್ರಾಹಕರ ವಿವರವನ್ನು ಲೋಡ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.',
+        ),
+      );
     } finally {
       setLoading(false);
     }
@@ -211,7 +226,12 @@ export default function ContractorCustomersPage() {
       await loadList();
     } catch (err) {
       pushToast({
-        title: err instanceof ClientApiError ? err.message : 'Unable to save customer.',
+        title: localizeApiError(
+          err,
+          locale,
+          'Unable to save customer.',
+          'ಗ್ರಾಹಕರನ್ನು ಉಳಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.',
+        ),
         tone: 'critical',
       });
     } finally {
@@ -250,7 +270,12 @@ export default function ContractorCustomersPage() {
       await loadDetail(detail.customer.id);
     } catch (err) {
       pushToast({
-        title: err instanceof ClientApiError ? err.message : 'Unable to update customer.',
+        title: localizeApiError(
+          err,
+          locale,
+          'Unable to update customer.',
+          'ಗ್ರಾಹಕರ ವಿವರವನ್ನು ನವೀಕರಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.',
+        ),
         tone: 'critical',
       });
     } finally {
@@ -288,7 +313,10 @@ export default function ContractorCustomersPage() {
           {loading ? (
             <LoadingState label={t.statusPage.loadingLabel} />
           ) : error || !detail ? (
-            <StatusIndicator tone="critical" label={error ?? 'Customer not found'} />
+            <StatusIndicator
+              tone="critical"
+              label={error ?? (locale === 'kn' ? 'ಗ್ರಾಹಕರು ಕಂಡುಬಂದಿಲ್ಲ' : 'Customer not found')}
+            />
           ) : (
             <>
               <div className="grid grid-cols-2 divide-x divide-[rgba(198,164,119,0.18)] border-y border-[rgba(198,164,119,0.18)] sm:grid-cols-4">
@@ -401,14 +429,14 @@ export default function ContractorCustomersPage() {
                   />
                 ) : (
                   <DataTable
-                    caption="Customer Linked Sites"
+                    caption={locale === 'kn' ? 'ಸಂಬಂಧಿತ ಸೈಟ್‌ಗಳು' : 'Customer Linked Sites'}
                     rows={detail.projects}
                     rowKey={(r) => r.id}
-                    emptyLabel="No sites"
+                    emptyLabel={locale === 'kn' ? 'ಸೈಟ್‌ಗಳಿಲ್ಲ' : 'No sites'}
                     columns={[
                       {
                         key: 'code',
-                        header: 'Code',
+                        header: locale === 'kn' ? 'ಕೋಡ್' : 'Code',
                         render: (r) => <span className="font-mono">{r.code}</span>,
                       },
                       {
@@ -522,10 +550,10 @@ export default function ContractorCustomersPage() {
           />
         ) : (
           <DataTable
-            caption="Customer Directory"
+            caption={locale === 'kn' ? 'ಗ್ರಾಹಕರ ಪಟ್ಟಿ' : 'Customer Directory'}
             rows={customers}
             rowKey={(r) => r.id}
-            emptyLabel="No customers"
+            emptyLabel={locale === 'kn' ? 'ಗ್ರಾಹಕರಿಲ್ಲ' : 'No customers'}
             columns={[
               {
                 key: 'name',
@@ -583,7 +611,7 @@ export default function ContractorCustomersPage() {
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <InputField
                 label={locale === 'kn' ? 'ಗ್ರಾಹಕರ ಹೆಸರು' : 'Customer display name'}
-                placeholder="Suresh Narayan"
+                placeholder={locale === 'kn' ? 'ಸುರೇಶ್ ನಾರಾಯಣ್' : 'Suresh Narayan'}
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}
                 required
@@ -605,7 +633,7 @@ export default function ContractorCustomersPage() {
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <InputField
                 label={locale === 'kn' ? 'ವಿಳಾಸ (ಐಚ್ಛಿಕ)' : 'Address (optional)'}
-                placeholder="Jayanagar 4th Block"
+                placeholder={locale === 'kn' ? 'ಜಯನಗರ 4ನೇ ಬ್ಲಾಕ್' : 'Jayanagar 4th Block'}
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
               />
@@ -626,7 +654,11 @@ export default function ContractorCustomersPage() {
             </div>
             <InputField
               label={locale === 'kn' ? 'ನಿರ್ಮಾಣ ಅಗತ್ಯಗಳು / ಟಿಪ್ಪಣಿ' : 'Requirements & construction notes'}
-              placeholder="G+1 residential villa construction requirements"
+              placeholder={
+                locale === 'kn'
+                  ? 'ಜಿ+1 ಮನೆ ನಿರ್ಮಾಣ ವಿವರಗಳು'
+                  : 'G+1 residential villa construction requirements'
+              }
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
             />

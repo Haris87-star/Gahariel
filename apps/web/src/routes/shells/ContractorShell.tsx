@@ -26,6 +26,7 @@ import {
   FICTIONAL_SITES,
   type FictionalScopeLockPreview,
 } from '../../data/previewFixtures.js';
+import { humanizeStatus } from '../../i18n/statusLabels.js';
 import { usePreferences } from '../../state/PreferencesContext.js';
 import { RoleShellLayout } from './RoleShellLayout.js';
 
@@ -177,14 +178,16 @@ export default function ContractorShell() {
             </h2>
           </div>
           <DataTable<FictionalScopeLockPreview>
-            caption="ScopeLock fictional sample table"
+            caption={
+              locale === 'kn' ? 'ಸ್ಕೋಪ್‌ಲಾಕ್ ಕಾಲ್ಪನಿಕ ಮಾದರಿ ಪಟ್ಟಿ' : 'ScopeLock fictional sample table'
+            }
             rowKey={(r) => r.crNumber}
             rows={FICTIONAL_SCOPELOCK_ITEMS}
-            emptyLabel="No sample items"
+            emptyLabel={locale === 'kn' ? 'ಯಾವುದೇ ಮಾದರಿಗಳಿಲ್ಲ' : 'No sample items'}
             columns={[
               {
                 key: 'cr',
-                header: 'CR',
+                header: locale === 'kn' ? 'ಬದಲಾವಣೆ #' : 'CR',
                 render: (r) => <span className="font-mono">{r.crNumber}</span>,
               },
               {
@@ -195,12 +198,15 @@ export default function ContractorShell() {
               {
                 key: 'state',
                 header: locale === 'kn' ? 'ಸ್ಥಿತಿ' : 'State',
-                render: (r) => (
-                  <StatusIndicator
-                    tone={r.state === 'implemented' ? 'verified' : 'bronze'}
-                    label={r.state}
-                  />
-                ),
+                render: (r) => {
+                  const st = humanizeStatus(r.state, locale);
+                  return (
+                    <StatusIndicator
+                      tone={r.state === 'implemented' ? 'verified' : st.tone}
+                      label={st.label}
+                    />
+                  );
+                },
               },
               {
                 key: 'delta',
@@ -217,7 +223,7 @@ export default function ContractorShell() {
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
         title={locale === 'kn' ? 'UI ಫಾರ್ಮ್ ಪೂರ್ವವೀಕ್ಷಣೆ (ಸೇವ್ ಆಗುವುದಿಲ್ಲ)' : 'Design System Form Preview'}
-        closeLabel="Close"
+        closeLabel={locale === 'kn' ? 'ಮುಚ್ಚಿ' : 'Close'}
         footer={
           <>
             <Button variant="secondary" onClick={() => setDrawerOpen(false)}>

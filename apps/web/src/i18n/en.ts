@@ -13,6 +13,8 @@ export const en: TranslationDictionary = {
     offlineStatus: 'Offline (App Shell Only)',
     offlineHonestBanner:
       'No internet connection. Viewing saved layout only — syncing accounts requires connectivity.',
+    dismissNotification: 'Dismiss notification',
+    menuToggleLabel: 'Account & settings menu',
   },
   nav: {
     ecosystem: 'Who It Serves',
@@ -193,6 +195,19 @@ export const en: TranslationDictionary = {
     loadingLabel: 'Checking service health...',
     errorTitle: 'Service Unreachable',
     errorBody: 'Local services appear stopped. Ensure both web and API services are running.',
+    serviceLabel: 'Service',
+    environmentLabel: 'Environment',
+    dbConfiguredLabel: 'D1 Database Configured',
+    versionLabel: 'Version',
+    runtimeLabel: 'Runtime',
+    yesLabel: 'Yes',
+    noLabel: 'No',
+    dbConnected: 'Connected',
+    dbError: 'Error',
+    dbNotConfigured: 'Not configured',
+    storageDeferredNote:
+      'Cloud media upload is currently deferred under the zero-expenditure pilot configuration.',
+    apiUnreachable: 'Unable to reach API',
   },
   auth: {
     signIn: 'Sign In',
@@ -201,9 +216,11 @@ export const en: TranslationDictionary = {
     signOut: 'Sign Out',
     recoverLink: 'Use Recovery Code',
     accessDeniedTitle: 'Access Restricted',
+    accessDeniedSubtitle: 'Authorization Required',
     accessDeniedBody:
       'Your account does not hold permission for this workspace or governance route.',
     sessionExpiredTitle: 'Session Ended',
+    sessionExpiredSubtitle: 'Re-authentication Required',
     sessionExpiredBody:
       'For site security, your session ended or was signed out. Please verify your passkey again.',
   },

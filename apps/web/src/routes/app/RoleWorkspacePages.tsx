@@ -21,7 +21,8 @@ import {
   SurfaceCard,
 } from '@nirmaan/ui';
 import { z } from 'zod';
-import { apiRequest, ClientApiError } from '../../lib/apiClient.js';
+import { localizeApiError } from '../../i18n/errorMessages.js';
+import { apiRequest } from '../../lib/apiClient.js';
 import { humanizeStatus } from '../../i18n/statusLabels.js';
 import { useAuth } from '../../state/AuthContext.js';
 import { usePreferences } from '../../state/PreferencesContext.js';
@@ -42,7 +43,7 @@ const projectsResponseSchema = z.object({
   projects: z.array(projectSchema),
 });
 
-function useAssignedProjects() {
+function useAssignedProjects(locale: 'kn' | 'en') {
   const [loading, setLoading] = useState(true);
   const [projects, setProjects] = useState<z.infer<typeof projectSchema>[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -57,13 +58,20 @@ function useAssignedProjects() {
       })
       .catch((err) => {
         if (!active) return;
-        setError(err instanceof ClientApiError ? err.message : 'Unable to load assigned projects.');
+        setError(
+          localizeApiError(
+            err,
+            locale,
+            'Unable to load assigned projects.',
+            'ನಿಯೋಜಿತ ಸೈಟ್‌ಗಳನ್ನು ಲೋಡ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.',
+          ),
+        );
         setLoading(false);
       });
     return () => {
       active = false;
     };
-  }, []);
+  }, [locale]);
 
   return { loading, projects, error };
 }
@@ -71,7 +79,7 @@ function useAssignedProjects() {
 export function CustomerWorkspacePage() {
   const { activeMembership } = useAuth();
   const { locale, t } = usePreferences();
-  const { loading, projects, error } = useAssignedProjects();
+  const { loading, projects, error } = useAssignedProjects(locale);
 
   const homeownerSections = [
     {
@@ -208,7 +216,7 @@ export function CustomerWorkspacePage() {
 export function WorkerWorkspacePage() {
   const { activeMembership } = useAuth();
   const { locale, t } = usePreferences();
-  const { loading, projects, error } = useAssignedProjects();
+  const { loading, projects, error } = useAssignedProjects(locale);
 
   return (
     <AuthenticatedShell
@@ -304,7 +312,7 @@ export function WorkerWorkspacePage() {
 export function SupervisorWorkspacePage() {
   const { activeMembership } = useAuth();
   const { locale, t } = usePreferences();
-  const { loading, projects, error } = useAssignedProjects();
+  const { loading, projects, error } = useAssignedProjects(locale);
 
   return (
     <AuthenticatedShell
@@ -334,21 +342,25 @@ export function SupervisorWorkspacePage() {
           <StatusIndicator tone="critical" label={error} />
         ) : (
           <DataTable
-            caption="Supervised Projects"
+            caption={locale === 'kn' ? 'ಮೇಲ್ವಿಚಾರಣಾ ಸೈಟ್‌ಗಳು' : 'Supervised Projects'}
             rows={projects}
             rowKey={(p) => p.id}
             emptyLabel={locale === 'kn' ? 'ಯಾವುದೇ ನಿಯೋಜಿತ ಸೈಟ್ ಇಲ್ಲ' : 'No assigned sites'}
             columns={[
               {
                 key: 'code',
-                header: 'Code',
+                header: locale === 'kn' ? 'ಕೋಡ್' : 'Code',
                 render: (p) => <span className="font-mono">{p.code}</span>,
               },
-              { key: 'name', header: 'Site', render: (p) => p.name },
-              { key: 'addr', header: 'Location', render: (p) => `${p.siteAddress}, ${p.city}` },
+              { key: 'name', header: locale === 'kn' ? 'ಸೈಟ್' : 'Site', render: (p) => p.name },
+              {
+                key: 'addr',
+                header: locale === 'kn' ? 'ಸ್ಥಳ' : 'Location',
+                render: (p) => `${p.siteAddress}, ${p.city}`,
+              },
               {
                 key: 'status',
-                header: 'Status',
+                header: locale === 'kn' ? 'ಸ್ಥಿತಿ' : 'Status',
                 render: (p) => {
                   const s = humanizeStatus(p.status, locale);
                   return <StatusIndicator tone={s.tone} label={s.label} />;
@@ -365,7 +377,7 @@ export function SupervisorWorkspacePage() {
 export function SupplierWorkspacePage() {
   const { activeMembership } = useAuth();
   const { locale, t } = usePreferences();
-  const { loading, projects, error } = useAssignedProjects();
+  const { loading, projects, error } = useAssignedProjects(locale);
 
   return (
     <AuthenticatedShell
@@ -395,20 +407,22 @@ export function SupplierWorkspacePage() {
           <StatusIndicator tone="critical" label={error} />
         ) : (
           <DataTable
-            caption="Delivery Destinations"
+            caption={locale === 'kn' ? 'ವಿತರಣಾ ತಾಣಗಳು' : 'Delivery Destinations'}
             rows={projects}
             rowKey={(p) => p.id}
-            emptyLabel="No assigned delivery destinations"
+            emptyLabel={
+              locale === 'kn' ? 'ನಿಯೋಜಿತ ವಿತರಣಾ ತಾಣಗಳಿಲ್ಲ' : 'No assigned delivery destinations'
+            }
             columns={[
-              { key: 'name', header: 'Site', render: (p) => p.name },
+              { key: 'name', header: locale === 'kn' ? 'ಸೈಟ್' : 'Site', render: (p) => p.name },
               {
                 key: 'addr',
-                header: 'Delivery Address',
+                header: locale === 'kn' ? 'ವಿತರಣಾ ವಿಳಾಸ' : 'Delivery Address',
                 render: (p) => `${p.siteAddress}, ${p.city}`,
               },
               {
                 key: 'status',
-                header: 'Site Status',
+                header: locale === 'kn' ? 'ಸೈಟ್ ಸ್ಥಿತಿ' : 'Site Status',
                 render: (p) => {
                   const s = humanizeStatus(p.status, locale);
                   return <StatusIndicator tone={s.tone} label={s.label} />;
@@ -425,7 +439,7 @@ export function SupplierWorkspacePage() {
 export function AccountantWorkspacePage() {
   const { activeMembership } = useAuth();
   const { locale, t } = usePreferences();
-  const { loading, projects, error } = useAssignedProjects();
+  const { loading, projects, error } = useAssignedProjects(locale);
 
   return (
     <AuthenticatedShell
@@ -460,20 +474,20 @@ export function AccountantWorkspacePage() {
           <StatusIndicator tone="critical" label={error} />
         ) : (
           <DataTable
-            caption="Project Budgets"
+            caption={locale === 'kn' ? 'ಯೋಜನಾ ಬಜೆಟ್' : 'Project Budgets'}
             rows={projects}
             rowKey={(p) => p.id}
-            emptyLabel="No project budgets"
+            emptyLabel={locale === 'kn' ? 'ಯಾವುದೇ ಯೋಜನಾ ಬಜೆಟ್ ಇಲ್ಲ' : 'No project budgets'}
             columns={[
               {
                 key: 'code',
-                header: 'Code',
+                header: locale === 'kn' ? 'ಕೋಡ್' : 'Code',
                 render: (p) => <span className="font-mono">{p.code}</span>,
               },
-              { key: 'name', header: 'Project', render: (p) => p.name },
+              { key: 'name', header: locale === 'kn' ? 'ಸೈಟ್' : 'Project', render: (p) => p.name },
               {
                 key: 'estimate',
-                header: 'Estimated Baseline',
+                header: locale === 'kn' ? 'ಅಂದಾಜು ವೆಚ್ಚ' : 'Estimated Baseline',
                 align: 'right',
                 render: (p) =>
                   typeof p.estimatedCostPaise === 'number' ? (
@@ -484,7 +498,7 @@ export function AccountantWorkspacePage() {
               },
               {
                 key: 'status',
-                header: 'Status',
+                header: locale === 'kn' ? 'ಸ್ಥಿತಿ' : 'Status',
                 render: (p) => {
                   const s = humanizeStatus(p.status, locale);
                   return <StatusIndicator tone={s.tone} label={s.label} />;

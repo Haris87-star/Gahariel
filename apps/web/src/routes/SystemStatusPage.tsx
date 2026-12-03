@@ -16,6 +16,8 @@ import {
   StatusIndicator,
   SurfaceCard,
 } from '@nirmaan/ui';
+import { localizeApiError } from '../i18n/errorMessages.js';
+import { humanizeStatus } from '../i18n/statusLabels.js';
 import { fetchApiHealth, fetchApiVersion, fetchStorageStatus } from '../lib/apiClient.js';
 import { usePreferences } from '../state/PreferencesContext.js';
 
@@ -45,11 +47,13 @@ export default function SystemStatusPage() {
       setVersion(result.version);
       setStorage(result.storage);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to reach API');
+      setError(
+        localizeApiError(err, locale, t.statusPage.apiUnreachable, t.statusPage.apiUnreachable),
+      );
     } finally {
       setLoading(false);
     }
-  }, [fetchAllStatus]);
+  }, [fetchAllStatus, locale, t.statusPage.apiUnreachable]);
 
   useEffect(() => {
     let active = true;
@@ -63,7 +67,9 @@ export default function SystemStatusPage() {
       })
       .catch((err: unknown) => {
         if (!active) return;
-        setError(err instanceof Error ? err.message : 'Unable to reach API');
+        setError(
+          localizeApiError(err, locale, t.statusPage.apiUnreachable, t.statusPage.apiUnreachable),
+        );
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -71,7 +77,7 @@ export default function SystemStatusPage() {
     return () => {
       active = false;
     };
-  }, [fetchAllStatus]);
+  }, [fetchAllStatus, locale, t.statusPage.apiUnreachable]);
 
   return (
     <div className="min-h-screen bg-[#101113] text-[#F1EDE6]">
@@ -137,21 +143,30 @@ export default function SystemStatusPage() {
                   <h2 className="text-lg font-semibold text-[#F1EDE6]">
                     {t.statusPage.apiHealthTitle}
                   </h2>
-                  <StatusIndicator tone="verified" label={health.status.toUpperCase()} />
+                  <StatusIndicator
+                    tone={health.status === 'ok' ? 'verified' : 'attention'}
+                    label={humanizeStatus(health.status, locale).label}
+                  />
                 </div>
                 <dl className="mt-4 space-y-2 text-sm">
                   <div className="flex justify-between gap-4">
-                    <dt className="text-[#929395]">Service</dt>
+                    <dt className="text-[#929395]">{t.statusPage.serviceLabel}</dt>
                     <dd className="font-mono text-[#F1EDE6]">{health.service}</dd>
                   </div>
                   <div className="flex justify-between gap-4">
-                    <dt className="text-[#929395]">Environment</dt>
+                    <dt className="text-[#929395]">{t.statusPage.environmentLabel}</dt>
                     <dd className="font-mono text-[#F1EDE6]">{health.environment}</dd>
                   </div>
                   <div className="flex justify-between gap-4">
-                    <dt className="text-[#929395]">D1 Database Configured</dt>
+                    <dt className="text-[#929395]">{t.statusPage.dbConfiguredLabel}</dt>
                     <dd className="font-mono text-[#F1EDE6]">
-                      {String(health.database.configured)} ({health.database.status})
+                      {health.database.configured ? t.statusPage.yesLabel : t.statusPage.noLabel} (
+                      {health.database.status === 'connected'
+                        ? t.statusPage.dbConnected
+                        : health.database.status === 'error'
+                          ? t.statusPage.dbError
+                          : t.statusPage.dbNotConfigured}
+                      )
                     </dd>
                   </div>
                 </dl>
@@ -166,11 +181,11 @@ export default function SystemStatusPage() {
                 </div>
                 <dl className="mt-4 space-y-2 text-sm">
                   <div className="flex justify-between gap-4">
-                    <dt className="text-[#929395]">Version</dt>
+                    <dt className="text-[#929395]">{t.statusPage.versionLabel}</dt>
                     <dd className="font-mono text-[#F1EDE6]">{version.version}</dd>
                   </div>
                   <div className="flex justify-between gap-4">
-                    <dt className="text-[#929395]">Runtime</dt>
+                    <dt className="text-[#929395]">{t.statusPage.runtimeLabel}</dt>
                     <dd className="font-mono text-[#F1EDE6]">{version.runtime}</dd>
                   </div>
                 </dl>
@@ -181,9 +196,16 @@ export default function SystemStatusPage() {
                   <h2 className="text-lg font-semibold text-[#F1EDE6]">
                     {t.statusPage.storageBoundaryTitle}
                   </h2>
-                  <StatusIndicator tone="attention" label={storage.mode} />
+                  <StatusIndicator
+                    tone="attention"
+                    label={humanizeStatus(storage.mode, locale).label}
+                  />
                 </div>
-                <p className="mt-3 text-sm text-[#b9babd]">{storage.note}</p>
+                <p className="mt-3 text-sm text-[#b9babd]">
+                  {locale === 'kn' && storage.mode === 'deferred'
+                    ? t.statusPage.storageDeferredNote
+                    : storage.note}
+                </p>
               </SurfaceCard>
 
               <SurfaceCard>

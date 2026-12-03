@@ -49,6 +49,7 @@ export function RoleShellLayout({
       roleLabel={roleLabel}
       navItems={navItems}
       navAriaLabel={t.shells.navAriaLabel}
+      menuToggleLabel={t.meta.menuToggleLabel}
       persistentActions={
         <LanguageSelector locale={locale} onChange={setLocale} label={t.meta.languageGroupLabel} />
       }

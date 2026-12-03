@@ -12,6 +12,7 @@ import {
   FICTIONAL_SITES,
   type FictionalScopeLockPreview,
 } from '../../data/previewFixtures.js';
+import { humanizeStatus } from '../../i18n/statusLabels.js';
 import { usePreferences } from '../../state/PreferencesContext.js';
 import { RoleShellLayout } from './RoleShellLayout.js';
 
@@ -109,14 +110,18 @@ export default function CustomerShell() {
         </SurfaceCard>
 
         <DataTable<FictionalScopeLockPreview>
-          caption="Customer ScopeLock sample review table"
+          caption={
+            locale === 'kn'
+              ? 'ಗ್ರಾಹಕ ಸ್ಕೋಪ್‌ಲಾಕ್ ಮಾದರಿ ಪರಿಶೀಲನೆ ಪಟ್ಟಿ'
+              : 'Customer ScopeLock sample review table'
+          }
           rowKey={(r) => r.crNumber}
           rows={FICTIONAL_SCOPELOCK_ITEMS}
-          emptyLabel="No change requests"
+          emptyLabel={locale === 'kn' ? 'ಬದಲಾವಣೆ ವಿನಂತಿಗಳಿಲ್ಲ' : 'No change requests'}
           columns={[
             {
               key: 'cr',
-              header: 'CR',
+              header: locale === 'kn' ? 'ಬದಲಾವಣೆ #' : 'CR',
               render: (r) => <span className="font-mono">{r.crNumber}</span>,
             },
             {
@@ -127,7 +132,10 @@ export default function CustomerShell() {
             {
               key: 'state',
               header: locale === 'kn' ? 'ಹಂತ' : 'Status',
-              render: (r) => <StatusIndicator tone="bronze" label={r.state} />,
+              render: (r) => {
+                const st = humanizeStatus(r.state, locale);
+                return <StatusIndicator tone={st.tone} label={st.label} />;
+              },
             },
             {
               key: 'impact',

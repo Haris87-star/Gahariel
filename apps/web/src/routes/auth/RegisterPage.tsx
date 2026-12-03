@@ -5,7 +5,8 @@ import type { PublicKeyCredentialCreationOptionsJSON } from '@simplewebauthn/bro
 import { Check, Copy, KeyRound, ShieldAlert } from 'lucide-react';
 import { Button, InputField, LoadingState } from '@nirmaan/ui';
 import { z } from 'zod';
-import { apiRequest, ClientApiError, webauthnOptionsResponseSchema } from '../../lib/apiClient.js';
+import { localizeApiError } from '../../i18n/errorMessages.js';
+import { apiRequest, webauthnOptionsResponseSchema } from '../../lib/apiClient.js';
 import { useAuth } from '../../state/AuthContext.js';
 import { usePreferences } from '../../state/PreferencesContext.js';
 import { AuthPageShell } from './AuthPageShell.js';
@@ -111,9 +112,7 @@ export default function RegisterPage() {
       setRecoveryCodes(verifyRes.data.recoveryCodes);
       await refreshAuth();
     } catch (err) {
-      if (err instanceof ClientApiError) {
-        setErrorMessage(err.message);
-      } else if (err instanceof Error && err.name === 'NotAllowedError') {
+      if (err instanceof Error && err.name === 'NotAllowedError') {
         setErrorMessage(
           locale === 'kn'
             ? 'ಪಾಸ್‌ಕೀ ರಚನೆಯನ್ನು ರದ್ದುಗೊಳಿಸಲಾಗಿದೆ ಅಥವಾ ಸಾಧನವು ಬೆಂಬಲಿಸುವುದಿಲ್ಲ.'
@@ -121,9 +120,12 @@ export default function RegisterPage() {
         );
       } else {
         setErrorMessage(
-          locale === 'kn'
-            ? 'ಖಾತೆ ರಚಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ವಿವರಗಳನ್ನು ಪರಿಶೀಲಿಸಿ.'
-            : 'Unable to create account. Please verify your details and try again.',
+          localizeApiError(
+            err,
+            locale,
+            'Unable to create account. Please verify your details and try again.',
+            'ಖಾತೆ ರಚಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ವಿವರಗಳನ್ನು ಪರಿಶೀಲಿಸಿ.',
+          ),
         );
       }
     } finally {

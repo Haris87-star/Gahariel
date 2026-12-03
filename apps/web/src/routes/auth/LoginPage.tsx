@@ -5,7 +5,8 @@ import type { PublicKeyCredentialRequestOptionsJSON } from '@simplewebauthn/brow
 import { KeyRound, ShieldCheck } from 'lucide-react';
 import { Button, InputField, LoadingState } from '@nirmaan/ui';
 import { z } from 'zod';
-import { apiRequest, ClientApiError, webauthnOptionsResponseSchema } from '../../lib/apiClient.js';
+import { localizeApiError } from '../../i18n/errorMessages.js';
+import { apiRequest, webauthnOptionsResponseSchema } from '../../lib/apiClient.js';
 import { useAuth } from '../../state/AuthContext.js';
 import { usePreferences } from '../../state/PreferencesContext.js';
 import { AuthPageShell } from './AuthPageShell.js';
@@ -70,9 +71,7 @@ export default function LoginPage() {
       await refreshAuth();
       void navigate(nextPath, { replace: true });
     } catch (err) {
-      if (err instanceof ClientApiError) {
-        setErrorMessage(err.message);
-      } else if (err instanceof Error && err.name === 'NotAllowedError') {
+      if (err instanceof Error && err.name === 'NotAllowedError') {
         setErrorMessage(
           locale === 'kn'
             ? 'ಪಾಸ್‌ಕೀ ದೃಢೀಕರಣವನ್ನು ರದ್ದುಗೊಳಿಸಲಾಗಿದೆ ಅಥವಾ ಸಮಯ ಮೀರಿದೆ.'
@@ -80,9 +79,12 @@ export default function LoginPage() {
         );
       } else {
         setErrorMessage(
-          locale === 'kn'
-            ? 'ಸೈನ್ ಇನ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.'
-            : 'Unable to sign in. Please try again.',
+          localizeApiError(
+            err,
+            locale,
+            'Unable to sign in. Please try again.',
+            'ಸೈನ್ ಇನ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
+          ),
         );
       }
     } finally {

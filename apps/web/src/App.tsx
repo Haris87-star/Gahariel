@@ -202,17 +202,24 @@ export function AppRoutes() {
   );
 }
 
+function LocalizedToastShell() {
+  const { t } = usePreferences();
+  return (
+    <ToastProvider dismissLabel={t.meta.dismissNotification}>
+      <BrowserRouter>
+        <AppRoutes />
+      </BrowserRouter>
+    </ToastProvider>
+  );
+}
+
 export default function App() {
   return (
     <LazyMotion features={loadMotionFeatures}>
       <MotionConfig reducedMotion="user">
         <PreferencesProvider>
           <AuthProvider>
-            <ToastProvider>
-              <BrowserRouter>
-                <AppRoutes />
-              </BrowserRouter>
-            </ToastProvider>
+            <LocalizedToastShell />
           </AuthProvider>
         </PreferencesProvider>
       </MotionConfig>

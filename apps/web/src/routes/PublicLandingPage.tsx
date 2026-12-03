@@ -20,14 +20,14 @@ import { usePreferences } from '../state/PreferencesContext.js';
  * Original architectural section elevation SVG — first-party vector drawing
  * inspired by residential concrete/masonry blueprints on Imperial Black.
  */
-function ArchitecturalElevationGraphic() {
+function ArchitecturalElevationGraphic({ ariaLabel }: { ariaLabel: string }) {
   return (
     <svg
       viewBox="0 0 460 320"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       role="img"
-      aria-label="Architectural residential elevation blueprint illustration"
+      aria-label={ariaLabel}
       className="h-auto w-full"
     >
       <rect
@@ -192,7 +192,10 @@ export default function PublicLandingPage() {
             <NirmaanWordmark compact />
           </Link>
 
-          <nav aria-label="Primary" className="hidden items-center gap-7 lg:flex">
+          <nav
+            aria-label={locale === 'kn' ? 'ಮುಖ್ಯ ನ್ಯಾವಿಗೇಷನ್' : 'Primary navigation'}
+            className="hidden items-center gap-7 lg:flex"
+          >
             <a
               href="#ecosystem"
               className="inline-flex min-h-[44px] items-center text-[15px] font-medium text-[#b9babd] transition-colors hover:text-[#F1EDE6]"
@@ -334,7 +337,13 @@ export default function PublicLandingPage() {
 
             <div className="lg:col-span-5">
               <div className="space-y-4">
-                <ArchitecturalElevationGraphic />
+                <ArchitecturalElevationGraphic
+                  ariaLabel={
+                    locale === 'kn'
+                      ? 'ಮನೆ ಮತ್ತು ನಿರ್ಮಾಣ ನಕ್ಷೆಯ ವಿನ್ಯಾಸ ಚಿತ್ರ'
+                      : 'Architectural residential elevation blueprint illustration'
+                  }
+                />
                 <div className="border-l-2 border-[#C6A477] pl-4">
                   <p className="text-sm font-semibold text-[#F1EDE6]">
                     {t.landing.stageCalloutTitle}

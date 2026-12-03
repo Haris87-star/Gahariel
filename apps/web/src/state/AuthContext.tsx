@@ -10,6 +10,7 @@ import {
 import type { AuthMeResponse, MembershipSummary, UserProfile } from '@nirmaan/schemas';
 import { z } from 'zod';
 import { apiRequest, ClientApiError, fetchAuthMe } from '../lib/apiClient.js';
+import { usePreferences } from './PreferencesContext.js';
 
 interface AuthContextValue {
   loading: boolean;
@@ -56,6 +57,7 @@ async function clearSharedDeviceLocalData(): Promise<void> {
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const { hydrateFromUserPreferences } = usePreferences();
   const [loading, setLoading] = useState(true);
   const [sessionExpired, setSessionExpired] = useState(false);
   const [authData, setAuthData] = useState<AuthMeResponse>({
@@ -72,6 +74,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const res = await fetchAuthMe();
       setAuthData(res.data);
+      if (res.data.authenticated && res.data.user) {
+        hydrateFromUserPreferences(res.data.user.preferredLocale, res.data.user.highContrastPref);
+      }
       setSessionExpired(false);
       return res.data;
     } catch (err) {
@@ -91,7 +96,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [hydrateFromUserPreferences]);
 
   useEffect(() => {
     let active = true;
@@ -99,6 +104,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .then((res) => {
         if (!active) return;
         setAuthData(res.data);
+        if (res.data.authenticated && res.data.user) {
+          hydrateFromUserPreferences(res.data.user.preferredLocale, res.data.user.highContrastPref);
+        }
         setSessionExpired(false);
         setLoading(false);
       })
@@ -121,7 +129,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       active = false;
     };
-  }, []);
+  }, [hydrateFromUserPreferences]);
 
   const logout = useCallback(async () => {
     try {

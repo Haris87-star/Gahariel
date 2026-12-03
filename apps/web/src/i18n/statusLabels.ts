@@ -151,6 +151,30 @@ const STATUS_LABELS: Record<string, { en: HumanStatus; kn: HumanStatus }> = {
     en: { label: 'Absent', tone: 'neutral' },
     kn: { label: 'ಗೈರು', tone: 'neutral' },
   },
+  ok: {
+    en: { label: 'Healthy', tone: 'verified' },
+    kn: { label: 'ಸರಿಯಾಗಿದೆ', tone: 'verified' },
+  },
+  degraded: {
+    en: { label: 'Needs attention', tone: 'attention' },
+    kn: { label: 'ಗಮನ ಅಗತ್ಯವಿದೆ', tone: 'attention' },
+  },
+  deferred: {
+    en: { label: 'Deferred (Local only)', tone: 'attention' },
+    kn: { label: 'ಸಕ್ರಿಯಗೊಂಡಿಲ್ಲ (ಫೋನ್‌ನಲ್ಲಿ ಮಾತ್ರ)', tone: 'attention' },
+  },
+  scopelock_credit: {
+    en: { label: 'Work change credit', tone: 'bronze' },
+    kn: { label: 'ಕೆಲಸ ಕಡಿತ ಜಮಾ', tone: 'bronze' },
+  },
+  customer_payment: {
+    en: { label: 'Customer receipt', tone: 'verified' },
+    kn: { label: 'ಗ್ರಾಹಕರ ಪಾವತಿ', tone: 'verified' },
+  },
+  customer_refund: {
+    en: { label: 'Refund paid', tone: 'critical' },
+    kn: { label: 'ಮರುಪಾವತಿ ಮಾಡಲಾಗಿದೆ', tone: 'critical' },
+  },
 };
 
 export function humanizeStatus(rawStatus: string, locale: Locale): HumanStatus {

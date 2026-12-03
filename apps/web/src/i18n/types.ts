@@ -10,6 +10,8 @@ export interface TranslationDictionary {
     onlineStatus: string;
     offlineStatus: string;
     offlineHonestBanner: string;
+    dismissNotification: string;
+    menuToggleLabel: string;
   };
   nav: {
     ecosystem: string;
@@ -119,6 +121,18 @@ export interface TranslationDictionary {
     loadingLabel: string;
     errorTitle: string;
     errorBody: string;
+    serviceLabel: string;
+    environmentLabel: string;
+    dbConfiguredLabel: string;
+    versionLabel: string;
+    runtimeLabel: string;
+    yesLabel: string;
+    noLabel: string;
+    dbConnected: string;
+    dbError: string;
+    dbNotConfigured: string;
+    storageDeferredNote: string;
+    apiUnreachable: string;
   };
   auth: {
     signIn: string;
@@ -127,8 +141,10 @@ export interface TranslationDictionary {
     signOut: string;
     recoverLink: string;
     accessDeniedTitle: string;
+    accessDeniedSubtitle: string;
     accessDeniedBody: string;
     sessionExpiredTitle: string;
+    sessionExpiredSubtitle: string;
     sessionExpiredBody: string;
   };
 }

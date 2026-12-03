@@ -5,7 +5,8 @@ import type { PublicKeyCredentialCreationOptionsJSON } from '@simplewebauthn/bro
 import { KeyRound, ShieldCheck } from 'lucide-react';
 import { Button, InputField } from '@nirmaan/ui';
 import { z } from 'zod';
-import { apiRequest, ClientApiError, webauthnOptionsResponseSchema } from '../../lib/apiClient.js';
+import { localizeApiError } from '../../i18n/errorMessages.js';
+import { apiRequest, webauthnOptionsResponseSchema } from '../../lib/apiClient.js';
 import { useAuth } from '../../state/AuthContext.js';
 import { usePreferences } from '../../state/PreferencesContext.js';
 import { AuthPageShell } from './AuthPageShell.js';
@@ -49,11 +50,12 @@ export default function RecoverPage() {
       setStep('enroll');
     } catch (err) {
       setErrorMessage(
-        err instanceof ClientApiError
-          ? err.message
-          : locale === 'kn'
-            ? 'ರಿಕವರಿ ಕೋಡ್ ಪರಿಶೀಲಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.'
-            : 'Unable to verify recovery code.',
+        localizeApiError(
+          err,
+          locale,
+          'Unable to verify recovery code.',
+          'ರಿಕವರಿ ಕೋಡ್ ಪರಿಶೀಲಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.',
+        ),
       );
     } finally {
       setSubmitting(false);
@@ -92,11 +94,12 @@ export default function RecoverPage() {
       void navigate('/app/security', { replace: true });
     } catch (err) {
       setErrorMessage(
-        err instanceof ClientApiError
-          ? err.message
-          : locale === 'kn'
-            ? 'ಹೊಸ ಪಾಸ್‌ಕೀ ಸೇರಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.'
-            : 'Unable to register replacement passkey.',
+        localizeApiError(
+          err,
+          locale,
+          'Unable to register replacement passkey.',
+          'ಹೊಸ ಪಾಸ್‌ಕೀ ಸೇರಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.',
+        ),
       );
     } finally {
       setSubmitting(false);

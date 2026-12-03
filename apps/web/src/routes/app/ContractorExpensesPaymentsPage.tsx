@@ -15,7 +15,9 @@ import {
   useToast,
 } from '@nirmaan/ui';
 import { z } from 'zod';
-import { apiRequest, ClientApiError } from '../../lib/apiClient.js';
+import { formatIndiaDate } from '@nirmaan/domain';
+import { localizeApiError } from '../../i18n/errorMessages.js';
+import { apiRequest } from '../../lib/apiClient.js';
 import {
   createMutationId,
   EXPENSE_CATEGORIES,
@@ -167,7 +169,14 @@ export function ContractorExpensesPage() {
       setCustomCats(catRes.data.customCategories);
       if (!projectId && projRes.data.projects[0]) setProjectId(projRes.data.projects[0].id);
     } catch (err) {
-      setError(err instanceof ClientApiError ? err.message : 'Unable to load expenses.');
+      setError(
+        localizeApiError(
+          err,
+          locale,
+          'Unable to load expenses.',
+          'ಖರ್ಚು ವಿವರಗಳನ್ನು ಲೋಡ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.',
+        ),
+      );
     } finally {
       setLoading(false);
     }
@@ -182,13 +191,24 @@ export function ContractorExpensesPage() {
     event.preventDefault();
     const paise = parseRupeesToPaise(amountRupees);
     if (!paise || paise <= 0) {
-      pushToast({ title: 'Enter a valid positive rupee amount.', tone: 'critical' });
+      pushToast({
+        title:
+          locale === 'kn'
+            ? 'ಮಾನ್ಯವಾದ ಧನಾತ್ಮಕ ರೂಪಾಯಿ ಮೊತ್ತ ನಮೂದಿಸಿ.'
+            : 'Enter a valid positive rupee amount.',
+        tone: 'critical',
+      });
       return;
     }
-    if (scope === 'project' && !projectId) {
-      pushToast({ title: 'Select a construction site.', tone: 'critical' });
+    const effectiveProjectId = projectId || projects[0]?.id || '';
+    if (scope === 'project' && !effectiveProjectId) {
+      pushToast({
+        title: locale === 'kn' ? 'ನಿರ್ಮಾಣ ಸೈಟ್ ಆಯ್ಕೆ ಮಾಡಿ.' : 'Select a construction site.',
+        tone: 'critical',
+      });
       return;
     }
+    if (!projectId && effectiveProjectId) setProjectId(effectiveProjectId);
     setPendingMutationId(createMutationId());
     setConfirmOpen(true);
   }
@@ -230,7 +250,12 @@ export function ContractorExpensesPage() {
       await loadExpenses();
     } catch (err) {
       pushToast({
-        title: err instanceof ClientApiError ? err.message : 'Unable to record expense.',
+        title: localizeApiError(
+          err,
+          locale,
+          'Unable to record expense.',
+          'ಖರ್ಚು ದಾಖಲಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.',
+        ),
         tone: 'critical',
       });
     } finally {
@@ -249,11 +274,22 @@ export function ContractorExpensesPage() {
           body: { reason: 'Contractor correction / reversal entry' },
         },
       );
-      pushToast({ title: 'Expense safely reversed in audit ledger', tone: 'verified' });
+      pushToast({
+        title:
+          locale === 'kn'
+            ? 'ಖರ್ಚನ್ನು ಆಡಿಟ್ ದಾಖಲೆಯಲ್ಲಿ ರದ್ದುಪಡಿಸಲಾಗಿದೆ'
+            : 'Expense safely reversed in audit ledger',
+        tone: 'verified',
+      });
       await loadExpenses();
     } catch (err) {
       pushToast({
-        title: err instanceof ClientApiError ? err.message : 'Unable to reverse expense.',
+        title: localizeApiError(
+          err,
+          locale,
+          'Unable to reverse expense.',
+          'ಖರ್ಚನ್ನು ರದ್ದುಪಡಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.',
+        ),
         tone: 'critical',
       });
     }
@@ -277,7 +313,12 @@ export function ContractorExpensesPage() {
       await loadExpenses();
     } catch (err) {
       pushToast({
-        title: err instanceof ClientApiError ? err.message : 'Unable to add category.',
+        title: localizeApiError(
+          err,
+          locale,
+          'Unable to add category.',
+          'ಹೊಸ ವರ್ಗ ಸೇರಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.',
+        ),
         tone: 'critical',
       });
     }
@@ -299,25 +340,33 @@ export function ContractorExpensesPage() {
         {data ? (
           <div className="grid grid-cols-2 divide-x divide-[rgba(198,164,119,0.18)] border-y border-[rgba(198,164,119,0.18)] sm:grid-cols-4">
             <div className="px-4 py-3.5">
-              <p className="text-xs font-semibold text-[#C6A477] uppercase">Incurred (Filtered)</p>
+              <p className="text-xs font-semibold text-[#C6A477] uppercase">
+                {locale === 'kn' ? 'ಒಟ್ಟು ಖರ್ಚು' : 'Incurred (Filtered)'}
+              </p>
               <p className="mt-1 font-editorial text-2xl font-semibold text-[#F1EDE6]">
                 <MoneyAmount paise={data.totals.filteredIncurredPaise} />
               </p>
             </div>
             <div className="px-4 py-3.5">
-              <p className="text-xs font-semibold text-[#C6A477] uppercase">Actually Paid</p>
+              <p className="text-xs font-semibold text-[#C6A477] uppercase">
+                {locale === 'kn' ? 'ನಗದು ಪಾವತಿಸಿದದ್ದು' : 'Actually Paid'}
+              </p>
               <p className="mt-1 font-editorial text-2xl font-semibold text-[#F1EDE6]">
                 <MoneyAmount paise={data.totals.filteredPaidPaise} />
               </p>
             </div>
             <div className="px-4 py-3.5">
-              <p className="text-xs font-semibold text-[#C6A477] uppercase">Unpaid Liabilities</p>
+              <p className="text-xs font-semibold text-[#C6A477] uppercase">
+                {locale === 'kn' ? 'ಬಾಕಿ ಹೊಣೆಗಾರಿಕೆ' : 'Unpaid Liabilities'}
+              </p>
               <p className="mt-1 font-editorial text-2xl font-semibold text-[#C68B3C]">
                 <MoneyAmount paise={data.totals.filteredUnpaidPaise} />
               </p>
             </div>
             <div className="px-4 py-3.5">
-              <p className="text-xs font-semibold text-[#C6A477] uppercase">This Month Total</p>
+              <p className="text-xs font-semibold text-[#C6A477] uppercase">
+                {locale === 'kn' ? 'ಈ ತಿಂಗಳ ಖರ್ಚು' : 'This Month Total'}
+              </p>
               <p className="mt-1 font-editorial text-2xl font-semibold text-[#F1EDE6]">
                 <MoneyAmount paise={data.totals.monthIncurredPaise} />
               </p>
@@ -332,17 +381,23 @@ export function ContractorExpensesPage() {
           <form onSubmit={openConfirmDialog} className="mt-4 space-y-4" noValidate>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <SelectField
-                label="Expense Scope"
+                label={locale === 'kn' ? 'ಖರ್ಚಿನ ವ್ಯಾಪ್ತಿ' : 'Expense Scope'}
                 value={scope}
                 onChange={(e) => setScope(e.target.value as 'project' | 'overhead')}
                 options={[
-                  { value: 'project', label: 'Project / Site Expense' },
-                  { value: 'overhead', label: 'Business Overhead Expense' },
+                  {
+                    value: 'project',
+                    label: locale === 'kn' ? 'ಸೈಟ್ ಖರ್ಚು' : 'Project / Site Expense',
+                  },
+                  {
+                    value: 'overhead',
+                    label: locale === 'kn' ? 'ಕಚೇರಿ / ಸಾಮಾನ್ಯ ಖರ್ಚು' : 'Business Overhead Expense',
+                  },
                 ]}
               />
               {scope === 'project' ? (
                 <SelectField
-                  label="Construction Site"
+                  label={locale === 'kn' ? 'ನಿರ್ಮಾಣ ಸೈಟ್' : 'Construction Site'}
                   value={projectId}
                   onChange={(e) => setProjectId(e.target.value)}
                   options={projects.map((p) => ({ value: p.id, label: `${p.name} (${p.code})` }))}
@@ -350,41 +405,51 @@ export function ContractorExpensesPage() {
                 />
               ) : null}
               <SelectField
-                label="Operational Category"
+                label={locale === 'kn' ? 'ಖರ್ಚಿನ ವರ್ಗ' : 'Operational Category'}
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
                 options={[
                   ...EXPENSE_CATEGORIES.map((c) => ({ value: c.value, label: c[locale] })),
-                  ...(customCats.length > 0 ? [{ value: 'custom', label: 'Custom Category' }] : []),
+                  ...(customCats.length > 0
+                    ? [
+                        {
+                          value: 'custom',
+                          label: locale === 'kn' ? 'ಕಸ್ಟಮ್ ವರ್ಗ' : 'Custom Category',
+                        },
+                      ]
+                    : []),
                 ]}
               />
             </div>
 
             {category === 'custom' && customCats.length > 0 ? (
               <SelectField
-                label="Select Custom Category"
+                label={locale === 'kn' ? 'ಕಸ್ಟಮ್ ವರ್ಗ ಆಯ್ಕೆ ಮಾಡಿ' : 'Select Custom Category'}
                 value={customCategoryId}
                 onChange={(e) => setCustomCategoryId(e.target.value)}
-                options={customCats.map((c) => ({ value: c.id, label: c.labelEn }))}
+                options={customCats.map((c) => ({
+                  value: c.id,
+                  label: (locale === 'kn' ? c.labelKn : undefined) ?? c.labelEn,
+                }))}
               />
             ) : null}
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <InputField
-                label="Description"
-                placeholder="100 bags OPC 53 cement"
+                label={locale === 'kn' ? 'ವಿವರ' : 'Description'}
+                placeholder={locale === 'kn' ? '100 ಚೀಲ ಸಿಮೆಂಟ್' : '100 bags OPC 53 cement'}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 required
               />
               <InputField
-                label="Payee / Vendor (optional)"
-                placeholder="Sri Lakshmi Traders"
+                label={locale === 'kn' ? 'ವ್ಯಾಪಾರಿ / ಅಂಗಡಿ (ಐಚ್ಛಿಕ)' : 'Payee / Vendor (optional)'}
+                placeholder={locale === 'kn' ? 'ಶ್ರೀ ಲಕ್ಷ್ಮಿ ಟ್ರೇಡರ್ಸ್' : 'Sri Lakshmi Traders'}
                 value={vendorName}
                 onChange={(e) => setVendorName(e.target.value)}
               />
               <InputField
-                label="Amount (₹)"
+                label={locale === 'kn' ? 'ಮೊತ್ತ (₹)' : 'Amount (₹)'}
                 inputMode="decimal"
                 placeholder="38500"
                 value={amountRupees}
@@ -395,23 +460,29 @@ export function ContractorExpensesPage() {
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
               <InputField
-                label="Expense Date"
+                label={locale === 'kn' ? 'ಖರ್ಚಿನ ದಿನಾಂಕ' : 'Expense Date'}
                 type="date"
                 value={expenseDate}
                 onChange={(e) => setExpenseDate(e.target.value)}
                 required
               />
               <SelectField
-                label="Payment State"
+                label={locale === 'kn' ? 'ಪಾವತಿ ಸ್ಥಿತಿ' : 'Payment State'}
                 value={paymentState}
                 onChange={(e) => setPaymentState(e.target.value as 'paid' | 'unpaid_liability')}
                 options={[
-                  { value: 'paid', label: 'Paid (Cash outflow)' },
-                  { value: 'unpaid_liability', label: 'Unpaid / Credit liability' },
+                  {
+                    value: 'paid',
+                    label: locale === 'kn' ? 'ಪಾವತಿಸಲಾಗಿದೆ (ನಗದು ಹೊರಹರಿವು)' : 'Paid (Cash outflow)',
+                  },
+                  {
+                    value: 'unpaid_liability',
+                    label: locale === 'kn' ? 'ಸಾಲ / ಬಾಕಿ ಇದೆ' : 'Unpaid / Credit liability',
+                  },
                 ]}
               />
               <SelectField
-                label="Payment Method"
+                label={locale === 'kn' ? 'ಪಾವತಿ ವಿಧಾನ' : 'Payment Method'}
                 value={paymentMethod}
                 onChange={(e) =>
                   setPaymentMethod(
@@ -420,11 +491,14 @@ export function ContractorExpensesPage() {
                 }
                 options={[
                   ...PAYMENT_METHODS.map((m) => ({ value: m.value, label: m[locale] })),
-                  { value: 'credit', label: 'Supplier Credit' },
+                  {
+                    value: 'credit',
+                    label: locale === 'kn' ? 'ವ್ಯಾಪಾರಿ ಸಾಲ (ಕ್ರೆಡಿಟ್)' : 'Supplier Credit',
+                  },
                 ]}
               />
               <InputField
-                label="Reference / Bill No"
+                label={locale === 'kn' ? 'ಬಿಲ್ / ಉಲ್ಲೇಖ ಸಂಖ್ಯೆ' : 'Reference / Bill No'}
                 placeholder="INV-8821"
                 value={referenceNo}
                 onChange={(e) => setReferenceNo(e.target.value)}
@@ -433,21 +507,24 @@ export function ContractorExpensesPage() {
 
             <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
               <p className="text-xs text-[#929395]">
-                Receipt photo uploads remain disabled while cloud object storage is deferred.
+                {locale === 'kn'
+                  ? 'ಕ್ಲೌಡ್ ಸಂಗ್ರಹಣೆ ಸಕ್ರಿಯಗೊಳ್ಳುವವರೆಗೆ ರಸೀದಿ ಫೋಟೋ ಅಪ್‌ಲೋಡ್ ನಿಷ್ಕ್ರಿಯವಾಗಿದೆ.'
+                  : 'Receipt photo uploads remain disabled while cloud object storage is deferred.'}
               </p>
               <Button
                 type="submit"
+                disabled={loading}
                 leftIcon={<ReceiptText className="h-4 w-4" aria-hidden="true" />}
               >
-                Review & Confirm Expense
+                {locale === 'kn' ? 'ಪರಿಶೀಲಿಸಿ ಮತ್ತು ದೃಢೀಕರಿಸಿ' : 'Review & Confirm Expense'}
               </Button>
             </div>
           </form>
 
           <div className="mt-4 flex flex-wrap items-end gap-2 border-t border-[rgba(241,237,230,0.1)] pt-4">
             <InputField
-              label="Optional: Add Custom Category"
-              placeholder="Waterproofing chemicals"
+              label={locale === 'kn' ? 'ಐಚ್ಛಿಕ: ಹೊಸ ವರ್ಗ ಸೇರಿಸಿ' : 'Optional: Add Custom Category'}
+              placeholder={locale === 'kn' ? 'ವಾಟರ್‌ಪ್ರೂಫಿಂಗ್ ರಾಸಾಯನಿಕ' : 'Waterproofing chemicals'}
               value={newCustomLabel}
               onChange={(e) => setNewCustomLabel(e.target.value)}
             />
@@ -456,7 +533,7 @@ export function ContractorExpensesPage() {
               variant="secondary"
               onClick={() => void handleAddCustomCategory()}
             >
-              Add Category
+              {locale === 'kn' ? 'ವರ್ಗ ಸೇರಿಸಿ' : 'Add Category'}
             </Button>
           </div>
         </SurfaceCard>
@@ -470,28 +547,31 @@ export function ContractorExpensesPage() {
           className="grid grid-cols-1 gap-3 sm:grid-cols-4"
         >
           <SelectField
-            label="Filter by Site"
+            label={locale === 'kn' ? 'ಸೈಟ್ ಮೂಲಕ ಫಿಲ್ಟರ್ ಮಾಡಿ' : 'Filter by Site'}
             value={filterProjectId}
             onChange={(e) => setFilterProjectId(e.target.value)}
             options={[
-              { value: '', label: 'All Sites & Overhead' },
+              {
+                value: '',
+                label: locale === 'kn' ? 'ಎಲ್ಲಾ ಸೈಟ್‌ಗಳು ಮತ್ತು ಕಚೇರಿ' : 'All Sites & Overhead',
+              },
               ...projects.map((p) => ({ value: p.id, label: p.name })),
             ]}
           />
           <InputField
-            label="Month (YYYY-MM)"
+            label={locale === 'kn' ? 'ತಿಂಗಳು (YYYY-MM)' : 'Month (YYYY-MM)'}
             type="month"
             value={filterMonth}
             onChange={(e) => setFilterMonth(e.target.value)}
           />
           <InputField
-            label="Search description / vendor"
+            label={locale === 'kn' ? 'ವಿವರ / ವ್ಯಾಪಾರಿ ಹುಡುಕಿ' : 'Search description / vendor'}
             value={filterSearch}
             onChange={(e) => setFilterSearch(e.target.value)}
           />
           <div className="flex items-end">
             <Button type="submit" variant="secondary" className="w-full">
-              Apply Filter
+              {locale === 'kn' ? 'ಫಿಲ್ಟರ್ ಅನ್ವಯಿಸಿ' : 'Apply Filter'}
             </Button>
           </div>
         </form>
@@ -502,30 +582,38 @@ export function ContractorExpensesPage() {
           <StatusIndicator tone="critical" label={error} />
         ) : !data || data.expenses.length === 0 ? (
           <EmptyState
-            title="No expenses recorded"
-            description="Recorded site purchases and business overheads will appear here."
+            title={locale === 'kn' ? 'ಯಾವುದೇ ಖರ್ಚು ದಾಖಲಾಗಿಲ್ಲ' : 'No expenses recorded'}
+            description={
+              locale === 'kn'
+                ? 'ದಾಖಲಾದ ಸೈಟ್ ಖರ್ಚು ಮತ್ತು ಕಚೇರಿ ವೆಚ್ಚಗಳು ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತವೆ.'
+                : 'Recorded site purchases and business overheads will appear here.'
+            }
           />
         ) : (
           <DataTable
-            caption="Expenses"
+            caption={locale === 'kn' ? 'ಖರ್ಚುಗಳ ಪಟ್ಟಿ' : 'Expenses'}
             rows={data.expenses}
             rowKey={(r) => r.id}
-            emptyLabel="No expenses"
+            emptyLabel={locale === 'kn' ? 'ಖರ್ಚುಗಳಿಲ್ಲ' : 'No expenses'}
             columns={[
               {
                 key: 'date',
-                header: 'Date',
-                render: (r) => <span className="font-mono text-xs">{r.expenseDate}</span>,
+                header: locale === 'kn' ? 'ದಿನಾಂಕ' : 'Date',
+                render: (r) => (
+                  <span className="font-mono text-xs">
+                    {formatIndiaDate(r.expenseDate, locale)}
+                  </span>
+                ),
               },
               {
                 key: 'desc',
-                header: 'Item / Site',
+                header: locale === 'kn' ? 'ವಿವರ / ಸೈಟ್' : 'Item / Site',
                 render: (r) => (
                   <div>
                     <p className="font-medium text-[#F1EDE6]">{r.description}</p>
                     <p className="text-xs text-[#929395]">
                       {r.customLabelEn ?? labelFromCatalog(EXPENSE_CATEGORIES, r.category, locale)}{' '}
-                      · {r.projectName ?? 'Business Overhead'}
+                      · {r.projectName ?? (locale === 'kn' ? 'ಕಚೇರಿ ವೆಚ್ಚ' : 'Business Overhead')}
                       {r.vendorName ? ` · ${r.vendorName}` : ''}
                     </p>
                   </div>
@@ -533,13 +621,13 @@ export function ContractorExpensesPage() {
               },
               {
                 key: 'amt',
-                header: 'Amount',
+                header: locale === 'kn' ? 'ಮೊತ್ತ' : 'Amount',
                 align: 'right',
                 render: (r) => <MoneyAmount paise={r.totalPaise} />,
               },
               {
                 key: 'state',
-                header: 'Status',
+                header: locale === 'kn' ? 'ಸ್ಥಿತಿ' : 'Status',
                 render: (r) => {
                   const st = humanizeStatus(
                     r.approvalStatus === 'reversed' ? 'reversed' : r.paymentState,
@@ -550,7 +638,7 @@ export function ContractorExpensesPage() {
               },
               {
                 key: 'act',
-                header: 'Action',
+                header: locale === 'kn' ? 'ಕ್ರಿಯೆ' : 'Action',
                 render: (r) =>
                   r.approvalStatus !== 'reversed' ? (
                     <Button
@@ -559,10 +647,12 @@ export function ContractorExpensesPage() {
                       leftIcon={<RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />}
                       onClick={() => void handleReverseExpense(r.id)}
                     >
-                      Reverse
+                      {locale === 'kn' ? 'ರದ್ದುಮಾಡಿ' : 'Reverse'}
                     </Button>
                   ) : (
-                    <span className="text-xs text-[#929395]">Reversed</span>
+                    <span className="text-xs text-[#929395]">
+                      {humanizeStatus('reversed', locale).label}
+                    </span>
                   ),
               },
             ]}
@@ -573,25 +663,37 @@ export function ContractorExpensesPage() {
           open={confirmOpen}
           onClose={() => setConfirmOpen(false)}
           title={locale === 'kn' ? 'ಖರ್ಚು ದೃಢೀಕರಿಸಿ' : 'Confirm Expense Submission'}
-          closeLabel="Cancel"
+          closeLabel={locale === 'kn' ? 'ರದ್ದುಮಾಡಿ' : 'Cancel'}
           footer={
             <>
               <Button variant="ghost" onClick={() => setConfirmOpen(false)}>
-                Edit
+                {locale === 'kn' ? 'ತಿದ್ದುಪಡಿ ಮಾಡಿ' : 'Edit'}
               </Button>
               <Button loading={saving} onClick={() => void submitConfirmedExpense()}>
-                Confirm & Post Expense
+                {locale === 'kn' ? 'ದೃಢೀಕರಿಸಿ ಮತ್ತು ಉಳಿಸಿ' : 'Confirm & Post Expense'}
               </Button>
             </>
           }
         >
           <p className="text-sm text-[#F1EDE6]">
-            Post <strong>{description}</strong> (
-            {paymentState === 'paid' ? 'Paid' : 'Unpaid liability'}) for{' '}
-            <strong className="text-[#C6A477]">
-              <MoneyAmount paise={parseRupeesToPaise(amountRupees) ?? 0} />
-            </strong>
-            ? Finalized expenses are corrected via audit reversals, never silent deletion.
+            {locale === 'kn' ? (
+              <>
+                <strong>{description}</strong> ({humanizeStatus(paymentState, locale).label}) ಮೊತ್ತ{' '}
+                <strong className="text-[#C6A477]">
+                  <MoneyAmount paise={parseRupeesToPaise(amountRupees) ?? 0} />
+                </strong>{' '}
+                ದಾಖಲಿಸಲೇ? ಉಳಿಸಿದ ಖರ್ಚನ್ನು ಅಳಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ, ಆಡಿಟ್ ರದ್ದತಿ ಮೂಲಕ ಮಾತ್ರ ಸರಿಪಡಿಸಬಹುದು.
+              </>
+            ) : (
+              <>
+                Post <strong>{description}</strong> (
+                {paymentState === 'paid' ? 'Paid' : 'Unpaid liability'}) for{' '}
+                <strong className="text-[#C6A477]">
+                  <MoneyAmount paise={parseRupeesToPaise(amountRupees) ?? 0} />
+                </strong>
+                ? Finalized expenses are corrected via audit reversals, never silent deletion.
+              </>
+            )}
           </p>
         </Dialog>
       </div>
@@ -635,7 +737,14 @@ export function ContractorPaymentsPage() {
       setProjects(projRes.data.projects);
       if (!projectId && projRes.data.projects[0]) setProjectId(projRes.data.projects[0].id);
     } catch (err) {
-      setError(err instanceof ClientApiError ? err.message : 'Unable to load payments.');
+      setError(
+        localizeApiError(
+          err,
+          locale,
+          'Unable to load payments.',
+          'ಪಾವತಿ ವಿವರಗಳನ್ನು ಲೋಡ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.',
+        ),
+      );
     } finally {
       setLoading(false);
     }
@@ -648,15 +757,22 @@ export function ContractorPaymentsPage() {
 
   async function handleRecordPayment(event: FormEvent) {
     event.preventDefault();
+    const effectiveProjectId = projectId || projects[0]?.id || '';
     const amountPaise = parseRupeesToPaise(amountRupees);
-    if (!projectId || !amountPaise || amountPaise <= 0) {
-      pushToast({ title: 'Select a site and positive payment amount.', tone: 'critical' });
+    if (!effectiveProjectId || !amountPaise || amountPaise <= 0) {
+      pushToast({
+        title:
+          locale === 'kn'
+            ? 'ಸೈಟ್ ಮತ್ತು ಧನಾತ್ಮಕ ಪಾವತಿ ಮೊತ್ತ ನಮೂದಿಸಿ.'
+            : 'Select a site and positive payment amount.',
+        tone: 'critical',
+      });
       return;
     }
     setSaving(true);
     try {
       await apiRequest(
-        `/api/v1/projects/${projectId}/payments`,
+        `/api/v1/projects/${effectiveProjectId}/payments`,
         z.object({ payment: z.object({ id: z.string() }) }),
         {
           method: 'POST',
@@ -677,11 +793,19 @@ export function ContractorPaymentsPage() {
       setAmountRupees('');
       setReferenceNo('');
       setDescription('');
-      pushToast({ title: 'Customer payment recorded in PayTrack', tone: 'verified' });
+      pushToast({
+        title: locale === 'kn' ? 'ಗ್ರಾಹಕರ ಪಾವತಿ ದಾಖಲಿಸಲಾಗಿದೆ' : 'Customer payment recorded in PayTrack',
+        tone: 'verified',
+      });
       await loadPayments();
     } catch (err) {
       pushToast({
-        title: err instanceof ClientApiError ? err.message : 'Unable to record payment.',
+        title: localizeApiError(
+          err,
+          locale,
+          'Unable to record payment.',
+          'ಪಾವತಿಯನ್ನು ದಾಖಲಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.',
+        ),
         tone: 'critical',
       });
     } finally {
@@ -704,13 +828,25 @@ export function ContractorPaymentsPage() {
         },
       );
       pushToast({
-        title: action === 'confirm' ? 'Pending payment confirmed' : 'Payment reversed',
+        title:
+          action === 'confirm'
+            ? locale === 'kn'
+              ? 'ಪಾವತಿ ದೃಢೀಕರಿಸಲಾಗಿದೆ'
+              : 'Pending payment confirmed'
+            : locale === 'kn'
+              ? 'ಪಾವತಿ ರದ್ದುಪಡಿಸಲಾಗಿದೆ'
+              : 'Payment reversed',
         tone: 'verified',
       });
       await loadPayments();
     } catch (err) {
       pushToast({
-        title: err instanceof ClientApiError ? err.message : 'Unable to update payment.',
+        title: localizeApiError(
+          err,
+          locale,
+          'Unable to update payment.',
+          'ಪಾವತಿ ಸ್ಥಿತಿ ನವೀಕರಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.',
+        ),
         tone: 'critical',
       });
     }
@@ -722,45 +858,56 @@ export function ContractorPaymentsPage() {
         <ContractorSubNav locale={locale} />
         <div className="border-b border-[rgba(198,164,119,0.2)] pb-4">
           <p className="text-xs font-semibold tracking-wider text-[#C6A477] uppercase">
-            PayTrack Customer Payment Ledger
+            {locale === 'kn' ? 'ಗ್ರಾಹಕರ ಪಾವತಿ ಲೆಕ್ಕ (PayTrack)' : 'PayTrack Customer Payment Ledger'}
           </p>
           <h1 className="mt-1 font-editorial text-3xl font-semibold text-[#F1EDE6]">
             {locale === 'kn' ? 'ಗ್ರಾಹಕರಿಂದ ಬಂದ ಪಾವತಿಗಳು' : 'Customer Payments & Acknowledgements'}
           </h1>
           <p className="mt-1 text-xs text-[#929395]">
-            Records manual cash, UPI, bank transfer, and cheque receipts. Bank verification is not
-            automated.
+            {locale === 'kn'
+              ? 'ನಗದು, ಯುಪಿಐ, ಬ್ಯಾಂಕ್ ವರ್ಗಾವಣೆ ಮತ್ತು ಚೆಕ್ ರಸೀದಿಗಳನ್ನು ದಾಖಲಿಸುತ್ತದೆ. ಬ್ಯಾಂಕ್ ಪರಿಶೀಲನೆ ಸ್ವಯಂಚಾಲಿತವಲ್ಲ.'
+              : 'Records manual cash, UPI, bank transfer, and cheque receipts. Bank verification is not automated.'}
           </p>
         </div>
 
         {data ? (
           <div className="grid grid-cols-2 divide-x divide-[rgba(198,164,119,0.18)] border-y border-[rgba(198,164,119,0.18)] sm:grid-cols-5">
             <div className="px-3 py-3.5">
-              <p className="text-xs font-semibold text-[#C6A477] uppercase">Agreed Contracts</p>
+              <p className="text-xs font-semibold text-[#C6A477] uppercase">
+                {locale === 'kn' ? 'ಒಪ್ಪಂದದ ಮೊತ್ತ' : 'Agreed Contracts'}
+              </p>
               <p className="mt-1 font-editorial text-xl font-semibold text-[#F1EDE6]">
                 <MoneyAmount paise={data.summary.agreedContractValuePaise} />
               </p>
             </div>
             <div className="px-3 py-3.5">
-              <p className="text-xs font-semibold text-[#C6A477] uppercase">Confirmed Received</p>
+              <p className="text-xs font-semibold text-[#C6A477] uppercase">
+                {locale === 'kn' ? 'ಬಂದ ಖಚಿತ ಹಣ' : 'Confirmed Received'}
+              </p>
               <p className="mt-1 font-editorial text-xl font-semibold text-[#F1EDE6]">
                 <MoneyAmount paise={data.summary.paymentsReceivedPaise} />
               </p>
             </div>
             <div className="px-3 py-3.5">
-              <p className="text-xs font-semibold text-[#C6A477] uppercase">Pending Clearance</p>
+              <p className="text-xs font-semibold text-[#C6A477] uppercase">
+                {locale === 'kn' ? 'ಕ್ಲಿಯರೆನ್ಸ್ ಬಾಕಿ' : 'Pending Clearance'}
+              </p>
               <p className="mt-1 font-editorial text-xl font-semibold text-[#C68B3C]">
                 <MoneyAmount paise={data.summary.pendingPaymentsPaise} />
               </p>
             </div>
             <div className="px-3 py-3.5">
-              <p className="text-xs font-semibold text-[#C6A477] uppercase">Outstanding Balance</p>
+              <p className="text-xs font-semibold text-[#C6A477] uppercase">
+                {locale === 'kn' ? 'ಬರಬೇಕಾದ ಬಾಕಿ' : 'Outstanding Balance'}
+              </p>
               <p className="mt-1 font-editorial text-xl font-semibold text-[#F1EDE6]">
                 <MoneyAmount paise={data.summary.outstandingCustomerBalancePaise} />
               </p>
             </div>
             <div className="px-3 py-3.5">
-              <p className="text-xs font-semibold text-[#C6A477] uppercase">Excess / Unallocated</p>
+              <p className="text-xs font-semibold text-[#C6A477] uppercase">
+                {locale === 'kn' ? 'ಹೆಚ್ಚುವರಿ / ಜಮಾ' : 'Excess / Unallocated'}
+              </p>
               <p className="mt-1 font-editorial text-xl font-semibold text-[#63c18c]">
                 <MoneyAmount paise={data.summary.customerOverpaymentCreditPaise} />
               </p>
@@ -773,29 +920,39 @@ export function ContractorPaymentsPage() {
             <div className="flex items-start justify-between gap-4">
               <div>
                 <p className="text-xs font-bold text-[#6E522B] uppercase">
-                  OPERATIONAL PAYMENT ACKNOWLEDGEMENT
+                  {locale === 'kn' ? 'ಪಾವತಿ ಸ್ವೀಕೃತಿ ಪತ್ರ' : 'OPERATIONAL PAYMENT ACKNOWLEDGEMENT'}
                 </p>
                 <h2 className="mt-1 font-editorial text-2xl font-semibold text-[#101113]">
-                  {data?.business?.name ?? 'Nirmaan Nexus Contractor'}
+                  {data?.business?.name ?? t.meta.brandName}
                 </h2>
                 <p className="text-sm text-[#242528]">
-                  Site: {receiptPayment.projectName} · Date: {receiptPayment.receivedAt}
+                  {locale === 'kn' ? 'ಸೈಟ್:' : 'Site:'} {receiptPayment.projectName} ·{' '}
+                  {locale === 'kn' ? 'ದಿನಾಂಕ:' : 'Date:'}{' '}
+                  {formatIndiaDate(receiptPayment.receivedAt, locale)}
                 </p>
                 <p className="mt-2 font-editorial text-3xl font-bold text-[#101113]">
                   <MoneyAmount paise={receiptPayment.amountPaise} />
                 </p>
                 <p className="text-xs text-[#242528]">
-                  Method: {receiptPayment.method.toUpperCase()}
-                  {receiptPayment.referenceNo ? ` · Ref: ${receiptPayment.referenceNo}` : ''}
-                  {` · Status: ${receiptPayment.status}`}
+                  {locale === 'kn' ? 'ವಿಧಾನ:' : 'Method:'}{' '}
+                  {labelFromCatalog(PAYMENT_METHODS, receiptPayment.method, locale)}
+                  {receiptPayment.referenceNo
+                    ? ` · ${locale === 'kn' ? 'ಉಲ್ಲೇಖ:' : 'Ref:'} ${receiptPayment.referenceNo}`
+                    : ''}
+                  {` · ${locale === 'kn' ? 'ಸ್ಥಿತಿ:' : 'Status:'} ${humanizeStatus(receiptPayment.status, locale).label}`}
                 </p>
               </div>
               <div className="no-print flex gap-2">
-                <Button size="md" variant="secondary" onClick={() => window.print()}>
+                <Button
+                  size="md"
+                  variant="secondary"
+                  aria-label={locale === 'kn' ? 'ಮುದ್ರಿಸಿ' : 'Print'}
+                  onClick={() => window.print()}
+                >
                   <Printer className="h-4 w-4" aria-hidden="true" />
                 </Button>
                 <Button size="md" variant="ghost" onClick={() => setReceiptPayment(null)}>
-                  Close
+                  {locale === 'kn' ? 'ಮುಚ್ಚಿ' : 'Close'}
                 </Button>
               </div>
             </div>
@@ -804,29 +961,29 @@ export function ContractorPaymentsPage() {
 
         <SurfaceCard elevated>
           <h2 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
-            Record Customer Payment
+            {locale === 'kn' ? 'ಗ್ರಾಹಕರ ಪಾವತಿ ದಾಖಲಿಸಿ' : 'Record Customer Payment'}
           </h2>
           <form onSubmit={(e) => void handleRecordPayment(e)} className="mt-4 space-y-4" noValidate>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
               <SelectField
-                label="Site"
+                label={locale === 'kn' ? 'ಸೈಟ್' : 'Site'}
                 value={projectId}
                 onChange={(e) => setProjectId(e.target.value)}
                 options={projects.map((p) => ({ value: p.id, label: `${p.name} (${p.code})` }))}
                 required
               />
               <SelectField
-                label="Payment Type"
+                label={locale === 'kn' ? 'ಪಾವತಿ ವಿಧ' : 'Payment Type'}
                 value={paymentKind}
                 onChange={(e) => setPaymentKind(e.target.value as 'advance' | 'progress' | 'final')}
                 options={[
-                  { value: 'advance', label: 'Advance payment' },
-                  { value: 'progress', label: 'Progress payment' },
-                  { value: 'final', label: 'Final settlement' },
+                  { value: 'advance', label: locale === 'kn' ? 'ಮುಂಗಡ ಪಾವತಿ' : 'Advance payment' },
+                  { value: 'progress', label: locale === 'kn' ? 'ಹಂತದ ಪಾವತಿ' : 'Progress payment' },
+                  { value: 'final', label: locale === 'kn' ? 'ಅಂತಿಮ ಪಾವತಿ' : 'Final settlement' },
                 ]}
               />
               <SelectField
-                label="Method"
+                label={locale === 'kn' ? 'ವಿಧಾನ' : 'Method'}
                 value={method}
                 onChange={(e) =>
                   setMethod(e.target.value as 'upi' | 'bank_transfer' | 'cheque' | 'cash')
@@ -834,18 +991,27 @@ export function ContractorPaymentsPage() {
                 options={PAYMENT_METHODS.map((m) => ({ value: m.value, label: m[locale] }))}
               />
               <SelectField
-                label="Receipt Status"
+                label={locale === 'kn' ? 'ರಸೀದಿ ಸ್ಥಿತಿ' : 'Receipt Status'}
                 value={status}
                 onChange={(e) => setStatus(e.target.value as 'confirmed' | 'pending')}
                 options={[
-                  { value: 'confirmed', label: 'Confirmed (Cleared)' },
-                  { value: 'pending', label: 'Pending clearance (e.g. Cheque)' },
+                  {
+                    value: 'confirmed',
+                    label: locale === 'kn' ? 'ದೃಢೀಕರಿಸಲಾಗಿದೆ (ಪಡೆದಿದೆ)' : 'Confirmed (Cleared)',
+                  },
+                  {
+                    value: 'pending',
+                    label:
+                      locale === 'kn'
+                        ? 'ಕ್ಲಿಯರೆನ್ಸ್‌ಗೆ ಬಾಕಿ (ಉದಾ: ಚೆಕ್)'
+                        : 'Pending clearance (e.g. Cheque)',
+                  },
                 ]}
               />
             </div>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
               <InputField
-                label="Amount (₹)"
+                label={locale === 'kn' ? 'ಮೊತ್ತ (₹)' : 'Amount (₹)'}
                 inputMode="decimal"
                 placeholder="250000"
                 value={amountRupees}
@@ -853,19 +1019,19 @@ export function ContractorPaymentsPage() {
                 required
               />
               <InputField
-                label="Payment Date"
+                label={locale === 'kn' ? 'ಪಾವತಿ ದಿನಾಂಕ' : 'Payment Date'}
                 type="date"
                 value={receivedAt}
                 onChange={(e) => setReceivedAt(e.target.value)}
                 required
               />
               <InputField
-                label="Reference / UTR / Cheque No"
+                label={locale === 'kn' ? 'ಉಲ್ಲೇಖ / ಯುಟಿಆರ್ / ಚೆಕ್ ಸಂಖ್ಯೆ' : 'Reference / UTR / Cheque No'}
                 value={referenceNo}
                 onChange={(e) => setReferenceNo(e.target.value)}
               />
               <InputField
-                label="Notes"
+                label={locale === 'kn' ? 'ಟಿಪ್ಪಣಿ' : 'Notes'}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
               />
@@ -873,9 +1039,10 @@ export function ContractorPaymentsPage() {
             <Button
               type="submit"
               loading={saving}
+              disabled={loading}
               leftIcon={<IndianRupee className="h-4 w-4" aria-hidden="true" />}
             >
-              Record Payment
+              {locale === 'kn' ? 'ಪಾವತಿ ದಾಖಲಿಸಿ' : 'Record Payment'}
             </Button>
           </form>
         </SurfaceCard>
@@ -886,29 +1053,46 @@ export function ContractorPaymentsPage() {
           <StatusIndicator tone="critical" label={error} />
         ) : !data || data.payments.length === 0 ? (
           <EmptyState
-            title="No customer payments recorded"
-            description="Record advance, progress, or final homeowner receipts above."
+            title={locale === 'kn' ? 'ಇನ್ನೂ ಗ್ರಾಹಕರ ಪಾವತಿಗಳಿಲ್ಲ' : 'No customer payments recorded'}
+            description={
+              locale === 'kn'
+                ? 'ಮೇಲೆ ಮುಂಗಡ, ಹಂತದ ಅಥವಾ ಅಂತಿಮ ಪಾವತಿಗಳನ್ನು ದಾಖಲಿಸಿ.'
+                : 'Record advance, progress, or final homeowner receipts above.'
+            }
           />
         ) : (
           <DataTable
-            caption="Customer Payments"
+            caption={locale === 'kn' ? 'ಗ್ರಾಹಕರ ಪಾವತಿಗಳು' : 'Customer Payments'}
             rows={data.payments}
             rowKey={(r) => r.id}
-            emptyLabel="No payments"
+            emptyLabel={locale === 'kn' ? 'ಪಾವತಿಗಳಿಲ್ಲ' : 'No payments'}
             columns={[
               {
                 key: 'date',
-                header: 'Date',
-                render: (r) => <span className="font-mono text-xs">{r.receivedAt}</span>,
+                header: locale === 'kn' ? 'ದಿನಾಂಕ' : 'Date',
+                render: (r) => (
+                  <span className="font-mono text-xs">{formatIndiaDate(r.receivedAt, locale)}</span>
+                ),
               },
               {
                 key: 'site',
-                header: 'Site & Type',
+                header: locale === 'kn' ? 'ಸೈಟ್ ಮತ್ತು ವಿಧ' : 'Site & Type',
                 render: (r) => (
                   <div>
                     <p className="font-medium text-[#F1EDE6]">{r.projectName}</p>
                     <p className="text-xs text-[#929395]">
-                      {r.paymentKind} · {r.method}
+                      {r.paymentKind === 'advance'
+                        ? locale === 'kn'
+                          ? 'ಮುಂಗಡ'
+                          : 'advance'
+                        : r.paymentKind === 'final'
+                          ? locale === 'kn'
+                            ? 'ಅಂತಿಮ'
+                            : 'final'
+                          : locale === 'kn'
+                            ? 'ಹಂತದ ಪಾವತಿ'
+                            : 'progress'}{' '}
+                      · {labelFromCatalog(PAYMENT_METHODS, r.method, locale)}
                       {r.referenceNo ? ` · ${r.referenceNo}` : ''}
                     </p>
                   </div>
@@ -916,13 +1100,13 @@ export function ContractorPaymentsPage() {
               },
               {
                 key: 'amount',
-                header: 'Amount',
+                header: locale === 'kn' ? 'ಮೊತ್ತ' : 'Amount',
                 align: 'right',
                 render: (r) => <MoneyAmount paise={r.amountPaise} />,
               },
               {
                 key: 'status',
-                header: 'Status',
+                header: locale === 'kn' ? 'ಸ್ಥಿತಿ' : 'Status',
                 render: (r) => {
                   const st = humanizeStatus(r.status, locale);
                   return <StatusIndicator tone={st.tone} label={st.label} />;
@@ -930,11 +1114,11 @@ export function ContractorPaymentsPage() {
               },
               {
                 key: 'actions',
-                header: 'Actions',
+                header: locale === 'kn' ? 'ಕ್ರಿಯೆಗಳು' : 'Actions',
                 render: (r) => (
                   <div className="flex flex-wrap gap-1.5">
                     <Button size="md" variant="ghost" onClick={() => setReceiptPayment(r)}>
-                      Receipt
+                      {locale === 'kn' ? 'ರಸೀದಿ' : 'Receipt'}
                     </Button>
                     {r.status === 'pending' ? (
                       <Button
@@ -943,7 +1127,7 @@ export function ContractorPaymentsPage() {
                         leftIcon={<CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />}
                         onClick={() => void handlePaymentTransition(r.id, 'confirm')}
                       >
-                        Confirm
+                        {locale === 'kn' ? 'ದೃಢೀಕರಿಸಿ' : 'Confirm'}
                       </Button>
                     ) : null}
                     {r.status !== 'reversed' ? (
@@ -952,7 +1136,7 @@ export function ContractorPaymentsPage() {
                         variant="ghost"
                         onClick={() => void handlePaymentTransition(r.id, 'reverse')}
                       >
-                        Reverse
+                        {locale === 'kn' ? 'ರದ್ದುಮಾಡಿ' : 'Reverse'}
                       </Button>
                     ) : null}
                   </div>

@@ -18,6 +18,8 @@ export const kn: TranslationDictionary = {
     offlineStatus: 'ಆಫ್‌ಲೈನ್',
     offlineHonestBanner:
       'ಇಂಟರ್ನೆಟ್ ಸಂಪರ್ಕ ಇಲ್ಲ. ಕೇವಲ ಉಳಿಸಿದ ಪರದೆ ಮಾತ್ರ ಕಾಣಿಸುತ್ತದೆ — ಲೆಕ್ಕ ಸಿಂಕ್ ಮಾಡಲು ನೆಟ್‌ವರ್ಕ್ ಬೇಕು.',
+    dismissNotification: 'ಸೂಚನೆ ಮುಚ್ಚಿ',
+    menuToggleLabel: 'ಖಾತೆ ಮತ್ತು ಸೆಟ್ಟಿಂಗ್ ಮೆನು',
   },
   nav: {
     ecosystem: 'ಬಳಕೆದಾರರು',
@@ -178,6 +180,18 @@ export const kn: TranslationDictionary = {
     loadingLabel: 'ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ...',
     errorTitle: 'ಸರ್ವರ್ ಸಂಪರ್ಕ ಲಭ್ಯವಿಲ್ಲ',
     errorBody: 'ದಯವಿಟ್ಟು ಸ್ಥಳೀಯ ಸೇವೆಗಳು ಚಾಲನೆಯಲ್ಲಿವೆಯೇ ಪರಿಶೀಲಿಸಿ.',
+    serviceLabel: 'ಸೇವೆ',
+    environmentLabel: 'ಪರಿಸರ',
+    dbConfiguredLabel: 'ಡೇಟಾಬೇಸ್ ಸಂಪರ್ಕ ಸಿದ್ಧತೆ',
+    versionLabel: 'ಆವೃತ್ತಿ',
+    runtimeLabel: 'ರನ್‌ಟೈಮ್',
+    yesLabel: 'ಹೌದು',
+    noLabel: 'ಇಲ್ಲ',
+    dbConnected: 'ಸಂಪರ್ಕವಾಗಿದೆ',
+    dbError: 'ದೋಷ',
+    dbNotConfigured: 'ಸಿದ್ಧವಾಗಿಲ್ಲ',
+    storageDeferredNote: 'ಶೂನ್ಯ-ವೆಚ್ಚದ ಪೈಲಟ್ ಹಂತದಲ್ಲಿ ಕ್ಲೌಡ್ ಫೋಟೋ/ಆಡಿಯೋ ಸಂಗ್ರಹಣೆ ಇನ್ನೂ ಸಕ್ರಿಯಗೊಂಡಿಲ್ಲ.',
+    apiUnreachable: 'ಸರ್ವರ್ ಸಂಪರ್ಕ ಸಾಧ್ಯವಾಗಲಿಲ್ಲ',
   },
   auth: {
     signIn: 'ಸೈನ್ ಇನ್',
@@ -186,8 +200,10 @@ export const kn: TranslationDictionary = {
     signOut: 'ಸೈನ್ ಔಟ್',
     recoverLink: 'ರಿಕವರಿ ಕೋಡ್ ಬಳಸಿ',
     accessDeniedTitle: 'ಪ್ರವೇಶ ನಿರ್ಬಂಧಿಸಲಾಗಿದೆ',
+    accessDeniedSubtitle: 'ಅನುಮತಿ ಅಗತ್ಯವಿದೆ',
     accessDeniedBody: 'ಈ ಪುಟವನ್ನು ತೆರೆಯಲು ನಿಮ್ಮ ಖಾತೆಗೆ ಅನುಮತಿ ಇಲ್ಲ.',
     sessionExpiredTitle: 'ಸೆಷನ್ ಮುಕ್ತಾಯವಾಗಿದೆ',
+    sessionExpiredSubtitle: 'ಮರು-ದೃಢೀಕರಣ ಅಗತ್ಯವಿದೆ',
     sessionExpiredBody: 'ಸುರಕ್ಷತೆಗಾಗಿ ನಿಮ್ಮ ಸೆಷನ್ ಮುಗಿದಿದೆ. ದಯವಿಟ್ಟು ಪಾಸ್‌ಕೀ ಮೂಲಕ ಮತ್ತೆ ಸೈನ್ ಇನ್ ಮಾಡಿ.',
   },
 };

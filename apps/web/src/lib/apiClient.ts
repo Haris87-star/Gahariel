@@ -13,14 +13,22 @@ import { z } from 'zod';
 export class ClientApiError extends Error {
   readonly status: number;
   readonly code: string;
+  readonly messageKn: string | undefined;
   readonly correlationId: string | undefined;
 
-  constructor(status: number, code: string, message: string, correlationId?: string) {
+  constructor(
+    status: number,
+    code: string,
+    message: string,
+    correlationId?: string,
+    messageKn?: string,
+  ) {
     super(message);
     this.name = 'ClientApiError';
     this.status = status;
     this.code = code;
     this.correlationId = correlationId;
+    this.messageKn = messageKn;
   }
 }
 
@@ -59,13 +67,23 @@ export async function apiRequest<TOutput>(
   if (!response.ok) {
     const errObj =
       json && typeof json === 'object' && 'error' in json
-        ? (json as { error?: { code?: string; message?: string; correlation_id?: string } }).error
+        ? (
+            json as {
+              error?: {
+                code?: string;
+                message?: string;
+                message_kn?: string;
+                correlation_id?: string;
+              };
+            }
+          ).error
         : undefined;
     throw new ClientApiError(
       response.status,
       errObj?.code ?? `HTTP_${response.status}`,
       errObj?.message ?? `Request failed with status ${response.status}.`,
       errObj?.correlation_id,
+      errObj?.message_kn,
     );
   }
 

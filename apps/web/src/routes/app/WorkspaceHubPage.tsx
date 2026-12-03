@@ -3,7 +3,9 @@ import { Navigate, useNavigate, useSearchParams } from 'react-router';
 import { Building2, Plus, ShieldCheck } from 'lucide-react';
 import { Button, InputField, StatusIndicator, SurfaceCard } from '@nirmaan/ui';
 import { z } from 'zod';
-import { apiRequest, ClientApiError } from '../../lib/apiClient.js';
+import { localizeApiError } from '../../i18n/errorMessages.js';
+import { humanizeRole, humanizeStatus } from '../../i18n/statusLabels.js';
+import { apiRequest } from '../../lib/apiClient.js';
 import { useAuth } from '../../state/AuthContext.js';
 import { usePreferences } from '../../state/PreferencesContext.js';
 import { AuthenticatedShell } from './AppShellGuards.js';
@@ -82,11 +84,12 @@ export default function WorkspaceHubPage() {
       void navigate('/app/contractor', { replace: true });
     } catch (err) {
       setErrorMessage(
-        err instanceof ClientApiError
-          ? err.message
-          : locale === 'kn'
-            ? 'ವ್ಯವಹಾರವನ್ನು ರಚಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.'
-            : 'Unable to create business workspace.',
+        localizeApiError(
+          err,
+          locale,
+          'Unable to create business workspace.',
+          'ವ್ಯವಹಾರವನ್ನು ರಚಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.',
+        ),
       );
     } finally {
       setSubmitting(false);
@@ -126,13 +129,13 @@ export default function WorkspaceHubPage() {
                     {m.tenantName}
                   </h2>
                   <p className="text-sm text-[#b9babd]">
-                    {m.tenantSlug} · {m.roleCode}
+                    {m.tenantSlug} · {humanizeRole(m.roleCode, locale)}
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-3 pt-4">
                   <StatusIndicator
                     tone={m.tenantStatus === 'active' ? 'verified' : 'critical'}
-                    label={m.tenantStatus}
+                    label={humanizeStatus(m.tenantStatus, locale).label}
                   />
                   <Button
                     type="button"
@@ -204,7 +207,7 @@ export default function WorkspaceHubPage() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <span className="inline-flex items-center gap-1.5 text-xs text-[#929395]">
                 <ShieldCheck className="h-4 w-4 text-[#C6A477]" aria-hidden="true" />
-                Idempotency key protected
+                {locale === 'kn' ? 'ಸುರಕ್ಷಿತ ಏಕ-ಬಾರಿಯ ದಾಖಲಾತಿ' : 'Protected single submission'}
               </span>
               <Button
                 type="submit"

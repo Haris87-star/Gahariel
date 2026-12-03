@@ -14,7 +14,9 @@ import {
   useToast,
 } from '@nirmaan/ui';
 import { z } from 'zod';
-import { apiRequest, ClientApiError } from '../../lib/apiClient.js';
+import { formatIndiaDate } from '@nirmaan/domain';
+import { localizeApiError } from '../../i18n/errorMessages.js';
+import { apiRequest } from '../../lib/apiClient.js';
 import {
   createMutationId,
   labelFromCatalog,
@@ -145,7 +147,14 @@ export default function ContractorLabourPage() {
       if (!attWorkerId && wRes.data.workers[0]) setAttWorkerId(wRes.data.workers[0].id);
       if (!payWorkerId && wRes.data.workers[0]) setPayWorkerId(wRes.data.workers[0].id);
     } catch (err) {
-      setError(err instanceof ClientApiError ? err.message : 'Unable to load labour directory.');
+      setError(
+        localizeApiError(
+          err,
+          locale,
+          'Unable to load labour directory.',
+          'ಕಾರ್ಮಿಕರ ಪಟ್ಟಿಯನ್ನು ಲೋಡ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.',
+        ),
+      );
     } finally {
       setLoading(false);
     }
@@ -160,7 +169,13 @@ export default function ContractorLabourPage() {
     event.preventDefault();
     const ratePaise = parseRupeesToPaise(wDailyRupees);
     if (ratePaise === null || ratePaise < 0) {
-      pushToast({ title: 'Enter valid daily wage rate in Rupees.', tone: 'critical' });
+      pushToast({
+        title:
+          locale === 'kn'
+            ? 'ಮಾನ್ಯವಾದ ದಿನಗೂಲಿ ಮೊತ್ತವನ್ನು ನಮೂದಿಸಿ.'
+            : 'Enter valid daily wage rate in Rupees.',
+        tone: 'critical',
+      });
       return;
     }
     setSaving(true);
@@ -178,11 +193,19 @@ export default function ContractorLabourPage() {
       });
       setWName('');
       setWPhone('');
-      pushToast({ title: 'Worker added to directory', tone: 'verified' });
+      pushToast({
+        title: locale === 'kn' ? 'ಕಾರ್ಮಿಕರನ್ನು ಸೇರಿಸಲಾಗಿದೆ' : 'Worker added to directory',
+        tone: 'verified',
+      });
       await loadLabour();
     } catch (err) {
       pushToast({
-        title: err instanceof ClientApiError ? err.message : 'Unable to add worker.',
+        title: localizeApiError(
+          err,
+          locale,
+          'Unable to add worker.',
+          'ಕಾರ್ಮಿಕರನ್ನು ಸೇರಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.',
+        ),
         tone: 'critical',
       });
     } finally {
@@ -193,7 +216,10 @@ export default function ContractorLabourPage() {
   async function handleMarkAttendance(event: FormEvent) {
     event.preventDefault();
     if (!attProjectId || !attWorkerId) {
-      pushToast({ title: 'Select both site and worker.', tone: 'critical' });
+      pushToast({
+        title: locale === 'kn' ? 'ಸೈಟ್ ಮತ್ತು ಕಾರ್ಮಿಕರನ್ನು ಆಯ್ಕೆ ಮಾಡಿ.' : 'Select both site and worker.',
+        tone: 'critical',
+      });
       return;
     }
     setSaving(true);
@@ -212,11 +238,19 @@ export default function ContractorLabourPage() {
           },
         },
       );
-      pushToast({ title: 'Attendance & wage accrual recorded', tone: 'verified' });
+      pushToast({
+        title: locale === 'kn' ? 'ಹಾಜರಾತಿ ಮತ್ತು ದಿನಗೂಲಿ ದಾಖಲಾಗಿದೆ' : 'Attendance & wage accrual recorded',
+        tone: 'verified',
+      });
       await loadLabour();
     } catch (err) {
       pushToast({
-        title: err instanceof ClientApiError ? err.message : 'Unable to mark attendance.',
+        title: localizeApiError(
+          err,
+          locale,
+          'Unable to mark attendance.',
+          'ಹಾಜರಾತಿ ದಾಖಲಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.',
+        ),
         tone: 'critical',
       });
     } finally {
@@ -241,11 +275,19 @@ export default function ContractorLabourPage() {
           },
         },
       );
-      pushToast({ title: 'Attendance corrected with audit entry', tone: 'verified' });
+      pushToast({
+        title: locale === 'kn' ? 'ಹಾಜರಾತಿ ತಿದ್ದುಪಡಿ ದಾಖಲಾಗಿದೆ' : 'Attendance corrected with audit entry',
+        tone: 'verified',
+      });
       await loadLabour();
     } catch (err) {
       pushToast({
-        title: err instanceof ClientApiError ? err.message : 'Unable to correct attendance.',
+        title: localizeApiError(
+          err,
+          locale,
+          'Unable to correct attendance.',
+          'ಹಾಜರಾತಿ ತಿದ್ದುಪಡಿ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.',
+        ),
         tone: 'critical',
       });
     }
@@ -255,7 +297,11 @@ export default function ContractorLabourPage() {
     event.preventDefault();
     const amountPaise = parseRupeesToPaise(payRupees);
     if (!payWorkerId || !amountPaise || amountPaise <= 0) {
-      pushToast({ title: 'Select worker and valid amount.', tone: 'critical' });
+      pushToast({
+        title:
+          locale === 'kn' ? 'ಕಾರ್ಮಿಕರು ಮತ್ತು ಮಾನ್ಯ ಮೊತ್ತ ನಮೂದಿಸಿ.' : 'Select worker and valid amount.',
+        tone: 'critical',
+      });
       return;
     }
     setSaving(true);
@@ -276,13 +322,25 @@ export default function ContractorLabourPage() {
       setPayRupees('');
       setPayNotes('');
       pushToast({
-        title: payType === 'advance' ? 'Worker advance recorded' : 'Wage payout recorded',
+        title:
+          payType === 'advance'
+            ? locale === 'kn'
+              ? 'ಕಾರ್ಮಿಕರ ಮುಂಗಡ ದಾಖಲಾಗಿದೆ'
+              : 'Worker advance recorded'
+            : locale === 'kn'
+              ? 'ಕೂಲಿ ಪಾವತಿ ದಾಖಲಾಗಿದೆ'
+              : 'Wage payout recorded',
         tone: 'verified',
       });
       await loadLabour();
     } catch (err) {
       pushToast({
-        title: err instanceof ClientApiError ? err.message : 'Unable to record wage entry.',
+        title: localizeApiError(
+          err,
+          locale,
+          'Unable to record wage entry.',
+          'ಕೂಲಿ ನಮೂದು ದಾಖಲಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.',
+        ),
         tone: 'critical',
       });
     } finally {
@@ -296,39 +354,50 @@ export default function ContractorLabourPage() {
         <ContractorSubNav locale={locale} />
         <div className="border-b border-[rgba(198,164,119,0.2)] pb-4">
           <p className="text-xs font-semibold tracking-wider text-[#C6A477] uppercase">
-            LabourTrack Directory, Attendance & Wages
+            {locale === 'kn'
+              ? 'ಕಾರ್ಮಿಕರು, ಹಾಜರಾತಿ ಮತ್ತು ಕೂಲಿ'
+              : 'LabourTrack Directory, Attendance & Wages'}
           </p>
           <h1 className="mt-1 font-editorial text-3xl font-semibold text-[#F1EDE6]">
             {locale === 'kn' ? 'ಕಾರ್ಮಿಕರು, ಹಾಜರಾತಿ ಮತ್ತು ಕೂಲಿ ಲೆಕ್ಕ' : 'Crew, Attendance & Wages'}
           </h1>
           <p className="mt-1 text-xs text-[#929395]">
-            Historical daily rate snapshots are preserved on every attendance log. Wage payouts are
-            separated from material expenses to prevent double counting.
+            {locale === 'kn'
+              ? 'ಹಾಜರಾತಿ ದಾಖಲಿಸುವಾಗ ಆ ದಿನದ ದರ ಉಳಿಯುತ್ತದೆ. ಎರಡು ಬಾರಿ ಎಣಿಕೆ ತಪ್ಪಿಸಲು ಕೂಲಿ ಪಾವತಿಯನ್ನು ಸಾಮಗ್ರಿ ಖರ್ಚಿನಿಂದ ಪ್ರತ್ಯೇಕವಾಗಿಡಲಾಗಿದೆ.'
+              : 'Historical daily rate snapshots are preserved on every attendance log. Wage payouts are separated from material expenses to prevent double counting.'}
           </p>
         </div>
 
         {wageTotals ? (
           <div className="grid grid-cols-2 divide-x divide-[rgba(198,164,119,0.18)] border-y border-[rgba(198,164,119,0.18)] sm:grid-cols-4">
             <div className="px-4 py-3.5">
-              <p className="text-xs font-semibold text-[#C6A477] uppercase">Wages Earned</p>
+              <p className="text-xs font-semibold text-[#C6A477] uppercase">
+                {locale === 'kn' ? 'ಗಳಿಸಿದ ಕೂಲಿ' : 'Wages Earned'}
+              </p>
               <p className="mt-1 font-editorial text-2xl font-semibold text-[#F1EDE6]">
                 <MoneyAmount paise={wageTotals.wagesEarnedPaise} />
               </p>
             </div>
             <div className="px-4 py-3.5">
-              <p className="text-xs font-semibold text-[#C6A477] uppercase">Payouts + Advances</p>
+              <p className="text-xs font-semibold text-[#C6A477] uppercase">
+                {locale === 'kn' ? 'ಪಾವತಿ + ಮುಂಗಡ' : 'Payouts + Advances'}
+              </p>
               <p className="mt-1 font-editorial text-2xl font-semibold text-[#F1EDE6]">
                 <MoneyAmount paise={wageTotals.wagesPaidTotalPaise} />
               </p>
             </div>
             <div className="px-4 py-3.5">
-              <p className="text-xs font-semibold text-[#C6A477] uppercase">Wages Payable</p>
+              <p className="text-xs font-semibold text-[#C6A477] uppercase">
+                {locale === 'kn' ? 'ಕೊಡಬೇಕಾದ ಕೂಲಿ' : 'Wages Payable'}
+              </p>
               <p className="mt-1 font-editorial text-2xl font-semibold text-[#C68B3C]">
                 <MoneyAmount paise={wageTotals.outstandingWagesPaise} />
               </p>
             </div>
             <div className="px-4 py-3.5">
-              <p className="text-xs font-semibold text-[#C6A477] uppercase">Advance Credit</p>
+              <p className="text-xs font-semibold text-[#C6A477] uppercase">
+                {locale === 'kn' ? 'ಮುಂಗಡ ಜಮಾ' : 'Advance Credit'}
+              </p>
               <p className="mt-1 font-editorial text-2xl font-semibold text-[#63c18c]">
                 <MoneyAmount paise={wageTotals.advanceCreditBalancePaise} />
               </p>
@@ -354,14 +423,14 @@ export default function ContractorLabourPage() {
                   noValidate
                 >
                   <SelectField
-                    label="Site"
+                    label={locale === 'kn' ? 'ಸೈಟ್' : 'Site'}
                     value={attProjectId}
                     onChange={(e) => setAttProjectId(e.target.value)}
                     options={projects.map((p) => ({ value: p.id, label: `${p.name} (${p.code})` }))}
                     required
                   />
                   <SelectField
-                    label="Worker"
+                    label={locale === 'kn' ? 'ಕಾರ್ಮಿಕ' : 'Worker'}
                     value={attWorkerId}
                     onChange={(e) => setAttWorkerId(e.target.value)}
                     options={workers.map((w) => ({
@@ -372,14 +441,14 @@ export default function ContractorLabourPage() {
                   />
                   <div className="grid grid-cols-2 gap-3">
                     <InputField
-                      label="Work Date"
+                      label={locale === 'kn' ? 'ಕೆಲಸದ ದಿನಾಂಕ' : 'Work Date'}
                       type="date"
                       value={attDate}
                       onChange={(e) => setAttDate(e.target.value)}
                       required
                     />
                     <SelectField
-                      label="Attendance Status"
+                      label={locale === 'kn' ? 'ಹಾಜರಾತಿ ಸ್ಥಿತಿ' : 'Attendance Status'}
                       value={attStatus}
                       onChange={(e) =>
                         setAttStatus(e.target.value as 'present' | 'half_day' | 'absent')
@@ -396,7 +465,7 @@ export default function ContractorLabourPage() {
                     loading={saving}
                     leftIcon={<HardHat className="h-4 w-4" aria-hidden="true" />}
                   >
-                    Record Attendance
+                    {locale === 'kn' ? 'ಹಾಜರಾತಿ ದಾಖಲಿಸಿ' : 'Record Attendance'}
                   </Button>
                 </form>
               </SurfaceCard>
@@ -412,7 +481,7 @@ export default function ContractorLabourPage() {
                   noValidate
                 >
                   <SelectField
-                    label="Worker"
+                    label={locale === 'kn' ? 'ಕಾರ್ಮಿಕ' : 'Worker'}
                     value={payWorkerId}
                     onChange={(e) => setPayWorkerId(e.target.value)}
                     options={workers.map((w) => ({ value: w.id, label: w.displayName }))}
@@ -420,16 +489,19 @@ export default function ContractorLabourPage() {
                   />
                   <div className="grid grid-cols-2 gap-3">
                     <SelectField
-                      label="Entry Type"
+                      label={locale === 'kn' ? 'ನಮೂದು ವಿಧ' : 'Entry Type'}
                       value={payType}
                       onChange={(e) => setPayType(e.target.value as 'advance' | 'payout')}
                       options={[
-                        { value: 'payout', label: 'Wage payout' },
-                        { value: 'advance', label: 'Worker advance' },
+                        { value: 'payout', label: locale === 'kn' ? 'ಕೂಲಿ ಪಾವತಿ' : 'Wage payout' },
+                        {
+                          value: 'advance',
+                          label: locale === 'kn' ? 'ಕಾರ್ಮಿಕರ ಮುಂಗಡ' : 'Worker advance',
+                        },
                       ]}
                     />
                     <SelectField
-                      label="Method"
+                      label={locale === 'kn' ? 'ವಿಧಾನ' : 'Method'}
                       value={payMethod}
                       onChange={(e) =>
                         setPayMethod(e.target.value as 'cash' | 'upi' | 'bank_transfer' | 'cheque')
@@ -439,7 +511,7 @@ export default function ContractorLabourPage() {
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <InputField
-                      label="Amount (₹)"
+                      label={locale === 'kn' ? 'ಮೊತ್ತ (₹)' : 'Amount (₹)'}
                       inputMode="decimal"
                       placeholder="1800"
                       value={payRupees}
@@ -447,7 +519,7 @@ export default function ContractorLabourPage() {
                       required
                     />
                     <InputField
-                      label="Payment Date"
+                      label={locale === 'kn' ? 'ಪಾವತಿ ದಿನಾಂಕ' : 'Payment Date'}
                       type="date"
                       value={payDate}
                       onChange={(e) => setPayDate(e.target.value)}
@@ -455,7 +527,7 @@ export default function ContractorLabourPage() {
                     />
                   </div>
                   <InputField
-                    label="Notes (optional)"
+                    label={locale === 'kn' ? 'ಟಿಪ್ಪಣಿ (ಐಚ್ಛಿಕ)' : 'Notes (optional)'}
                     value={payNotes}
                     onChange={(e) => setPayNotes(e.target.value)}
                   />
@@ -464,7 +536,7 @@ export default function ContractorLabourPage() {
                     loading={saving}
                     leftIcon={<IndianRupee className="h-4 w-4" aria-hidden="true" />}
                   >
-                    Record Wage Entry
+                    {locale === 'kn' ? 'ಕೂಲಿ ಪಾವತಿ ಉಳಿಸಿ' : 'Record Wage Entry'}
                   </Button>
                 </form>
               </SurfaceCard>
@@ -473,23 +545,29 @@ export default function ContractorLabourPage() {
             {/* Worker Directory Table & Create Form */}
             <section className="space-y-4">
               <h2 className="font-editorial text-2xl font-semibold text-[#F1EDE6]">
-                Worker Roster ({workers.length})
+                {locale === 'kn'
+                  ? `ಕಾರ್ಮಿಕರ ಪಟ್ಟಿ (${workers.length})`
+                  : `Worker Roster (${workers.length})`}
               </h2>
               {workers.length === 0 ? (
                 <EmptyState
-                  title="No workers in directory"
-                  description="Add masons, helpers, carpenters, or trade crew below (no login required)."
+                  title={locale === 'kn' ? 'ಪಟ್ಟಿಯಲ್ಲಿ ಕಾರ್ಮಿಕರಿಲ್ಲ' : 'No workers in directory'}
+                  description={
+                    locale === 'kn'
+                      ? 'ಮೇಸ್ತ್ರಿ, ಸಹಾಯಕರು ಅಥವಾ ಕೆಲಸಗಾರರನ್ನು ಕೆಳಗೆ ಸೇರಿಸಿ (ಲಾಗಿನ್ ಅಗತ್ಯವಿಲ್ಲ).'
+                      : 'Add masons, helpers, carpenters, or trade crew below (no login required).'
+                  }
                 />
               ) : (
                 <DataTable
-                  caption="Worker Directory"
+                  caption={locale === 'kn' ? 'ಕಾರ್ಮಿಕರ ಪಟ್ಟಿ' : 'Worker Directory'}
                   rows={workers}
                   rowKey={(r) => r.id}
-                  emptyLabel="No workers"
+                  emptyLabel={locale === 'kn' ? 'ಕಾರ್ಮಿಕರಿಲ್ಲ' : 'No workers'}
                   columns={[
                     {
                       key: 'name',
-                      header: 'Worker',
+                      header: locale === 'kn' ? 'ಕಾರ್ಮಿಕ' : 'Worker',
                       render: (r) => (
                         <div>
                           <p className="font-semibold text-[#F1EDE6]">{r.displayName}</p>
@@ -502,25 +580,25 @@ export default function ContractorLabourPage() {
                     },
                     {
                       key: 'rate',
-                      header: 'Daily Rate',
+                      header: locale === 'kn' ? 'ದಿನದ ಕೂಲಿ' : 'Daily Rate',
                       align: 'right',
                       render: (r) => <MoneyAmount paise={r.dailyRatePaise} />,
                     },
                     {
                       key: 'earned',
-                      header: 'Earned',
+                      header: locale === 'kn' ? 'ಗಳಿಸಿದ್ದು' : 'Earned',
                       align: 'right',
                       render: (r) => <MoneyAmount paise={r.wageSummary.wagesEarnedPaise} />,
                     },
                     {
                       key: 'paid',
-                      header: 'Paid + Adv.',
+                      header: locale === 'kn' ? 'ಪಾವತಿ + ಮುಂಗಡ' : 'Paid + Adv.',
                       align: 'right',
                       render: (r) => <MoneyAmount paise={r.wageSummary.wagesPaidTotalPaise} />,
                     },
                     {
                       key: 'due',
-                      header: 'Balance Due',
+                      header: locale === 'kn' ? 'ಬಾಕಿ ಇದೆ' : 'Balance Due',
                       align: 'right',
                       render: (r) => <MoneyAmount paise={r.wageSummary.outstandingWagesPaise} />,
                     },
@@ -530,7 +608,7 @@ export default function ContractorLabourPage() {
 
               <SurfaceCard>
                 <h3 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
-                  Add Worker to Directory
+                  {locale === 'kn' ? 'ಹೊಸ ಕಾರ್ಮಿಕರನ್ನು ಸೇರಿಸಿ' : 'Add Worker to Directory'}
                 </h3>
                 <form
                   onSubmit={(e) => void handleAddWorker(e)}
@@ -538,31 +616,34 @@ export default function ContractorLabourPage() {
                   noValidate
                 >
                   <InputField
-                    label="Worker Name"
-                    placeholder="Manjunath K"
+                    label={locale === 'kn' ? 'ಕಾರ್ಮಿಕರ ಹೆಸರು' : 'Worker Name'}
+                    placeholder={locale === 'kn' ? 'ಮಂಜುನಾಥ್ ಕೆ' : 'Manjunath K'}
                     value={wName}
                     onChange={(e) => setWName(e.target.value)}
                     required
                   />
                   <SelectField
-                    label="Trade / Skill"
+                    label={locale === 'kn' ? 'ಕೆಲಸ / ಕೌಶಲ್ಯ' : 'Trade / Skill'}
                     value={wTrade}
                     onChange={(e) => setWTrade(e.target.value)}
                     options={WORKER_TRADES.map((tr) => ({ value: tr.value, label: tr[locale] }))}
                   />
                   <InputField
-                    label="Daily Wage (₹)"
+                    label={locale === 'kn' ? 'ದಿನದ ಕೂಲಿ (₹)' : 'Daily Wage (₹)'}
                     inputMode="decimal"
                     value={wDailyRupees}
                     onChange={(e) => setWDailyRupees(e.target.value)}
                     required
                   />
                   <SelectField
-                    label="Default Site"
+                    label={locale === 'kn' ? 'ಪ್ರಮುಖ ಸೈಟ್' : 'Default Site'}
                     value={wProjectId}
                     onChange={(e) => setWProjectId(e.target.value)}
                     options={[
-                      { value: '', label: 'Unassigned / Any' },
+                      {
+                        value: '',
+                        label: locale === 'kn' ? 'ಯಾವುದೇ ಸೈಟ್' : 'Unassigned / Any',
+                      },
                       ...projects.map((p) => ({ value: p.id, label: p.name })),
                     ]}
                   />
@@ -573,7 +654,7 @@ export default function ContractorLabourPage() {
                       className="w-full"
                       leftIcon={<UserPlus className="h-4 w-4" aria-hidden="true" />}
                     >
-                      Add Worker
+                      {locale === 'kn' ? 'ಕಾರ್ಮಿಕರನ್ನು ಸೇರಿಸಿ' : 'Add Worker'}
                     </Button>
                   </div>
                 </form>
@@ -583,28 +664,36 @@ export default function ContractorLabourPage() {
             {/* Recent Attendance Logs with Corrections */}
             <section className="space-y-3">
               <h2 className="font-editorial text-2xl font-semibold text-[#F1EDE6]">
-                Recent Attendance Logs
+                {locale === 'kn' ? 'ಇತ್ತೀಚಿನ ಹಾಜರಾತಿ ದಾಖಲೆಗಳು' : 'Recent Attendance Logs'}
               </h2>
               {attendance.length === 0 ? (
                 <EmptyState
-                  title="No attendance logs yet"
-                  description="Recorded daily attendance and accrued wages appear here."
+                  title={locale === 'kn' ? 'ಇನ್ನೂ ಹಾಜರಾತಿ ದಾಖಲೆಗಳಿಲ್ಲ' : 'No attendance logs yet'}
+                  description={
+                    locale === 'kn'
+                      ? 'ದಾಖಲಿಸಿದ ದೈನಂದಿನ ಹಾಜರಾತಿ ಮತ್ತು ಗಳಿಸಿದ ಕೂಲಿ ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತದೆ.'
+                      : 'Recorded daily attendance and accrued wages appear here.'
+                  }
                 />
               ) : (
                 <DataTable
-                  caption="Attendance Logs"
+                  caption={locale === 'kn' ? 'ಹಾಜರಾತಿ ದಾಖಲೆಗಳು' : 'Attendance Logs'}
                   rows={attendance}
                   rowKey={(r) => r.id}
-                  emptyLabel="No logs"
+                  emptyLabel={locale === 'kn' ? 'ದಾಖಲೆಗಳಿಲ್ಲ' : 'No logs'}
                   columns={[
                     {
                       key: 'date',
-                      header: 'Date',
-                      render: (r) => <span className="font-mono text-xs">{r.workDate}</span>,
+                      header: locale === 'kn' ? 'ದಿನಾಂಕ' : 'Date',
+                      render: (r) => (
+                        <span className="font-mono text-xs">
+                          {formatIndiaDate(r.workDate, locale)}
+                        </span>
+                      ),
                     },
                     {
                       key: 'worker',
-                      header: 'Worker & Site',
+                      header: locale === 'kn' ? 'ಕಾರ್ಮಿಕ ಮತ್ತು ಸೈಟ್' : 'Worker & Site',
                       render: (r) => (
                         <div>
                           <p className="font-medium text-[#F1EDE6]">{r.workerName}</p>
@@ -614,13 +703,13 @@ export default function ContractorLabourPage() {
                     },
                     {
                       key: 'wage',
-                      header: 'Accrued Wage',
+                      header: locale === 'kn' ? 'ಗಳಿಸಿದ ಕೂಲಿ' : 'Accrued Wage',
                       align: 'right',
                       render: (r) => <MoneyAmount paise={r.wageAccruedPaise} />,
                     },
                     {
                       key: 'status',
-                      header: 'Status',
+                      header: locale === 'kn' ? 'ಸ್ಥಿತಿ' : 'Status',
                       render: (r) => {
                         const st = humanizeStatus(r.attendanceStatus, locale);
                         return <StatusIndicator tone={st.tone} label={st.label} />;
@@ -628,7 +717,7 @@ export default function ContractorLabourPage() {
                     },
                     {
                       key: 'correct',
-                      header: 'Correct',
+                      header: locale === 'kn' ? 'ತಿದ್ದುಪಡಿ' : 'Correct',
                       render: (r) => (
                         <div className="flex flex-wrap gap-1.5">
                           {r.attendanceStatus !== 'half_day' ? (
@@ -638,7 +727,7 @@ export default function ContractorLabourPage() {
                               leftIcon={<RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />}
                               onClick={() => void handleCorrectAttendance(r.id, 'half_day')}
                             >
-                              Half Day
+                              {locale === 'kn' ? 'ಅರ್ಧ ದಿನ' : 'Half Day'}
                             </Button>
                           ) : null}
                           {r.attendanceStatus !== 'present' ? (
@@ -647,7 +736,7 @@ export default function ContractorLabourPage() {
                               variant="ghost"
                               onClick={() => void handleCorrectAttendance(r.id, 'present')}
                             >
-                              Full Day
+                              {locale === 'kn' ? 'ಪೂರ್ಣ ದಿನ' : 'Full Day'}
                             </Button>
                           ) : null}
                         </div>

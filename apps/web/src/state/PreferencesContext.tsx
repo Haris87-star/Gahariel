@@ -56,6 +56,7 @@ interface PreferencesContextValue {
   t: TranslationDictionary;
   setLocale: (next: Locale) => void;
   toggleContrast: () => void;
+  hydrateFromUserPreferences: (preferredLocale: Locale, highContrastPref?: boolean) => void;
 }
 
 const PreferencesContext = createContext<PreferencesContextValue | null>(null);
@@ -120,6 +121,22 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     setContrastState((prev) => (prev === 'high' ? 'standard' : 'high'));
   }, []);
 
+  const hydrateFromUserPreferences = useCallback(
+    (preferredLocale: Locale, highContrastPref?: boolean) => {
+      try {
+        if (!window.localStorage.getItem(LOCALE_STORAGE_KEY)) {
+          setLocaleState(preferredLocale);
+        }
+        if (highContrastPref !== undefined && !window.localStorage.getItem(CONTRAST_STORAGE_KEY)) {
+          setContrastState(highContrastPref ? 'high' : 'standard');
+        }
+      } catch {
+        setLocaleState(preferredLocale);
+      }
+    },
+    [],
+  );
+
   const value = useMemo<PreferencesContextValue>(
     () => ({
       locale,
@@ -128,8 +145,9 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
       t: locale === 'kn' ? kn : en,
       setLocale,
       toggleContrast,
+      hydrateFromUserPreferences,
     }),
-    [locale, contrast, isOnline, setLocale, toggleContrast],
+    [locale, contrast, isOnline, setLocale, toggleContrast, hydrateFromUserPreferences],
   );
 
   return <PreferencesContext.Provider value={value}>{children}</PreferencesContext.Provider>;

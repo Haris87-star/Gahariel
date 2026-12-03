@@ -6,9 +6,9 @@ import { Check, Copy, KeyRound, Lock, ShieldCheck } from 'lucide-react';
 import { Button, InputField, LoadingState, StatusIndicator } from '@nirmaan/ui';
 import { z } from 'zod';
 import type { FounderBootstrapStatus } from '@nirmaan/schemas';
+import { localizeApiError } from '../../i18n/errorMessages.js';
 import {
   apiRequest,
-  ClientApiError,
   fetchFounderBootstrapStatus,
   webauthnOptionsResponseSchema,
 } from '../../lib/apiClient.js';
@@ -106,12 +106,21 @@ export default function FounderSetupPage() {
       setRecoveryCodes(verifyRes.data.recoveryCodes);
       await refreshAuth();
     } catch (err) {
-      if (err instanceof ClientApiError) {
-        setErrorMessage(err.message);
-      } else if (err instanceof Error && err.name === 'NotAllowedError') {
-        setErrorMessage('Passkey verification was cancelled or rejected by the authenticator.');
+      if (err instanceof Error && err.name === 'NotAllowedError') {
+        setErrorMessage(
+          locale === 'kn'
+            ? 'ಪಾಸ್‌ಕೀ ದೃಢೀಕರಣವನ್ನು ರದ್ದುಗೊಳಿಸಲಾಗಿದೆ.'
+            : 'Passkey verification was cancelled or rejected by the authenticator.',
+        );
       } else {
-        setErrorMessage('Unable to complete founder provisioning.');
+        setErrorMessage(
+          localizeApiError(
+            err,
+            locale,
+            'Unable to complete founder provisioning.',
+            'ಸ್ಥಾಪಕ ಖಾತೆ ಸ್ಥಾಪನೆಯನ್ನು ಪೂರ್ಣಗೊಳಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.',
+          ),
+        );
       }
     } finally {
       setSubmitting(false);
@@ -143,7 +152,9 @@ export default function FounderSetupPage() {
       }
     >
       {statusLoading ? (
-        <LoadingState label="Checking bootstrap eligibility" />
+        <LoadingState
+          label={locale === 'kn' ? 'ಸ್ಥಾಪನೆ ಅರ್ಹತೆ ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ' : 'Checking bootstrap eligibility'}
+        />
       ) : statusError ? (
         <div
           role="alert"
@@ -156,8 +167,9 @@ export default function FounderSetupPage() {
           <div className="flex items-start gap-3 rounded-[6px] border border-[#3D7A5A] bg-[rgba(61,122,90,0.16)] p-4">
             <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#63c18c]" aria-hidden="true" />
             <p className="text-sm text-[#F1EDE6]">
-              Founder account provisioned and permanently locked against duplicate bootstrapping.
-              Store these 8 recovery codes offline before opening the Founder Command Centre.
+              {locale === 'kn'
+                ? 'ಸ್ಥಾಪಕ ಖಾತೆ ಸಿದ್ಧವಾಗಿದೆ ಮತ್ತು ಮರು-ಸ್ಥಾಪನೆ ಶಾಶ್ವತವಾಗಿ ಲಾಕ್ ಆಗಿದೆ. ಆಡಳಿತ ಕೇಂದ್ರ ತೆರೆಯುವ ಮೊದಲು ಈ 8 ರಿಕವರಿ ಕೋಡ್‌ಗಳನ್ನು ಆಫ್‌ಲೈನ್‌ನಲ್ಲಿ ಉಳಿಸಿ.'
+                : 'Founder account provisioned and permanently locked against duplicate bootstrapping. Store these 8 recovery codes offline before opening the Founder Command Centre.'}
             </p>
           </div>
           <ul className="grid grid-cols-1 gap-2 rounded-[6px] border border-[rgba(198,164,119,0.28)] bg-[#17181B] p-4 sm:grid-cols-2">
@@ -185,7 +197,13 @@ export default function FounderSetupPage() {
               )
             }
           >
-            {copiedCodes ? 'Recovery codes copied' : 'Copy recovery codes'}
+            {copiedCodes
+              ? locale === 'kn'
+                ? 'ರಿಕವರಿ ಕೋಡ್‌ಗಳನ್ನು ನಕಲಿಸಲಾಗಿದೆ'
+                : 'Recovery codes copied'
+              : locale === 'kn'
+                ? 'ರಿಕವರಿ ಕೋಡ್‌ಗಳನ್ನು ನಕಲಿಸಿ'
+                : 'Copy recovery codes'}
           </Button>
           <label className="flex min-h-[48px] cursor-pointer items-center gap-3 rounded-[6px] border border-[rgba(241,237,230,0.18)] bg-[#17181B] px-4 py-3 text-sm text-[#F1EDE6]">
             <input
@@ -194,7 +212,11 @@ export default function FounderSetupPage() {
               onChange={(e) => setSavedConfirmed(e.target.checked)}
               className="h-5 w-5 accent-[#C6A477]"
             />
-            <span>I have stored these founder recovery codes offline.</span>
+            <span>
+              {locale === 'kn'
+                ? 'ನಾನು ಈ ಸ್ಥಾಪಕ ರಿಕವರಿ ಕೋಡ್‌ಗಳನ್ನು ಸುರಕ್ಷಿತವಾಗಿ ಉಳಿಸಿದ್ದೇನೆ.'
+                : 'I have stored these founder recovery codes offline.'}
+            </span>
           </label>
           <Button
             type="button"
@@ -205,47 +227,57 @@ export default function FounderSetupPage() {
               void navigate('/app/admin', { replace: true });
             }}
           >
-            Open Founder Command Centre
+            {locale === 'kn' ? 'ಸ್ಥಾಪಕ ಆಡಳಿತ ಕೇಂದ್ರ ತೆರೆಯಿರಿ' : 'Open Founder Command Centre'}
           </Button>
         </div>
       ) : bootstrapStatus?.bootstrapped ? (
         <div className="space-y-4">
-          <StatusIndicator tone="verified" label="Founder Bootstrap Complete & Locked" />
+          <StatusIndicator
+            tone="verified"
+            label={
+              locale === 'kn' ? 'ಸ್ಥಾಪಕ ಖಾತೆ ಪೂರ್ಣ & ಶಾಶ್ವತ ಲಾಕ್' : 'Founder Bootstrap Complete & Locked'
+            }
+          />
           <p className="text-[15px] leading-relaxed text-[#b9babd]">
-            A privileged founder account has already been provisioned for this environment. One-time
-            bootstrap cannot be run again.
+            {locale === 'kn'
+              ? 'ಈ ಪರಿಸರಕ್ಕೆ ಸ್ಥಾಪಕ ಖಾತೆ ಈಗಾಗಲೇ ಸಿದ್ಧವಾಗಿದೆ. ಮತ್ತೆ ಸ್ಥಾಪಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ.'
+              : 'A privileged founder account has already been provisioned for this environment. One-time bootstrap cannot be run again.'}
           </p>
           <Link
             to="/login"
             className="inline-flex min-h-[48px] w-full items-center justify-center rounded-[6px] border border-[#C6A477] bg-[#C6A477] px-5 py-3 text-base font-semibold text-[#101113]"
           >
-            Sign in with Founder Passkey
+            {locale === 'kn' ? 'ಸ್ಥಾಪಕ ಪಾಸ್‌ಕೀ ಮೂಲಕ ಸೈನ್ ಇನ್ ಮಾಡಿ' : 'Sign in with Founder Passkey'}
           </Link>
         </div>
       ) : !bootstrapStatus?.available ? (
         <div className="space-y-4 rounded-[6px] border border-[rgba(241,237,230,0.2)] bg-[#17181B] p-4">
           <div className="flex items-center gap-2 text-sm font-semibold text-[#F1EDE6]">
             <Lock className="h-4 w-4 text-[#C6A477]" aria-hidden="true" />
-            Bootstrap Token Not Configured
+            {locale === 'kn' ? 'ಬೂಟ್‌ಸ್ಟ್ರ್ಯಾಪ್ ಟೋಕನ್ ಸಿದ್ಧವಾಗಿಲ್ಲ' : 'Bootstrap Token Not Configured'}
           </div>
           <p className="text-sm leading-relaxed text-[#b9babd]">
-            Set <code className="text-[#F1EDE6]">FOUNDER_BOOTSTRAP_TOKEN_SHA256</code> in Cloudflare
-            Worker secrets (or <code className="text-[#F1EDE6]">apps/api/.dev.vars</code> locally)
-            before provisioning the founder account.
+            {locale === 'kn'
+              ? 'ಸ್ಥಾಪಕ ಖಾತೆಯನ್ನು ಸಕ್ರಿಯಗೊಳಿಸುವ ಮೊದಲು ಸರ್ವರ್‌ನಲ್ಲಿ FOUNDER_BOOTSTRAP_TOKEN_SHA256 ಹೊಂದಿಸಿ.'
+              : 'Set FOUNDER_BOOTSTRAP_TOKEN_SHA256 in Cloudflare Worker secrets (or apps/api/.dev.vars locally) before provisioning the founder account.'}
           </p>
         </div>
       ) : (
         <form onSubmit={(e) => void handleProvisionFounder(e)} className="space-y-4" noValidate>
           <InputField
-            label="Founder Bootstrap Token"
+            label={locale === 'kn' ? 'ಸ್ಥಾಪಕ ಬೂಟ್‌ಸ್ಟ್ರ್ಯಾಪ್ ಟೋಕನ್' : 'Founder Bootstrap Token'}
             type="password"
-            helperText="Must match the SHA-256 hash stored in FOUNDER_BOOTSTRAP_TOKEN_SHA256."
+            helperText={
+              locale === 'kn'
+                ? 'ಸರ್ವರ್ FOUNDER_BOOTSTRAP_TOKEN_SHA256 ಮೌಲ್ಯಕ್ಕೆ ಹೊಂದಿಕೆಯಾಗಬೇಕು.'
+                : 'Must match the SHA-256 hash stored in FOUNDER_BOOTSTRAP_TOKEN_SHA256.'
+            }
             value={bootstrapToken}
             onChange={(e) => setBootstrapToken(e.target.value)}
             required
           />
           <InputField
-            label="Founder Email"
+            label={locale === 'kn' ? 'ಸ್ಥಾಪಕ ಇಮೇಲ್' : 'Founder Email'}
             type="email"
             placeholder="founder@example.com"
             value={email}
@@ -253,8 +285,8 @@ export default function FounderSetupPage() {
             required
           />
           <InputField
-            label="Display Name"
-            placeholder="Founder Name"
+            label={locale === 'kn' ? 'ಪ್ರದರ್ಶನ ಹೆಸರು' : 'Display Name'}
+            placeholder={locale === 'kn' ? 'ಸ್ಥಾಪಕರ ಹೆಸರು' : 'Founder Name'}
             value={displayName}
             onChange={(e) => setDisplayName(e.target.value)}
             required
@@ -277,7 +309,7 @@ export default function FounderSetupPage() {
             disabled={!isOnline}
             leftIcon={<KeyRound className="h-5 w-5" aria-hidden="true" />}
           >
-            Enroll Founder Passkey
+            {locale === 'kn' ? 'ಸ್ಥಾಪಕ ಪಾಸ್‌ಕೀ ನೋಂದಾಯಿಸಿ' : 'Enroll Founder Passkey'}
           </Button>
         </form>
       )}

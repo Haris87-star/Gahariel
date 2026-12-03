@@ -13,8 +13,10 @@ import {
   type NavItem,
 } from '@nirmaan/ui';
 import { z } from 'zod';
+import { formatIndiaDate } from '@nirmaan/domain';
+import { localizeApiError } from '../../i18n/errorMessages.js';
 import { apiRequest, ClientApiError, webauthnOptionsResponseSchema } from '../../lib/apiClient.js';
-import { humanizeStatus } from '../../i18n/statusLabels.js';
+import { humanizeRole, humanizeStatus } from '../../i18n/statusLabels.js';
 import { useAuth } from '../../state/AuthContext.js';
 import { usePreferences } from '../../state/PreferencesContext.js';
 import { AuthenticatedShell } from './AppShellGuards.js';
@@ -87,7 +89,7 @@ const statusPatchSchema = z.object({ status: z.string(), version: z.number() }).
 
 export default function FounderCommandCentrePage() {
   const { csrfToken, refreshAuth } = useAuth();
-  const { locale } = usePreferences();
+  const { locale, t } = usePreferences();
   const { pushToast } = useToast();
 
   const [loading, setLoading] = useState(true);
@@ -119,7 +121,12 @@ export default function FounderCommandCentrePage() {
       setAuditLogs(au.data.auditLogs);
     } catch (err) {
       setLoadError(
-        err instanceof ClientApiError ? err.message : 'Unable to load Founder Command Centre.',
+        localizeApiError(
+          err,
+          locale,
+          'Unable to load Founder Command Centre.',
+          'ಸ್ಥಾಪಕ ಆಡಳಿತ ಕೇಂದ್ರದ ಮಾಹಿತಿಯನ್ನು ಲೋಡ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.',
+        ),
       );
     } finally {
       setLoading(false);
@@ -146,14 +153,19 @@ export default function FounderCommandCentrePage() {
       .catch((err: unknown) => {
         if (!active) return;
         setLoadError(
-          err instanceof ClientApiError ? err.message : 'Unable to load Founder Command Centre.',
+          localizeApiError(
+            err,
+            locale,
+            'Unable to load Founder Command Centre.',
+            'ಸ್ಥಾಪಕ ಆಡಳಿತ ಕೇಂದ್ರದ ಮಾಹಿತಿಯನ್ನು ಲೋಡ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.',
+          ),
         );
         setLoading(false);
       });
     return () => {
       active = false;
     };
-  }, []);
+  }, [locale]);
 
   async function performStepUpReauth(): Promise<void> {
     const opts = await apiRequest('/api/v1/auth/reauth/options', webauthnOptionsResponseSchema, {
@@ -199,11 +211,20 @@ export default function FounderCommandCentrePage() {
           throw err;
         }
       }
-      pushToast({ title: `Tenant ${tenant.name} updated`, tone: 'verified' });
+      pushToast({
+        title:
+          locale === 'kn' ? `${tenant.name} ಸಂಸ್ಥೆಯ ಸ್ಥಿತಿ ನವೀಕರಿಸಲಾಗಿದೆ` : `Tenant ${tenant.name} updated`,
+        tone: 'verified',
+      });
       await reloadAdminConsole();
     } catch (err) {
       pushToast({
-        title: err instanceof ClientApiError ? err.message : 'Unable to update tenant status',
+        title: localizeApiError(
+          err,
+          locale,
+          'Unable to update tenant status',
+          'ಸಂಸ್ಥೆಯ ಸ್ಥಿತಿ ಬದಲಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.',
+        ),
         tone: 'critical',
       });
     }
@@ -236,11 +257,22 @@ export default function FounderCommandCentrePage() {
           throw err;
         }
       }
-      pushToast({ title: `User ${target.displayName} updated`, tone: 'verified' });
+      pushToast({
+        title:
+          locale === 'kn'
+            ? `${target.displayName} ಬಳಕೆದಾರರ ಸ್ಥಿತಿ ನವೀಕರಿಸಲಾಗಿದೆ`
+            : `User ${target.displayName} updated`,
+        tone: 'verified',
+      });
       await reloadAdminConsole();
     } catch (err) {
       pushToast({
-        title: err instanceof ClientApiError ? err.message : 'Unable to update user status',
+        title: localizeApiError(
+          err,
+          locale,
+          'Unable to update user status',
+          'ಬಳಕೆದಾರರ ಸ್ಥಿತಿ ಬದಲಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.',
+        ),
         tone: 'critical',
       });
     }
@@ -258,45 +290,51 @@ export default function FounderCommandCentrePage() {
       setSupportSummary(res.data);
     } catch (err) {
       setSupportError(
-        err instanceof ClientApiError
-          ? `${err.code}: ${err.message}`
-          : 'Support summary lookup failed.',
+        localizeApiError(
+          err,
+          locale,
+          'Support summary lookup failed.',
+          'ಬೆಂಬಲ ಸಾರಾಂಶವನ್ನು ಪರಿಶೀಲಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.',
+        ),
       );
     }
   }
 
+  const isKn = locale === 'kn';
+
   const navItems: NavItem[] = [
     {
       to: '/app/admin',
-      label: 'Command Centre',
+      label: isKn ? 'ಆಡಳಿತ ಕೇಂದ್ರ' : 'Command Centre',
       icon: <ShieldCheck className="h-5 w-5" aria-hidden="true" />,
       end: true,
     },
     {
       to: '/app?manage=1',
-      label: 'Workspaces',
+      label: isKn ? 'ಕಾರ್ಯಕ್ಷೇತ್ರಗಳು' : 'Workspaces',
       icon: <Building2 className="h-5 w-5" aria-hidden="true" />,
     },
   ];
 
   return (
-    <AuthenticatedShell roleLabel="Founder Command Centre" navItems={navItems}>
+    <AuthenticatedShell roleLabel={t.shells.roles.admin} navItems={navItems}>
       <div className="space-y-8">
         <div className="border-b border-[rgba(198,164,119,0.24)] pb-5">
           <p className="text-xs font-semibold tracking-widest text-[#C6A477] uppercase">
-            Platform Governance & Health
+            {isKn ? 'ವೇದಿಕೆ ಆಡಳಿತ ಮತ್ತು ಆರೋಗ್ಯ ಸ್ಥಿತಿ' : 'Platform Governance & Health'}
           </p>
           <h1 className="mt-1 font-editorial text-3xl font-semibold text-[#F1EDE6] sm:text-4xl">
-            Founder Command Centre
+            {t.shells.roles.admin}
           </h1>
           <p className="mt-2 max-w-2xl text-[15px] text-[#b9babd]">
-            Live database telemetry, tenant lifecycle controls, security audit trail, and
-            owner-authorized support access.
+            {isKn
+              ? 'ಡೇಟಾಬೇಸ್ ಸ್ಥಿತಿ, ನಿರ್ಮಾಣ ಸಂಸ್ಥೆಗಳ ನಿಯಂತ್ರಣ, ಭದ್ರತಾ ಆಡಿಟ್ ದಾಖಲೆಗಳು ಮತ್ತು ಮಾಲೀಕರ ಅನುಮತಿ ಆಧಾರಿತ ಬೆಂಬಲ ವೀಕ್ಷಣೆ.'
+              : 'Live database telemetry, tenant lifecycle controls, security audit trail, and owner-authorized support access.'}
           </p>
         </div>
 
         {loading || !overview ? (
-          <LoadingState label="Loading platform governance telemetry" />
+          <LoadingState label={t.statusPage.loadingLabel} />
         ) : loadError ? (
           <StatusIndicator tone="critical" label={loadError} />
         ) : (
@@ -305,7 +343,7 @@ export default function FounderCommandCentrePage() {
             <div className="grid grid-cols-2 divide-x divide-[rgba(198,164,119,0.2)] border-y border-[rgba(198,164,119,0.2)] sm:grid-cols-3 lg:grid-cols-5">
               <div className="px-4 py-4">
                 <p className="text-xs font-semibold tracking-wider text-[#C6A477] uppercase">
-                  Businesses
+                  {isKn ? 'ಸಂಸ್ಥೆಗಳು' : 'Businesses'}
                 </p>
                 <p className="mt-1 font-editorial text-3xl font-semibold tabular-nums text-[#F1EDE6]">
                   {overview.registeredBusinesses}
@@ -313,7 +351,7 @@ export default function FounderCommandCentrePage() {
               </div>
               <div className="px-4 py-4">
                 <p className="text-xs font-semibold tracking-wider text-[#C6A477] uppercase">
-                  Active Tenants
+                  {isKn ? 'ಸಕ್ರಿಯ ಸಂಸ್ಥೆಗಳು' : 'Active Tenants'}
                 </p>
                 <p className="mt-1 font-editorial text-3xl font-semibold tabular-nums text-[#F1EDE6]">
                   {overview.activeBusinesses}
@@ -321,7 +359,7 @@ export default function FounderCommandCentrePage() {
               </div>
               <div className="border-t border-[rgba(198,164,119,0.2)] px-4 py-4 sm:border-t-0">
                 <p className="text-xs font-semibold tracking-wider text-[#C6A477] uppercase">
-                  Users
+                  {isKn ? 'ಬಳಕೆದಾರರು' : 'Users'}
                 </p>
                 <p className="mt-1 font-editorial text-3xl font-semibold tabular-nums text-[#F1EDE6]">
                   {overview.registeredUsers}
@@ -329,7 +367,7 @@ export default function FounderCommandCentrePage() {
               </div>
               <div className="border-t border-[rgba(198,164,119,0.2)] px-4 py-4 lg:border-t-0">
                 <p className="text-xs font-semibold tracking-wider text-[#C6A477] uppercase">
-                  Active Sessions
+                  {isKn ? 'ಸಕ್ರಿಯ ಸೆಷನ್‌ಗಳು' : 'Active Sessions'}
                 </p>
                 <p className="mt-1 font-editorial text-3xl font-semibold tabular-nums text-[#F1EDE6]">
                   {overview.activeSessions}
@@ -337,7 +375,7 @@ export default function FounderCommandCentrePage() {
               </div>
               <div className="border-t border-[rgba(198,164,119,0.2)] px-4 py-4 lg:border-t-0">
                 <p className="text-xs font-semibold tracking-wider text-[#C6A477] uppercase">
-                  Audit Events
+                  {isKn ? 'ಆಡಿಟ್ ಘಟನೆಗಳು' : 'Audit Events'}
                 </p>
                 <p className="mt-1 font-editorial text-3xl font-semibold tabular-nums text-[#C6A477]">
                   {overview.totalAuditEvents}
@@ -347,52 +385,75 @@ export default function FounderCommandCentrePage() {
 
             <div className="flex flex-wrap items-center gap-3 border-l-2 border-[#C6A477] pl-4 text-sm text-[#b9babd]">
               <Activity className="h-4 w-4 text-[#C6A477]" aria-hidden="true" />
-              <span>D1 Database: {overview.databaseStatus}</span>
+              <span>
+                {isKn ? 'ಡೇಟಾಬೇಸ್:' : 'D1 Database:'}{' '}
+                {overview.databaseStatus === 'connected'
+                  ? t.statusPage.dbConnected
+                  : t.statusPage.dbError}
+              </span>
               <span aria-hidden="true">·</span>
-              <span>Storage: {overview.storageMode}</span>
+              <span>
+                {isKn ? 'ಸಂಗ್ರಹಣೆ:' : 'Storage:'} {humanizeStatus(overview.storageMode, locale).label}
+              </span>
               <span aria-hidden="true">·</span>
-              <span>Build: {overview.appVersion}</span>
+              <span>
+                {isKn ? 'ಆವೃತ್ತಿ:' : 'Build:'} {overview.appVersion}
+              </span>
               <span aria-hidden="true">·</span>
-              <span>Environment: {overview.environment}</span>
+              <span>
+                {isKn ? 'ಪರಿಸರ:' : 'Environment:'} {overview.environment}
+              </span>
             </div>
 
             <section className="space-y-3">
               <h2 className="font-editorial text-2xl font-semibold text-[#F1EDE6]">
-                Registered Construction Businesses
+                {isKn ? 'ನೋಂದಾಯಿತ ನಿರ್ಮಾಣ ಸಂಸ್ಥೆಗಳು' : 'Registered Construction Businesses'}
               </h2>
               <DataTable
-                caption="Platform Tenants"
+                caption={isKn ? 'ನೋಂದಾಯಿತ ನಿರ್ಮಾಣ ಸಂಸ್ಥೆಗಳು' : 'Platform Tenants'}
                 rows={tenants}
-                rowKey={(t) => t.id}
-                emptyLabel="No businesses registered yet"
+                rowKey={(tn) => tn.id}
+                emptyLabel={isKn ? 'ಇನ್ನೂ ಯಾವುದೇ ಸಂಸ್ಥೆ ನೋಂದಾಯಿಸಿಲ್ಲ' : 'No businesses registered yet'}
                 columns={[
                   {
                     key: 'id',
-                    header: 'Tenant ID',
-                    render: (t) => <span className="font-mono text-xs">{t.id}</span>,
+                    header: isKn ? 'ಸಂಸ್ಥೆ ಐಡಿ' : 'Tenant ID',
+                    render: (tn) => <span className="font-mono text-xs">{tn.id}</span>,
                   },
-                  { key: 'name', header: 'Name', render: (t) => t.name },
-                  { key: 'city', header: 'City', render: (t) => t.city },
-                  { key: 'members', header: 'Members', render: (t) => t.memberCount },
+                  { key: 'name', header: isKn ? 'ಹೆಸರು' : 'Name', render: (tn) => tn.name },
+                  { key: 'city', header: isKn ? 'ನಗರ' : 'City', render: (tn) => tn.city },
+                  {
+                    key: 'members',
+                    header: isKn ? 'ಸದಸ್ಯರು' : 'Members',
+                    render: (tn) => tn.memberCount,
+                  },
                   {
                     key: 'status',
-                    header: 'Status',
-                    render: (t) => {
-                      const s = humanizeStatus(t.status, locale);
-                      return <StatusIndicator tone={s.tone} label={`${s.label} (v${t.version})`} />;
+                    header: isKn ? 'ಸ್ಥಿತಿ' : 'Status',
+                    render: (tn) => {
+                      const s = humanizeStatus(tn.status, locale);
+                      return (
+                        <StatusIndicator tone={s.tone} label={`${s.label} (v${tn.version})`} />
+                      );
                     },
                   },
                   {
                     key: 'action',
-                    header: 'Governance',
-                    render: (t) => (
+                    header: isKn ? 'ನಿರ್ವಹಣೆ' : 'Governance',
+                    render: (tn) => (
                       <Button
                         type="button"
                         size="md"
-                        variant={t.status === 'active' ? 'danger' : 'secondary'}
-                        onClick={() => void handleToggleTenantStatus(t)}
+                        variant={tn.status === 'active' ? 'danger' : 'secondary'}
+                        onClick={() => void handleToggleTenantStatus(tn)}
                       >
-                        {t.status === 'active' ? 'Suspend' : 'Reactivate'}
+                        {tn.status === 'active'
+                          ? isKn
+                            ? 'ಸ್ಥಗಿತಗೊಳಿಸಿ'
+                            : 'Suspend'
+                          : isKn
+                            ? 'ಪುನಃ ಸಕ್ರಿಯಗೊಳಿಸಿ'
+                            : 'Reactivate'}
                       </Button>
                     ),
                   },
@@ -402,25 +463,40 @@ export default function FounderCommandCentrePage() {
 
             <section className="space-y-3">
               <h2 className="font-editorial text-2xl font-semibold text-[#F1EDE6]">
-                Platform Users
+                {isKn ? 'ವೇದಿಕೆ ಬಳಕೆದಾರರು' : 'Platform Users'}
               </h2>
               <DataTable
-                caption="Platform Users"
+                caption={isKn ? 'ವೇದಿಕೆ ಬಳಕೆದಾರರು' : 'Platform Users'}
                 rows={users}
                 rowKey={(u) => u.id}
-                emptyLabel="No users"
+                emptyLabel={isKn ? 'ಬಳಕೆದಾರರಿಲ್ಲ' : 'No users'}
                 columns={[
-                  { key: 'name', header: 'Name', render: (u) => u.displayName },
-                  { key: 'email', header: 'Email', render: (u) => u.email ?? '—' },
-                  { key: 'passkeys', header: 'Passkeys', render: (u) => u.passkeyCount },
+                  { key: 'name', header: isKn ? 'ಹೆಸರು' : 'Name', render: (u) => u.displayName },
+                  {
+                    key: 'email',
+                    header: isKn ? 'ಇಮೇಲ್' : 'Email',
+                    render: (u) => u.email ?? '—',
+                  },
+                  {
+                    key: 'passkeys',
+                    header: isKn ? 'ಪಾಸ್‌ಕೀಗಳು' : 'Passkeys',
+                    render: (u) => u.passkeyCount,
+                  },
                   {
                     key: 'role',
-                    header: 'Scope',
-                    render: (u) => (u.isPlatformAdmin ? 'Founder Admin' : 'Workspace User'),
+                    header: isKn ? 'ವ್ಯಾಪ್ತಿ' : 'Scope',
+                    render: (u) =>
+                      u.isPlatformAdmin
+                        ? isKn
+                          ? 'ಸ್ಥಾಪಕ ಆಡಳಿತ'
+                          : 'Founder Admin'
+                        : isKn
+                          ? 'ಕಾರ್ಯಕ್ಷೇತ್ರ ಬಳಕೆದಾರ'
+                          : 'Workspace User',
                   },
                   {
                     key: 'status',
-                    header: 'Status',
+                    header: isKn ? 'ಸ್ಥಿತಿ' : 'Status',
                     render: (u) => {
                       const s = humanizeStatus(u.status, locale);
                       return <StatusIndicator tone={s.tone} label={s.label} />;
@@ -428,10 +504,12 @@ export default function FounderCommandCentrePage() {
                   },
                   {
                     key: 'action',
-                    header: 'Moderation',
+                    header: isKn ? 'ನಿಯಂತ್ರಣ' : 'Moderation',
                     render: (u) =>
                       u.isPlatformAdmin ? (
-                        <span className="text-xs text-[#929395]">Protected</span>
+                        <span className="text-xs text-[#929395]">
+                          {isKn ? 'ಸಂರಕ್ಷಿತ' : 'Protected'}
+                        </span>
                       ) : (
                         <Button
                           type="button"
@@ -439,7 +517,13 @@ export default function FounderCommandCentrePage() {
                           variant={u.status === 'active' ? 'danger' : 'secondary'}
                           onClick={() => void handleToggleUserStatus(u)}
                         >
-                          {u.status === 'active' ? 'Suspend' : 'Reactivate'}
+                          {u.status === 'active'
+                            ? isKn
+                              ? 'ಸ್ಥಗಿತಗೊಳಿಸಿ'
+                              : 'Suspend'
+                            : isKn
+                              ? 'ಪುನಃ ಸಕ್ರಿಯಗೊಳಿಸಿ'
+                              : 'Reactivate'}
                         </Button>
                       ),
                   },
@@ -450,11 +534,12 @@ export default function FounderCommandCentrePage() {
             <SurfaceCard elevated>
               <div className="space-y-1">
                 <h2 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
-                  Tenant Support Summary Inspection
+                  {isKn ? 'ಸಂಸ್ಥೆಯ ಬೆಂಬಲ ಸಾರಾಂಶ ಪರಿಶೀಲನೆ' : 'Tenant Support Summary Inspection'}
                 </h2>
                 <p className="text-sm text-[#929395]">
-                  Requires an active tenant-owner authorization grant. Unlicensed tenant reads
-                  return HTTP 403.
+                  {isKn
+                    ? 'ಸಂಸ್ಥೆಯ ಮಾಲೀಕರು ನೀಡಿದ ಸಕ್ರಿಯ ಅನುಮತಿ (Support Grant) ಅಗತ್ಯವಿದೆ. ಅನುಮತಿ ಇಲ್ಲದೆ ವೀಕ್ಷಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ.'
+                    : 'Requires an active tenant-owner authorization grant. Unlicensed tenant reads return HTTP 403.'}
                 </p>
               </div>
               <form
@@ -465,7 +550,7 @@ export default function FounderCommandCentrePage() {
                 <div className="flex flex-wrap items-end gap-3">
                   <div className="min-w-[260px] flex-1">
                     <InputField
-                      label="Target Tenant ID"
+                      label={isKn ? 'ಸಂಸ್ಥೆ ಐಡಿ (Tenant ID)' : 'Target Tenant ID'}
                       placeholder="ten_..."
                       value={supportTenantId}
                       onChange={(e) => setSupportTenantId(e.target.value)}
@@ -473,7 +558,7 @@ export default function FounderCommandCentrePage() {
                     />
                   </div>
                   <Button type="submit" variant="secondary">
-                    Inspect Support Summary
+                    {isKn ? 'ಬೆಂಬಲ ಸಾರಾಂಶ ಪರಿಶೀಲಿಸಿ' : 'Inspect Support Summary'}
                   </Button>
                 </div>
                 {supportError ? (
@@ -483,9 +568,10 @@ export default function FounderCommandCentrePage() {
                 ) : null}
                 {supportSummary ? (
                   <div className="rounded-[6px] border border-[#3D7A5A] bg-[#101113] p-4 text-sm text-[#F1EDE6]">
-                    Grant <span className="font-mono">{supportSummary.grantId}</span> (
+                    {isKn ? 'ಅನುಮತಿ' : 'Grant'}{' '}
+                    <span className="font-mono">{supportSummary.grantId}</span> (
                     {supportSummary.scope}) · {supportSummary.tenant?.name} ·{' '}
-                    {supportSummary.projectCount} projects
+                    {supportSummary.projectCount} {isKn ? 'ಸೈಟ್‌ಗಳು' : 'projects'}
                   </div>
                 ) : null}
               </form>
@@ -493,34 +579,38 @@ export default function FounderCommandCentrePage() {
 
             <section className="space-y-3">
               <h2 className="font-editorial text-2xl font-semibold text-[#F1EDE6]">
-                Security & Governance Audit Trail
+                {isKn ? 'ಭದ್ರತೆ ಮತ್ತು ಆಡಳಿತ ಆಡಿಟ್ ದಾಖಲೆ' : 'Security & Governance Audit Trail'}
               </h2>
               <DataTable
-                caption="Audit Logs"
+                caption={isKn ? 'ಆಡಿಟ್ ದಾಖಲೆಗಳು' : 'Audit Logs'}
                 rows={auditLogs}
                 rowKey={(a) => a.id}
-                emptyLabel="No audit logs yet"
+                emptyLabel={isKn ? 'ಇನ್ನೂ ಆಡಿಟ್ ದಾಖಲೆಗಳಿಲ್ಲ' : 'No audit logs yet'}
                 columns={[
                   {
                     key: 'action',
-                    header: 'Action',
+                    header: isKn ? 'ಕ್ರಿಯೆ' : 'Action',
                     render: (a) => <span className="font-mono text-xs">{a.action}</span>,
                   },
                   {
                     key: 'tenant',
-                    header: 'Tenant',
+                    header: isKn ? 'ಸಂಸ್ಥೆ' : 'Tenant',
                     render: (a) => <span className="font-mono text-xs">{a.tenantId}</span>,
                   },
-                  { key: 'actor', header: 'Actor Role', render: (a) => a.actorRole },
+                  {
+                    key: 'actor',
+                    header: isKn ? 'ಪಾತ್ರ' : 'Actor Role',
+                    render: (a) => humanizeRole(a.actorRole, locale),
+                  },
                   {
                     key: 'entity',
-                    header: 'Entity',
+                    header: isKn ? 'ಘಟಕ' : 'Entity',
                     render: (a) => `${a.entityType}:${a.entityId.slice(0, 12)}`,
                   },
                   {
                     key: 'time',
-                    header: 'Timestamp',
-                    render: (a) => new Date(a.createdAt).toLocaleString(),
+                    header: isKn ? 'ಸಮಯ' : 'Timestamp',
+                    render: (a) => formatIndiaDate(a.createdAt, locale),
                   },
                 ]}
               />

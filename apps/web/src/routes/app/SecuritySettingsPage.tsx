@@ -15,6 +15,7 @@ import {
   useToast,
 } from '@nirmaan/ui';
 import { z } from 'zod';
+import { localizeApiError } from '../../i18n/errorMessages.js';
 import { apiRequest, ClientApiError, webauthnOptionsResponseSchema } from '../../lib/apiClient.js';
 import { useAuth } from '../../state/AuthContext.js';
 import { usePreferences } from '../../state/PreferencesContext.js';
@@ -61,12 +62,17 @@ export default function SecuritySettingsPage() {
       setData(res.data);
     } catch (err) {
       setErrorMessage(
-        err instanceof ClientApiError ? err.message : 'Unable to load passkey inventory.',
+        localizeApiError(
+          err,
+          locale,
+          'Unable to load passkey inventory.',
+          'ಪಾಸ್‌ಕೀ ಪಟ್ಟಿಯನ್ನು ಲೋಡ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.',
+        ),
       );
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [locale]);
 
   useEffect(() => {
     let active = true;
@@ -79,14 +85,19 @@ export default function SecuritySettingsPage() {
       .catch((err: unknown) => {
         if (!active) return;
         setErrorMessage(
-          err instanceof ClientApiError ? err.message : 'Unable to load passkey inventory.',
+          localizeApiError(
+            err,
+            locale,
+            'Unable to load passkey inventory.',
+            'ಪಾಸ್‌ಕೀ ಪಟ್ಟಿಯನ್ನು ಲೋಡ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.',
+          ),
         );
         setLoading(false);
       });
     return () => {
       active = false;
     };
-  }, []);
+  }, [locale]);
 
   async function performStepUpReauth(): Promise<void> {
     const opts = await apiRequest('/api/v1/auth/reauth/options', webauthnOptionsResponseSchema, {
@@ -127,10 +138,15 @@ export default function SecuritySettingsPage() {
         csrfToken,
       });
       setFriendlyName('');
-      pushToast({ title: 'Secondary passkey enrolled', tone: 'verified' });
+      pushToast({
+        title: locale === 'kn' ? 'ಹೆಚ್ಚುವರಿ ಪಾಸ್‌ಕೀ ನೋಂದಾಯಿಸಲಾಗಿದೆ' : 'Secondary passkey enrolled',
+        tone: 'verified',
+      });
       await loadPasskeys();
     } catch (err) {
-      setErrorMessage(err instanceof ClientApiError ? err.message : 'Failed to enroll passkey.');
+      setErrorMessage(
+        localizeApiError(err, locale, 'Failed to enroll passkey.', 'ಪಾಸ್‌ಕೀ ಸೇರಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.'),
+      );
     } finally {
       setBusy(false);
     }
@@ -166,10 +182,15 @@ export default function SecuritySettingsPage() {
           throw err;
         }
       }
-      pushToast({ title: 'Passkey revoked', tone: 'verified' });
+      pushToast({
+        title: locale === 'kn' ? 'ಪಾಸ್‌ಕೀ ರದ್ದುಪಡಿಸಲಾಗಿದೆ' : 'Passkey revoked',
+        tone: 'verified',
+      });
       await loadPasskeys();
     } catch (err) {
-      setErrorMessage(err instanceof ClientApiError ? err.message : 'Unable to revoke passkey.');
+      setErrorMessage(
+        localizeApiError(err, locale, 'Unable to revoke passkey.', 'ಪಾಸ್‌ಕೀ ರದ್ದುಪಡಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.'),
+      );
     } finally {
       setBusy(false);
     }
@@ -202,7 +223,12 @@ export default function SecuritySettingsPage() {
       await loadPasskeys();
     } catch (err) {
       setErrorMessage(
-        err instanceof ClientApiError ? err.message : 'Unable to regenerate recovery codes.',
+        localizeApiError(
+          err,
+          locale,
+          'Unable to regenerate recovery codes.',
+          'ಹೊಸ ರಿಕವರಿ ಕೋಡ್‌ಗಳನ್ನು ರಚಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.',
+        ),
       );
     } finally {
       setBusy(false);
@@ -221,7 +247,12 @@ export default function SecuritySettingsPage() {
       void navigate('/login', { replace: true });
     } catch (err) {
       setErrorMessage(
-        err instanceof ClientApiError ? err.message : 'Unable to revoke active sessions.',
+        localizeApiError(
+          err,
+          locale,
+          'Unable to revoke active sessions.',
+          'ಎಲ್ಲಾ ಸಾಧನಗಳಿಂದ ಸೈನ್ ಔಟ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.',
+        ),
       );
       setBusy(false);
     }
@@ -274,7 +305,11 @@ export default function SecuritySettingsPage() {
                 <h2 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
                   {locale === 'kn' ? 'ನೋಂದಾಯಿತ ಪಾಸ್‌ಕೀಗಳು' : 'Enrolled Passkeys'}
                 </h2>
-                <p className="text-sm text-[#929395]">{activePasskeysCount} active</p>
+                <p className="text-sm text-[#929395]">
+                  {locale === 'kn'
+                    ? `${activePasskeysCount} ಸಕ್ರಿಯವಾಗಿದೆ`
+                    : `${activePasskeysCount} active`}
+                </p>
               </div>
               <ul className="divide-y divide-[rgba(241,237,230,0.1)] pt-4">
                 {data.credentials.map((cred) => (
@@ -285,13 +320,35 @@ export default function SecuritySettingsPage() {
                     <div>
                       <p className="text-sm font-semibold text-[#F1EDE6]">{cred.friendlyName}</p>
                       <p className="text-xs text-[#929395]">
-                        {cred.deviceType} · {cred.backedUp ? 'Synced' : 'Device-bound'}
+                        {cred.deviceType === 'multiDevice'
+                          ? locale === 'kn'
+                            ? 'ಬಹು-ಸಾಧನ'
+                            : 'Multi-device'
+                          : locale === 'kn'
+                            ? 'ಏಕ ಸಾಧನ'
+                            : 'Single-device'}{' '}
+                        ·{' '}
+                        {cred.backedUp
+                          ? locale === 'kn'
+                            ? 'ಸಿಂಕ್ ಆಗಿದೆ'
+                            : 'Synced'
+                          : locale === 'kn'
+                            ? 'ಸಾಧನಕ್ಕೆ ಸೀಮಿತ'
+                            : 'Device-bound'}
                       </p>
                     </div>
                     <div className="flex items-center gap-2">
                       <StatusIndicator
                         tone={cred.revokedAt ? 'critical' : 'verified'}
-                        label={cred.revokedAt ? 'Revoked' : 'Active'}
+                        label={
+                          cred.revokedAt
+                            ? locale === 'kn'
+                              ? 'ರದ್ದುಗೊಂಡಿದೆ'
+                              : 'Revoked'
+                            : locale === 'kn'
+                              ? 'ಸಕ್ರಿಯ'
+                              : 'Active'
+                        }
                       />
                       {!cred.revokedAt && activePasskeysCount > 1 ? (
                         <Button
@@ -301,7 +358,7 @@ export default function SecuritySettingsPage() {
                           disabled={busy || !isOnline}
                           onClick={() => void handleRevokePasskey(cred.id)}
                         >
-                          Revoke
+                          {locale === 'kn' ? 'ರದ್ದುಮಾಡಿ' : 'Revoke'}
                         </Button>
                       ) : null}
                     </div>
@@ -312,7 +369,7 @@ export default function SecuritySettingsPage() {
               <div className="mt-4 space-y-3 border-t border-[rgba(241,237,230,0.12)] pt-4">
                 <InputField
                   label={locale === 'kn' ? 'ಹೊಸ ಪಾಸ್‌ಕೀ ಹೆಸರು' : 'New passkey label'}
-                  placeholder="Backup Office Device"
+                  placeholder={locale === 'kn' ? 'ಕಚೇರಿ ಫೋನ್' : 'Backup Office Device'}
                   value={friendlyName}
                   onChange={(e) => setFriendlyName(e.target.value)}
                 />
@@ -335,7 +392,9 @@ export default function SecuritySettingsPage() {
                   {locale === 'kn' ? 'ರಿಕವರಿ ಕೋಡ್‌ಗಳು ಮತ್ತು ಸೆಷನ್‌ಗಳು' : 'Recovery Codes & Sessions'}
                 </h2>
                 <p className="text-sm text-[#929395]">
-                  {data.recoveryCodesRemaining} unused codes remaining
+                  {locale === 'kn'
+                    ? `${data.recoveryCodesRemaining} ಬಳಸದ ಕೋಡ್‌ಗಳು ಬಾಕಿ ಇವೆ`
+                    : `${data.recoveryCodesRemaining} unused codes remaining`}
                 </p>
               </div>
               <div className="space-y-4 pt-4">

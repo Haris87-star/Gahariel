@@ -241,13 +241,17 @@ test.describe('Nirmaan Nexus Phase 2 WebAuthn, RBAC, Workspaces & Visual Audit',
 
     // Expand mobile preferences menu and enable High Contrast
     await contractorPage
-      .getByRole('button', { name: /ಸೆಟ್ಟಿಂಗ್ ಮತ್ತು ಮೆನು|Account & settings menu/i })
+      .getByRole('button', {
+        name: /ಖಾತೆ ಮತ್ತು ಸೆಟ್ಟಿಂಗ್ ಮೆನು|ಸೆಟ್ಟಿಂಗ್ ಮತ್ತು ಮೆನು|Account & settings menu/i,
+      })
       .click();
     await contractorPage.getByRole('button', { name: /ಹೆಚ್ಚು ಕಾಂಟ್ರಾಸ್ಟ್|High Contrast/i }).click();
     await expect(contractorPage.locator('html')).toHaveAttribute('data-contrast', 'high');
     // Close menu cleanly before taking simplified screenshot
     await contractorPage
-      .getByRole('button', { name: /ಸೆಟ್ಟಿಂಗ್ ಮತ್ತು ಮೆನು|Account & settings menu/i })
+      .getByRole('button', {
+        name: /ಖಾತೆ ಮತ್ತು ಸೆಟ್ಟಿಂಗ್ ಮೆನು|ಸೆಟ್ಟಿಂಗ್ ಮತ್ತು ಮೆನು|Account & settings menu/i,
+      })
       .click();
     const simpleAxe = await new AxeBuilder({ page: contractorPage })
       .withTags(['wcag2a', 'wcag2aa', 'wcag22aa'])

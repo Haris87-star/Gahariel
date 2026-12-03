@@ -24,7 +24,9 @@ import {
   useToast,
 } from '@nirmaan/ui';
 import { z } from 'zod';
-import { apiRequest, ClientApiError } from '../../lib/apiClient.js';
+import { formatIndiaDate } from '@nirmaan/domain';
+import { localizeApiError } from '../../i18n/errorMessages.js';
+import { apiRequest } from '../../lib/apiClient.js';
 import {
   CONSTRUCTION_CATEGORIES,
   labelFromCatalog,
@@ -168,7 +170,14 @@ export default function ContractorProjectDetailPage() {
       setSummaryData(sumRes.data);
       setMilestones(msRes.data.milestones);
     } catch (err) {
-      setError(err instanceof ClientApiError ? err.message : 'Unable to load project workspace.');
+      setError(
+        localizeApiError(
+          err,
+          locale,
+          'Unable to load project workspace.',
+          'ಸೈಟ್ ಮಾಹಿತಿಯನ್ನು ಲೋಡ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.',
+        ),
+      );
     } finally {
       setLoading(false);
     }
@@ -184,7 +193,13 @@ export default function ContractorProjectDetailPage() {
     if (!projectId) return;
     const weightBps = parsePercentToBps(msPercent);
     if (weightBps === null) {
-      pushToast({ title: 'Enter milestone weight between 0 and 100%.', tone: 'critical' });
+      pushToast({
+        title:
+          locale === 'kn'
+            ? '0 ರಿಂದ 100% ಒಳಗಿನ ಹಂತದ ತೂಕ ನಮೂದಿಸಿ.'
+            : 'Enter milestone weight between 0 and 100%.',
+        tone: 'critical',
+      });
       return;
     }
     setSaving(true);
@@ -204,7 +219,12 @@ export default function ContractorProjectDetailPage() {
       await loadProjectWorkspace();
     } catch (err) {
       pushToast({
-        title: err instanceof ClientApiError ? err.message : 'Unable to add milestone.',
+        title: localizeApiError(
+          err,
+          locale,
+          'Unable to add milestone.',
+          'ಹಂತವನ್ನು ಸೇರಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.',
+        ),
         tone: 'critical',
       });
     } finally {
@@ -230,7 +250,12 @@ export default function ContractorProjectDetailPage() {
       await loadProjectWorkspace();
     } catch (err) {
       pushToast({
-        title: err instanceof ClientApiError ? err.message : 'Unable to update milestone.',
+        title: localizeApiError(
+          err,
+          locale,
+          'Unable to update milestone.',
+          'ಹಂತವನ್ನು ನವೀಕರಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.',
+        ),
         tone: 'critical',
       });
     }
@@ -256,7 +281,12 @@ export default function ContractorProjectDetailPage() {
       await loadProjectWorkspace();
     } catch (err) {
       pushToast({
-        title: err instanceof ClientApiError ? err.message : 'Unable to update site.',
+        title: localizeApiError(
+          err,
+          locale,
+          'Unable to update site.',
+          'ಸೈಟ್ ಸ್ಥಿತಿ ಬದಲಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.',
+        ),
         tone: 'critical',
       });
     } finally {
@@ -272,11 +302,19 @@ export default function ContractorProjectDetailPage() {
         method: 'DELETE',
         csrfToken,
       });
-      pushToast({ title: 'Draft site deleted', tone: 'verified' });
+      pushToast({
+        title: locale === 'kn' ? 'ಖಾಲಿ ಸೈಟ್ ಅಳಿಸಲಾಗಿದೆ' : 'Draft site deleted',
+        tone: 'verified',
+      });
       void navigate('/app/contractor', { replace: true });
     } catch (err) {
       pushToast({
-        title: err instanceof ClientApiError ? err.message : 'Cannot delete active site.',
+        title: localizeApiError(
+          err,
+          locale,
+          'Cannot delete active site.',
+          'ಸಕ್ರಿಯ ಸೈಟ್ ಅಥವಾ ದಾಖಲೆಗಳಿರುವ ಸೈಟ್ ಅಳಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ.',
+        ),
         tone: 'critical',
       });
     } finally {
@@ -299,7 +337,10 @@ export default function ContractorProjectDetailPage() {
         {loading ? (
           <LoadingState label={t.statusPage.loadingLabel} />
         ) : error || !project || !summaryData ? (
-          <StatusIndicator tone="critical" label={error ?? 'Site not found'} />
+          <StatusIndicator
+            tone="critical"
+            label={error ?? (locale === 'kn' ? 'ಸೈಟ್ ಕಂಡುಬಂದಿಲ್ಲ' : 'Site not found')}
+          />
         ) : (
           <>
             {/* Architectural Non-Photographic Site Datum Header (Deferred Remote Media Safe) */}
@@ -396,67 +437,86 @@ export default function ContractorProjectDetailPage() {
             </div>
 
             {/* Strictly Separated Financial Reconciliation Buckets */}
-            <section aria-label="Site financial separation">
+            <section
+              aria-label={locale === 'kn' ? 'ಸೈಟ್ ಹಣಕಾಸು ವಿಂಗಡಣೆ' : 'Site financial separation'}
+            >
               <h2 className="mb-3 font-editorial text-2xl font-semibold text-[#F1EDE6]">
                 {locale === 'kn' ? 'ಸೈಟ್ ಹಣಕಾಸು ಸಾರಾಂಶ (ಪ್ರತ್ಯೇಕ ಲೆಕ್ಕ)' : 'Site Financial Separation'}
               </h2>
               <div className="grid grid-cols-2 divide-x divide-[rgba(198,164,119,0.18)] border-y border-[rgba(198,164,119,0.18)] lg:grid-cols-6">
                 <div className="px-3 py-3.5">
-                  <p className="text-xs font-semibold text-[#C6A477] uppercase">Quoted</p>
+                  <p className="text-xs font-semibold text-[#C6A477] uppercase">
+                    {locale === 'kn' ? 'ಕೊಟೇಷನ್ ಮೊತ್ತ' : 'Quoted'}
+                  </p>
                   <p className="mt-1 font-editorial text-xl font-semibold text-[#F1EDE6]">
                     <MoneyAmount paise={summaryData.summary.quotedAmountPaise} />
                   </p>
                 </div>
                 <div className="px-3 py-3.5">
-                  <p className="text-xs font-semibold text-[#C6A477] uppercase">Agreed Contract</p>
+                  <p className="text-xs font-semibold text-[#C6A477] uppercase">
+                    {locale === 'kn' ? 'ಒಪ್ಪಂದದ ಮೊತ್ತ' : 'Agreed Contract'}
+                  </p>
                   <p className="mt-1 font-editorial text-xl font-semibold text-[#F1EDE6]">
                     <MoneyAmount paise={summaryData.summary.agreedContractValuePaise} />
                   </p>
                 </div>
                 <div className="px-3 py-3.5">
-                  <p className="text-xs font-semibold text-[#C6A477] uppercase">Received</p>
+                  <p className="text-xs font-semibold text-[#C6A477] uppercase">
+                    {locale === 'kn' ? 'ಬಂದ ಹಣ' : 'Received'}
+                  </p>
                   <p className="mt-1 font-editorial text-xl font-semibold text-[#F1EDE6]">
                     <MoneyAmount paise={summaryData.summary.paymentsReceivedPaise} />
                   </p>
                   {summaryData.summary.pendingPaymentsPaise > 0 ? (
                     <p className="text-xs text-[#C68B3C]">
-                      +<MoneyAmount paise={summaryData.summary.pendingPaymentsPaise} /> pending
+                      +<MoneyAmount paise={summaryData.summary.pendingPaymentsPaise} />{' '}
+                      {locale === 'kn' ? 'ಬಾಕಿ ಕ್ಲಿಯರೆನ್ಸ್' : 'pending'}
                     </p>
                   ) : null}
                 </div>
                 <div className="px-3 py-3.5">
-                  <p className="text-xs font-semibold text-[#C6A477] uppercase">Cust. Balance</p>
+                  <p className="text-xs font-semibold text-[#C6A477] uppercase">
+                    {locale === 'kn' ? 'ಗ್ರಾಹಕ ಬಾಕಿ' : 'Cust. Balance'}
+                  </p>
                   <p className="mt-1 font-editorial text-xl font-semibold text-[#F1EDE6]">
                     <MoneyAmount paise={summaryData.summary.outstandingCustomerBalancePaise} />
                   </p>
                 </div>
                 <div className="px-3 py-3.5">
                   <p className="text-xs font-semibold text-[#C6A477] uppercase">
-                    Expenses (Incurred)
+                    {locale === 'kn' ? 'ಖರ್ಚು (ಸೈಟ್)' : 'Expenses (Incurred)'}
                   </p>
                   <p className="mt-1 font-editorial text-xl font-semibold text-[#F1EDE6]">
                     <MoneyAmount paise={summaryData.summary.expensesIncurredPaise} />
                   </p>
                   <p className="text-xs text-[#929395]">
-                    Unpaid: <MoneyAmount paise={summaryData.summary.expensesUnpaidPaise} />
+                    {locale === 'kn' ? 'ಪಾವತಿಸಬೇಕಾದದ್ದು:' : 'Unpaid:'}{' '}
+                    <MoneyAmount paise={summaryData.summary.expensesUnpaidPaise} />
                   </p>
                 </div>
                 <div className="px-3 py-3.5">
-                  <p className="text-xs font-semibold text-[#C6A477] uppercase">Wages (Earned)</p>
+                  <p className="text-xs font-semibold text-[#C6A477] uppercase">
+                    {locale === 'kn' ? 'ಕೂಲಿ (ಗಳಿಸಿದ)' : 'Wages (Earned)'}
+                  </p>
                   <p className="mt-1 font-editorial text-xl font-semibold text-[#F1EDE6]">
                     <MoneyAmount paise={summaryData.summary.wagesEarnedPaise} />
                   </p>
                   <p className="text-xs text-[#929395]">
-                    Due: <MoneyAmount paise={summaryData.summary.outstandingWagesPaise} />
+                    {locale === 'kn' ? 'ಬಾಕಿ ಕೂಲಿ:' : 'Due:'}{' '}
+                    <MoneyAmount paise={summaryData.summary.outstandingWagesPaise} />
                   </p>
                 </div>
               </div>
               <p className="mt-2 text-xs text-[#929395]">
-                Operating cash movement (Inflow − Cash Outflow):{' '}
+                {locale === 'kn'
+                  ? 'ನಗದು ಹರಿವು ವ್ಯತ್ಯಾಸ (ಬಂದ ಹಣ − ನಗದು ಹೊರಹರಿವು): '
+                  : 'Operating cash movement (Inflow − Cash Outflow): '}
                 <strong className="text-[#F1EDE6]">
                   <MoneyAmount paise={summaryData.summary.netOperatingCashMovementPaise} showSign />
                 </strong>{' '}
-                — excludes unpaid liabilities and is not final project profit.
+                {locale === 'kn'
+                  ? '— ಇದರಲ್ಲಿ ಬಾಕಿ ಬಿಲ್‌ಗಳು ಸೇರಿಲ್ಲ ಮತ್ತು ಇದು ಅಂತಿಮ ಲಾಭವಲ್ಲ.'
+                  : '— excludes unpaid liabilities and is not final project profit.'}
               </p>
             </section>
 
@@ -490,8 +550,11 @@ export default function ContractorProjectDetailPage() {
                             {ms.sortOrder}. {ms.title}
                           </p>
                           <p className="text-xs text-[#929395]">
-                            Weight: {(ms.weightBps / 100).toFixed(0)}%
-                            {ms.targetDate ? ` · Target ${ms.targetDate}` : ''}
+                            {locale === 'kn' ? 'ತೂಕ:' : 'Weight:'} {(ms.weightBps / 100).toFixed(0)}
+                            %
+                            {ms.targetDate
+                              ? ` · ${locale === 'kn' ? 'ಗುರಿ' : 'Target'} ${formatIndiaDate(ms.targetDate, locale)}`
+                              : ''}
                           </p>
                         </div>
                         <div className="flex flex-wrap items-center gap-2">
@@ -519,7 +582,7 @@ export default function ContractorProjectDetailPage() {
               >
                 <InputField
                   label={locale === 'kn' ? 'ಹಂತದ ಹೆಸರು' : 'Milestone stage'}
-                  placeholder="Roof slab casting"
+                  placeholder={locale === 'kn' ? 'ರೂಫ್ ಸ್ಲ್ಯಾಬ್ ಕಾಂಕ್ರೀಟ್' : 'Roof slab casting'}
                   value={msTitle}
                   onChange={(e) => setMsTitle(e.target.value)}
                   required
@@ -592,8 +655,9 @@ export default function ContractorProjectDetailPage() {
                 </Button>
               </div>
               <p className="mt-2 text-xs text-[#929395]">
-                Sites with issued agreements or financial history cannot be silently deleted or
-                terminated without formal settlement.
+                {locale === 'kn'
+                  ? 'ನೀಡಲಾದ ಒಪ್ಪಂದಗಳು ಅಥವಾ ಹಣಕಾಸು ದಾಖಲೆಗಳಿರುವ ಸೈಟ್‌ಗಳನ್ನು ಮೌನವಾಗಿ ಅಳಿಸಲು ಅಥವಾ ಮುಕ್ತಾಯಗೊಳಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ.'
+                  : 'Sites with issued agreements or financial history cannot be silently deleted or terminated without formal settlement.'}
               </p>
             </SurfaceCard>
           </>
