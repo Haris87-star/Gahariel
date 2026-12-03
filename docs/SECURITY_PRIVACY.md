@@ -26,16 +26,45 @@ Primary threats addressed:
 - **Sessions:**
   - `32`-byte CSPRNG session token stored **hashed (SHA-256)** in `sessions.token_hash` (cookie theft/DB read cannot replay raw tokens).
   - Delivered via `__Host-nn_session` cookie in HTTPS production (`nn_session` fallback on HTTP `localhost`/`127.0.0.1`), `HttpOnly; SameSite=Lax; Path=/`, 12-hour idle expiry, 7-day absolute max, rotated on workspace switches and immediate server-side revocation on logout / `logout-all` / tenant or user suspension.
+  - **No Automatic Caching of Private API Responses:** Authenticated API responses MUST emit `Cache-Control: no-store, private` (plus `Vary: Origin, Cookie`) so shared proxies/CDNs never cache private tenant/user data.
   - Shared-device sign-out wipes IndexedDB Dexie stores, private Cache Storage entries, and `sessionStorage`.
 
 ---
 
-## 3. Transport, Input, Upload & Injection Defenses
+## 2A. Anti-Piracy & Server-Authoritative Subscription Entitlements (`ADR-019`)
 
-- **HTTPS Everywhere:** HSTS (`max-age=31536000; includeSubDomains`), strict CSP (`default-src 'self'`; no `unsafe-inline` scripts), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`.
-- **CSRF Protection:** Double-submit / session-bound `X-CSRF-Token` header + strict `Origin` verification on all cookie-authenticated mutations.
-- **SQL Injection Prevention:** 100% parameterized D1 `.bind(...)` queries; zero string interpolation of user input into SQL.
-- **XSS Prevention:** React escaping + strict CSP + server-side Zod validation stripping unexpected HTML; printable views avoid `dangerouslySetInnerHTML`.
+- **Threat Assumption:** Because web/PWA JavaScript executes on user-controlled devices, copying frontend bundles, editing `localStorage`, or building modified clients **cannot be completely prevented**. Security MUST NOT rely on JavaScript obfuscation, CORS headers, client-side integrity checks, device identifiers, or hidden navigation links.
+- **Backend Enforcement Gate:** Every protected API operation verifies: (1) valid hashed session, (2) tenant membership & user/tenant active status, (3) role & project membership permissions, and (4) authoritative server-side `subscription_entitlements` bound to `tenant_id`. Sensitive financial calculations, quotes, ScopeLock rules, and privileged mutations live solely on the backend.
+- **Abuse & Billing Fraud Prevention:**
+  - Client-submitted `subscription_tier`, `isPremium`, role hints, or promotional flags are ignored or rejected (`403`).
+  - Complimentary premium access, lifetime complimentary grants (without recurring charges), temporary trials, promotional extensions, and suspension/revocation are managed strictly inside Founder Command Centre (`/app/admin/subscriptions`), gated by `platform_admin` + recent WebAuthn step-up authentication (`recent_auth_at <= 15 minutes`), logged immutably to `audit_logs`, and bound strictly to unique `tenant_id` (zero hardcoded personal names, phones, emails, or family flags; never grants `platform_admin`).
+  - Future payment gateway integrations (disabled under `₹0` rule) MUST verify cryptographic webhook signatures, fetch/confirm authoritative provider payment status, enforce idempotent event consumption (`event_id`), and reject replayed/forged billing callbacks.
+
+---
+
+## 2B. Dual-Channel OTP Authentication, Canonical Identity & Provider Boundaries (`ADR-020`, `ADR-021`, `ADR-022`)
+
+- **Extend WebAuthn Without Replacing It:** Email OTP and SMS OTP (`E.164` normalized phone numbers) provide optional verification, onboarding, and login paths mapped to one canonical `users` record—preserving all existing WebAuthn passkeys and 128-bit single-use recovery codes. Users without email addresses can register and authenticate via phone without synthesizing fake `@nirmaan` emails.
+- **Canonical Identity & Anti-Takeover:** Unverified email addresses or phone numbers NEVER auto-merge accounts and NEVER authenticate sessions. Adding or changing a secondary contact method requires authenticated step-up verification and verified OTP ownership of the new channel.
+- **Cryptographic & Operational OTP Controls (OWASP ASVS 5.0 Chapter 6 / WSTG Aligned):**
+  - **Entropy & Lifetime:** Cryptographically random (`crypto.getRandomValues`) 6-digit codes (or vetted verification provider), strict 5-minute TTL (`300` seconds), single-use atomic consumption (`RAISE(ABORT)` guard against duplicate/concurrent verification), challenge & explicit `purpose` binding (`register_phone`, `register_email`, `login_phone`, `login_email`, `link_contact`, `recovery`).
+  - **Keyed Verification Digest:** Stored internally as keyed `HMAC-SHA-256(OTP_PEPPER_SECRET, challengeId || ':' || purpose || ':' || otp)`—never plaintext and never an unsalted/unkeyed hash of a 6-digit code.
+  - **Abuse & Enumeration Defenses:** Max 5 failed verification attempts per challenge, minimum `60s` resend cooldown, multi-layer rate limiting (per-account, per-destination, per-IP, and global daily spend cap), Cloudflare Turnstile hookability pre-launch, generic API responses reducing account enumeration, and atomic session rotation upon successful OTP verification.
+  - **Zero Leakage & Test Adapter Isolation:** OTP codes MUST NEVER appear in production API responses, browser console, server logs, screenshots, Git history, or Founder Command Centre dashboards. Universal OTPs and fixed production test codes are forbidden; automated tests use an isolated test-only adapter strictly gated outside production/staging live traffic.
+- **Privileged Auth Protection (`auth_method` Enforcement):**
+  - OTP-only sessions (`auth_method = 'otp_sms' | 'otp_email'`) are **strictly blocked (`403`)** from `/app/admin/*` routes, founder account recovery, complimentary subscription grants, tenant/user suspension, `support_access_grants` escalation, `requireRecentAuth` step-up bypass, and silent enrollment of privileged passkeys. `platform_admin` authentication remains strictly locked to phishing-resistant WebAuthn passkeys (`userVerification: 'required'`) + 128-bit salted recovery codes.
+- **Accessible Auth Safety:** Prioritize biometric/device screen-lock WebAuthn passkeys after assisted onboarding; provide Kannada spoken instructions on how OTP works, large accessible inputs, and WebOTP/SMS-autofill support—while **never reading numeric OTP codes aloud automatically in public environments**.
+- **OTP Provider & India TRAI DLT Governance (`ADR-021`):** Both Email and SMS OTP channels use replaceable provider adapters kept `disabled` during the `₹0` closed pilot until explicit founder authorization, verified sender domain (SPF/DKIM/DMARC), Indian TRAI DLT Principal Entity + Header + Content Template approval (mandatory for Indian `+91` transactional SMS; ~₹5,000–₹5,900 one-time DLT fee, ~₹0.15–₹0.25/SMS on India-native gateways vs ~$0.05+$0.083/OTP on Twilio Verify with ILDO masking risk), and verified live delivery + security testing.
+  - _(Email provider note: Cloudflare Workers Free Email Sending restricts outbound recipients to pre-verified addresses only; production external OTPs require Workers Paid or an external provider such as Resend [`100/day`, `3,000/mo`, 3 custom domains, GDPR DPA] or Brevo [`300/day` w/ branding, custom domain required] or Postmark [`100/mo` dev tier].)_
+
+---
+
+## 3. OWASP ASVS Application Security Hardening (Transport, Input, Cache & Incident Controls)
+
+- **HTTPS Everywhere & Security Headers:** HSTS (`max-age=31536000; includeSubDomains`), strict CSP (`default-src 'self'`; no `unsafe-inline` scripts), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, and `Cache-Control: no-store, private` on all authenticated API endpoints.
+- **Server-Side Access Control & CSRF:** Deny-by-default RBAC + `tenant_id` membership + `project_memberships` + entitlement gate on every route; double-submit / session-bound `X-CSRF-Token` + strict `Origin` verification on all cookie-authenticated mutations.
+- **SQL Injection & Input Validation:** 100% parameterized D1 `.bind(...)` queries; zero SQL string interpolation; strict server-side Zod schemas, bounded integers (`|amount_paise| <= 1_000_000_000_000`), and React escaping against XSS.
+- **Dependency, Audit, Backup & Incident Controls:** Automated `pnpm audit --audit-level=high` in CI, immutable `audit_logs` + `RAISE(ABORT)` guards, 7-day D1 Time Travel + documented restore drills, active rate-limiting/anomaly logging (brute-force/OTP flooding/failed admin probes), session `logout-all` / tenant suspension incident response, private GitHub repository (`main`/`develop` protection), and zero secrets in `apps/web/` or `.git`.
 - **Secure File Uploads:**
   - Strict MIME allow-list (`image/jpeg`, `image/png`, `image/webp`, `application/pdf`, `audio/webm`, `audio/ogg`).
   - Magic-byte inspection on Worker before writing to R2 (reject disguised `.html`/`.svg`/`.exe` uploads—SVG uploads disallowed to prevent stored XSS).

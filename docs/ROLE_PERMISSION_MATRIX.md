@@ -17,36 +17,39 @@
 
 Legend: `FULL` = Create/Read/Update (per workflow rules) | `READ` = View | `OWN` = Own records only | `SUBMIT` = Propose/Draft only | `REDACTED` = Returned without private contractor cost/margin fields | `DENY` = `403 Forbidden`
 
-| Resource / Action                | `contractor_owner`  |  `contractor_manager`  | `supervisor_engineer` | `worker_subcontractor` |     `customer`     |     `supplier`      | `accountant` | `platform_admin` |
-| :------------------------------- | :-----------------: | :--------------------: | :-------------------: | :--------------------: | :----------------: | :-----------------: | :----------: | :--------------: |
-| **Tenant Settings & Ownership**  |        FULL         |          READ          |         DENY          |          DENY          |        DENY        |        DENY         |     DENY     |  Metadata Only*  |
-| **Grant Support Access**         |        FULL         |          DENY          |         DENY          |          DENY          |        DENY        |        DENY         |     DENY     |       DENY       |
-| **Projects (Create / Assign)**   |        FULL         |          FULL          |    READ (Assigned)    |    READ (Assigned)     |  READ (Assigned)   | READ (Assigned POs) |     READ     |       DENY       |
-| **Customer Directory Records**   |        FULL         |          FULL          |         DENY          |          DENY          |        DENY        |        DENY         |     READ     |       DENY       |
-| **SiteSync Milestones**          |        FULL         |          FULL          | FULL (Assigned Site)  |          DENY          |  READ (Assigned)   |        DENY         |     READ     |       DENY       |
-| **Quotations (Create / Send)**   |        FULL         |          FULL          |         DENY          |          DENY          |  READ (REDACTED)   |        DENY         |     READ     |       DENY       |
-| **Contract Versions (Append)**   |        FULL         |          FULL          |         DENY          |          DENY          |  READ (REDACTED)   |        DENY         |     READ     |       DENY       |
-| **ScopeLock CR (Phase 4)**       |        FULL         |          FULL          |        SUBMIT         |          DENY          |       SUBMIT       |        DENY         |     DENY     |       DENY       |
-| **ScopeLock Contractor Approve** |       APPROVE       | APPROVE (if delegated) |         DENY          |          DENY          |        DENY        |        DENY         |     DENY     |       DENY       |
-| **ScopeLock Customer Approve**   |        DENY         |          DENY          |         DENY          |          DENY          |      APPROVE       |        DENY         |     DENY     |       DENY       |
-| **ScopeLock Implement (v2)**     |       EXECUTE       |        EXECUTE         |         DENY          |          DENY          |        DENY        |        DENY         |     DENY     |       DENY       |
-| **Project Financial Summary**    |        FULL         |          FULL          |         DENY          |          DENY          |        DENY        |        DENY         |     READ     |       DENY       |
-| **Customer Payment Ledger**      |        FULL         |          FULL          |         DENY          |          DENY          |  READ (Assigned)   |        DENY         |     FULL     |       DENY       |
-| **Expenses (Project / Reverse)** |        FULL         |          FULL          |  CREATE/READ (Site)   |          DENY          |        DENY        |        DENY         | READ/REVERSE |       DENY       |
-| **Expenses (Business Overhead)** |        FULL         |          FULL          |         DENY          |          DENY          |        DENY        |        DENY         | READ/REVERSE |       DENY       |
-| **Worker Profiles Directory**    |        FULL         |          FULL          |   READ (Site Scope)   |          DENY          |        DENY        |        DENY         |     READ     |       DENY       |
-| **Attendance & Corrections**     |        FULL         |          FULL          |      LOG (Site)       |          OWN           |        DENY        |        DENY         |     READ     |       DENY       |
-| **Wage Advances & Payouts**      |        FULL         |          FULL          |         DENY          |          OWN           |        DENY        |        DENY         |     FULL     |       DENY       |
-| **Work Tasks & Dependencies**    |        FULL         |          FULL          |      FULL (Site)      |     OWN (Progress)     | READ (Milestones)  |        DENY         |     DENY     |       DENY       |
-| **Inspections & HiddenWorks**    |        READ         |          READ          |   FULL (Qualified)    |      SUBMIT Photo      |  READ (Approved)   |        DENY         |     DENY     |       DENY       |
-| **Dependency Override**          | APPROVE (w/ reason) |          DENY          |  APPROVE (w/ reason)  |          DENY          |        DENY        |        DENY         |     DENY     |       DENY       |
-| **Purchase Orders & Deliveries** |        FULL         |          FULL          |    VERIFY Delivery    |    REQUEST Material    |        DENY        |       OWN POs       |     READ     |       DENY       |
-| **Media Assets**                 |        FULL         |          FULL          |     Site Uploads      |      Task Uploads      | `customer_shared`  |  Delivery Challans  |   Receipts   |       DENY       |
-| **VoiceOS Drafts**               |         OWN         |          OWN           |          OWN          |          OWN           |     DENY (P0)      |        DENY         |     DENY     |       DENY       |
-| **Building Passport**            |        FULL         |          FULL          |    SUBMIT Records     |          DENY          |  READ / TRANSFER   |        DENY         |     DENY     |       DENY       |
-| **TrustLedger Audit Logs**       |        READ         |          READ          |         DENY          |          DENY          | Own Project Events |        DENY         |     READ     | Platform Events  |
+| Resource / Action                | `contractor_owner`  |  `contractor_manager`  | `supervisor_engineer` | `worker_subcontractor` |     `customer`     |     `supplier`      | `accountant` |  `platform_admin`  |
+| :------------------------------- | :-----------------: | :--------------------: | :-------------------: | :--------------------: | :----------------: | :-----------------: | :----------: | :----------------: |
+| **Tenant Settings & Ownership**  |        FULL         |          READ          |         DENY          |          DENY          |        DENY        |        DENY         |     DENY     |   Metadata Only*   |
+| **Grant Support Access**         |        FULL         |          DENY          |         DENY          |          DENY          |        DENY        |        DENY         |     DENY     |        DENY        |
+| **Projects (Create / Assign)**   |        FULL         |          FULL          |    READ (Assigned)    |    READ (Assigned)     |  READ (Assigned)   | READ (Assigned POs) |     READ     |        DENY        |
+| **Customer Directory Records**   |        FULL         |          FULL          |         DENY          |          DENY          |        DENY        |        DENY         |     READ     |        DENY        |
+| **SiteSync Milestones**          |        FULL         |          FULL          | FULL (Assigned Site)  |          DENY          |  READ (Assigned)   |        DENY         |     READ     |        DENY        |
+| **Quotations (Create / Send)**   |        FULL         |          FULL          |         DENY          |          DENY          |  READ (REDACTED)   |        DENY         |     READ     |        DENY        |
+| **Contract Versions (Append)**   |        FULL         |          FULL          |         DENY          |          DENY          |  READ (REDACTED)   |        DENY         |     READ     |        DENY        |
+| **ScopeLock CR (Phase 4)**       |        FULL         |          FULL          |        SUBMIT         |          DENY          |       SUBMIT       |        DENY         |     DENY     |        DENY        |
+| **ScopeLock Contractor Approve** |       APPROVE       | APPROVE (if delegated) |         DENY          |          DENY          |        DENY        |        DENY         |     DENY     |        DENY        |
+| **ScopeLock Customer Approve**   |        DENY         |          DENY          |         DENY          |          DENY          |      APPROVE       |        DENY         |     DENY     |        DENY        |
+| **ScopeLock Implement (v2)**     |       EXECUTE       |        EXECUTE         |         DENY          |          DENY          |        DENY        |        DENY         |     DENY     |        DENY        |
+| **Project Financial Summary**    |        FULL         |          FULL          |         DENY          |          DENY          |        DENY        |        DENY         |     READ     |        DENY        |
+| **Customer Payment Ledger**      |        FULL         |          FULL          |         DENY          |          DENY          |  READ (Assigned)   |        DENY         |     FULL     |        DENY        |
+| **Expenses (Project / Reverse)** |        FULL         |          FULL          |  CREATE/READ (Site)   |          DENY          |        DENY        |        DENY         | READ/REVERSE |        DENY        |
+| **Expenses (Business Overhead)** |        FULL         |          FULL          |         DENY          |          DENY          |        DENY        |        DENY         | READ/REVERSE |        DENY        |
+| **Worker Profiles Directory**    |        FULL         |          FULL          |   READ (Site Scope)   |          DENY          |        DENY        |        DENY         |     READ     |        DENY        |
+| **Attendance & Corrections**     |        FULL         |          FULL          |      LOG (Site)       |          OWN           |        DENY        |        DENY         |     READ     |        DENY        |
+| **Wage Advances & Payouts**      |        FULL         |          FULL          |         DENY          |          OWN           |        DENY        |        DENY         |     FULL     |        DENY        |
+| **Work Tasks & Dependencies**    |        FULL         |          FULL          |      FULL (Site)      |     OWN (Progress)     | READ (Milestones)  |        DENY         |     DENY     |        DENY        |
+| **Inspections & HiddenWorks**    |        READ         |          READ          |   FULL (Qualified)    |      SUBMIT Photo      |  READ (Approved)   |        DENY         |     DENY     |        DENY        |
+| **Dependency Override**          | APPROVE (w/ reason) |          DENY          |  APPROVE (w/ reason)  |          DENY          |        DENY        |        DENY         |     DENY     |        DENY        |
+| **Purchase Orders & Deliveries** |        FULL         |          FULL          |    VERIFY Delivery    |    REQUEST Material    |        DENY        |       OWN POs       |     READ     |        DENY        |
+| **Media Assets**                 |        FULL         |          FULL          |     Site Uploads      |      Task Uploads      | `customer_shared`  |  Delivery Challans  |   Receipts   |        DENY        |
+| **VoiceOS Drafts**               |         OWN         |          OWN           |          OWN          |          OWN           |     DENY (P0)      |        DENY         |     DENY     |        DENY        |
+| **Building Passport**            |        FULL         |          FULL          |    SUBMIT Records     |          DENY          |  READ / TRANSFER   |        DENY         |     DENY     |        DENY        |
+| **TrustLedger Audit Logs**       |        READ         |          READ          |         DENY          |          DENY          | Own Project Events |        DENY         |     READ     |  Platform Events   |
+| **Tenant Entitlements View**     |        READ         |          READ          |         DENY          |          DENY          |        DENY        |        DENY         |     READ     |        FULL        |
+| **Complimentary / Trial Grants** |        DENY         |          DENY          |         DENY          |          DENY          |        DENY        |        DENY         |     DENY     | FULL (Passkey\*\*) |
 
-_\*Platform Admin sees tenant status, member count, storage bytes, and API error metrics—never financial figures unless a time-boxed `support_access_grants` token is active._
+_\*Platform Admin sees tenant status, member count, storage bytes, and API error metrics—never financial figures unless a time-boxed `support_access_grants` token is active._  
+_\*\*`platform_admin` actions, complimentary/lifetime/trial subscription modifications, and high-risk security operations require phishing-resistant WebAuthn passkey authentication + recent step-up (`<= 15m`); OTP-only sessions are strictly denied (`403`)._
 
 ---
 
@@ -56,3 +59,4 @@ _\*Platform Admin sees tenant status, member count, storage bytes, and API error
 2. **Project Membership Check:** For `supervisor_engineer`, `worker_subcontractor`, `customer`, and `supplier`, having a `tenant_membership` alone is **insufficient**; the user must also have a matching `project_memberships` row for `:projectId`.
 3. **DTO Separation:** Customer endpoints must construct responses from explicit allow-listed fields (`CustomerProjectDto`, `CustomerChangeRequestDto`)—never `SELECT *` minus excluded keys—so newly added internal columns cannot accidentally leak.
 4. **Cross-Role Same-User Support:** A single user account may hold multiple roles across different projects or tenants (e.g., an independent plumber working for two contractors). Active tenant switching updates `sessions.active_tenant_id`, and project checks run against `(tenant_id, project_id, user_id)`.
+5. **Authentication Strength & Server Entitlement Enforcement:** Protected routes verify BOTH role/project permissions AND server-authoritative `subscription_entitlements` (ignoring client-supplied tier hints). Privileged `platform_admin` routes, step-up checks (`requireRecentAuth`), and passkey management strictly require WebAuthn passkey or strong authentication; **OTP-only sessions (`otp_sms` / `otp_email`) are rejected (`403`)** for Founder Command Centre access, complimentary grants, account suspension, or silent privileged passkey enrollment.

@@ -43,7 +43,7 @@ Given the **December 25, 2026** private demonstration target (23 days from Phase
 
 - **P0 (Launch-Critical — Private Demo & Pilot Core):**
   - **One Unified Installable PWA:** Single frontend application with role-specific lazy-loaded workspaces (including isolated Founder Command Centre routes gated by server-side authorization; never a separate admin frontend).
-  - Multi-tenant auth, session security, tenant isolation, invite onboarding; public signup strictly blocked from creating `platform_admin`; phishing-resistant MFA / WebAuthn passkeys targeted for privileged founder accounts; dev credentials, source code access, infra secrets, and deploy controls kept outside the public app.
+  - Multi-tenant auth, session security, tenant isolation, invite onboarding; extendable before public onboarding with dual-channel SMS OTP (`E.164`) + Email OTP over canonical identities (extending—never replacing—WebAuthn passkeys, allowing email-less phone onboarding without fake email identities, never auto-merging unverified matches, prioritizing fingerprint/screen-lock passkeys post-onboarding, and never auto-speaking OTP digits aloud in public). Public signup strictly blocked from creating `platform_admin`; OTP-only sessions strictly barred from privileged founder routes; phishing-resistant WebAuthn passkeys required for founder accounts; dev credentials, source code access, infra secrets, and deploy controls kept outside the public app.
   - Imperial Noir UI + High-Contrast mode + Kannada (`kn`) & English (`en`) UI strings.
   - Contractor Workspace: Projects/Sites, Quotations (basic line items), SmartContract v1 creation, Expenses, Customer Payments, Labour Attendance & Wage accrual.
   - **ScopeLock Core:** 11-state change request lifecycle, cost/credit breakdown in integer paise, append-only contract versioning on implementation, duplicate-charge prevention.
@@ -64,7 +64,8 @@ Given the **December 25, 2026** private demonstration target (23 days from Phase
 
 - **P2 (Post-Pilot — Scale & Commercial SaaS):**
   - **Worker Network** consent-based portable work profiles.
-  - **Subscription & Tenant Billing** (automated plan limits, Razorpay/Stripe billing integration once authorized).
+  - **Subscription & Tenant Billing (Server-Authoritative Entitlements & Anti-Piracy):** Automated billing/webhooks (`Razorpay`/`Stripe` with server-side signature, payment status, and idempotency verification) plus live SMS/Email OTP channels (replaceable provider adapter + Indian TRAI DLT compliance) remain feature-flagged off until explicit founder authorization under the `₹0` initial policy. Supports **Individual Contractor**, **Professional Contractor**, **Multi-site Company**, and **Custom Solutions** plans (preserving the original proposed pricing tiers without hardcoded unapproved rates in frontend code), plus Founder-managed complimentary premium access, lifetime complimentary grants without recurring charges, temporary trials, promotional extensions, suspension, and revocation—always bound strictly to unique `tenant_id` (never hardcoded names, phones, emails, or family labels, and never granting `platform_admin` privileges).
+  - **Accessible Authentication Hardening:** After assisted onboarding, prioritize biometric/device screen-lock WebAuthn passkeys alongside Kannada spoken instructions, recognizable icons, accessible OTP inputs, and OS OTP autofill (never reading numeric OTP digits aloud automatically in public environments, and never claiming literacy-independent authentication prior to real-device + representative-user testing).
   - **Business Intelligence** multi-project cross-site trend analytics and material wastage anomaly detection.
   - Public contractor portfolio gallery builder & SEO multi-page CMS.
   - Native Android wrapper / on-device WASM ASR exploration if browser speech proves insufficient in field trials.
@@ -109,7 +110,7 @@ All 20 modules operate over shared canonical entities (`tenants`, `projects`, `c
 | 17  | **Worker Network**             | P2                                   | Consent-gated opt-in worker credentials (future schema)                                                                                      |
 | 18  | **Notification Centre**        | P0 (In-app) / P1 (Email)             | `notifications`                                                                                                                              |
 | 19  | **Document Centre**            | P1                                   | `media_assets`, deterministic printable views / PDF exports                                                                                  |
-| 20  | **Subscription & Tenant Mgmt** | P0 (Manual) / P2 (Billing)           | `tenants`, `support_access_grants`                                                                                                           |
+| 20  | **Subscription & Tenant Mgmt** | P0 (Manual) / P2 (Billing)           | `tenants`, `subscription_entitlements`, `support_access_grants`                                                                              |
 
 ---
 
@@ -132,8 +133,8 @@ All 20 modules operate over shared canonical entities (`tenants`, `projects`, `c
 Accessed through the same installable PWA via isolated, lazy-loaded routes (`/app/admin/*`) restricted strictly to server-verified privileged founder accounts (`is_platform_admin = 1` + strong MFA/passkey):
 
 - **Phase 2 / P0 Foundation:** Tenant & user registry, suspension/recovery controls, security events, TrustLedger platform audit logs, authorized `support_access_grants` workflow (never unrestricted routine access to tenant financial tables or customer documents), and basic infra health.
-- **Phase 9–11 / P1 Expansion:** Hosting quota monitoring (`Workers`, `D1`, storage adapter), backup & D1 Time Travel recovery status, release metadata, feature flags, platform announcements, and maintenance controls.
-- **Post-Pilot / P2 SaaS Operations:** Platform-wide business & growth analytics, subscription/revenue management, and pricing/trial tier configuration.
+- **Phase 9–10 / Pre-Public-Onboarding Security & Entitlements:** Server-authoritative `subscription_entitlements` enforcement (anti-piracy protection against tampered client state), replaceable OTP provider adapter (feature-flagged disabled during `₹0` pilot), hosting quota monitoring (`Workers`, `D1`, storage adapter), backup & D1 Time Travel recovery status, release metadata, feature flags, platform announcements, and maintenance controls.
+- **Post-Pilot / P2 SaaS & Founder Subscription Operations:** Founder Command Centre subscription administration supporting Individual Contractor, Professional Contractor, Multi-site Company, Custom Solutions, complimentary/lifetime grants (e.g., for the founder's father's business via tenant ID without `platform_admin` privilege or hardcoded personal fields), trials, promotional extensions, suspension/revocation (all gated by recent WebAuthn step-up + `audit_logs`), plus automated provider billing only after explicit founder authorization.
 
 _(Any fictional administrative preview during pre-auth phases MUST be explicitly labelled and excluded from production builds.)_
 
