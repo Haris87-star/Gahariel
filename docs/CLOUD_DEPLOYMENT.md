@@ -66,4 +66,17 @@ pnpm --filter @nirmaan/api exec wrangler deploy --env staging
 - **D1 Time Travel (Built-in):** 7-day minute-level point-in-time recovery on Free plan via `wrangler d1 time-travel restore <db> --bookmark=<id>`.
 - **Scheduled Logical Exports (Weekly):** Automated GitHub Action running `wrangler d1 export` to encrypted private artifact/backup storage (respecting 500 MB GitHub artifact cap) and testing restoration into a disposable local SQLite DB quarterly/monthly.
 - **Application Rollback:** `wrangler rollback` reverts Worker code immediately; all D1 migrations MUST follow **expand-and-contract** discipline (additive columns/tables first; never drop columns in the same release as code changes) so Worker rollback remains schema-compatible.
-- **Incident Recovery & Monitoring:** Cloudflare Worker invocation analytics + daily quota alerting (`> 70%` of 100k req/day or 100k D1 writes/day) + structured JSON error logs with `correlation_id`.
+- **Incident Recovery & Monitoring:** Cloudflare Worker invocation analytics + daily quota alerting (`> 70%` warning and `> 90%` critical thresholds across Workers requests/CPU, D1 reads/writes/storage, and future storage) + structured JSON error logs with `correlation_id`.
+
+---
+
+## 4. Maintenance Strategy, Safe PWA Updates & Scaling Policy
+
+1. **Defect & Release Cadence:**
+   - **Critical Hotfixes:** Immediate fixes for critical security vulnerabilities or integer-financial calculation/ledger defects as required.
+   - **Weekly Maintenance Review:** Weekly review of error logs, quota utilization, latency, and queue health.
+   - **Feature & Major Releases:** Useful feature releases every **2–4 weeks** where validated; major releases scheduled strictly around validated product/pilot needs.
+   - **Monthly Security & Recovery Review:** Monthly audit of RBAC/entitlement rules, `pnpm audit`, access logs, secret rotation readiness, and D1 backup restore verification.
+2. **Staging Verification & Draft-Preserving PWA Updates:** Every production release MUST pass verified staging deployment (`nirmaan-nexus-staging`) + full CI checks first, use expand-and-contract D1 migrations, and coordinate Service Worker lifecycle updates safely so active offline/IndexedDB user drafts are NEVER discarded during background app updates.
+3. **Separated Database & Media Backups:** Relational D1 database backups (`wrangler d1 export` + 7-day Time Travel) and future authorized media object storage backups MUST maintain independent schedules, verification tests, and restore runbooks.
+4. **Revenue-Funded Scaling & Honesty Guard:** Free-tier limits remain clearly documented (never claim unlimited free hosting or guaranteed 99.9x uptime SLA before paid multi-region infrastructure is authorized); capacity upgrades above free tiers are revenue-funded only upon explicit founder authorization.

@@ -65,15 +65,6 @@ _(Planned Phase 5+ public endpoints: `GET /api/v1/public/tenants/:slug`, `POST /
 | `POST` | `/api/v1/auth/contacts/link/request` | Session + CSRF + RecentAuth      | Request OTP challenge to verify an optional second contact (`email` or `phone_e164`) before attaching to canonical user                     |
 | `POST` | `/api/v1/auth/contacts/link/verify`  | Session + CSRF + Challenge       | Verify ownership & atomically mark secondary contact verified (`email_verified_at` / `phone_verified_at`); rejects duplicate claims (`409`) |
 
-### 2.1 Planned Dual-Channel OTP & Canonical Contact Endpoints (Pre-Public Onboarding — Feature-Flagged Disabled in Closed Pilot)
-
-| Method | Path                                   | Auth / Gate                      | Purpose                                                                                                                                    |
-| :----- | :------------------------------------- | :------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST` | `/api/v1/auth/otp/request`             | Public (Cooldown + Multi-RL)     | Normalize `email` or `phone_e164`; bind challenge & `purpose`; issue 6-digit `5m` OTP via active adapter; generic anti-enumeration response |
-| `POST` | `/api/v1/auth/otp/verify`              | Challenge + Attempt Cap (`<= 5`) | Atomic single-use HMAC check; prevent concurrent redemption; rotate session (`auth_method = otp_sms \| otp_email`); blocked for admin auth |
-| `POST` | `/api/v1/auth/contacts/link/request`   | Session + CSRF + RecentAuth      | Request OTP challenge to verify an optional second contact (`email` or `phone_e164`) before attaching to canonical user                    |
-| `POST` | `/api/v1/auth/contacts/link/verify`    | Session + CSRF + Challenge       | Verify ownership & atomically mark secondary contact verified (`email_verified_at` / `phone_verified_at`); rejects duplicate claims (`409`) |
-
 ---
 
 ## 3. Tenant, Team, Project & Founder Admin Endpoints (Implemented in Phase 2)
@@ -112,15 +103,6 @@ _(All workspace endpoints derive tenant context exclusively from verified server
 | `GET`  | `/api/v1/admin/subscriptions`                  | `platform_admin` (Passkey Auth)    | Registry overview of tenant plans, trials, complimentary grants, and expiry timestamps                                                                                   |
 | `PUT`  | `/api/v1/admin/tenants/:tenantId/entitlements` | `platform_admin` + RecentWebAuthn  | Assign plan, complimentary/lifetime access, temporary trial, promotional extension, or suspend/revoke with reason & `audit_logs` entry (never hardcoded by identity)     |
 | `POST` | `/api/v1/billing/webhooks/:provider`           | Provider Signature (`disabled` ₹0) | Disabled until billing authorized; enforces provider signature check, authoritative payment status verification, and `event_id` idempotency against replay/forgery       |
-
-### 3.1 Planned Server Entitlements, Founder Subscription Admin & Billing Boundaries (Phase 9–10)
-
-| Method | Path                                              | Permitted Roles / Gate               | Purpose                                                                                                                                                                  |
-| :----- | :------------------------------------------------ | :----------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET`  | `/api/v1/billing/entitlements`                    | Authenticated User                   | Read server-authoritative tenant plan (`individual_contractor`, `professional_contractor`, `multi_site_company`, `custom_solutions`, complimentary/trial) & feature caps |
-| `GET`  | `/api/v1/admin/subscriptions`                     | `platform_admin` (Passkey Auth)      | Registry overview of tenant plans, trials, complimentary grants, and expiry timestamps                                                                                   |
-| `PUT`  | `/api/v1/admin/tenants/:tenantId/entitlements`    | `platform_admin` + RecentWebAuthn    | Assign plan, complimentary/lifetime access, temporary trial, promotional extension, or suspend/revoke with reason & `audit_logs` entry (never hardcoded by identity)     |
-| `POST` | `/api/v1/billing/webhooks/:provider`              | Provider Signature (`disabled` ₹0)   | Disabled until billing authorized; enforces provider signature check, authoritative payment status verification, and `event_id` idempotency against replay/forgery         |
 
 ---
 
