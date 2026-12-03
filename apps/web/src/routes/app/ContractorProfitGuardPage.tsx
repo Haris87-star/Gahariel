@@ -758,7 +758,13 @@ export default function ContractorProfitGuardPage() {
                 </p>
                 <p className="text-xs text-[#929395]">
                   {portfolioData.portfolio.totalWarningsCount}{' '}
-                  {locale === 'kn' ? 'ಎಚ್ಚರಿಕೆಗಳು' : 'warnings'}
+                  {locale === 'kn'
+                    ? portfolioData.portfolio.totalWarningsCount === 1
+                      ? 'ಎಚ್ಚರಿಕೆ'
+                      : 'ಎಚ್ಚರಿಕೆಗಳು'
+                    : portfolioData.portfolio.totalWarningsCount === 1
+                      ? 'warning'
+                      : 'warnings'}
                 </p>
               </div>
             </div>

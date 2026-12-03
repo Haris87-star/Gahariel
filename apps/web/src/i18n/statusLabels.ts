@@ -175,6 +175,34 @@ const STATUS_LABELS: Record<string, { en: HumanStatus; kn: HumanStatus }> = {
     en: { label: 'Refund paid', tone: 'critical' },
     kn: { label: 'ಮರುಪಾವತಿ ಮಾಡಲಾಗಿದೆ', tone: 'critical' },
   },
+  open: {
+    en: { label: 'Open commitment', tone: 'bronze' },
+    kn: { label: 'ತೆರೆದ ಬದ್ಧತೆ', tone: 'bronze' },
+  },
+  partially_incurred: {
+    en: { label: 'Partially incurred', tone: 'attention' },
+    kn: { label: 'ಭಾಗಶಃ ಖರ್ಚಾಗಿದೆ', tone: 'attention' },
+  },
+  fully_incurred: {
+    en: { label: 'Fully incurred', tone: 'verified' },
+    kn: { label: 'ಸಂಪೂರ್ಣ ಖರ್ಚಾಗಿದೆ', tone: 'verified' },
+  },
+  cancelled: {
+    en: { label: 'Cancelled', tone: 'neutral' },
+    kn: { label: 'ರದ್ದುಗೊಳಿಸಲಾಗಿದೆ', tone: 'neutral' },
+  },
+  estimated: {
+    en: { label: 'Estimated recovery', tone: 'attention' },
+    kn: { label: 'ಅಂದಾಜು ಮರುಪಡೆಯುವಿಕೆ', tone: 'attention' },
+  },
+  verified: {
+    en: { label: 'Verified recovery', tone: 'verified' },
+    kn: { label: 'ದೃಢೀಕೃತ ಮರುಪಡೆಯುವಿಕೆ', tone: 'verified' },
+  },
+  credited: {
+    en: { label: 'Credited', tone: 'verified' },
+    kn: { label: 'ಜಮಾ ಆಗಿದೆ', tone: 'verified' },
+  },
 };
 
 export function humanizeStatus(rawStatus: string, locale: Locale): HumanStatus {
