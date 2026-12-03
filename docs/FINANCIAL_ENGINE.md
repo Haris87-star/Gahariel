@@ -45,15 +45,16 @@ Given a project $P$ at point in time $T$:
    Sum of `expenses.total_paise` where `approval_status = 'confirmed'` (includes confirmed material purchases, site expenses, equipment, demolition, and wage payouts/accruals—preventing double counting between `wage_ledgers` and `expenses` by linking wage payouts cleanly).
    - _Double-Count Prevention Rule:_ Daily worker wages accrue in `wage_ledgers` (`entry_type = 'accrual'`); payouts record `entry_type = 'payout'`. ProfitGuard computes labour cost as $\max(\text{TotalAccruedWages}, \text{TotalWagePayouts})$ rather than summing both `expenses` + `attendance_logs` + `wage_ledgers`.
 6. **Committed Expenses (`committed_expenses_paise`):**
-   Unbilled/undelivered balance of issued `purchase_orders` (`ordered_value - invoiced_expense_value`) + approved unpaid `subcontractor_bills`.
+   Unbilled/undelivered balance of open `project_commitments` (`original_committed_paise - incurred_consumed_paise` across `open` / `partially_incurred` commitments), plus future PO/subcontractor bills.
+   - _Atomic Commitment-to-Actual Consumption Guard:_ Recording an `expense` linked via `commitment_id` atomically shifts balance via `MIN(original_committed_paise, incurred_consumed_paise + amount)` (`open` -> `partially_incurred` -> `fully_incurred`), and reversing that expense atomically releases `consumed_amount`, guaranteeing zero double counting between commitments and posted actuals.
 7. **Expected Remaining Expenses (`expected_remaining_expenses_paise`):**
    $$\max(0, \text{EstimatedProjectCost} - (\text{ActualExpenses} + \text{CommittedExpenses}))$$
-   _(Explicitly flagged as an estimate; contractors can also override remaining cost forecast manually with an audit note.)_
+   _(Explicitly flagged as an estimate; contractors can override remaining cost forecast manually via `project_budgets.manual_remaining_uncommitted_paise` with audit logging.)_
 8. **Projected Final Cost (`projected_final_cost_paise`):**
    $$\text{ActualExpenses} + \text{CommittedExpenses} + \text{ExpectedRemainingExpenses}$$
 9. **Projected Gross Profit (`projected_gross_profit_paise`):**
    $$\text{RevisedContract} - \text{ProjectedFinalCost}$$
-   And **Projected Gross Margin (`projected_gross_margin_bps`)**: `mulDivHalfUp(ProjectedGrossProfit, 10000, RevisedContract)` (or `0` when `RevisedContract === 0`).
+   And **Projected Gross Margin (`projected_gross_margin_bps`)**: `mulDivHalfUp(ProjectedGrossProfit, 10000, RevisedContract)` (or `0` when `RevisedContract === 0`). Portfolio rollups compute revenue-weighted gross margin across active sites in `calculatePortfolioProfitGuard`.
 10. **Cash Received (`cash_received_paise`):**
     $\sum(\text{customer\_payment}) - \sum(\text{customer\_refund})$ from `payment_transactions`.
 11. **Outstanding Customer Payment (`customer_outstanding_paise`):**
@@ -65,11 +66,12 @@ Given a project $P$ at point in time $T$:
     $$\max(0, \sum\text{wage\_accrual} - \sum(\text{wage\_payout} + \text{wage\_advance}))$$
 14. **Net Project Cash Position (`net_cash_flow_paise`):**
     $$\text{CashReceived} - \text{ActualCashOutflows}$$
+    _(Always labeled separately from projected gross profit.)_
 15. **Budget Variance (`budget_variance_paise`):**
     $$\text{EstimatedProjectCost} - (\text{ActualExpenses} + \text{CommittedExpenses})$$
     (Positive = under budget so far; negative = overrun).
-16. **Material Wastage Indicator (`material_wastage_variance_milli`):**
-    Per tracked material: `(issued_qty_milli + wastage_adjustment_milli) - estimated_qty_milli`, reported strictly from actual site logs without synthetic benchmarks.
+16. **Material Wastage Indicator & Automated Financial Risk Warnings (`14` Codes in `detectProfitGuardWarnings`):**
+    Deterministic server-side checks surface actionable warnings across budget/margin erosion (`MARGIN_BELOW_THRESHOLD`, `LOSS_PROJECTED`, `COST_OVERRUN_PROJECTED`, `COST_EXCEEDING_REVENUE`), ScopeLock states (`PENDING_SCOPELOCK_APPROVAL`, `STALE_BASE_CONTRACT_CR`, `DISPUTED_SCOPELOCK_CR`, `NEGATIVE_CONTRACT_REDUCTION_REFUND`, `DEFECT_REWORK_COST_ABSORBED`), cashflow/settlement risk (`COLLECTION_LAG_CASHFLOW_STRESS`, `CONTRACT_PAYMENT_OVER_COLLECTED`, `UNPAID_WAGES_RISK`, `UNPAID_SUPPLIER_LIABILITY_RISK`), and missing baselines (`NO_BUDGET_BASELINE`).
 
 ---
 
