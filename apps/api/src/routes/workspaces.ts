@@ -253,6 +253,9 @@ export function createWorkspaceRoutes(): Hono<AppEnv> {
           );
         }
       }
+      if (body.customerId) {
+        await verifyCustomerInTenant(db, active.tenantId, body.customerId);
+      }
 
       const rawToken = randomTokenBase64Url(32);
       const tokenHash = await sha256Hex(rawToken);
@@ -264,14 +267,15 @@ export function createWorkspaceRoutes(): Hono<AppEnv> {
         db
           .prepare(
             `INSERT INTO invitations
-             (id, tenant_id, role_code, project_id, target_email, target_phone_e164, recipient_name, token_hash, expires_at, invited_by_user_id, created_at)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)`,
+             (id, tenant_id, role_code, project_id, customer_id, target_email, target_phone_e164, recipient_name, token_hash, expires_at, invited_by_user_id, created_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)`,
           )
           .bind(
             invitationId,
             active.tenantId,
             body.roleCode,
             body.projectId ?? null,
+            body.customerId ?? null,
             body.targetEmail ? body.targetEmail.toLowerCase() : null,
             body.targetPhoneE164 ?? null,
             body.recipientName ?? null,
@@ -288,7 +292,11 @@ export function createWorkspaceRoutes(): Hono<AppEnv> {
           entityType: 'invitation',
           entityId: invitationId,
           correlationId: c.get('requestId'),
-          details: { roleCode: body.roleCode, projectId: body.projectId ?? null },
+          details: {
+            roleCode: body.roleCode,
+            projectId: body.projectId ?? null,
+            customerId: body.customerId ?? null,
+          },
           createdAt: nowIso,
         }),
       ]);
@@ -301,6 +309,7 @@ export function createWorkspaceRoutes(): Hono<AppEnv> {
             id: invitationId,
             roleCode: body.roleCode,
             projectId: body.projectId ?? null,
+            customerId: body.customerId ?? null,
             targetEmail: body.targetEmail?.toLowerCase() ?? null,
             expiresAt,
             invitePath: `/invite/${rawToken}`,
@@ -321,7 +330,7 @@ export function createWorkspaceRoutes(): Hono<AppEnv> {
       const active = c.get('activeMembership')!;
       const rows = await db
         .prepare(
-          `SELECT id, role_code, project_id, target_email, recipient_name, expires_at, accepted_at, revoked_at, created_at
+          `SELECT id, role_code, project_id, customer_id, target_email, recipient_name, expires_at, accepted_at, revoked_at, created_at
            FROM invitations WHERE tenant_id = ?1 ORDER BY created_at DESC LIMIT 50`,
         )
         .bind(active.tenantId)
@@ -329,6 +338,7 @@ export function createWorkspaceRoutes(): Hono<AppEnv> {
           id: string;
           role_code: string;
           project_id: string | null;
+          customer_id: string | null;
           target_email: string | null;
           recipient_name: string | null;
           expires_at: string;
@@ -450,7 +460,7 @@ export function createWorkspaceRoutes(): Hono<AppEnv> {
 
     const inv = await db
       .prepare(
-        `SELECT id, tenant_id, role_code, project_id, target_email, expires_at, accepted_at, revoked_at
+        `SELECT id, tenant_id, role_code, project_id, customer_id, target_email, expires_at, accepted_at, revoked_at
          FROM invitations WHERE token_hash = ?1`,
       )
       .bind(tokenHash)
@@ -459,6 +469,7 @@ export function createWorkspaceRoutes(): Hono<AppEnv> {
         tenant_id: string;
         role_code: string;
         project_id: string | null;
+        customer_id: string | null;
         target_email: string | null;
         expires_at: string;
         accepted_at: string | null;
@@ -475,6 +486,20 @@ export function createWorkspaceRoutes(): Hono<AppEnv> {
         'INVITATION_RECIPIENT_MISMATCH',
         'This invitation is bound to a different verified email address.',
       );
+    }
+
+    if (inv.customer_id) {
+      const cust = await db
+        .prepare(`SELECT id, linked_user_id FROM customers WHERE id = ?1 AND tenant_id = ?2`)
+        .bind(inv.customer_id, inv.tenant_id)
+        .first<{ id: string; linked_user_id: string | null }>();
+      if (cust && cust.linked_user_id && cust.linked_user_id !== user.id) {
+        throw new ApiHttpError(
+          409,
+          'CUSTOMER_ALREADY_LINKED',
+          'This customer directory record is already linked to another verified account.',
+        );
+      }
     }
 
     const statements: D1PreparedStatement[] = [
@@ -498,14 +523,26 @@ export function createWorkspaceRoutes(): Hono<AppEnv> {
         .bind(`tm_${crypto.randomUUID()}`, inv.tenant_id, user.id, inv.role_code, nowIso),
     ];
 
-    if (inv.project_id) {
+    if (inv.customer_id) {
+      statements.push(
+        db
+          .prepare(
+            `UPDATE customers SET linked_user_id = ?1, updated_at = ?2
+             WHERE id = ?3 AND tenant_id = ?4 AND (linked_user_id IS NULL OR linked_user_id = ?1)`,
+          )
+          .bind(user.id, nowIso, inv.customer_id, inv.tenant_id),
+      );
+    }
+
+    if (inv.project_id && inv.role_code !== 'contractor_owner') {
       statements.push(
         db
           .prepare(
             `INSERT INTO project_memberships
-             (id, tenant_id, project_id, user_id, project_role, assigned_by, created_at)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?4, ?6)
-             ON CONFLICT (tenant_id, project_id, user_id, project_role) DO NOTHING`,
+             (id, tenant_id, project_id, user_id, project_role, status, assigned_by, created_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, 'active', ?4, ?6)
+             ON CONFLICT (tenant_id, project_id, user_id, project_role)
+             DO UPDATE SET status = 'active', revoked_at = NULL, revoked_by = NULL`,
           )
           .bind(
             `pm_${crypto.randomUUID()}`,
@@ -677,7 +714,7 @@ export function createWorkspaceRoutes(): Hono<AppEnv> {
       if (!tenantWideRole) {
         binds.push(user.id);
         conditions.push(
-          `EXISTS (SELECT 1 FROM project_memberships pm WHERE pm.project_id = p.id AND pm.tenant_id = p.tenant_id AND pm.user_id = ?${binds.length})`,
+          `EXISTS (SELECT 1 FROM project_memberships pm WHERE pm.project_id = p.id AND pm.tenant_id = p.tenant_id AND pm.user_id = ?${binds.length} AND pm.status = 'active')`,
         );
       }
       if (!includeArchived) {
@@ -834,7 +871,7 @@ export function createWorkspaceRoutes(): Hono<AppEnv> {
         const pm = await db
           .prepare(
             `SELECT id FROM project_memberships
-             WHERE tenant_id = ?1 AND project_id = ?2 AND user_id = ?3`,
+             WHERE tenant_id = ?1 AND project_id = ?2 AND user_id = ?3 AND status = 'active'`,
           )
           .bind(active.tenantId, projectId, user.id)
           .first<{ id: string }>();
@@ -882,6 +919,101 @@ export function createWorkspaceRoutes(): Hono<AppEnv> {
           };
 
       return c.json({ ok: true, request_id: c.get('requestId'), data: { project: dto } });
+    },
+  );
+
+  routes.get(
+    '/projects/:projectId/members',
+    requireAuth,
+    requireTenantRole(['contractor_owner', 'contractor_manager']),
+    async (c) => {
+      const db = requireDb(c.env?.DB);
+      const active = c.get('activeMembership')!;
+      const projectId = c.req.param('projectId');
+
+      const rows = await db
+        .prepare(
+          `SELECT pm.id, pm.user_id, pm.project_role, pm.status, pm.revoked_at, pm.created_at,
+                  u.display_name, u.email
+           FROM project_memberships pm
+           JOIN users u ON u.id = pm.user_id
+           WHERE pm.tenant_id = ?1 AND pm.project_id = ?2
+           ORDER BY pm.created_at DESC`,
+        )
+        .bind(active.tenantId, projectId)
+        .all<{
+          id: string;
+          user_id: string;
+          project_role: string;
+          status: string;
+          revoked_at: string | null;
+          created_at: string;
+          display_name: string;
+          email: string | null;
+        }>();
+
+      return c.json({
+        ok: true,
+        request_id: c.get('requestId'),
+        data: {
+          members: (rows.results ?? []).map((m) => ({
+            id: m.id,
+            userId: m.user_id,
+            projectRole: m.project_role,
+            status: m.status,
+            revokedAt: m.revoked_at,
+            createdAt: m.created_at,
+            displayName: m.display_name,
+            email: m.email,
+          })),
+        },
+      });
+    },
+  );
+
+  routes.post(
+    '/projects/:projectId/members/:membershipId/revoke',
+    requireAuth,
+    requireCsrf,
+    requireTenantRole(['contractor_owner', 'contractor_manager']),
+    async (c) => {
+      const db = requireDb(c.env?.DB);
+      const user = c.get('user')!;
+      const active = c.get('activeMembership')!;
+      const projectId = c.req.param('projectId');
+      const membershipId = c.req.param('membershipId');
+      const nowIso = new Date().toISOString();
+
+      const res = await db
+        .prepare(
+          `UPDATE project_memberships
+           SET status = 'revoked', revoked_at = ?1, revoked_by = ?2
+           WHERE id = ?3 AND tenant_id = ?4 AND project_id = ?5 AND status = 'active'`,
+        )
+        .bind(nowIso, user.id, membershipId, active.tenantId, projectId)
+        .run();
+
+      if ((res.meta.changes ?? 0) === 0) {
+        throw new ApiHttpError(
+          404,
+          'PROJECT_MEMBER_NOT_FOUND',
+          'Active project membership not found.',
+        );
+      }
+
+      await buildAuditInsert(db, {
+        tenantId: active.tenantId,
+        actorUserId: user.id,
+        actorRole: active.roleCode,
+        action: 'PROJECT_MEMBER_ACCESS_REVOKED',
+        entityType: 'project_membership',
+        entityId: membershipId,
+        correlationId: c.get('requestId'),
+        details: { projectId },
+        createdAt: nowIso,
+      }).run();
+
+      return c.json({ ok: true, request_id: c.get('requestId'), data: { revoked: true } });
     },
   );
 

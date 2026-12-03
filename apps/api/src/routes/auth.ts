@@ -680,7 +680,7 @@ export function createAuthRoutes(): Hono<AppEnv> {
     if (pending.inviteTokenHash) {
       const inv = await db
         .prepare(
-          `SELECT id, tenant_id, role_code, project_id, target_email
+          `SELECT id, tenant_id, role_code, project_id, customer_id, target_email
            FROM invitations WHERE token_hash = ?1`,
         )
         .bind(pending.inviteTokenHash)
@@ -689,6 +689,7 @@ export function createAuthRoutes(): Hono<AppEnv> {
           tenant_id: string;
           role_code: string;
           project_id: string | null;
+          customer_id: string | null;
           target_email: string | null;
         }>();
 
@@ -697,6 +698,20 @@ export function createAuthRoutes(): Hono<AppEnv> {
       }
       if (inv.target_email && inv.target_email.toLowerCase() !== pending.email) {
         throw new ApiHttpError(403, 'INVITATION_EMAIL_MISMATCH', 'Invitation email mismatch.');
+      }
+
+      if (inv.customer_id) {
+        const cust = await db
+          .prepare(`SELECT id, linked_user_id FROM customers WHERE id = ?1 AND tenant_id = ?2`)
+          .bind(inv.customer_id, inv.tenant_id)
+          .first<{ id: string; linked_user_id: string | null }>();
+        if (cust && cust.linked_user_id && cust.linked_user_id !== pending.userId) {
+          throw new ApiHttpError(
+            409,
+            'CUSTOMER_ALREADY_LINKED',
+            'This customer directory record is already linked to another verified account.',
+          );
+        }
       }
 
       activeTenantId = inv.tenant_id;
@@ -720,13 +735,23 @@ export function createAuthRoutes(): Hono<AppEnv> {
           )
           .bind(`tm_${crypto.randomUUID()}`, inv.tenant_id, pending.userId, inv.role_code, nowIso),
       );
+      if (inv.customer_id) {
+        statements.push(
+          db
+            .prepare(
+              `UPDATE customers SET linked_user_id = ?1, updated_at = ?2
+               WHERE id = ?3 AND tenant_id = ?4 AND (linked_user_id IS NULL OR linked_user_id = ?1)`,
+            )
+            .bind(pending.userId, nowIso, inv.customer_id, inv.tenant_id),
+        );
+      }
       if (inv.project_id && inv.role_code !== 'contractor_owner') {
         statements.push(
           db
             .prepare(
               `INSERT INTO project_memberships
-               (id, tenant_id, project_id, user_id, project_role, assigned_by, created_at)
-               VALUES (?1, ?2, ?3, ?4, ?5, ?4, ?6)`,
+               (id, tenant_id, project_id, user_id, project_role, status, assigned_by, created_at)
+               VALUES (?1, ?2, ?3, ?4, ?5, 'active', ?4, ?6)`,
             )
             .bind(
               `pm_${crypto.randomUUID()}`,

@@ -9,6 +9,7 @@ import {
 import { calculateQuotationTotals } from '@nirmaan/domain';
 import { sha256Hex } from '../lib/crypto.js';
 import { ApiHttpError, buildAuditInsert, executeAtomicBatch, requireDb } from '../lib/d1.js';
+import { buildNotificationInsert, listProjectCustomerUserIds } from '../lib/notifications.js';
 import {
   isTenantWideRole,
   parsePagination,
@@ -156,7 +157,7 @@ export function createPhase3QuotesContractsRoutes(): Hono<AppEnv> {
         // Customer restricted strictly to assigned projects & non-draft quotations
         binds.push(user.id);
         conditions.push(
-          `EXISTS (SELECT 1 FROM project_memberships pm WHERE pm.tenant_id = q.tenant_id AND pm.project_id = q.project_id AND pm.user_id = ?${binds.length})`,
+          `EXISTS (SELECT 1 FROM project_memberships pm WHERE pm.tenant_id = q.tenant_id AND pm.project_id = q.project_id AND pm.user_id = ?${binds.length} AND pm.status = 'active')`,
         );
         conditions.push(`q.status <> 'draft'`);
       }
@@ -693,9 +694,19 @@ export function createPhase3QuotesContractsRoutes(): Hono<AppEnv> {
       const quoteId = c.req.param('quoteId');
 
       const existing = await db
-        .prepare(`SELECT id, status, version FROM quotations WHERE id = ?1 AND tenant_id = ?2`)
+        .prepare(
+          `SELECT id, project_id, quote_number, revision_number, status, version
+           FROM quotations WHERE id = ?1 AND tenant_id = ?2`,
+        )
         .bind(quoteId, active.tenantId)
-        .first<{ id: string; status: string; version: number }>();
+        .first<{
+          id: string;
+          project_id: string;
+          quote_number: string;
+          revision_number: number;
+          status: string;
+          version: number;
+        }>();
 
       if (!existing) {
         throw new ApiHttpError(404, 'QUOTATION_NOT_FOUND', 'Quotation not found.');
@@ -710,6 +721,11 @@ export function createPhase3QuotesContractsRoutes(): Hono<AppEnv> {
 
       const nowIso = new Date().toISOString();
       const nextVersion = existing.version + 1;
+      const customerUserIds = await listProjectCustomerUserIds(
+        db,
+        active.tenantId,
+        existing.project_id,
+      );
       await executeAtomicBatch(db, [
         db
           .prepare(
@@ -734,6 +750,23 @@ export function createPhase3QuotesContractsRoutes(): Hono<AppEnv> {
           correlationId: c.get('requestId'),
           createdAt: nowIso,
         }),
+        ...customerUserIds.map((custUid) =>
+          buildNotificationInsert({
+            db,
+            tenantId: active.tenantId,
+            userId: custUid,
+            projectId: existing.project_id,
+            eventKey: 'quotation.issued',
+            title: `Quotation ${existing.quote_number} issued`,
+            titleKn: `ಕೊಟೇಷನ್ ${existing.quote_number} ಕಳುಹಿಸಲಾಗಿದೆ`,
+            body: `Review revision ${existing.revision_number} and confirm or request changes.`,
+            bodyKn: `ಆವೃತ್ತಿ ${existing.revision_number} ಪರಿಶೀಲಿಸಿ ಒಪ್ಪಿಗೆ ನೀಡಿ ಅಥವಾ ಸ್ಪಷ್ಟನೆ ಕೇಳಿ.`,
+            entityType: 'quotation',
+            entityId: quoteId,
+            dedupKey: `qt_iss_${quoteId}_v${nextVersion}`,
+            createdAt: nowIso,
+          }),
+        ),
       ]);
 
       return c.json({
@@ -927,7 +960,7 @@ export function createPhase3QuotesContractsRoutes(): Hono<AppEnv> {
       if (!isTenantWideRole(active.roleCode)) {
         binds.push(user.id);
         conditions.push(
-          `EXISTS (SELECT 1 FROM project_memberships pm WHERE pm.tenant_id = ct.tenant_id AND pm.project_id = ct.project_id AND pm.user_id = ?${binds.length})`,
+          `EXISTS (SELECT 1 FROM project_memberships pm WHERE pm.tenant_id = ct.tenant_id AND pm.project_id = ct.project_id AND pm.user_id = ?${binds.length} AND pm.status = 'active')`,
         );
         conditions.push(`ct.contract_stage <> 'draft'`);
       }

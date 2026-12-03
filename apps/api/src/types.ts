@@ -4,6 +4,7 @@ export interface ApiBindings {
   APP_ENV?: string;
   APP_VERSION?: string;
   STORAGE_MODE?: string;
+  PUBLIC_PROFILES_ENABLED?: string;
   ALLOWED_ORIGIN?: string;
   RP_ID?: string;
   RP_NAME?: string;

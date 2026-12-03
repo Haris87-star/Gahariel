@@ -12,6 +12,8 @@ import { createPhase3LedgerLabourRoutes } from './routes/phase3-ledger-labour.js
 import { createPhase3QuotesContractsRoutes } from './routes/phase3-quotes-contracts.js';
 import { createPhase4ProfitGuardRoutes } from './routes/phase4-profitguard.js';
 import { createPhase4ScopeLockRoutes } from './routes/phase4-scopelock.js';
+import { createPhase5ClientConnectRoutes } from './routes/phase5-clientconnect.js';
+import { createPhase5LeadConnectRoutes } from './routes/phase5-leadconnect.js';
 import { createWorkspaceRoutes } from './routes/workspaces.js';
 import { resolveStorageAdapter, StorageDeferredError } from './storage/adapter.js';
 import type { AppEnv } from './types.js';
@@ -127,8 +129,8 @@ export function createApp(): Hono<AppEnv> {
   app.get('/api/v1/version', (c) => {
     const payload = versionResponseDataSchema.parse({
       service: 'nirmaan-nexus-api',
-      version: c.env?.APP_VERSION ?? '0.4.0-phase4',
-      phase: 'phase-4',
+      version: c.env?.APP_VERSION ?? '0.5.0-phase5',
+      phase: 'phase-5',
       runtime: 'cloudflare-workers',
       environment: c.env?.APP_ENV ?? 'development',
     });
@@ -158,6 +160,8 @@ export function createApp(): Hono<AppEnv> {
   app.route('/api/v1', createPhase3LedgerLabourRoutes());
   app.route('/api/v1', createPhase4ScopeLockRoutes());
   app.route('/api/v1', createPhase4ProfitGuardRoutes());
+  app.route('/api/v1', createPhase5ClientConnectRoutes());
+  app.route('/api/v1', createPhase5LeadConnectRoutes());
   app.route('/api/v1/admin', createAdminRoutes());
 
   // 10. Unknown API routes MUST return JSON 404, never frontend HTML
@@ -179,7 +183,13 @@ export function createApp(): Hono<AppEnv> {
   // 11. Static Assets passthrough for unified Workers Static Assets deployment
   app.all('*', async (c) => {
     if (c.env?.ASSETS) {
-      return c.env.ASSETS.fetch(c.req.raw);
+      const res = await c.env.ASSETS.fetch(c.req.raw);
+      if (c.env?.APP_ENV !== 'production') {
+        const cloned = new Response(res.body, res);
+        cloned.headers.set('X-Robots-Tag', 'noindex, nofollow');
+        return cloned;
+      }
+      return res;
     }
     return c.json(
       {

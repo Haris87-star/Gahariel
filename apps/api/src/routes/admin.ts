@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { adminStatusUpdateSchema } from '@nirmaan/schemas';
+import { adminStatusUpdateSchema, founderBrandPublishUpdateSchema } from '@nirmaan/schemas';
 import { ApiHttpError, buildAuditInsert, executeAtomicBatch, requireDb } from '../lib/d1.js';
 import { parseValidatedJson } from '../lib/validation.js';
 import {
@@ -359,6 +359,98 @@ export function createAdminRoutes(): Hono<AppEnv> {
         expiresAt: grant.expires_at,
         tenant,
         projectCount: projectCount?.cnt ?? 0,
+      },
+    });
+  });
+
+  // 8. Founder & Vision Public Attribution Publication Gate (Step-Up Auth + Audit Logged)
+  admin.get('/founder-profile', async (c) => {
+    const db = requireDb(c.env?.DB);
+    const row = await db
+      .prepare(`SELECT * FROM founder_brand_config WHERE id = 'primary'`)
+      .first<Record<string, unknown>>();
+    return c.json({
+      ok: true,
+      request_id: c.get('requestId'),
+      data: {
+        config: row
+          ? {
+              founderName: row.founder_name,
+              designationEn: row.designation_en,
+              designationKn: row.designation_kn,
+              educationEn: row.education_en,
+              educationKn: row.education_kn,
+              originSummaryEn: row.origin_summary_en,
+              originSummaryKn: row.origin_summary_kn,
+              missionEn: row.mission_en,
+              missionKn: row.mission_kn,
+              approvedBiographyEn: row.approved_biography_en,
+              approvedBiographyKn: row.approved_biography_kn,
+              approvedPhotoUrl: row.approved_photo_url,
+              linkedinUrl: row.linkedin_url,
+              githubUrl: row.github_url,
+              isBioPublished: row.is_bio_published === 1,
+              isPhotoPublished: row.is_photo_published === 1,
+              updatedAt: row.updated_at,
+            }
+          : null,
+      },
+    });
+  });
+
+  admin.put('/founder-profile', requireCsrf, requireRecentAuth, async (c) => {
+    const db = requireDb(c.env?.DB);
+    const actor = c.get('user')!;
+    const body = await parseValidatedJson(c, founderBrandPublishUpdateSchema);
+    const nowIso = new Date().toISOString();
+
+    await executeAtomicBatch(db, [
+      db
+        .prepare(
+          `UPDATE founder_brand_config
+           SET is_bio_published = ?1,
+               is_photo_published = ?2,
+               approved_biography_en = COALESCE(?3, approved_biography_en),
+               approved_biography_kn = COALESCE(?4, approved_biography_kn),
+               approved_photo_url = COALESCE(?5, approved_photo_url),
+               linkedin_url = COALESCE(?6, linkedin_url),
+               github_url = COALESCE(?7, github_url),
+               updated_at = ?8
+           WHERE id = 'primary'`,
+        )
+        .bind(
+          body.isBioPublished ? 1 : 0,
+          body.isPhotoPublished ? 1 : 0,
+          body.approvedBiographyEn ?? null,
+          body.approvedBiographyKn ?? null,
+          body.approvedPhotoUrl ?? null,
+          body.linkedinUrl ?? null,
+          body.githubUrl ?? null,
+          nowIso,
+        ),
+      buildAuditInsert(db, {
+        tenantId: 'platform',
+        actorUserId: actor.id,
+        actorRole: 'platform_admin',
+        action: 'FOUNDER_PUBLIC_PROFILE_CONFIG_UPDATED',
+        entityType: 'founder_brand_config',
+        entityId: 'primary',
+        correlationId: c.get('requestId'),
+        details: {
+          isBioPublished: body.isBioPublished,
+          isPhotoPublished: body.isPhotoPublished,
+        },
+        createdAt: nowIso,
+      }),
+    ]);
+
+    return c.json({
+      ok: true,
+      request_id: c.get('requestId'),
+      data: {
+        isBioPublished: body.isBioPublished,
+        isPhotoPublished: body.isPhotoPublished,
+        updatedAt: nowIso,
       },
     });
   });

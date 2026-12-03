@@ -22,6 +22,11 @@ import {
 } from '@nirmaan/schemas';
 import { ApiHttpError, buildAuditInsert, executeAtomicBatch, requireDb } from '../lib/d1.js';
 import {
+  buildNotificationInsert,
+  listProjectCustomerUserIds,
+  listTenantManagerUserIds,
+} from '../lib/notifications.js';
+import {
   buildIdempotencyInsert,
   isTenantWideRole,
   parsePagination,
@@ -405,7 +410,7 @@ export function createPhase4ScopeLockRoutes(): Hono<AppEnv> {
       if (!isTenantWideRole(active.roleCode)) {
         binds.push(user.id);
         conditions.push(
-          `EXISTS (SELECT 1 FROM project_memberships pm WHERE pm.tenant_id = cr.tenant_id AND pm.project_id = cr.project_id AND pm.user_id = ?${binds.length})`,
+          `EXISTS (SELECT 1 FROM project_memberships pm WHERE pm.tenant_id = cr.tenant_id AND pm.project_id = cr.project_id AND pm.user_id = ?${binds.length} AND pm.status = 'active')`,
         );
       }
       if (projectId) {
@@ -1523,6 +1528,31 @@ export function createPhase4ScopeLockRoutes(): Hono<AppEnv> {
           }),
         );
 
+        const implCustomerIds = await listProjectCustomerUserIds(
+          db,
+          active.tenantId,
+          cr.project_id,
+        );
+        for (const custUid of implCustomerIds) {
+          batch.push(
+            buildNotificationInsert({
+              db,
+              tenantId: active.tenantId,
+              userId: custUid,
+              projectId: cr.project_id,
+              eventKey: 'scopelock.implemented',
+              title: `Contract v${nextVersionNumber} implemented`,
+              titleKn: `ಒಪ್ಪಂದ v${nextVersionNumber} ಜಾರಿಯಾಗಿದೆ`,
+              body: `Approved change ${cr.cr_number} (${cr.title}) updated your contract.`,
+              bodyKn: `ಅನುಮೋದಿತ ಬದಲಾವಣೆ ${cr.cr_number} (${cr.title}) ಒಪ್ಪಂದಕ್ಕೆ ಸೇರಿದೆ.`,
+              entityType: 'change_request',
+              entityId: crId,
+              dedupKey: `cr_impl_${crId}_v${nextCrVersion}`,
+              createdAt: nowIso,
+            }),
+          );
+        }
+
         await executeAtomicBatch(db, batch);
 
         return c.json({
@@ -1557,6 +1587,39 @@ export function createPhase4ScopeLockRoutes(): Hono<AppEnv> {
       }
 
       const whereIdxStart = extraBinds.length + 1;
+      const notifTargets =
+        body.targetState === 'contractor_approved'
+          ? await listProjectCustomerUserIds(db, active.tenantId, cr.project_id)
+          : body.targetState === 'customer_approved' ||
+              body.targetState === 'disputed' ||
+              body.targetState === 'clarification_requested'
+            ? await listTenantManagerUserIds(db, active.tenantId)
+            : [];
+
+      const transitionNotifs = notifTargets.map((uid) =>
+        buildNotificationInsert({
+          db,
+          tenantId: active.tenantId,
+          userId: uid,
+          projectId: cr.project_id,
+          eventKey: `scopelock.${body.targetState}`,
+          title: `Change ${cr.cr_number}: ${cr.title}`,
+          titleKn: `ಬದಲಾವಣೆ ${cr.cr_number}: ${cr.title}`,
+          body:
+            body.targetState === 'contractor_approved'
+              ? 'Ready for your homeowner review and approval.'
+              : `Status updated to ${body.targetState}.`,
+          bodyKn:
+            body.targetState === 'contractor_approved'
+              ? 'ನಿಮ್ಮ ಪರಿಶೀಲನೆ ಮತ್ತು ಒಪ್ಪಿಗೆಗಾಗಿ ಸಿದ್ಧವಾಗಿದೆ.'
+              : `ಬದಲಾವಣೆ ಸ್ಥಿತಿ ನವೀಕರಿಸಲಾಗಿದೆ.`,
+          entityType: 'change_request',
+          entityId: crId,
+          dedupKey: `cr_${crId}_${body.targetState}_v${nextCrVersion}`,
+          createdAt: nowIso,
+        }),
+      );
+
       await executeAtomicBatch(db, [
         db
           .prepare(
@@ -1603,6 +1666,7 @@ export function createPhase4ScopeLockRoutes(): Hono<AppEnv> {
           },
           createdAt: nowIso,
         }),
+        ...transitionNotifs,
       ]);
 
       return c.json({

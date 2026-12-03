@@ -21,6 +21,7 @@ import {
   type WageLedgerEntryInput,
 } from '@nirmaan/domain';
 import { ApiHttpError, buildAuditInsert, executeAtomicBatch, requireDb } from '../lib/d1.js';
+import { buildNotificationInsert, listProjectCustomerUserIds } from '../lib/notifications.js';
 import {
   buildIdempotencyInsert,
   isTenantWideRole,
@@ -414,7 +415,7 @@ export function createPhase3LedgerLabourRoutes(): Hono<AppEnv> {
       if (!isTenantWideRole(active.roleCode)) {
         binds.push(user.id);
         conditions.push(
-          `e.expense_scope = 'project' AND EXISTS (SELECT 1 FROM project_memberships pm WHERE pm.tenant_id = e.tenant_id AND pm.project_id = e.project_id AND pm.user_id = ?${binds.length})`,
+          `e.expense_scope = 'project' AND EXISTS (SELECT 1 FROM project_memberships pm WHERE pm.tenant_id = e.tenant_id AND pm.project_id = e.project_id AND pm.user_id = ?${binds.length} AND pm.status = 'active')`,
         );
       }
       if (projectId) {
@@ -1001,6 +1002,11 @@ export function createPhase3LedgerLabourRoutes(): Hono<AppEnv> {
         if (existing.status !== 'pending') {
           throw new ApiHttpError(409, 'PAYMENT_ALREADY_CONFIRMED', 'Payment is already confirmed.');
         }
+        const customerUserIds = await listProjectCustomerUserIds(
+          db,
+          active.tenantId,
+          existing.project_id,
+        );
         await executeAtomicBatch(db, [
           db
             .prepare(
@@ -1017,6 +1023,23 @@ export function createPhase3LedgerLabourRoutes(): Hono<AppEnv> {
             correlationId: c.get('requestId'),
             createdAt: nowIso,
           }),
+          ...customerUserIds.map((custUid) =>
+            buildNotificationInsert({
+              db,
+              tenantId: active.tenantId,
+              userId: custUid,
+              projectId: existing.project_id,
+              eventKey: 'payment.confirmed',
+              title: 'Payment confirmed',
+              titleKn: 'ಪಾವತಿ ದೃಢೀಕರಿಸಲಾಗಿದೆ',
+              body: 'Contractor verified and confirmed your payment entry.',
+              bodyKn: 'ಗುತ್ತಿಗೆದಾರರು ನಿಮ್ಮ ಪಾವತಿಯನ್ನು ಪರಿಶೀಲಿಸಿ ದೃಢೀಕರಿಸಿದ್ದಾರೆ.',
+              entityType: 'payment_transaction',
+              entityId: paymentId,
+              dedupKey: `pay_conf_${paymentId}`,
+              createdAt: nowIso,
+            }),
+          ),
         ]);
         return c.json({
           ok: true,
@@ -1097,7 +1120,7 @@ export function createPhase3LedgerLabourRoutes(): Hono<AppEnv> {
       if (!isTenantWideRole(active.roleCode)) {
         binds.push(user.id);
         conditions.push(
-          `(w.assigned_project_id IS NOT NULL AND EXISTS (SELECT 1 FROM project_memberships pm WHERE pm.tenant_id = w.tenant_id AND pm.project_id = w.assigned_project_id AND pm.user_id = ?${binds.length}))`,
+          `(w.assigned_project_id IS NOT NULL AND EXISTS (SELECT 1 FROM project_memberships pm WHERE pm.tenant_id = w.tenant_id AND pm.project_id = w.assigned_project_id AND pm.user_id = ?${binds.length} AND pm.status = 'active'))`,
         );
       }
 
@@ -1377,7 +1400,7 @@ export function createPhase3LedgerLabourRoutes(): Hono<AppEnv> {
       if (!isTenantWideRole(active.roleCode)) {
         binds.push(user.id);
         conditions.push(
-          `EXISTS (SELECT 1 FROM project_memberships pm WHERE pm.tenant_id = al.tenant_id AND pm.project_id = al.project_id AND pm.user_id = ?${binds.length})`,
+          `EXISTS (SELECT 1 FROM project_memberships pm WHERE pm.tenant_id = al.tenant_id AND pm.project_id = al.project_id AND pm.user_id = ?${binds.length} AND pm.status = 'active')`,
         );
       }
       if (projectId) {

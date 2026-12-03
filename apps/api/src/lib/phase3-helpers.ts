@@ -78,7 +78,8 @@ export async function verifyProjectAccess(
   if (!isTenantWideRole(roleCode)) {
     const pm = await db
       .prepare(
-        `SELECT id FROM project_memberships WHERE tenant_id = ?1 AND project_id = ?2 AND user_id = ?3`,
+        `SELECT id FROM project_memberships
+         WHERE tenant_id = ?1 AND project_id = ?2 AND user_id = ?3 AND status = 'active'`,
       )
       .bind(tenantId, projectId, userId)
       .first<{ id: string }>();

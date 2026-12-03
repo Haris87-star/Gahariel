@@ -286,6 +286,7 @@ describe('Phase 4 ScopeLock & ProfitGuard — Full D1 Transactions, Concurrency,
     await applySqlFile(db, path.resolve('db/migrations/0002_phase2_auth_and_guards.sql'));
     await applySqlFile(db, path.resolve('db/migrations/0003_phase3_contractor_core.sql'));
     await applySqlFile(db, path.resolve('db/migrations/0004_phase4_scopelock_profitguard.sql'));
+    await applySqlFile(db, path.resolve('db/migrations/0005_phase5_clientconnect_leadconnect.sql'));
 
     env = {
       DB: db,
