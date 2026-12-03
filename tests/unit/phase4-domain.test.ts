@@ -461,11 +461,16 @@ describe('Phase 4 ProfitGuard Intelligence, All 14 Warnings, Portfolio & 10,000 
     // Actual = 7,000,000 + 1,500,000 + 1,000,000 + 500,000 = 10,000,000
     // Open commitment remaining = 8,000,000 - 1,500,000 = 6,500,000
     // Budget residual = max(0, 9M - 10M - 6.5M) = 0 -> Forecast = 16,500,000 -> GP = -4,500,000
+    // Budget Variance (revisedBudget - forecast) = 9M - 16.5M = -7.5M (negative = overrun!)
     expect(criticalSite.revisedContractPaise).toBe(12_000_000);
     expect(criticalSite.actualTotalCostPaise).toBe(10_000_000);
+    expect(criticalSite.incurredLabourCostPaise).toBe(1_500_000);
+    expect(criticalSite.actualCashOutflowPaise).toBe(8_000_000);
     expect(criticalSite.remainingOpenCommitmentsPaise).toBe(6_500_000);
     expect(criticalSite.remainingEstimateBasis).toBe('budget_residual');
+    expect(criticalSite.forecastCompleteness).toBe('complete');
     expect(criticalSite.forecastTotalCostPaise).toBe(16_500_000);
+    expect(criticalSite.budgetVariancePaise).toBe(-7_500_000);
     expect(criticalSite.projectedGrossProfitPaise).toBe(-4_500_000);
     expect(criticalSite.netOperatingCashMovementPaise).toBe(-2_000_000);
     expect(criticalSite.pendingScopeLockCount).toBe(3);
@@ -485,7 +490,7 @@ describe('Phase 4 ProfitGuard Intelligence, All 14 Warnings, Portfolio & 10,000 
     expect(codes1.has('DISPUTED_OR_CLARIFICATION_CR')).toBe(true);
     expect(codes1.has('NEGATIVE_OPERATING_CASHFLOW')).toBe(true);
 
-    // Project 2 triggers LOW_PROJECTED_MARGIN, CUSTOMER_REFUND_OR_CREDIT_DUE, UNLINKED_BUDGET_BASELINE
+    // Project 2: Absent budget baseline + manual remaining override -> 'partial' forecast, triggers LOW_PROJECTED_MARGIN, CUSTOMER_REFUND_OR_CREDIT_DUE, UNLINKED_BUDGET_BASELINE
     const secondSite = calculateProfitGuardMetrics({
       projectId: 'prj_2',
       projectCode: 'P-2',
@@ -493,7 +498,8 @@ describe('Phase 4 ProfitGuard Intelligence, All 14 Warnings, Portfolio & 10,000 
       currentContractVersionId: null,
       originalContractValuePaise: 10_000_000,
       implementedScopeLockDeltasPaise: [],
-      originalEstimatedBudgetPaise: 0,
+      originalEstimatedBudgetPaise: null,
+      budgetBaselineSource: 'missing',
       implementedScopeLockInternalCostDeltasPaise: [],
       manualRemainingUncommittedPaise: 4_500_000,
       minMarginWarningBps: 1500,
@@ -508,6 +514,8 @@ describe('Phase 4 ProfitGuard Intelligence, All 14 Warnings, Portfolio & 10,000 
       pendingScopeLockRequests: [],
     });
     expect(secondSite.remainingEstimateBasis).toBe('manual_estimate_override');
+    expect(secondSite.forecastCompleteness).toBe('partial');
+    expect(secondSite.budgetVariancePaise).toBeNull();
     expect(secondSite.projectedGrossProfitPaise).toBe(500_000);
     expect(secondSite.projectedGrossMarginBps).toBe(500); // 5.00% < 15.00%
     expect(secondSite.customerRefundableOverpaymentPaise).toBe(1_000_000);
@@ -516,39 +524,306 @@ describe('Phase 4 ProfitGuard Intelligence, All 14 Warnings, Portfolio & 10,000 
     expect(codes2.has('CUSTOMER_REFUND_OR_CREDIT_DUE')).toBe(true);
     expect(codes2.has('UNLINKED_BUDGET_BASELINE')).toBe(true);
 
-    // Project 3: zero contract value -> projectedGrossMarginBps is null
-    const zeroContract = calculateProfitGuardMetrics({
+    // Project 3: Absent baseline inferred (`budgetBaselineSource` omitted) -> incomplete forecast!
+    const missingBudgetSite = calculateProfitGuardMetrics({
       projectId: 'prj_3',
       projectCode: 'P-3',
-      projectName: 'Zero Contract',
+      projectName: 'Missing Estimate Site',
+      currentContractVersionId: null,
+      originalContractValuePaise: 10_000_000,
+      implementedScopeLockDeltasPaise: [],
+      originalEstimatedBudgetPaise: null,
+      implementedScopeLockInternalCostDeltasPaise: [],
+      manualRemainingUncommittedPaise: null,
+      minMarginWarningBps: 1000,
+      varianceThresholdBps: 1000,
+      actualPaidExpensesPaise: 1_000_000,
+      actualUnpaidExpensesPaise: 0,
+      wageEntries: [],
+      commitments: [],
+      customerPaymentsReceivedPaise: 2_000_000,
+      customerPendingPaymentsPaise: 0,
+      pendingScopeLockRequests: [],
+    });
+    expect(missingBudgetSite.budgetBaselineSource).toBe('missing');
+    expect(missingBudgetSite.forecastCompleteness).toBe('incomplete');
+    expect(missingBudgetSite.forecastTotalCostPaise).toBeNull();
+    expect(missingBudgetSite.projectedGrossProfitPaise).toBeNull();
+    expect(missingBudgetSite.projectedGrossMarginBps).toBeNull();
+    expect(missingBudgetSite.budgetVariancePaise).toBeNull();
+    expect(missingBudgetSite.warnings.some((w) => w.code === 'UNLINKED_BUDGET_BASELINE')).toBe(
+      true,
+    );
+    expect(missingBudgetSite.warnings.some((w) => w.code === 'LOW_PROJECTED_MARGIN')).toBe(false);
+
+    // Explicitly confirmed zero-cost baseline (`0` saved by contractor) -> complete forecast!
+    const confirmedZeroBudget = calculateProfitGuardMetrics({
+      projectId: 'prj_zero',
+      projectCode: 'P-Z',
+      projectName: 'Confirmed Zero Estimate',
       currentContractVersionId: null,
       originalContractValuePaise: 0,
       implementedScopeLockDeltasPaise: [],
       originalEstimatedBudgetPaise: 0,
+      budgetBaselineSource: 'confirmed_budget',
       implementedScopeLockInternalCostDeltasPaise: [],
       manualRemainingUncommittedPaise: null,
       minMarginWarningBps: 1000,
       varianceThresholdBps: 1000,
       actualPaidExpensesPaise: 0,
       actualUnpaidExpensesPaise: 0,
-      actualPaidWagesPaise: 0,
-      actualUnpaidWagesPaise: 0,
+      wageEntries: [],
       commitments: [],
       customerPaymentsReceivedPaise: 0,
       customerPendingPaymentsPaise: 0,
       pendingScopeLockRequests: [],
     });
-    expect(zeroContract.projectedGrossMarginBps).toBeNull();
+    expect(confirmedZeroBudget.forecastCompleteness).toBe('complete');
+    expect(confirmedZeroBudget.forecastTotalCostPaise).toBe(0);
+    expect(confirmedZeroBudget.projectedGrossProfitPaise).toBe(0);
+    expect(confirmedZeroBudget.projectedGrossMarginBps).toBeNull(); // 0 contract
+    expect(confirmedZeroBudget.warnings.some((w) => w.code === 'UNLINKED_BUDGET_BASELINE')).toBe(
+      false,
+    );
 
-    // Weighted portfolio rollup (NOT average of percentages)
-    const portfolio = calculatePortfolioProfitGuard([criticalSite, secondSite]);
-    expect(portfolio.projectCount).toBe(2);
-    expect(portfolio.totalRevisedContractPaise).toBe(22_000_000);
+    // Portfolio rollup excludes incomplete sites from projected profit & weighted margin denominator!
+    const portfolio = calculatePortfolioProfitGuard([criticalSite, secondSite, missingBudgetSite]);
+    expect(portfolio.projectCount).toBe(3);
+    expect(portfolio.completeForecastCount).toBe(1);
+    expect(portfolio.partialForecastCount).toBe(1);
+    expect(portfolio.incompleteForecastCount).toBe(1);
+    expect(portfolio.portfolioForecastCompleteness).toBe('partial');
+    expect(portfolio.totalRevisedContractPaise).toBe(32_000_000);
+    expect(portfolio.totalForecastedContractPaise).toBe(22_000_000);
     expect(portfolio.totalProjectedGrossProfitPaise).toBe(-4_000_000);
     expect(portfolio.weightedGrossMarginBps).toBe(mulDivHalfUp(-4_000_000, 10000, 22_000_000));
 
+    const onlyIncomplete = calculatePortfolioProfitGuard([missingBudgetSite]);
+    expect(onlyIncomplete.portfolioForecastCompleteness).toBe('incomplete');
+    expect(onlyIncomplete.totalProjectedGrossProfitPaise).toBeNull();
+    expect(onlyIncomplete.totalForecastCostPaise).toBeNull();
+    expect(onlyIncomplete.weightedGrossMarginBps).toBeNull();
+
     const emptyPortfolio = calculatePortfolioProfitGuard([]);
     expect(emptyPortfolio.weightedGrossMarginBps).toBeNull();
+  });
+
+  it('keeps worker advances > earned wages strictly out of incurred labour cost, reconciles subsequent accrual, and blocks cross-worker netting & silent clamping', () => {
+    // Stage 1: Earned Rs 3,000 (300,000p), Cash Advance Rs 5,000 (500,000p)
+    const stage1 = calculateProfitGuardMetrics({
+      projectId: 'prj_adv',
+      projectCode: 'ADV-1',
+      projectName: 'Advance Accounting Site',
+      currentContractVersionId: 'cv_1',
+      originalContractValuePaise: 5_000_000,
+      implementedScopeLockDeltasPaise: [],
+      originalEstimatedBudgetPaise: 3_500_000,
+      budgetBaselineSource: 'confirmed_budget',
+      implementedScopeLockInternalCostDeltasPaise: [],
+      manualRemainingUncommittedPaise: null,
+      minMarginWarningBps: 1000,
+      varianceThresholdBps: 1000,
+      actualPaidExpensesPaise: 0,
+      actualUnpaidExpensesPaise: 0,
+      wageEntries: [
+        { workerId: 'wrk_1', entryType: 'accrual', amountPaise: 300_000 },
+        { workerId: 'wrk_1', entryType: 'advance', amountPaise: 500_000 },
+      ],
+      commitments: [],
+      customerPaymentsReceivedPaise: 0,
+      customerPendingPaymentsPaise: 0,
+      pendingScopeLockRequests: [],
+    });
+    expect(stage1.incurredLabourCostPaise).toBe(300_000); // Rs 3,000
+    expect(stage1.actualWagesTotalPaise).toBe(300_000);
+    expect(stage1.actualTotalCostPaise).toBe(300_000);
+    expect(stage1.actualPaidWagesPaise).toBe(500_000); // Rs 5,000 cash paid
+    expect(stage1.actualCashOutflowPaise).toBe(500_000);
+    expect(stage1.unadjustedWorkerAdvancesPaise).toBe(200_000); // Rs 2,000 advance
+    expect(stage1.actualUnpaidWagesPaise).toBe(0);
+    expect(stage1.netOperatingCashMovementPaise).toBe(-500_000);
+
+    // Stage 2: Worker earns another Rs 2,000 (+200,000p) with zero additional cash payment
+    const stage2 = calculateProfitGuardMetrics({
+      projectId: 'prj_adv',
+      projectCode: 'ADV-1',
+      projectName: 'Advance Accounting Site',
+      currentContractVersionId: 'cv_1',
+      originalContractValuePaise: 5_000_000,
+      implementedScopeLockDeltasPaise: [],
+      originalEstimatedBudgetPaise: 3_500_000,
+      budgetBaselineSource: 'confirmed_budget',
+      implementedScopeLockInternalCostDeltasPaise: [],
+      manualRemainingUncommittedPaise: null,
+      minMarginWarningBps: 1000,
+      varianceThresholdBps: 1000,
+      actualPaidExpensesPaise: 0,
+      actualUnpaidExpensesPaise: 0,
+      wageEntries: [
+        { workerId: 'wrk_1', entryType: 'accrual', amountPaise: 300_000 },
+        { workerId: 'wrk_1', entryType: 'advance', amountPaise: 500_000 },
+        { workerId: 'wrk_1', entryType: 'accrual', amountPaise: 200_000 },
+      ],
+      commitments: [],
+      customerPaymentsReceivedPaise: 0,
+      customerPendingPaymentsPaise: 0,
+      pendingScopeLockRequests: [],
+    });
+    expect(stage2.incurredLabourCostPaise).toBe(500_000); // Rs 5,000
+    expect(stage2.actualCashOutflowPaise).toBe(500_000); // No new payment fabricated
+    expect(stage2.unadjustedWorkerAdvancesPaise).toBe(0);
+    expect(stage2.actualUnpaidWagesPaise).toBe(0);
+
+    // Multi-worker: wrk_A advance Rs 2,000 NEVER nets against wrk_B unpaid wages Rs 3,000
+    const multiWorker = calculateProfitGuardMetrics({
+      projectId: 'prj_mw',
+      projectCode: 'MW-1',
+      projectName: 'Multi Worker Site',
+      currentContractVersionId: null,
+      originalContractValuePaise: 5_000_000,
+      implementedScopeLockDeltasPaise: [],
+      originalEstimatedBudgetPaise: 3_500_000,
+      budgetBaselineSource: 'confirmed_budget',
+      implementedScopeLockInternalCostDeltasPaise: [],
+      manualRemainingUncommittedPaise: null,
+      minMarginWarningBps: 1000,
+      varianceThresholdBps: 1000,
+      actualPaidExpensesPaise: 0,
+      actualUnpaidExpensesPaise: 0,
+      wageEntries: [
+        { workerId: 'wrk_A', entryType: 'accrual', amountPaise: 300_000 },
+        { workerId: 'wrk_A', entryType: 'advance', amountPaise: 500_000 },
+        { workerId: 'wrk_B', entryType: 'accrual', amountPaise: 400_000 },
+        { workerId: 'wrk_B', entryType: 'payout', amountPaise: 100_000 },
+      ],
+      commitments: [],
+      customerPaymentsReceivedPaise: 0,
+      customerPendingPaymentsPaise: 0,
+      pendingScopeLockRequests: [],
+    });
+    expect(multiWorker.incurredLabourCostPaise).toBe(700_000);
+    expect(multiWorker.actualPaidWagesPaise).toBe(600_000);
+    expect(multiWorker.actualUnpaidWagesPaise).toBe(300_000);
+    expect(multiWorker.unadjustedWorkerAdvancesPaise).toBe(200_000);
+
+    // Strict authoritative validation guards (no silent clamping!)
+    expect(() =>
+      calculateProfitGuardMetrics({
+        projectId: 'p',
+        projectCode: 'P',
+        projectName: 'Bad Negative Contract',
+        currentContractVersionId: null,
+        originalContractValuePaise: -100,
+        implementedScopeLockDeltasPaise: [],
+        originalEstimatedBudgetPaise: 0,
+        implementedScopeLockInternalCostDeltasPaise: [],
+        manualRemainingUncommittedPaise: null,
+        minMarginWarningBps: 1000,
+        varianceThresholdBps: 1000,
+        actualPaidExpensesPaise: 0,
+        actualUnpaidExpensesPaise: 0,
+        commitments: [],
+        customerPaymentsReceivedPaise: 0,
+        customerPendingPaymentsPaise: 0,
+        pendingScopeLockRequests: [],
+      }),
+    ).toThrow(DomainRuleError);
+
+    expect(() =>
+      calculateProfitGuardMetrics({
+        projectId: 'p',
+        projectCode: 'P',
+        projectName: 'Missing Budget Mismatch',
+        currentContractVersionId: null,
+        originalContractValuePaise: 0,
+        implementedScopeLockDeltasPaise: [],
+        originalEstimatedBudgetPaise: null,
+        budgetBaselineSource: 'confirmed_budget',
+        implementedScopeLockInternalCostDeltasPaise: [],
+        manualRemainingUncommittedPaise: null,
+        minMarginWarningBps: 1000,
+        varianceThresholdBps: 1000,
+        actualPaidExpensesPaise: 0,
+        actualUnpaidExpensesPaise: 0,
+        commitments: [],
+        customerPaymentsReceivedPaise: 0,
+        customerPendingPaymentsPaise: 0,
+        pendingScopeLockRequests: [],
+      }),
+    ).toThrow(DomainRuleError);
+
+    expect(() =>
+      calculateProfitGuardMetrics({
+        projectId: 'p',
+        projectCode: 'P',
+        projectName: 'Ambiguous Missing Baseline',
+        currentContractVersionId: null,
+        originalContractValuePaise: 0,
+        implementedScopeLockDeltasPaise: [],
+        originalEstimatedBudgetPaise: 100,
+        budgetBaselineSource: 'missing',
+        implementedScopeLockInternalCostDeltasPaise: [],
+        manualRemainingUncommittedPaise: null,
+        minMarginWarningBps: 1000,
+        varianceThresholdBps: 1000,
+        actualPaidExpensesPaise: 0,
+        actualUnpaidExpensesPaise: 0,
+        commitments: [],
+        customerPaymentsReceivedPaise: 0,
+        customerPendingPaymentsPaise: 0,
+        pendingScopeLockRequests: [],
+      }),
+    ).toThrow(DomainRuleError);
+
+    expect(() =>
+      calculateProfitGuardMetrics({
+        projectId: 'p',
+        projectCode: 'P',
+        projectName: 'Mismatch Wage Equation',
+        currentContractVersionId: null,
+        originalContractValuePaise: 0,
+        implementedScopeLockDeltasPaise: [],
+        originalEstimatedBudgetPaise: 0,
+        implementedScopeLockInternalCostDeltasPaise: [],
+        manualRemainingUncommittedPaise: null,
+        minMarginWarningBps: 1000,
+        varianceThresholdBps: 1000,
+        actualPaidExpensesPaise: 0,
+        actualUnpaidExpensesPaise: 0,
+        actualPaidWagesPaise: 500_000,
+        actualUnpaidWagesPaise: 100_000,
+        unadjustedWorkerAdvancesPaise: 0,
+        incurredLabourCostPaise: 200_000,
+        commitments: [],
+        customerPaymentsReceivedPaise: 0,
+        customerPendingPaymentsPaise: 0,
+        pendingScopeLockRequests: [],
+      }),
+    ).toThrow(DomainRuleError);
+
+    expect(() =>
+      calculateProfitGuardMetrics({
+        projectId: 'p',
+        projectCode: 'P',
+        projectName: 'Commitment Exceeded',
+        currentContractVersionId: null,
+        originalContractValuePaise: 0,
+        implementedScopeLockDeltasPaise: [],
+        originalEstimatedBudgetPaise: 0,
+        implementedScopeLockInternalCostDeltasPaise: [],
+        manualRemainingUncommittedPaise: null,
+        minMarginWarningBps: 1000,
+        varianceThresholdBps: 1000,
+        actualPaidExpensesPaise: 0,
+        actualUnpaidExpensesPaise: 0,
+        commitments: [
+          { originalCommittedPaise: 100_000, incurredConsumedPaise: 150_000, status: 'open' },
+        ],
+        customerPaymentsReceivedPaise: 0,
+        customerPendingPaymentsPaise: 0,
+        pendingScopeLockRequests: [],
+      }),
+    ).toThrow(DomainRuleError);
   });
 
   it('satisfies AC-PG-01 & ScopeLock mathematical invariants across 10,000 reproducible randomized scenarios', () => {
@@ -556,13 +831,16 @@ describe('Phase 4 ProfitGuard Intelligence, All 14 Warnings, Portfolio & 10,000 
     const resultsForRollup: ProfitGuardMetrics[] = [];
 
     for (let i = 0; i < 10_000; i += 1) {
-      const origContract = Math.floor(rand() * 200_000_000);
-      const crDelta = Math.floor((rand() - 0.35) * 40_000_000);
-      const origBudget = Math.floor(rand() * 160_000_000);
+      const origContract = Math.floor(rand() * 200_000_000) + 20_000_000;
+      const crDelta = Math.floor((rand() - 0.35) * 30_000_000);
+      const origBudget = Math.floor(rand() * 160_000_000) + 20_000_000;
+      const crCostDelta = Math.max(-origBudget, Math.floor(crDelta / 2));
       const paidExp = Math.floor(rand() * 90_000_000);
       const unpaidExp = Math.floor(rand() * 25_000_000);
-      const paidWage = Math.floor(rand() * 40_000_000);
-      const unpaidWage = Math.floor(rand() * 10_000_000);
+      const earnedA = Math.floor(rand() * 30_000_000);
+      const paidA = Math.floor(rand() * 35_000_000);
+      const earnedB = Math.floor(rand() * 20_000_000);
+      const paidB = Math.floor(rand() * 15_000_000);
       const commOrig = Math.floor(rand() * 50_000_000) + 1;
       const commConsumed = Math.floor(rand() * commOrig);
       const recv = Math.floor(rand() * 180_000_000);
@@ -576,14 +854,19 @@ describe('Phase 4 ProfitGuard Intelligence, All 14 Warnings, Portfolio & 10,000 
         originalContractValuePaise: origContract,
         implementedScopeLockDeltasPaise: [crDelta],
         originalEstimatedBudgetPaise: origBudget,
-        implementedScopeLockInternalCostDeltasPaise: [Math.floor(crDelta / 2)],
+        budgetBaselineSource: 'confirmed_budget',
+        implementedScopeLockInternalCostDeltasPaise: [crCostDelta],
         manualRemainingUncommittedPaise: manualRem,
         minMarginWarningBps: 1000,
         varianceThresholdBps: 1000,
         actualPaidExpensesPaise: paidExp,
         actualUnpaidExpensesPaise: unpaidExp,
-        actualPaidWagesPaise: paidWage,
-        actualUnpaidWagesPaise: unpaidWage,
+        wageEntries: [
+          { workerId: 'wA', entryType: 'accrual', amountPaise: earnedA },
+          { workerId: 'wA', entryType: 'advance', amountPaise: paidA },
+          { workerId: 'wB', entryType: 'accrual', amountPaise: earnedB },
+          { workerId: 'wB', entryType: 'payout', amountPaise: paidB },
+        ],
         commitments: [
           {
             originalCommittedPaise: commOrig,
@@ -599,15 +882,24 @@ describe('Phase 4 ProfitGuard Intelligence, All 14 Warnings, Portfolio & 10,000 
       expect(Number.isSafeInteger(metrics.revisedContractPaise)).toBe(true);
       expect(Number.isSafeInteger(metrics.forecastTotalCostPaise)).toBe(true);
       expect(Number.isSafeInteger(metrics.projectedGrossProfitPaise)).toBe(true);
-      expect(metrics.actualTotalCostPaise).toBe(paidExp + unpaidExp + paidWage + unpaidWage);
+      expect(metrics.incurredLabourCostPaise).toBe(earnedA + earnedB);
+      expect(metrics.actualPaidWagesPaise).toBe(paidA + paidB);
+      expect(metrics.actualTotalCostPaise).toBe(paidExp + unpaidExp + earnedA + earnedB);
+      expect(metrics.actualCashOutflowPaise).toBe(paidExp + paidA + paidB);
+      expect(metrics.actualUnpaidWagesPaise - metrics.unadjustedWorkerAdvancesPaise).toBe(
+        earnedA + earnedB - (paidA + paidB),
+      );
       expect(metrics.remainingOpenCommitmentsPaise).toBe(commOrig - commConsumed);
       expect(metrics.forecastTotalCostPaise).toBe(
         metrics.actualTotalCostPaise +
           metrics.remainingOpenCommitmentsPaise +
-          metrics.remainingUncommittedEstimatePaise,
+          (metrics.remainingUncommittedEstimatePaise ?? 0),
+      );
+      expect(metrics.budgetVariancePaise).toBe(
+        (metrics.revisedEstimatedBudgetPaise ?? 0) - (metrics.forecastTotalCostPaise ?? 0),
       );
       expect(metrics.projectedGrossProfitPaise).toBe(
-        metrics.revisedContractPaise - metrics.forecastTotalCostPaise,
+        metrics.revisedContractPaise - (metrics.forecastTotalCostPaise ?? 0),
       );
       expect(
         metrics.customerOutstandingBalancePaise + metrics.customerRefundableOverpaymentPaise,
@@ -641,9 +933,10 @@ describe('Phase 4 ProfitGuard Intelligence, All 14 Warnings, Portfolio & 10,000 
 
     const portfolio = calculatePortfolioProfitGuard(resultsForRollup);
     expect(portfolio.projectCount).toBe(50);
+    expect(portfolio.completeForecastCount).toBe(50);
     expect(Number.isSafeInteger(portfolio.totalProjectedGrossProfitPaise)).toBe(true);
     expect(portfolio.weightedGrossMarginBps).toBe(
-      portfolio.totalRevisedContractPaise > 0
+      portfolio.totalRevisedContractPaise > 0 && portfolio.totalProjectedGrossProfitPaise !== null
         ? mulDivHalfUp(
             portfolio.totalProjectedGrossProfitPaise,
             10000,

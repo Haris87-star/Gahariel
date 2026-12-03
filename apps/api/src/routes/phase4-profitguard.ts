@@ -4,6 +4,7 @@ import {
   calculateProfitGuardMetrics,
   type ProfitGuardMetrics,
   type ScopeLockState,
+  type WageLedgerEntryInput,
 } from '@nirmaan/domain';
 import {
   createCommitmentSchema,
@@ -79,13 +80,17 @@ async function computeProjectProfitGuardData(db: D1Database, tenantId: string, p
         .first<{ paid_exp: number; unpaid_exp: number }>(),
       db
         .prepare(
-          `SELECT
-           COALESCE(SUM(CASE WHEN entry_type IN ('accrual','adjustment') THEN amount_paise ELSE 0 END), 0) AS earned,
-           COALESCE(SUM(CASE WHEN entry_type IN ('payout','advance','reversal') THEN amount_paise ELSE 0 END), 0) AS paid
-         FROM wage_ledgers WHERE tenant_id = ?1 AND project_id = ?2`,
+          `SELECT worker_id, entry_type, COALESCE(SUM(amount_paise), 0) AS total_paise
+           FROM wage_ledgers
+           WHERE tenant_id = ?1 AND project_id = ?2
+           GROUP BY worker_id, entry_type`,
         )
         .bind(tenantId, projectId)
-        .first<{ earned: number; paid: number }>(),
+        .all<{
+          worker_id: string;
+          entry_type: WageLedgerEntryInput['entryType'];
+          total_paise: number;
+        }>(),
       db
         .prepare(
           `SELECT * FROM project_commitments WHERE tenant_id = ?1 AND project_id = ?2 ORDER BY created_at DESC`,
@@ -134,14 +139,27 @@ async function computeProjectProfitGuardData(db: D1Database, tenantId: string, p
     .map((cr) => cr.net_customer_delta_paise);
   const sumImplementedDelta = implementedDeltas.reduce((s, d) => s + d, 0);
   // Recover v1 baseline accurately because contracts.agreed_amount_paise already reflects implemented CR deltas
-  const originalContractValuePaise = Math.max(0, totalCurrentAgreedPaise - sumImplementedDelta);
+  const originalContractValuePaise = totalCurrentAgreedPaise - sumImplementedDelta;
   const implementedInternalCostDeltas = allCrs
     .filter((cr) => cr.state === 'implemented')
     .map((cr) => cr.contractor_internal_cost_delta_paise);
 
-  const earnedWages = Math.max(0, wageRow?.earned ?? 0);
-  const paidWages = Math.max(0, wageRow?.paid ?? 0);
-  const unpaidWages = Math.max(0, earnedWages - paidWages);
+  const wageEntries: WageLedgerEntryInput[] = (wageRow.results ?? []).map((r) => ({
+    workerId: r.worker_id,
+    entryType: r.entry_type,
+    amountPaise: r.total_paise,
+  }));
+
+  const budgetBaselineSource = budgetRow
+    ? ('confirmed_budget' as const)
+    : projectRow.estimated_cost_paise > 0
+      ? ('project_initial_estimate' as const)
+      : ('missing' as const);
+  const originalEstimatedBudgetPaise = budgetRow
+    ? budgetRow.original_estimated_cost_paise
+    : projectRow.estimated_cost_paise > 0
+      ? projectRow.estimated_cost_paise
+      : null;
 
   const commitments = commitmentsRes.results ?? [];
 
@@ -152,16 +170,15 @@ async function computeProjectProfitGuardData(db: D1Database, tenantId: string, p
     currentContractVersionId,
     originalContractValuePaise,
     implementedScopeLockDeltasPaise: implementedDeltas,
-    originalEstimatedBudgetPaise:
-      budgetRow?.original_estimated_cost_paise ?? projectRow.estimated_cost_paise,
+    originalEstimatedBudgetPaise,
+    budgetBaselineSource,
     implementedScopeLockInternalCostDeltasPaise: implementedInternalCostDeltas,
     manualRemainingUncommittedPaise: budgetRow?.manual_remaining_uncommitted_paise ?? null,
     minMarginWarningBps: budgetRow?.min_margin_warning_bps ?? 1000,
     varianceThresholdBps: budgetRow?.variance_threshold_bps ?? 1000,
     actualPaidExpensesPaise: expRow?.paid_exp ?? 0,
     actualUnpaidExpensesPaise: expRow?.unpaid_exp ?? 0,
-    actualPaidWagesPaise: paidWages,
-    actualUnpaidWagesPaise: unpaidWages,
+    wageEntries,
     commitments: commitments.map((cm) => ({
       originalCommittedPaise: cm.original_committed_paise,
       incurredConsumedPaise: cm.incurred_consumed_paise,
@@ -181,6 +198,7 @@ async function computeProjectProfitGuardData(db: D1Database, tenantId: string, p
     budgetConfig: budgetRow
       ? {
           id: budgetRow.id,
+          budgetBaselineSource: 'confirmed_budget' as const,
           originalEstimatedCostPaise: budgetRow.original_estimated_cost_paise,
           approvedCrCostDeltaPaise: budgetRow.approved_cr_cost_delta_paise,
           manualRemainingUncommittedPaise: budgetRow.manual_remaining_uncommitted_paise,
@@ -192,7 +210,8 @@ async function computeProjectProfitGuardData(db: D1Database, tenantId: string, p
         }
       : {
           id: null,
-          originalEstimatedCostPaise: projectRow.estimated_cost_paise,
+          budgetBaselineSource,
+          originalEstimatedCostPaise: originalEstimatedBudgetPaise,
           approvedCrCostDeltaPaise: implementedInternalCostDeltas.reduce((s, d) => s + d, 0),
           manualRemainingUncommittedPaise: null,
           minMarginWarningBps: 1000,

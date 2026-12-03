@@ -16,7 +16,7 @@ import {
 } from '@nirmaan/ui';
 import { z } from 'zod';
 import { formatIndiaDate } from '@nirmaan/domain';
-import { localizeApiError } from '../../i18n/errorMessages.js';
+import { localizeApiError, localizeApiErrorToast } from '../../i18n/errorMessages.js';
 import { apiRequest } from '../../lib/apiClient.js';
 import {
   createMutationId,
@@ -192,10 +192,8 @@ export function ContractorExpensesPage() {
     const paise = parseRupeesToPaise(amountRupees);
     if (!paise || paise <= 0) {
       pushToast({
-        title:
-          locale === 'kn'
-            ? 'ಮಾನ್ಯವಾದ ಧನಾತ್ಮಕ ರೂಪಾಯಿ ಮೊತ್ತ ನಮೂದಿಸಿ.'
-            : 'Enter a valid positive rupee amount.',
+        title: 'Enter a valid positive rupee amount.',
+        titleKn: 'ಮಾನ್ಯವಾದ ಧನಾತ್ಮಕ ರೂಪಾಯಿ ಮೊತ್ತ ನಮೂದಿಸಿ.',
         tone: 'critical',
       });
       return;
@@ -203,7 +201,8 @@ export function ContractorExpensesPage() {
     const effectiveProjectId = projectId || projects[0]?.id || '';
     if (scope === 'project' && !effectiveProjectId) {
       pushToast({
-        title: locale === 'kn' ? 'ನಿರ್ಮಾಣ ಸೈಟ್ ಆಯ್ಕೆ ಮಾಡಿ.' : 'Select a construction site.',
+        title: 'Select a construction site.',
+        titleKn: 'ನಿರ್ಮಾಣ ಸೈಟ್ ಆಯ್ಕೆ ಮಾಡಿ.',
         tone: 'critical',
       });
       return;
@@ -244,18 +243,14 @@ export function ContractorExpensesPage() {
       setAmountRupees('');
       setReferenceNo('');
       pushToast({
-        title: locale === 'kn' ? 'ಖರ್ಚು ದಾಖಲಾಗಿದೆ' : 'Expense confirmed & recorded',
+        title: 'Expense confirmed & recorded',
+        titleKn: 'ಖರ್ಚು ದಾಖಲಾಗಿದೆ',
         tone: 'verified',
       });
       await loadExpenses();
     } catch (err) {
       pushToast({
-        title: localizeApiError(
-          err,
-          locale,
-          'Unable to record expense.',
-          'ಖರ್ಚು ದಾಖಲಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.',
-        ),
+        ...localizeApiErrorToast(err, 'Unable to record expense.', 'ಖರ್ಚು ದಾಖಲಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.'),
         tone: 'critical',
       });
     } finally {
@@ -275,21 +270,14 @@ export function ContractorExpensesPage() {
         },
       );
       pushToast({
-        title:
-          locale === 'kn'
-            ? 'ಖರ್ಚನ್ನು ಆಡಿಟ್ ದಾಖಲೆಯಲ್ಲಿ ರದ್ದುಪಡಿಸಲಾಗಿದೆ'
-            : 'Expense safely reversed in audit ledger',
+        title: 'Expense safely reversed in audit ledger',
+        titleKn: 'ಖರ್ಚನ್ನು ಆಡಿಟ್ ದಾಖಲೆಯಲ್ಲಿ ರದ್ದುಪಡಿಸಲಾಗಿದೆ',
         tone: 'verified',
       });
       await loadExpenses();
     } catch (err) {
       pushToast({
-        title: localizeApiError(
-          err,
-          locale,
-          'Unable to reverse expense.',
-          'ಖರ್ಚನ್ನು ರದ್ದುಪಡಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.',
-        ),
+        ...localizeApiErrorToast(err, 'Unable to reverse expense.', 'ಖರ್ಚನ್ನು ರದ್ದುಪಡಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.'),
         tone: 'critical',
       });
     }
@@ -313,12 +301,7 @@ export function ContractorExpensesPage() {
       await loadExpenses();
     } catch (err) {
       pushToast({
-        title: localizeApiError(
-          err,
-          locale,
-          'Unable to add category.',
-          'ಹೊಸ ವರ್ಗ ಸೇರಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.',
-        ),
+        ...localizeApiErrorToast(err, 'Unable to add category.', 'ಹೊಸ ವರ್ಗ ಸೇರಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.'),
         tone: 'critical',
       });
     }
@@ -761,10 +744,8 @@ export function ContractorPaymentsPage() {
     const amountPaise = parseRupeesToPaise(amountRupees);
     if (!effectiveProjectId || !amountPaise || amountPaise <= 0) {
       pushToast({
-        title:
-          locale === 'kn'
-            ? 'ಸೈಟ್ ಮತ್ತು ಧನಾತ್ಮಕ ಪಾವತಿ ಮೊತ್ತ ನಮೂದಿಸಿ.'
-            : 'Select a site and positive payment amount.',
+        title: 'Select a site and positive payment amount.',
+        titleKn: 'ಸೈಟ್ ಮತ್ತು ಧನಾತ್ಮಕ ಪಾವತಿ ಮೊತ್ತ ನಮೂದಿಸಿ.',
         tone: 'critical',
       });
       return;
@@ -794,18 +775,14 @@ export function ContractorPaymentsPage() {
       setReferenceNo('');
       setDescription('');
       pushToast({
-        title: locale === 'kn' ? 'ಗ್ರಾಹಕರ ಪಾವತಿ ದಾಖಲಿಸಲಾಗಿದೆ' : 'Customer payment recorded in PayTrack',
+        title: 'Customer payment recorded in PayTrack',
+        titleKn: 'ಗ್ರಾಹಕರ ಪಾವತಿ ದಾಖಲಿಸಲಾಗಿದೆ',
         tone: 'verified',
       });
       await loadPayments();
     } catch (err) {
       pushToast({
-        title: localizeApiError(
-          err,
-          locale,
-          'Unable to record payment.',
-          'ಪಾವತಿಯನ್ನು ದಾಖಲಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.',
-        ),
+        ...localizeApiErrorToast(err, 'Unable to record payment.', 'ಪಾವತಿಯನ್ನು ದಾಖಲಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.'),
         tone: 'critical',
       });
     } finally {
@@ -828,25 +805,14 @@ export function ContractorPaymentsPage() {
         },
       );
       pushToast({
-        title:
-          action === 'confirm'
-            ? locale === 'kn'
-              ? 'ಪಾವತಿ ದೃಢೀಕರಿಸಲಾಗಿದೆ'
-              : 'Pending payment confirmed'
-            : locale === 'kn'
-              ? 'ಪಾವತಿ ರದ್ದುಪಡಿಸಲಾಗಿದೆ'
-              : 'Payment reversed',
+        title: action === 'confirm' ? 'Pending payment confirmed' : 'Payment reversed',
+        titleKn: action === 'confirm' ? 'ಪಾವತಿ ದೃಢೀಕರಿಸಲಾಗಿದೆ' : 'ಪಾವತಿ ರದ್ದುಪಡಿಸಲಾಗಿದೆ',
         tone: 'verified',
       });
       await loadPayments();
     } catch (err) {
       pushToast({
-        title: localizeApiError(
-          err,
-          locale,
-          'Unable to update payment.',
-          'ಪಾವತಿ ಸ್ಥಿತಿ ನವೀಕರಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.',
-        ),
+        ...localizeApiErrorToast(err, 'Unable to update payment.', 'ಪಾವತಿ ಸ್ಥಿತಿ ನವೀಕರಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.'),
         tone: 'critical',
       });
     }

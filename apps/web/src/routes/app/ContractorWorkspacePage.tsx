@@ -29,7 +29,7 @@ import {
 } from '@nirmaan/ui';
 import { z } from 'zod';
 import { formatIndiaDate } from '@nirmaan/domain';
-import { localizeApiError } from '../../i18n/errorMessages.js';
+import { localizeApiError, localizeApiErrorToast } from '../../i18n/errorMessages.js';
 import { apiRequest } from '../../lib/apiClient.js';
 import {
   CONSTRUCTION_CATEGORIES,
@@ -331,7 +331,8 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
       setProjAddress('');
       setProjEstimateRupees('');
       pushToast({
-        title: locale === 'kn' ? 'ಸೈಟ್ ಸೇರಿಸಲಾಗಿದೆ' : 'Site registered',
+        title: 'Site registered',
+        titleKn: 'ಸೈಟ್ ಸೇರಿಸಲಾಗಿದೆ',
         tone: 'verified',
       });
       await refreshWorkspaceData();
@@ -385,12 +386,7 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
       await refreshWorkspaceData();
     } catch (err) {
       pushToast({
-        title: localizeApiError(
-          err,
-          locale,
-          'Unable to cancel invitation',
-          'ಆಹ್ವಾನ ರದ್ದುಗೊಳಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ',
-        ),
+        ...localizeApiErrorToast(err, 'Unable to cancel invitation', 'ಆಹ್ವಾನ ರದ್ದುಗೊಳಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ'),
         tone: 'critical',
       });
     }
@@ -414,7 +410,8 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
       setActiveGrantInfo(res.data);
       setSupportReason('');
       pushToast({
-        title: locale === 'kn' ? 'ತಾತ್ಕಾಲಿಕ ಬೆಂಬಲ ಅನುಮತಿ ನೀಡಲಾಗಿದೆ' : 'Temporary support access granted',
+        title: 'Temporary support access granted',
+        titleKn: 'ತಾತ್ಕಾಲಿಕ ಬೆಂಬಲ ಅನುಮತಿ ನೀಡಲಾಗಿದೆ',
         tone: 'verified',
       });
     } catch (err) {
@@ -440,12 +437,13 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
       });
       setActiveGrantInfo(null);
       pushToast({
-        title: locale === 'kn' ? 'ಬೆಂಬಲ ಅನುಮತಿ ತಕ್ಷಣವೇ ರದ್ದುಗೊಂಡಿದೆ' : 'Support access ended immediately',
+        title: 'Support access ended immediately',
+        titleKn: 'ಬೆಂಬಲ ಅನುಮತಿ ತಕ್ಷಣವೇ ರದ್ದುಗೊಂಡಿದೆ',
         tone: 'verified',
       });
     } catch (err) {
       pushToast({
-        title: localizeApiError(err, locale, 'Unable to revoke access', 'ಅನುಮತಿ ಹಿಂಪಡೆಯಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ'),
+        ...localizeApiErrorToast(err, 'Unable to revoke access', 'ಅನುಮತಿ ಹಿಂಪಡೆಯಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ'),
         tone: 'critical',
       });
     }

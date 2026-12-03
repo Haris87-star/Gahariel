@@ -255,7 +255,7 @@ describe('LabourTrack shift multipliers, wage snapshots, & contractor financial 
     expect(() => calculateWageAccrualPaise(50_000, 750)).toThrow(DomainRuleError);
   });
 
-  it('tracks worker accruals, adjustments, advances, payouts, and advance credits cleanly', () => {
+  it('tracks worker accruals, adjustments, advances, payouts, and advance credits cleanly without cross-worker netting', () => {
     const summary = summarizeWorkerWages([
       { entryType: 'accrual', amountPaise: 90_000 },
       { entryType: 'adjustment', amountPaise: -45_000 }, // corrected full->half day
@@ -270,6 +270,28 @@ describe('LabourTrack shift multipliers, wage snapshots, & contractor financial 
       outstandingWagesPaise: 0,
       advanceCreditBalancePaise: 10_000,
     });
+
+    // Multi-worker: Worker A advance overpayment (₹2,000) MUST NOT offset Worker B unpaid wages (₹3,000)
+    const multiWorker = summarizeWorkerWages([
+      { workerId: 'wrk_A', entryType: 'accrual', amountPaise: 300_000 },
+      { workerId: 'wrk_A', entryType: 'advance', amountPaise: 500_000 },
+      { workerId: 'wrk_B', entryType: 'accrual', amountPaise: 400_000 },
+      { workerId: 'wrk_B', entryType: 'payout', amountPaise: 100_000 },
+    ]);
+    expect(multiWorker).toEqual({
+      wagesEarnedPaise: 700_000,
+      advancesPaise: 500_000,
+      payoutsPaise: 100_000,
+      wagesPaidTotalPaise: 600_000,
+      outstandingWagesPaise: 300_000,
+      advanceCreditBalancePaise: 200_000,
+    });
+
+    expect(() =>
+      summarizeWorkerWages([
+        { workerId: 'wrk_bad', entryType: 'adjustment', amountPaise: -10_000 },
+      ]),
+    ).toThrow(DomainRuleError);
   });
 
   it('excludes pending and reversed customer payments and surfaces excess overpayment & unallocated credit', () => {

@@ -67,3 +67,17 @@ export function localizeApiError(
   }
   return locale === 'kn' ? fallbackKn : fallbackEn;
 }
+
+/**
+ * Returns bilingual title fields so visible toast notifications re-render immediately on EN <-> KN toggles.
+ */
+export function localizeApiErrorToast(
+  err: unknown,
+  fallbackEn: string,
+  fallbackKn: string,
+): { title: string; titleKn: string } {
+  return {
+    title: localizeApiError(err, 'en', fallbackEn, fallbackKn),
+    titleKn: localizeApiError(err, 'kn', fallbackEn, fallbackKn),
+  };
+}

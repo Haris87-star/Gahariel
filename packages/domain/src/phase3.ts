@@ -271,6 +271,7 @@ export function calculateWageAccrualPaise(
 }
 
 export interface WageLedgerEntryInput {
+  workerId?: string;
   entryType: 'accrual' | 'payout' | 'advance' | 'adjustment' | 'reversal';
   amountPaise: number;
 }
@@ -285,36 +286,61 @@ export interface WorkerWageSummary {
 }
 
 export function summarizeWorkerWages(entries: readonly WageLedgerEntryInput[]): WorkerWageSummary {
-  let wagesEarnedPaise = 0;
-  let advancesPaise = 0;
-  let payoutsPaise = 0;
+  const byWorker = new Map<string, { earned: number; advances: number; payouts: number }>();
 
   for (const entry of entries) {
     assertSafePaise(entry.amountPaise, 'wage_entry_amount_paise');
+    const key = entry.workerId ?? '__single__';
+    let acc = byWorker.get(key);
+    if (!acc) {
+      acc = { earned: 0, advances: 0, payouts: 0 };
+      byWorker.set(key, acc);
+    }
     if (entry.entryType === 'accrual' || entry.entryType === 'adjustment') {
-      wagesEarnedPaise = assertSafePaise(wagesEarnedPaise + entry.amountPaise, 'wages_earned');
+      acc.earned = assertSafePaise(acc.earned + entry.amountPaise, 'wages_earned');
     } else if (entry.entryType === 'advance') {
-      advancesPaise = assertSafePaise(advancesPaise + entry.amountPaise, 'wages_advances');
-    } else if (entry.entryType === 'payout') {
-      payoutsPaise = assertSafePaise(payoutsPaise + entry.amountPaise, 'wages_payouts');
-    } else if (entry.entryType === 'reversal') {
-      payoutsPaise = assertSafePaise(payoutsPaise + entry.amountPaise, 'wages_payouts_reversal');
+      acc.advances = assertSafePaise(acc.advances + entry.amountPaise, 'wages_advances');
+    } else if (entry.entryType === 'payout' || entry.entryType === 'reversal') {
+      acc.payouts = assertSafePaise(acc.payouts + entry.amountPaise, 'wages_payouts');
     }
   }
 
-  const clampedEarned = Math.max(0, wagesEarnedPaise);
-  const wagesPaidTotalPaise = assertSafePaise(
-    Math.max(0, advancesPaise + payoutsPaise),
-    'wages_paid_total',
-  );
+  let wagesEarnedPaise = 0;
+  let advancesPaise = 0;
+  let payoutsPaise = 0;
+  let wagesPaidTotalPaise = 0;
+  let outstandingWagesPaise = 0;
+  let advanceCreditBalancePaise = 0;
+
+  for (const acc of byWorker.values()) {
+    const paidWorker = assertSafePaise(acc.advances + acc.payouts, 'wages_paid_worker');
+    if (acc.earned < 0 || paidWorker < 0 || acc.advances < 0) {
+      throw new DomainRuleError(
+        'NEGATIVE_WORKER_WAGES',
+        'Authoritative worker wage or cash-paid balance cannot be negative.',
+      );
+    }
+    wagesEarnedPaise = assertSafePaise(wagesEarnedPaise + acc.earned, 'wages_earned');
+    advancesPaise = assertSafePaise(advancesPaise + acc.advances, 'wages_advances');
+    payoutsPaise = assertSafePaise(payoutsPaise + acc.payouts, 'wages_payouts');
+    wagesPaidTotalPaise = assertSafePaise(wagesPaidTotalPaise + paidWorker, 'wages_paid_total');
+    outstandingWagesPaise = assertSafePaise(
+      outstandingWagesPaise + Math.max(0, acc.earned - paidWorker),
+      'wages_outstanding',
+    );
+    advanceCreditBalancePaise = assertSafePaise(
+      advanceCreditBalancePaise + Math.max(0, paidWorker - acc.earned),
+      'wages_advance_credit',
+    );
+  }
 
   return {
-    wagesEarnedPaise: clampedEarned,
-    advancesPaise: Math.max(0, advancesPaise),
-    payoutsPaise: Math.max(0, payoutsPaise),
+    wagesEarnedPaise,
+    advancesPaise,
+    payoutsPaise,
     wagesPaidTotalPaise,
-    outstandingWagesPaise: Math.max(0, clampedEarned - wagesPaidTotalPaise),
-    advanceCreditBalancePaise: Math.max(0, wagesPaidTotalPaise - clampedEarned),
+    outstandingWagesPaise,
+    advanceCreditBalancePaise,
   };
 }
 

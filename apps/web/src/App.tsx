@@ -216,9 +216,9 @@ export function AppRoutes() {
 }
 
 function LocalizedToastShell() {
-  const { t } = usePreferences();
+  const { locale, t } = usePreferences();
   return (
-    <ToastProvider dismissLabel={t.meta.dismissNotification}>
+    <ToastProvider dismissLabel={t.meta.dismissNotification} locale={locale}>
       <BrowserRouter>
         <AppRoutes />
       </BrowserRouter>

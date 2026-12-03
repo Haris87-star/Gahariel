@@ -14,7 +14,7 @@ import {
   useToast,
 } from '@nirmaan/ui';
 import { z } from 'zod';
-import { localizeApiError } from '../../i18n/errorMessages.js';
+import { localizeApiError, localizeApiErrorToast } from '../../i18n/errorMessages.js';
 import { humanizeStatus } from '../../i18n/statusLabels.js';
 import { apiRequest } from '../../lib/apiClient.js';
 import { EXPENSE_CATEGORIES, parsePercentToBps, parseRupeesToPaise } from '../../lib/moneyInput.js';
@@ -39,22 +39,28 @@ const metricsSchema = z.object({
   originalContractPaise: z.number(),
   approvedChangeOrdersDeltaPaise: z.number(),
   revisedContractPaise: z.number(),
-  originalEstimatedBudgetPaise: z.number(),
+  budgetBaselineSource: z.enum(['confirmed_budget', 'project_initial_estimate', 'missing']),
+  originalEstimatedBudgetPaise: z.number().nullable(),
   approvedCrCostDeltaPaise: z.number(),
-  revisedEstimatedBudgetPaise: z.number(),
+  revisedEstimatedBudgetPaise: z.number().nullable(),
   actualPaidExpensesPaise: z.number(),
   actualUnpaidExpensesPaise: z.number(),
   actualExpensesTotalPaise: z.number(),
   actualPaidWagesPaise: z.number(),
   actualUnpaidWagesPaise: z.number(),
+  unadjustedWorkerAdvancesPaise: z.number(),
+  incurredLabourCostPaise: z.number(),
   actualWagesTotalPaise: z.number(),
   actualTotalCostPaise: z.number(),
+  actualCashOutflowPaise: z.number(),
   remainingOpenCommitmentsPaise: z.number(),
-  remainingUncommittedEstimatePaise: z.number(),
-  remainingEstimateBasis: z.enum(['budget_residual', 'manual_estimate_override']),
-  forecastTotalCostPaise: z.number(),
-  budgetVariancePaise: z.number(),
-  projectedGrossProfitPaise: z.number(),
+  remainingUncommittedEstimatePaise: z.number().nullable(),
+  remainingEstimateBasis: z.enum(['budget_residual', 'manual_estimate_override', 'unavailable']),
+  forecastCompleteness: z.enum(['complete', 'partial', 'incomplete']),
+  incompleteForecastReasons: z.array(z.string()),
+  forecastTotalCostPaise: z.number().nullable(),
+  budgetVariancePaise: z.number().nullable(),
+  projectedGrossProfitPaise: z.number().nullable(),
   projectedGrossMarginBps: z.number().nullable(),
   customerPaymentsReceivedPaise: z.number(),
   customerPendingPaymentsPaise: z.number(),
@@ -70,12 +76,20 @@ const metricsSchema = z.object({
 const portfolioResponseSchema = z.object({
   portfolio: z.object({
     projectCount: z.number(),
+    completeForecastCount: z.number(),
+    partialForecastCount: z.number(),
+    incompleteForecastCount: z.number(),
+    portfolioForecastCompleteness: z.enum(['complete', 'partial', 'incomplete']),
     totalRevisedContractPaise: z.number(),
+    totalForecastedContractPaise: z.number(),
     totalActualCostPaise: z.number(),
+    totalUnpaidWagesPaise: z.number(),
+    totalUnadjustedWorkerAdvancesPaise: z.number(),
+    totalCashOutflowPaise: z.number(),
     totalOpenCommitmentsPaise: z.number(),
-    totalRemainingUncommittedEstimatePaise: z.number(),
-    totalForecastCostPaise: z.number(),
-    totalProjectedGrossProfitPaise: z.number(),
+    totalRemainingUncommittedEstimatePaise: z.number().nullable(),
+    totalForecastCostPaise: z.number().nullable(),
+    totalProjectedGrossProfitPaise: z.number().nullable(),
     weightedGrossMarginBps: z.number().nullable(),
     totalCustomerReceivedPaise: z.number(),
     totalCustomerBalancePaise: z.number(),
@@ -90,7 +104,8 @@ const projectProfitGuardSchema = z.object({
   metrics: metricsSchema,
   budgetConfig: z.object({
     id: z.string().nullable(),
-    originalEstimatedCostPaise: z.number(),
+    budgetBaselineSource: z.enum(['confirmed_budget', 'project_initial_estimate', 'missing']),
+    originalEstimatedCostPaise: z.number().nullable(),
     approvedCrCostDeltaPaise: z.number(),
     manualRemainingUncommittedPaise: z.number().nullable(),
     minMarginWarningBps: z.number(),
@@ -114,7 +129,14 @@ const projectProfitGuardSchema = z.object({
   ),
 });
 
-function formatMargin(bps: number | null, locale: 'en' | 'kn'): string {
+function formatMargin(
+  bps: number | null,
+  locale: 'en' | 'kn',
+  forecastCompleteness?: 'complete' | 'partial' | 'incomplete',
+): string {
+  if (forecastCompleteness === 'incomplete') {
+    return locale === 'kn' ? 'ಅಂದಾಜು ಬಾಕಿ' : 'Incomplete Estimate';
+  }
   if (bps === null) return locale === 'kn' ? 'ಒಪ್ಪಂದವಿಲ್ಲ' : 'No Contract';
   return `${(bps / 100).toFixed(2)}%`;
 }
@@ -155,7 +177,11 @@ export default function ContractorProfitGuardPage() {
           projectProfitGuardSchema,
         );
         setSiteData(res.data);
-        setBudgetRupees(String(res.data.budgetConfig.originalEstimatedCostPaise / 100));
+        setBudgetRupees(
+          res.data.budgetConfig.originalEstimatedCostPaise !== null
+            ? String(res.data.budgetConfig.originalEstimatedCostPaise / 100)
+            : '',
+        );
         setManualRemRupees(
           res.data.budgetConfig.manualRemainingUncommittedPaise !== null
             ? String(res.data.budgetConfig.manualRemainingUncommittedPaise / 100)
@@ -190,7 +216,7 @@ export default function ContractorProfitGuardPage() {
   async function handleSaveBudget(event: FormEvent) {
     event.preventDefault();
     if (!projectId) return;
-    const origBudgetPaise = parseRupeesToPaise(budgetRupees);
+    const origBudgetPaise = budgetRupees.trim() ? parseRupeesToPaise(budgetRupees) : null;
     const manualRemPaise = manualRemRupees.trim() ? parseRupeesToPaise(manualRemRupees) : null;
     const minBps = parsePercentToBps(minMarginPct);
     const varBps = parsePercentToBps(variancePct);
@@ -201,7 +227,8 @@ export default function ContractorProfitGuardPage() {
       varBps === null
     ) {
       pushToast({
-        title: locale === 'kn' ? 'ಬಜೆಟ್ ಮತ್ತು ಶೇಕಡಾವಾರು ಮೌಲ್ಯ ಪರಿಶೀಲಿಸಿ.' : 'Check budget and % inputs.',
+        title: 'Check budget and % inputs.',
+        titleKn: 'ಬಜೆಟ್ ಮತ್ತು ಶೇಕಡಾವಾರು ಮೌಲ್ಯ ಪರಿಶೀಲಿಸಿ.',
         tone: 'critical',
       });
       return;
@@ -224,13 +251,14 @@ export default function ContractorProfitGuardPage() {
         },
       );
       pushToast({
-        title: locale === 'kn' ? 'ಬಜೆಟ್ ಮತ್ತು ಎಚ್ಚರಿಕೆ ಮಿತಿ ಉಳಿಸಲಾಗಿದೆ' : 'ProfitGuard budget updated',
+        title: 'ProfitGuard budget updated',
+        titleKn: 'ಬಜೆಟ್ ಮತ್ತು ಎಚ್ಚರಿಕೆ ಮಿತಿ ಉಳಿಸಲಾಗಿದೆ',
         tone: 'verified',
       });
       await loadPage();
     } catch (err) {
       pushToast({
-        title: localizeApiError(err, locale, 'Unable to save budget.', 'ಬಜೆಟ್ ಉಳಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.'),
+        ...localizeApiErrorToast(err, 'Unable to save budget.', 'ಬಜೆಟ್ ಉಳಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.'),
         tone: 'critical',
       });
     } finally {
@@ -244,8 +272,8 @@ export default function ContractorProfitGuardPage() {
     const paise = parseRupeesToPaise(cmtRupees);
     if (!paise || paise <= 0) {
       pushToast({
-        title:
-          locale === 'kn' ? 'ಮಾನ್ಯ ಬದ್ಧತೆ ಮೊತ್ತ ನಮೂದಿಸಿ.' : 'Enter valid positive commitment amount.',
+        title: 'Enter valid positive commitment amount.',
+        titleKn: 'ಮಾನ್ಯ ಬದ್ಧತೆ ಮೊತ್ತ ನಮೂದಿಸಿ.',
         tone: 'critical',
       });
       return;
@@ -270,18 +298,14 @@ export default function ContractorProfitGuardPage() {
       setCmtDesc('');
       setCmtRupees('');
       pushToast({
-        title: locale === 'kn' ? 'ತೆರೆದ ವ್ಯಾಪಾರಿ ಬದ್ಧತೆ ಸೇರಿಸಲಾಗಿದೆ' : 'Open vendor commitment recorded',
+        title: 'Open vendor commitment recorded',
+        titleKn: 'ತೆರೆದ ವ್ಯಾಪಾರಿ ಬದ್ಧತೆ ಸೇರಿಸಲಾಗಿದೆ',
         tone: 'verified',
       });
       await loadPage();
     } catch (err) {
       pushToast({
-        title: localizeApiError(
-          err,
-          locale,
-          'Unable to add commitment.',
-          'ಬದ್ಧತೆ ಸೇರಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.',
-        ),
+        ...localizeApiErrorToast(err, 'Unable to add commitment.', 'ಬದ್ಧತೆ ಸೇರಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.'),
         tone: 'critical',
       });
     } finally {
@@ -298,15 +322,15 @@ export default function ContractorProfitGuardPage() {
         body: { expectedVersion: version, status: 'cancelled' },
       });
       pushToast({
-        title: locale === 'kn' ? 'ಬದ್ಧತೆ ರದ್ದುಗೊಳಿಸಲಾಗಿದೆ' : 'Commitment cancelled',
+        title: 'Commitment cancelled',
+        titleKn: 'ಬದ್ಧತೆ ರದ್ದುಗೊಳಿಸಲಾಗಿದೆ',
         tone: 'verified',
       });
       await loadPage();
     } catch (err) {
       pushToast({
-        title: localizeApiError(
+        ...localizeApiErrorToast(
           err,
-          locale,
           'Unable to cancel commitment.',
           'ಬದ್ಧತೆ ರದ್ದುಗೊಳಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.',
         ),
@@ -369,7 +393,10 @@ export default function ContractorProfitGuardPage() {
                   }
                 />
               ) : (
-                <section className="space-y-2" aria-label="Risk warnings">
+                <section
+                  className="space-y-2"
+                  aria-label={locale === 'kn' ? 'ಆರ್ಥಿಕ ಎಚ್ಚರಿಕೆಗಳು' : 'Risk warnings'}
+                >
                   <h2 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
                     {locale === 'kn' ? 'ಸಕ್ರಿಯ ಎಚ್ಚರಿಕೆಗಳು' : 'Active Financial Risk Warnings'} (
                     {m.warnings.length})
@@ -440,16 +467,44 @@ export default function ContractorProfitGuardPage() {
                       ? '2. ಅಂದಾಜು ಒಟ್ಟು ವೆಚ್ಚ (ಪ್ರತ್ಯೇಕ)'
                       : '2. Forecast Total Cost (Separated)'}
                   </p>
-                  <p className="mt-1 font-editorial text-3xl font-bold text-[#F1EDE6]">
-                    <MoneyAmount paise={m.forecastTotalCostPaise} />
-                  </p>
+                  {m.forecastTotalCostPaise !== null ? (
+                    <p className="mt-1 font-editorial text-3xl font-bold text-[#F1EDE6]">
+                      <MoneyAmount paise={m.forecastTotalCostPaise} />
+                    </p>
+                  ) : (
+                    <p className="mt-1 text-base font-semibold text-[#f0b65a]">
+                      {locale === 'kn'
+                        ? 'ಅಂದಾಜು ಅಪೂರ್ಣ — ವೆಚ್ಚದ ಬಜೆಟ್ ನಮೂದಿಸಿ'
+                        : 'Incomplete Forecast — Add Cost Estimate'}
+                    </p>
+                  )}
                   <ul className="mt-2 space-y-1 text-xs text-[#b9babd]">
                     <li>
-                      {locale === 'kn' ? 'ವಾಸ್ತವ ವೆಚ್ಚ (ಖರ್ಚು+ಕೂಲಿ):' : 'Actual Incurred:'}{' '}
+                      {locale === 'kn' ? 'ವಾಸ್ತವ ವೆಚ್ಚ (ಖರ್ಚು + ಗಳಿಸಿದ ಕೂಲಿ):' : 'Actual Incurred:'}{' '}
                       <strong>
                         <MoneyAmount paise={m.actualTotalCostPaise} />
                       </strong>
                     </li>
+                    <li>
+                      {locale === 'kn' ? 'ಗಳಿಸಿದ ಕೂಲಿ / ಪಾವತಿಸಿದ ನಗದು:' : 'Earned Labour / Cash Paid:'}{' '}
+                      <strong>
+                        <MoneyAmount paise={m.incurredLabourCostPaise} />
+                      </strong>{' '}
+                      /{' '}
+                      <strong>
+                        <MoneyAmount paise={m.actualPaidWagesPaise} />
+                      </strong>
+                    </li>
+                    {m.unadjustedWorkerAdvancesPaise > 0 ? (
+                      <li className="text-[#f0b65a]">
+                        {locale === 'kn'
+                          ? 'ಕಾರ್ಮಿಕರ ಹಂಚಿಕೆಯಾಗದ ಮುಂಗಡ (ವೆಚ್ಚವಲ್ಲ):'
+                          : 'Unadjusted Worker Advance (Non-Cost):'}{' '}
+                        <strong>
+                          <MoneyAmount paise={m.unadjustedWorkerAdvancesPaise} />
+                        </strong>
+                      </li>
+                    ) : null}
                     <li>
                       {locale === 'kn' ? 'ಬಾಕಿ ತೆರೆದ ಬದ್ಧತೆಗಳು:' : 'Remaining Open Commitments:'}{' '}
                       <strong>
@@ -459,9 +514,29 @@ export default function ContractorProfitGuardPage() {
                     <li>
                       {locale === 'kn' ? 'ಉಳಿದ ಬದ್ಧತೆ-ರಹಿತ ಅಂದಾಜು:' : 'Uncommitted Estimate:'}{' '}
                       <strong>
-                        <MoneyAmount paise={m.remainingUncommittedEstimatePaise} />
+                        {m.remainingUncommittedEstimatePaise !== null ? (
+                          <MoneyAmount paise={m.remainingUncommittedEstimatePaise} />
+                        ) : locale === 'kn' ? (
+                          'ಲಭ್ಯವಿಲ್ಲ'
+                        ) : (
+                          'Unavailable'
+                        )}
                       </strong>
                     </li>
+                    {m.budgetVariancePaise !== null ? (
+                      <li>
+                        {locale === 'kn'
+                          ? 'ಬಜೆಟ್ ವ್ಯತ್ಯಾಸ (+ಉಳಿತಾಯ / -ಹೆಚ್ಚುವರಿ):'
+                          : 'Budget Variance (+Under / -Overrun):'}{' '}
+                        <strong
+                          className={
+                            m.budgetVariancePaise < 0 ? 'text-[#ff9393]' : 'text-[#63c18c]'
+                          }
+                        >
+                          <MoneyAmount paise={m.budgetVariancePaise} showSign />
+                        </strong>
+                      </li>
+                    ) : null}
                   </ul>
                 </SurfaceCard>
 
@@ -469,21 +544,34 @@ export default function ContractorProfitGuardPage() {
                   <p className="text-xs font-semibold tracking-wider text-[#C6A477] uppercase">
                     {locale === 'kn' ? '3. ಅಂದಾಜು ನಿವ್ವಳ ಲಾಭ' : '3. Projected Gross Profit'}
                   </p>
-                  <p
-                    className={`mt-1 font-editorial text-3xl font-bold ${
-                      m.projectedGrossProfitPaise < 0 ? 'text-[#ff9393]' : 'text-[#63c18c]'
-                    }`}
-                  >
-                    <MoneyAmount paise={m.projectedGrossProfitPaise} showSign />
-                  </p>
+                  {m.projectedGrossProfitPaise !== null ? (
+                    <p
+                      className={`mt-1 font-editorial text-3xl font-bold ${
+                        m.projectedGrossProfitPaise < 0 ? 'text-[#ff9393]' : 'text-[#63c18c]'
+                      }`}
+                    >
+                      <MoneyAmount paise={m.projectedGrossProfitPaise} showSign />
+                    </p>
+                  ) : (
+                    <p className="mt-1 text-base font-semibold text-[#f0b65a]">
+                      {locale === 'kn'
+                        ? 'ಲಾಭ ಲೆಕ್ಕ ತಡೆಹಿಡಿಯಲಾಗಿದೆ — ಬಜೆಟ್ ಅಗತ್ಯ'
+                        : 'Withheld — Cost Estimate Required'}
+                    </p>
+                  )}
                   <p className="mt-2 text-sm font-semibold text-[#F1EDE6]">
                     {locale === 'kn' ? 'ಅಂದಾಜು ಲಾಭಾಂಶ:' : 'Projected Margin:'}{' '}
-                    {formatMargin(m.projectedGrossMarginBps, locale)}
+                    {formatMargin(m.projectedGrossMarginBps, locale, m.forecastCompleteness)}
                   </p>
                   <p className="mt-1 text-xs text-[#929395]">
-                    {locale === 'kn' ? 'ಬಂದ ಹಣ / ಬಾಕಿ:' : 'Collected / Balance:'}{' '}
+                    {locale === 'kn' ? 'ಬಂದ ಹಣ / ಗ್ರಾಹಕ ಬಾಕಿ:' : 'Collected / Customer Balance:'}{' '}
                     <MoneyAmount paise={m.customerPaymentsReceivedPaise} /> /{' '}
                     <MoneyAmount paise={m.customerOutstandingBalancePaise} />
+                  </p>
+                  <p className="mt-1 text-xs text-[#929395]">
+                    {locale === 'kn' ? 'ನೈಜ ನಗದು ಹೊರಹರಿವು / ಹರಿವು:' : 'Cash Outflow / Net Cash:'}{' '}
+                    <MoneyAmount paise={m.actualCashOutflowPaise} /> /{' '}
+                    <MoneyAmount paise={m.netOperatingCashMovementPaise} showSign />
                   </p>
                 </SurfaceCard>
               </div>
@@ -501,6 +589,7 @@ export default function ContractorProfitGuardPage() {
                 >
                   <InputField
                     label={locale === 'kn' ? 'ಮೂಲ ವೆಚ್ಚ ಬಜೆಟ್ (₹)' : 'Original Cost Budget (₹)'}
+                    placeholder={locale === 'kn' ? 'ಉದಾ: 850000' : 'e.g. 850000'}
                     inputMode="decimal"
                     value={budgetRupees}
                     onChange={(e) => setBudgetRupees(e.target.value)}
@@ -555,50 +644,51 @@ export default function ContractorProfitGuardPage() {
                 </p>
 
                 {siteData.commitments.length > 0 ? (
-                  <div className="mt-4">
-                    <DataTable
-                      caption={locale === 'kn' ? 'ಬದ್ಧತೆ ಪಟ್ಟಿ' : 'Project Commitments'}
-                      rows={siteData.commitments}
-                      rowKey={(c) => c.id}
-                      emptyLabel={locale === 'kn' ? 'ಬದ್ಧತೆಗಳಿಲ್ಲ' : 'No commitments'}
-                      columns={[
-                        {
-                          key: 'vendor',
-                          header: locale === 'kn' ? 'ವ್ಯಾಪಾರಿ / ವಿವರ' : 'Vendor & Scope',
-                          render: (c) => (
-                            <div>
-                              <p className="font-semibold text-[#F1EDE6]">{c.vendorName}</p>
-                              <p className="text-xs text-[#929395]">{c.description}</p>
+                  <>
+                    {/* Mobile stacked commitment cards (zero sideways scroll) */}
+                    <div className="mt-4 space-y-3 md:hidden">
+                      {siteData.commitments.map((c) => {
+                        const st = humanizeStatus(c.status, locale);
+                        return (
+                          <div
+                            key={c.id}
+                            className="rounded-[6px] border border-[rgba(198,164,119,0.22)] bg-[#17181B] p-3.5"
+                          >
+                            <div className="flex flex-wrap items-start justify-between gap-2">
+                              <div>
+                                <p className="font-semibold text-[#F1EDE6]">{c.vendorName}</p>
+                                <p className="text-xs text-[#929395]">{c.description}</p>
+                              </div>
+                              <StatusIndicator tone={st.tone} label={st.label} />
                             </div>
-                          ),
-                        },
-                        {
-                          key: 'orig',
-                          header: locale === 'kn' ? 'ಮೂಲ ಬದ್ಧತೆ' : 'Committed',
-                          align: 'right',
-                          render: (c) => <MoneyAmount paise={c.originalCommittedPaise} />,
-                        },
-                        {
-                          key: 'incurred',
-                          header: locale === 'kn' ? 'ಖರ್ಚಾದದ್ದು' : 'Incurred',
-                          align: 'right',
-                          render: (c) => <MoneyAmount paise={c.incurredConsumedPaise} />,
-                        },
-                        {
-                          key: 'rem',
-                          header: locale === 'kn' ? 'ಬಾಕಿ ತೆರೆದ ಮೊತ್ತ' : 'Remaining',
-                          align: 'right',
-                          render: (c) => <MoneyAmount paise={c.remainingCommittedPaise} />,
-                        },
-                        {
-                          key: 'status',
-                          header: locale === 'kn' ? 'ಸ್ಥಿತಿ' : 'Status',
-                          render: (c) => {
-                            const st = humanizeStatus(c.status, locale);
-                            return (
-                              <div className="flex items-center gap-2">
-                                <StatusIndicator tone={st.tone} label={st.label} />
-                                {c.status === 'open' || c.status === 'partially_incurred' ? (
+                            <div className="mt-3 grid grid-cols-2 gap-2 border-t border-[rgba(241,237,230,0.08)] pt-2.5 text-xs">
+                              <div>
+                                <p className="text-[#929395]">
+                                  {locale === 'kn' ? 'ಮೂಲ ಬದ್ಧತೆ' : 'Committed'}
+                                </p>
+                                <p className="font-semibold text-[#F1EDE6]">
+                                  <MoneyAmount paise={c.originalCommittedPaise} />
+                                </p>
+                              </div>
+                              <div className="text-right">
+                                <p className="text-[#929395]">
+                                  {locale === 'kn' ? 'ಬಾಕಿ ತೆರೆದ ಮೊತ್ತ' : 'Remaining'}
+                                </p>
+                                <p className="font-semibold text-[#C6A477]">
+                                  <MoneyAmount paise={c.remainingCommittedPaise} />
+                                </p>
+                              </div>
+                            </div>
+                            <details className="mt-2 text-xs text-[#b9babd]">
+                              <summary className="cursor-pointer font-medium text-[#C6A477]">
+                                {locale === 'kn' ? 'ಖರ್ಚಾದ ವಿವರ' : 'Incurred breakdown'}
+                              </summary>
+                              <div className="mt-2 flex items-center justify-between">
+                                <span>{locale === 'kn' ? 'ಖರ್ಚಾದದ್ದು:' : 'Incurred:'}</span>
+                                <MoneyAmount paise={c.incurredConsumedPaise} />
+                              </div>
+                              {c.status === 'open' || c.status === 'partially_incurred' ? (
+                                <div className="mt-2">
                                   <Button
                                     type="button"
                                     size="md"
@@ -607,14 +697,76 @@ export default function ContractorProfitGuardPage() {
                                   >
                                     {locale === 'kn' ? 'ರದ್ದು' : 'Cancel'}
                                   </Button>
-                                ) : null}
+                                </div>
+                              ) : null}
+                            </details>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    {/* Desktop table */}
+                    <div className="mt-4 hidden md:block">
+                      <DataTable
+                        caption={locale === 'kn' ? 'ಬದ್ಧತೆ ಪಟ್ಟಿ' : 'Project Commitments'}
+                        rows={siteData.commitments}
+                        rowKey={(c) => c.id}
+                        emptyLabel={locale === 'kn' ? 'ಬದ್ಧತೆಗಳಿಲ್ಲ' : 'No commitments'}
+                        columns={[
+                          {
+                            key: 'vendor',
+                            header: locale === 'kn' ? 'ವ್ಯಾಪಾರಿ / ವಿವರ' : 'Vendor & Scope',
+                            render: (c) => (
+                              <div>
+                                <p className="font-semibold text-[#F1EDE6]">{c.vendorName}</p>
+                                <p className="text-xs text-[#929395]">{c.description}</p>
                               </div>
-                            );
+                            ),
                           },
-                        },
-                      ]}
-                    />
-                  </div>
+                          {
+                            key: 'orig',
+                            header: locale === 'kn' ? 'ಮೂಲ ಬದ್ಧತೆ' : 'Committed',
+                            align: 'right',
+                            render: (c) => <MoneyAmount paise={c.originalCommittedPaise} />,
+                          },
+                          {
+                            key: 'incurred',
+                            header: locale === 'kn' ? 'ಖರ್ಚಾದದ್ದು' : 'Incurred',
+                            align: 'right',
+                            render: (c) => <MoneyAmount paise={c.incurredConsumedPaise} />,
+                          },
+                          {
+                            key: 'rem',
+                            header: locale === 'kn' ? 'ಬಾಕಿ ತೆರೆದ ಮೊತ್ತ' : 'Remaining',
+                            align: 'right',
+                            render: (c) => <MoneyAmount paise={c.remainingCommittedPaise} />,
+                          },
+                          {
+                            key: 'status',
+                            header: locale === 'kn' ? 'ಸ್ಥಿತಿ' : 'Status',
+                            render: (c) => {
+                              const st = humanizeStatus(c.status, locale);
+                              return (
+                                <div className="flex items-center gap-2">
+                                  <StatusIndicator tone={st.tone} label={st.label} />
+                                  {c.status === 'open' || c.status === 'partially_incurred' ? (
+                                    <Button
+                                      type="button"
+                                      size="md"
+                                      variant="ghost"
+                                      onClick={() => void handleCancelCommitment(c.id, c.version)}
+                                    >
+                                      {locale === 'kn' ? 'ರದ್ದು' : 'Cancel'}
+                                    </Button>
+                                  ) : null}
+                                </div>
+                              );
+                            },
+                          },
+                        ]}
+                      />
+                    </div>
+                  </>
                 ) : null}
 
                 <form
@@ -728,33 +880,49 @@ export default function ContractorProfitGuardPage() {
                 <p className="text-xs font-semibold text-[#C6A477] uppercase">
                   {locale === 'kn' ? 'ಒಟ್ಟು ಅಂದಾಜು ವೆಚ್ಚ' : 'Forecast Total Cost'}
                 </p>
-                <p className="mt-1 font-editorial text-2xl font-semibold text-[#F1EDE6]">
-                  <MoneyAmount paise={portfolioData.portfolio.totalForecastCostPaise} />
-                </p>
+                {portfolioData.portfolio.totalForecastCostPaise !== null ? (
+                  <p className="mt-1 font-editorial text-2xl font-semibold text-[#F1EDE6]">
+                    <MoneyAmount paise={portfolioData.portfolio.totalForecastCostPaise} />
+                  </p>
+                ) : (
+                  <p className="mt-1 text-sm font-semibold text-[#f0b65a]">
+                    {locale === 'kn' ? 'ಅಂದಾಜು ಲಭ್ಯವಿಲ್ಲ' : 'Unavailable'}
+                  </p>
+                )}
               </div>
               <div className="px-3 py-4">
                 <p className="text-xs font-semibold text-[#C6A477] uppercase">
                   {locale === 'kn' ? 'ಅಂದಾಜು ಲಾಭ' : 'Projected Profit'}
                 </p>
-                <p
-                  className={`mt-1 font-editorial text-2xl font-semibold ${
-                    portfolioData.portfolio.totalProjectedGrossProfitPaise < 0
-                      ? 'text-[#ff9393]'
-                      : 'text-[#63c18c]'
-                  }`}
-                >
-                  <MoneyAmount
-                    paise={portfolioData.portfolio.totalProjectedGrossProfitPaise}
-                    showSign
-                  />
-                </p>
+                {portfolioData.portfolio.totalProjectedGrossProfitPaise !== null ? (
+                  <p
+                    className={`mt-1 font-editorial text-2xl font-semibold ${
+                      portfolioData.portfolio.totalProjectedGrossProfitPaise < 0
+                        ? 'text-[#ff9393]'
+                        : 'text-[#63c18c]'
+                    }`}
+                  >
+                    <MoneyAmount
+                      paise={portfolioData.portfolio.totalProjectedGrossProfitPaise}
+                      showSign
+                    />
+                  </p>
+                ) : (
+                  <p className="mt-1 text-sm font-semibold text-[#f0b65a]">
+                    {locale === 'kn' ? 'ಬಜೆಟ್ ಬಾಕಿ' : 'Awaiting Estimates'}
+                  </p>
+                )}
               </div>
               <div className="px-3 py-4">
                 <p className="text-xs font-semibold text-[#C6A477] uppercase">
                   {locale === 'kn' ? 'ತೂಕದ ಲಾಭಾಂಶ / ಎಚ್ಚರಿಕೆ' : 'Weighted Margin'}
                 </p>
                 <p className="mt-1 font-editorial text-2xl font-semibold text-[#F1EDE6]">
-                  {formatMargin(portfolioData.portfolio.weightedGrossMarginBps, locale)}
+                  {formatMargin(
+                    portfolioData.portfolio.weightedGrossMarginBps,
+                    locale,
+                    portfolioData.portfolio.portfolioForecastCompleteness,
+                  )}
                 </p>
                 <p className="text-xs text-[#929395]">
                   {portfolioData.portfolio.totalWarningsCount}{' '}
@@ -769,6 +937,17 @@ export default function ContractorProfitGuardPage() {
               </div>
             </div>
 
+            {portfolioData.portfolio.incompleteForecastCount > 0 ? (
+              <StatusIndicator
+                tone="attention"
+                label={
+                  locale === 'kn'
+                    ? `${portfolioData.portfolio.projectCount} ಸೈಟ್‌ಗಳಲ್ಲಿ ${portfolioData.portfolio.incompleteForecastCount} ಸೈಟ್‌ಗಳಿಗೆ ವೆಚ್ಚ ಬಜೆಟ್ ಅಂದಾಜು ಇಲ್ಲ — ಲಾಭಾಂಶ ಲೆಕ್ಕದಲ್ಲಿ ಪೂರ್ಣ ಅಂದಾಜು ಇರುವ ಸೈಟ್‌ಗಳನ್ನು ಮಾತ್ರ ಸೇರಿಸಲಾಗಿದೆ.`
+                    : `${portfolioData.portfolio.incompleteForecastCount} of ${portfolioData.portfolio.projectCount} sites lack cost estimates — portfolio profit excludes incomplete sites.`
+                }
+              />
+            ) : null}
+
             {portfolioData.projects.length === 0 ? (
               <EmptyState
                 title={locale === 'kn' ? 'ಇನ್ನೂ ಸೈಟ್‌ಗಳಿಲ್ಲ' : 'No active sites yet'}
@@ -779,56 +958,18 @@ export default function ContractorProfitGuardPage() {
                 }
               />
             ) : (
-              <DataTable
-                caption={locale === 'kn' ? 'ಸೈಟ್ ಲಾಭ ಮತ್ತು ಎಚ್ಚರಿಕೆ ಪಟ್ಟಿ' : 'Portfolio ProfitGuard Table'}
-                rows={portfolioData.projects}
-                rowKey={(r) => r.projectId}
-                emptyLabel={locale === 'kn' ? 'ಸೈಟ್‌ಗಳಿಲ್ಲ' : 'No projects'}
-                columns={[
-                  {
-                    key: 'site',
-                    header: locale === 'kn' ? 'ಸೈಟ್' : 'Site',
-                    render: (r) => (
-                      <Link
-                        to={`/app/contractor/projects/${r.projectId}/profitguard`}
-                        className="font-semibold text-[#C6A477] hover:underline"
-                      >
-                        {r.projectName} ({r.projectCode})
-                      </Link>
-                    ),
-                  },
-                  {
-                    key: 'rev',
-                    header: locale === 'kn' ? 'ಒಪ್ಪಂದ' : 'Contract',
-                    align: 'right',
-                    render: (r) => <MoneyAmount paise={r.revisedContractPaise} />,
-                  },
-                  {
-                    key: 'actual',
-                    header: locale === 'kn' ? 'ವಾಸ್ತವ ವೆಚ್ಚ' : 'Actual Cost',
-                    align: 'right',
-                    render: (r) => <MoneyAmount paise={r.actualTotalCostPaise} />,
-                  },
-                  {
-                    key: 'commit',
-                    header: locale === 'kn' ? 'ಬದ್ಧತೆ' : 'Committed',
-                    align: 'right',
-                    render: (r) => <MoneyAmount paise={r.remainingOpenCommitmentsPaise} />,
-                  },
-                  {
-                    key: 'profit',
-                    header: locale === 'kn' ? 'ಅಂದಾಜು ಲಾಭ' : 'Est. Profit',
-                    align: 'right',
-                    render: (r) => <MoneyAmount paise={r.projectedGrossProfitPaise} showSign />,
-                  },
-                  {
-                    key: 'margin',
-                    header: locale === 'kn' ? 'ಲಾಭಾಂಶ / ಎಚ್ಚರಿಕೆ' : 'Margin / Risks',
-                    render: (r) => (
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-mono text-xs text-[#F1EDE6]">
-                          {formatMargin(r.projectedGrossMarginBps, locale)}
-                        </span>
+              <>
+                {/* Mobile responsive stacked financial cards (zero horizontal scroll) */}
+                <div className="space-y-3 md:hidden">
+                  {portfolioData.projects.map((r) => (
+                    <SurfaceCard key={r.projectId} elevated>
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <Link
+                          to={`/app/contractor/projects/${r.projectId}/profitguard`}
+                          className="font-semibold text-[#C6A477] hover:underline"
+                        >
+                          {r.projectName} ({r.projectCode})
+                        </Link>
                         {r.warnings.length > 0 ? (
                           <StatusIndicator
                             tone={
@@ -840,10 +981,153 @@ export default function ContractorProfitGuardPage() {
                           />
                         ) : null}
                       </div>
-                    ),
-                  },
-                ]}
-              />
+                      <div className="mt-3 grid grid-cols-2 gap-2 border-t border-[rgba(241,237,230,0.08)] pt-2.5 text-xs">
+                        <div>
+                          <p className="text-[#929395]">{locale === 'kn' ? 'ಒಪ್ಪಂದ' : 'Contract'}</p>
+                          <p className="font-semibold text-[#F1EDE6]">
+                            <MoneyAmount paise={r.revisedContractPaise} />
+                          </p>
+                        </div>
+                        <div className="text-right">
+                          <p className="text-[#929395]">
+                            {locale === 'kn' ? 'ಅಂದಾಜು ಲಾಭ' : 'Est. Profit'}
+                          </p>
+                          <p className="font-semibold text-[#F1EDE6]">
+                            {r.projectedGrossProfitPaise !== null ? (
+                              <MoneyAmount paise={r.projectedGrossProfitPaise} showSign />
+                            ) : locale === 'kn' ? (
+                              'ಅಪೂರ್ಣ'
+                            ) : (
+                              'Incomplete'
+                            )}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-[#929395]">
+                            {locale === 'kn' ? 'ವಾಸ್ತವ ವೆಚ್ಚ' : 'Actual Cost'}
+                          </p>
+                          <p className="text-[#F1EDE6]">
+                            <MoneyAmount paise={r.actualTotalCostPaise} />
+                          </p>
+                        </div>
+                        <div className="text-right">
+                          <p className="text-[#929395]">{locale === 'kn' ? 'ಲಾಭಾಂಶ' : 'Margin'}</p>
+                          <p className="text-[#F1EDE6]">
+                            {formatMargin(
+                              r.projectedGrossMarginBps,
+                              locale,
+                              r.forecastCompleteness,
+                            )}
+                          </p>
+                        </div>
+                      </div>
+                      <details className="mt-2 text-xs text-[#b9babd]">
+                        <summary className="cursor-pointer font-medium text-[#C6A477]">
+                          {locale === 'kn' ? 'ಬದ್ಧತೆ ಮತ್ತು ನಗದು ವಿವರ' : 'Commitments & cash details'}
+                        </summary>
+                        <div className="mt-2 space-y-1">
+                          <div className="flex justify-between">
+                            <span>{locale === 'kn' ? 'ಬಾಕಿ ಬದ್ಧತೆ:' : 'Open Commitments:'}</span>
+                            <MoneyAmount paise={r.remainingOpenCommitmentsPaise} />
+                          </div>
+                          <div className="flex justify-between">
+                            <span>{locale === 'kn' ? 'ನಗದು ಹೊರಹರಿವು:' : 'Cash Outflow:'}</span>
+                            <MoneyAmount paise={r.actualCashOutflowPaise} />
+                          </div>
+                          {r.unadjustedWorkerAdvancesPaise > 0 ? (
+                            <div className="flex justify-between text-[#f0b65a]">
+                              <span>{locale === 'kn' ? 'ಕಾರ್ಮಿಕರ ಮುಂಗಡ:' : 'Worker Advances:'}</span>
+                              <MoneyAmount paise={r.unadjustedWorkerAdvancesPaise} />
+                            </div>
+                          ) : null}
+                        </div>
+                      </details>
+                    </SurfaceCard>
+                  ))}
+                </div>
+
+                {/* Desktop Table */}
+                <div className="hidden md:block">
+                  <DataTable
+                    caption={
+                      locale === 'kn' ? 'ಸೈಟ್ ಲಾಭ ಮತ್ತು ಎಚ್ಚರಿಕೆ ಪಟ್ಟಿ' : 'Portfolio ProfitGuard Table'
+                    }
+                    rows={portfolioData.projects}
+                    rowKey={(r) => r.projectId}
+                    emptyLabel={locale === 'kn' ? 'ಸೈಟ್‌ಗಳಿಲ್ಲ' : 'No projects'}
+                    columns={[
+                      {
+                        key: 'site',
+                        header: locale === 'kn' ? 'ಸೈಟ್' : 'Site',
+                        render: (r) => (
+                          <Link
+                            to={`/app/contractor/projects/${r.projectId}/profitguard`}
+                            className="font-semibold text-[#C6A477] hover:underline"
+                          >
+                            {r.projectName} ({r.projectCode})
+                          </Link>
+                        ),
+                      },
+                      {
+                        key: 'rev',
+                        header: locale === 'kn' ? 'ಒಪ್ಪಂದ' : 'Contract',
+                        align: 'right',
+                        render: (r) => <MoneyAmount paise={r.revisedContractPaise} />,
+                      },
+                      {
+                        key: 'actual',
+                        header: locale === 'kn' ? 'ವಾಸ್ತವ ವೆಚ್ಚ' : 'Actual Cost',
+                        align: 'right',
+                        render: (r) => <MoneyAmount paise={r.actualTotalCostPaise} />,
+                      },
+                      {
+                        key: 'commit',
+                        header: locale === 'kn' ? 'ಬದ್ಧತೆ' : 'Committed',
+                        align: 'right',
+                        render: (r) => <MoneyAmount paise={r.remainingOpenCommitmentsPaise} />,
+                      },
+                      {
+                        key: 'profit',
+                        header: locale === 'kn' ? 'ಅಂದಾಜು ಲಾಭ' : 'Est. Profit',
+                        align: 'right',
+                        render: (r) =>
+                          r.projectedGrossProfitPaise !== null ? (
+                            <MoneyAmount paise={r.projectedGrossProfitPaise} showSign />
+                          ) : (
+                            <span className="text-xs text-[#f0b65a]">
+                              {locale === 'kn' ? 'ಅಪೂರ್ಣ' : 'Incomplete'}
+                            </span>
+                          ),
+                      },
+                      {
+                        key: 'margin',
+                        header: locale === 'kn' ? 'ಲಾಭಾಂಶ / ಎಚ್ಚರಿಕೆ' : 'Margin / Risks',
+                        render: (r) => (
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-mono text-xs text-[#F1EDE6]">
+                              {formatMargin(
+                                r.projectedGrossMarginBps,
+                                locale,
+                                r.forecastCompleteness,
+                              )}
+                            </span>
+                            {r.warnings.length > 0 ? (
+                              <StatusIndicator
+                                tone={
+                                  r.warnings.some((w) => w.severity === 'critical')
+                                    ? 'critical'
+                                    : 'attention'
+                                }
+                                label={`${r.warnings.length}`}
+                              />
+                            ) : null}
+                          </div>
+                        ),
+                      },
+                    ]}
+                  />
+                </div>
+              </>
             )}
           </>
         )}

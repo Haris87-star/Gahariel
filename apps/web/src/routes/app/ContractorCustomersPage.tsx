@@ -14,7 +14,7 @@ import {
   useToast,
 } from '@nirmaan/ui';
 import { z } from 'zod';
-import { localizeApiError } from '../../i18n/errorMessages.js';
+import { localizeApiError, localizeApiErrorToast } from '../../i18n/errorMessages.js';
 import { apiRequest } from '../../lib/apiClient.js';
 import { humanizeStatus } from '../../i18n/statusLabels.js';
 import { useAuth } from '../../state/AuthContext.js';
@@ -220,18 +220,14 @@ export default function ContractorCustomersPage() {
       setAddress('');
       setNotes('');
       pushToast({
-        title: locale === 'kn' ? 'ಗ್ರಾಹಕರನ್ನು ಸೇರಿಸಲಾಗಿದೆ' : 'Customer added to directory',
+        title: 'Customer added to directory',
+        titleKn: 'ಗ್ರಾಹಕರನ್ನು ಸೇರಿಸಲಾಗಿದೆ',
         tone: 'verified',
       });
       await loadList();
     } catch (err) {
       pushToast({
-        title: localizeApiError(
-          err,
-          locale,
-          'Unable to save customer.',
-          'ಗ್ರಾಹಕರನ್ನು ಉಳಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.',
-        ),
+        ...localizeApiErrorToast(err, 'Unable to save customer.', 'ಗ್ರಾಹಕರನ್ನು ಉಳಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.'),
         tone: 'critical',
       });
     } finally {
@@ -257,22 +253,15 @@ export default function ContractorCustomersPage() {
         },
       });
       pushToast({
-        title:
-          archiveToggle === 'archived'
-            ? locale === 'kn'
-              ? 'ಗ್ರಾಹಕರನ್ನು ಸಂಗ್ರಹಿಸಲಾಗಿದೆ'
-              : 'Customer archived'
-            : locale === 'kn'
-              ? 'ಮಾಹಿತಿ ನವೀಕರಿಸಲಾಗಿದೆ'
-              : 'Customer updated',
+        title: archiveToggle === 'archived' ? 'Customer archived' : 'Customer updated',
+        titleKn: archiveToggle === 'archived' ? 'ಗ್ರಾಹಕರನ್ನು ಸಂಗ್ರಹಿಸಲಾಗಿದೆ' : 'ಮಾಹಿತಿ ನವೀಕರಿಸಲಾಗಿದೆ',
         tone: 'verified',
       });
       await loadDetail(detail.customer.id);
     } catch (err) {
       pushToast({
-        title: localizeApiError(
+        ...localizeApiErrorToast(
           err,
-          locale,
           'Unable to update customer.',
           'ಗ್ರಾಹಕರ ವಿವರವನ್ನು ನವೀಕರಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.',
         ),

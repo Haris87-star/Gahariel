@@ -25,7 +25,7 @@ import {
 } from '@nirmaan/ui';
 import { z } from 'zod';
 import { formatIndiaDate } from '@nirmaan/domain';
-import { localizeApiError } from '../../i18n/errorMessages.js';
+import { localizeApiError, localizeApiErrorToast } from '../../i18n/errorMessages.js';
 import { humanizeRole, humanizeStatus } from '../../i18n/statusLabels.js';
 import { apiRequest } from '../../lib/apiClient.js';
 import {
@@ -298,7 +298,8 @@ export default function ContractorScopeLockPage() {
     const activePid = selectedProjectId || projects[0]?.id || '';
     if (!activePid) {
       pushToast({
-        title: locale === 'kn' ? 'ಮೊದಲು ಸೈಟ್ ಆಯ್ಕೆ ಮಾಡಿ.' : 'Select a site first.',
+        title: 'Select a site first.',
+        titleKn: 'ಮೊದಲು ಸೈಟ್ ಆಯ್ಕೆ ಮಾಡಿ.',
         tone: 'critical',
       });
       return;
@@ -328,7 +329,8 @@ export default function ContractorScopeLockPage() {
       contractorInternalCostDeltaPaise === null
     ) {
       pushToast({
-        title: locale === 'kn' ? 'ಎಲ್ಲಾ ರೂಪಾಯಿ ಮೊತ್ತಗಳನ್ನು ಸರಿಯಾಗಿ ನಮೂದಿಸಿ.' : 'Enter valid rupee amounts.',
+        title: 'Enter valid rupee amounts.',
+        titleKn: 'ಎಲ್ಲಾ ರೂಪಾಯಿ ಮೊತ್ತಗಳನ್ನು ಸರಿಯಾಗಿ ನಮೂದಿಸಿ.',
         tone: 'critical',
       });
       return;
@@ -342,10 +344,8 @@ export default function ContractorScopeLockPage() {
       const estCost = parseSignedRupeesToPaise(row.internalCostRupees);
       if (qtyMilli === null || unitRatePaise === null || taxBps === null || estCost === null) {
         pushToast({
-          title:
-            locale === 'kn'
-              ? 'ಐಟಂ ಪ್ರಮಾಣ ಮತ್ತು ದರವನ್ನು ಪರಿಶೀಲಿಸಿ.'
-              : 'Check itemized quantity, rate, and tax %.',
+          title: 'Check itemized quantity, rate, and tax %.',
+          titleKn: 'ಐಟಂ ಪ್ರಮಾಣ ಮತ್ತು ದರವನ್ನು ಪರಿಶೀಲಿಸಿ.',
           tone: 'critical',
         });
         return;
@@ -394,18 +394,15 @@ export default function ContractorScopeLockPage() {
       setDescription('');
       setItems([]);
       pushToast({
-        title:
-          locale === 'kn'
-            ? `ಬದಲಾವಣೆ ಕರಡು ${res.data.changeRequest.crNumber} ಸಿದ್ಧವಾಗಿದೆ`
-            : `ScopeLock draft ${res.data.changeRequest.crNumber} saved`,
+        title: `ScopeLock draft ${res.data.changeRequest.crNumber} saved`,
+        titleKn: `ಬದಲಾವಣೆ ಕರಡು ${res.data.changeRequest.crNumber} ಸಿದ್ಧವಾಗಿದೆ`,
         tone: 'verified',
       });
       await loadList(activePid);
     } catch (err) {
       pushToast({
-        title: localizeApiError(
+        ...localizeApiErrorToast(
           err,
-          locale,
           'Unable to create change request.',
           'ಬದಲಾವಣೆ ವಿನಂತಿಯನ್ನು ರಚಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.',
         ),
@@ -442,18 +439,19 @@ export default function ContractorScopeLockPage() {
       pushToast({
         title:
           targetState === 'implemented'
-            ? locale === 'kn'
-              ? 'ಬದಲಾವಣೆ ಜಾರಿಯಾಗಿದೆ ಮತ್ತು ಹೊಸ ಒಪ್ಪಂದ ಆವೃತ್ತಿ ರಚಿಸಲಾಗಿದೆ!'
-              : 'Change implemented & new immutable contract version recorded!'
-            : humanizeStatus(targetState, locale).label,
+            ? 'Change implemented & new immutable contract version recorded!'
+            : humanizeStatus(targetState, 'en').label,
+        titleKn:
+          targetState === 'implemented'
+            ? 'ಬದಲಾವಣೆ ಜಾರಿಯಾಗಿದೆ ಮತ್ತು ಹೊಸ ಒಪ್ಪಂದ ಆವೃತ್ತಿ ರಚಿಸಲಾಗಿದೆ!'
+            : humanizeStatus(targetState, 'kn').label,
         tone: 'verified',
       });
       await loadDetail(detail.changeRequest.id);
     } catch (err) {
       pushToast({
-        title: localizeApiError(
+        ...localizeApiErrorToast(
           err,
-          locale,
           'Unable to update change request state.',
           'ಸ್ಥಿತಿಯನ್ನು ಬದಲಾಯಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.',
         ),
@@ -481,16 +479,14 @@ export default function ContractorScopeLockPage() {
         },
       );
       pushToast({
-        title:
-          locale === 'kn'
-            ? 'ಹೊಸ ಒಪ್ಪಂದ ಆವೃತ್ತಿಗೆ ರೀಬೇಸ್ ಮಾಡಲಾಗಿದೆ — ಮರು-ಅನುಮೋದನೆ ಅಗತ್ಯ.'
-            : 'Rebased onto latest contract version — re-approval required.',
+        title: 'Rebased onto latest contract version — re-approval required.',
+        titleKn: 'ಹೊಸ ಒಪ್ಪಂದ ಆವೃತ್ತಿಗೆ ರೀಬೇಸ್ ಮಾಡಲಾಗಿದೆ — ಮರು-ಅನುಮೋದನೆ ಅಗತ್ಯ.',
         tone: 'verified',
       });
       await loadDetail(detail.changeRequest.id);
     } catch (err) {
       pushToast({
-        title: localizeApiError(err, locale, 'Unable to rebase CR.', 'ರೀಬೇಸ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.'),
+        ...localizeApiErrorToast(err, 'Unable to rebase CR.', 'ರೀಬೇಸ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.'),
         tone: 'critical',
       });
     } finally {
@@ -507,7 +503,8 @@ export default function ContractorScopeLockPage() {
     const restP = parseRupeesToPaise(mrecRestockRupees);
     if (!qtyMilli || origP === null || estP === null || restP === null) {
       pushToast({
-        title: locale === 'kn' ? 'ಮಾನ್ಯ ಪ್ರಮಾಣ ಮತ್ತು ಮೊತ್ತ ನಮೂದಿಸಿ.' : 'Check quantity and rupee inputs.',
+        title: 'Check quantity and rupee inputs.',
+        titleKn: 'ಮಾನ್ಯ ಪ್ರಮಾಣ ಮತ್ತು ಮೊತ್ತ ನಮೂದಿಸಿ.',
         tone: 'critical',
       });
       return;
@@ -535,15 +532,15 @@ export default function ContractorScopeLockPage() {
       setMrecName('');
       setMrecRefKey('');
       pushToast({
-        title: locale === 'kn' ? 'ಸಾಮಗ್ರಿ ಮರುಪಡೆಯುವಿಕೆ ಸೇರಿಸಲಾಗಿದೆ' : 'Material recovery recorded',
+        title: 'Material recovery recorded',
+        titleKn: 'ಸಾಮಗ್ರಿ ಮರುಪಡೆಯುವಿಕೆ ಸೇರಿಸಲಾಗಿದೆ',
         tone: 'verified',
       });
       await loadDetail(detail.changeRequest.id);
     } catch (err) {
       pushToast({
-        title: localizeApiError(
+        ...localizeApiErrorToast(
           err,
-          locale,
           'Unable to add material recovery.',
           'ಸಾಮಗ್ರಿ ಮರುಪಡೆಯುವಿಕೆ ಸೇರಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.',
         ),
@@ -568,13 +565,14 @@ export default function ContractorScopeLockPage() {
         },
       );
       pushToast({
-        title: locale === 'kn' ? 'ಮರುಪಡೆಯುವಿಕೆ ದೃಢೀಕರಿಸಲಾಗಿದೆ' : 'Material recovery verified',
+        title: 'Material recovery verified',
+        titleKn: 'ಮರುಪಡೆಯುವಿಕೆ ದೃಢೀಕರಿಸಲಾಗಿದೆ',
         tone: 'verified',
       });
       await loadDetail(detail.changeRequest.id);
     } catch (err) {
       pushToast({
-        title: localizeApiError(err, locale, 'Unable to verify recovery.', 'ದೃಢೀಕರಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.'),
+        ...localizeApiErrorToast(err, 'Unable to verify recovery.', 'ದೃಢೀಕರಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.'),
         tone: 'critical',
       });
     } finally {
@@ -1006,54 +1004,38 @@ export default function ContractorScopeLockPage() {
             }
           />
         ) : (
-          <DataTable
-            caption={locale === 'kn' ? 'ಕೆಲಸ ಬದಲಾವಣೆ ಪಟ್ಟಿ' : 'ScopeLock Change Requests'}
-            rows={crList}
-            rowKey={(r) => r.id}
-            emptyLabel={locale === 'kn' ? 'ಯಾವುದೇ ವಿನಂತಿಗಳಿಲ್ಲ' : 'No change requests'}
-            columns={[
-              {
-                key: 'num',
-                header: locale === 'kn' ? 'ವಿನಂತಿ #' : 'CR #',
-                render: (r) => (
-                  <Link
-                    to={`/app/contractor/scopelock/${r.id}`}
-                    className="font-mono font-semibold text-[#C6A477] hover:underline"
-                  >
-                    {r.crNumber}
-                  </Link>
-                ),
-              },
-              {
-                key: 'title',
-                header: locale === 'kn' ? 'ವಿಷಯ' : 'Title',
-                render: (r) => (
-                  <div>
-                    <Link
-                      to={`/app/contractor/scopelock/${r.id}`}
-                      className="font-medium text-[#F1EDE6] hover:text-[#C6A477]"
-                    >
-                      {r.title}
-                    </Link>
-                    <p className="text-xs text-[#929395]">
-                      {labelForChangeType(r.changeType, locale)}
-                    </p>
-                  </div>
-                ),
-              },
-              {
-                key: 'delta',
-                header: locale === 'kn' ? 'ಗ್ರಾಹಕ ಮೊತ್ತ ಬದಲಾವಣೆ' : 'Customer Delta',
-                align: 'right',
-                render: (r) => <MoneyAmount paise={r.netCustomerDeltaPaise} showSign />,
-              },
-              {
-                key: 'state',
-                header: locale === 'kn' ? 'ಸ್ಥಿತಿ' : 'Status',
-                render: (r) => {
-                  const st = humanizeStatus(r.state, locale);
-                  return (
-                    <div className="flex flex-wrap items-center gap-1.5">
+          <>
+            {/* Mobile stacked ScopeLock cards */}
+            <div className="space-y-3 md:hidden">
+              {crList.map((r) => {
+                const st = humanizeStatus(r.state, locale);
+                return (
+                  <SurfaceCard key={r.id} elevated>
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div>
+                        <Link
+                          to={`/app/contractor/scopelock/${r.id}`}
+                          className="font-mono text-xs font-semibold text-[#C6A477] hover:underline"
+                        >
+                          {r.crNumber}
+                        </Link>
+                        <p className="mt-0.5 font-medium text-[#F1EDE6]">
+                          <Link
+                            to={`/app/contractor/scopelock/${r.id}`}
+                            className="hover:text-[#C6A477]"
+                          >
+                            {r.title}
+                          </Link>
+                        </p>
+                        <p className="text-xs text-[#929395]">
+                          {labelForChangeType(r.changeType, locale)}
+                        </p>
+                      </div>
+                      <p className="font-editorial text-lg font-bold text-[#F1EDE6]">
+                        <MoneyAmount paise={r.netCustomerDeltaPaise} showSign />
+                      </p>
+                    </div>
+                    <div className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-[rgba(241,237,230,0.08)] pt-2">
                       <StatusIndicator tone={st.tone} label={st.label} />
                       {!r.isBaseVersionCurrent && r.state !== 'implemented' ? (
                         <StatusIndicator
@@ -1062,11 +1044,76 @@ export default function ContractorScopeLockPage() {
                         />
                       ) : null}
                     </div>
-                  );
-                },
-              },
-            ]}
-          />
+                  </SurfaceCard>
+                );
+              })}
+            </div>
+
+            {/* Desktop table */}
+            <div className="hidden md:block">
+              <DataTable
+                caption={locale === 'kn' ? 'ಕೆಲಸ ಬದಲಾವಣೆ ಪಟ್ಟಿ' : 'ScopeLock Change Requests'}
+                rows={crList}
+                rowKey={(r) => r.id}
+                emptyLabel={locale === 'kn' ? 'ಯಾವುದೇ ವಿನಂತಿಗಳಿಲ್ಲ' : 'No change requests'}
+                columns={[
+                  {
+                    key: 'num',
+                    header: locale === 'kn' ? 'ವಿನಂತಿ #' : 'CR #',
+                    render: (r) => (
+                      <Link
+                        to={`/app/contractor/scopelock/${r.id}`}
+                        className="font-mono font-semibold text-[#C6A477] hover:underline"
+                      >
+                        {r.crNumber}
+                      </Link>
+                    ),
+                  },
+                  {
+                    key: 'title',
+                    header: locale === 'kn' ? 'ವಿಷಯ' : 'Title',
+                    render: (r) => (
+                      <div>
+                        <Link
+                          to={`/app/contractor/scopelock/${r.id}`}
+                          className="font-medium text-[#F1EDE6] hover:text-[#C6A477]"
+                        >
+                          {r.title}
+                        </Link>
+                        <p className="text-xs text-[#929395]">
+                          {labelForChangeType(r.changeType, locale)}
+                        </p>
+                      </div>
+                    ),
+                  },
+                  {
+                    key: 'delta',
+                    header: locale === 'kn' ? 'ಗ್ರಾಹಕ ಮೊತ್ತ ಬದಲಾವಣೆ' : 'Customer Delta',
+                    align: 'right',
+                    render: (r) => <MoneyAmount paise={r.netCustomerDeltaPaise} showSign />,
+                  },
+                  {
+                    key: 'state',
+                    header: locale === 'kn' ? 'ಸ್ಥಿತಿ' : 'Status',
+                    render: (r) => {
+                      const st = humanizeStatus(r.state, locale);
+                      return (
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <StatusIndicator tone={st.tone} label={st.label} />
+                          {!r.isBaseVersionCurrent && r.state !== 'implemented' ? (
+                            <StatusIndicator
+                              tone="attention"
+                              label={locale === 'kn' ? 'ರೀಬೇಸ್ ಬೇಕು' : 'Rebase Needed'}
+                            />
+                          ) : null}
+                        </div>
+                      );
+                    },
+                  },
+                ]}
+              />
+            </div>
+          </>
         )}
 
         <SurfaceCard elevated>

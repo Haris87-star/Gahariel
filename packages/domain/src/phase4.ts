@@ -5,7 +5,7 @@ import type {
   MaterialRecoveryType,
 } from '@nirmaan/schemas';
 import { assertSafePaise, mulDivHalfUp } from './money.js';
-import { DomainRuleError } from './phase3.js';
+import { DomainRuleError, summarizeWorkerWages, type WageLedgerEntryInput } from './phase3.js';
 
 export type ScopeLockState =
   | 'draft'
@@ -471,6 +471,20 @@ export async function sha256HexCanonical(payload: unknown): Promise<string> {
 
 // --- ProfitGuard Real-Time Financial Intelligence & Warning Engine ---
 
+function assertNonNegativePaise(value: number, fieldName: string): number {
+  const safe = assertSafePaise(value, fieldName);
+  if (safe < 0) {
+    throw new DomainRuleError('NEGATIVE_AUTHORITATIVE_VALUE', `${fieldName} cannot be negative.`);
+  }
+  return safe;
+}
+
+export type BudgetBaselineSource = 'confirmed_budget' | 'project_initial_estimate' | 'missing';
+
+export type ForecastCompleteness = 'complete' | 'partial' | 'incomplete';
+
+export type IncompleteForecastReason = 'MISSING_BUDGET_BASELINE' | 'NO_REMAINING_COST_ESTIMATE';
+
 export interface CommitmentInput {
   originalCommittedPaise: number;
   incurredConsumedPaise: number;
@@ -484,15 +498,23 @@ export interface ProfitGuardProjectInput {
   currentContractVersionId: string | null;
   originalContractValuePaise: number;
   implementedScopeLockDeltasPaise: readonly number[];
-  originalEstimatedBudgetPaise: number;
+  originalEstimatedBudgetPaise: number | null;
+  budgetBaselineSource?: BudgetBaselineSource;
   implementedScopeLockInternalCostDeltasPaise: readonly number[];
   manualRemainingUncommittedPaise: number | null;
   minMarginWarningBps: number;
   varianceThresholdBps: number;
   actualPaidExpensesPaise: number;
   actualUnpaidExpensesPaise: number;
-  actualPaidWagesPaise: number;
-  actualUnpaidWagesPaise: number;
+  /**
+   * Authoritative worker wage ledger entries (with workerId so overpayments never net across workers).
+   * When provided, incurredLabourCost, cashPaidToWorkers, outstandingWages & unadjustedAdvances derive here.
+   */
+  wageEntries?: readonly WageLedgerEntryInput[];
+  actualPaidWagesPaise?: number;
+  actualUnpaidWagesPaise?: number;
+  unadjustedWorkerAdvancesPaise?: number;
+  incurredLabourCostPaise?: number;
   commitments: readonly CommitmentInput[];
   customerPaymentsReceivedPaise: number;
   customerPendingPaymentsPaise: number;
@@ -535,22 +557,34 @@ export interface ProfitGuardMetrics {
   originalContractPaise: number;
   approvedChangeOrdersDeltaPaise: number;
   revisedContractPaise: number;
-  originalEstimatedBudgetPaise: number;
+  budgetBaselineSource: BudgetBaselineSource;
+  originalEstimatedBudgetPaise: number | null;
   approvedCrCostDeltaPaise: number;
-  revisedEstimatedBudgetPaise: number;
+  revisedEstimatedBudgetPaise: number | null;
   actualPaidExpensesPaise: number;
   actualUnpaidExpensesPaise: number;
   actualExpensesTotalPaise: number;
+  /** Actual cash paid to workers (payouts + advances, net of cash reversals). Used for cash outflow only. */
   actualPaidWagesPaise: number;
+  /** Per-worker unpaid earned wages payable: sum_w max(0, earned_w - paid_w). Never netted across workers. */
   actualUnpaidWagesPaise: number;
+  /** Per-worker unadjusted advances / overpayments: sum_w max(0, paid_w - earned_w). Never treated as incurred cost. */
+  unadjustedWorkerAdvancesPaise: number;
+  /** Authoritative earned labour cost (earned wages + confirmed adjustments). Does NOT treat advances > earned as cost. */
+  incurredLabourCostPaise: number;
+  /** Alias matching incurredLabourCostPaise for clear breakdown symmetry with actualExpensesTotalPaise. */
   actualWagesTotalPaise: number;
   actualTotalCostPaise: number;
+  actualCashOutflowPaise: number;
   remainingOpenCommitmentsPaise: number;
-  remainingUncommittedEstimatePaise: number;
-  remainingEstimateBasis: 'budget_residual' | 'manual_estimate_override';
-  forecastTotalCostPaise: number;
-  budgetVariancePaise: number;
-  projectedGrossProfitPaise: number;
+  remainingUncommittedEstimatePaise: number | null;
+  remainingEstimateBasis: 'budget_residual' | 'manual_estimate_override' | 'unavailable';
+  forecastCompleteness: ForecastCompleteness;
+  incompleteForecastReasons: IncompleteForecastReason[];
+  forecastTotalCostPaise: number | null;
+  /** revisedEstimatedBudgetPaise - forecastTotalCostPaise (positive/0 = within or under budget; negative = projected overrun). */
+  budgetVariancePaise: number | null;
+  projectedGrossProfitPaise: number | null;
   projectedGrossMarginBps: number | null;
   customerPaymentsReceivedPaise: number;
   customerPendingPaymentsPaise: number;
@@ -564,98 +598,194 @@ export interface ProfitGuardMetrics {
 }
 
 export function calculateProfitGuardMetrics(input: ProfitGuardProjectInput): ProfitGuardMetrics {
-  const originalContractPaise = assertSafePaise(
-    Math.max(0, input.originalContractValuePaise),
-    'pg_original_contract',
+  const originalContractPaise = assertNonNegativePaise(
+    input.originalContractValuePaise,
+    'original_contract_value_paise',
   );
   const approvedChangeOrdersDeltaPaise = input.implementedScopeLockDeltasPaise.reduce(
     (sum, d) => assertSafePaise(sum + d, 'pg_cr_deltas'),
     0,
   );
-  const revisedContractPaise = Math.max(
-    0,
-    assertSafePaise(originalContractPaise + approvedChangeOrdersDeltaPaise, 'pg_revised_contract'),
+  const revisedContractPaise = assertNonNegativePaise(
+    originalContractPaise + approvedChangeOrdersDeltaPaise,
+    'revised_contract_paise',
   );
 
-  const originalEstimatedBudgetPaise = assertSafePaise(
-    Math.max(0, input.originalEstimatedBudgetPaise),
-    'pg_orig_budget',
-  );
+  const budgetBaselineSource: BudgetBaselineSource =
+    input.budgetBaselineSource ??
+    (input.originalEstimatedBudgetPaise !== null ? 'confirmed_budget' : 'missing');
+
+  if (budgetBaselineSource !== 'missing' && input.originalEstimatedBudgetPaise === null) {
+    throw new DomainRuleError(
+      'MISSING_BUDGET_VALUE',
+      'Confirmed or initial budget baseline requires a non-null integer budget value.',
+    );
+  }
+  if (budgetBaselineSource === 'missing' && input.originalEstimatedBudgetPaise !== null) {
+    throw new DomainRuleError(
+      'AMBIGUOUS_BUDGET_BASELINE',
+      'Budget baseline cannot carry a non-null amount when baseline source is missing.',
+    );
+  }
+
+  const originalEstimatedBudgetPaise =
+    input.originalEstimatedBudgetPaise !== null
+      ? assertNonNegativePaise(
+          input.originalEstimatedBudgetPaise,
+          'original_estimated_budget_paise',
+        )
+      : null;
+
   const approvedCrCostDeltaPaise = input.implementedScopeLockInternalCostDeltasPaise.reduce(
     (sum, d) => assertSafePaise(sum + d, 'pg_cr_cost_deltas'),
     0,
   );
-  const revisedEstimatedBudgetPaise = Math.max(
-    0,
-    assertSafePaise(originalEstimatedBudgetPaise + approvedCrCostDeltaPaise, 'pg_rev_budget'),
-  );
+  const revisedEstimatedBudgetPaise =
+    originalEstimatedBudgetPaise !== null
+      ? assertNonNegativePaise(
+          originalEstimatedBudgetPaise + approvedCrCostDeltaPaise,
+          'revised_estimated_budget_paise',
+        )
+      : null;
 
-  const actualPaidExpensesPaise = assertSafePaise(
-    Math.max(0, input.actualPaidExpensesPaise),
-    'pg_paid_exp',
+  const actualPaidExpensesPaise = assertNonNegativePaise(
+    input.actualPaidExpensesPaise,
+    'actual_paid_expenses_paise',
   );
-  const actualUnpaidExpensesPaise = assertSafePaise(
-    Math.max(0, input.actualUnpaidExpensesPaise),
-    'pg_unpaid_exp',
+  const actualUnpaidExpensesPaise = assertNonNegativePaise(
+    input.actualUnpaidExpensesPaise,
+    'actual_unpaid_expenses_paise',
   );
   const actualExpensesTotalPaise = assertSafePaise(
     actualPaidExpensesPaise + actualUnpaidExpensesPaise,
     'pg_exp_total',
   );
 
-  const actualPaidWagesPaise = assertSafePaise(
-    Math.max(0, input.actualPaidWagesPaise),
-    'pg_paid_wages',
-  );
-  const actualUnpaidWagesPaise = assertSafePaise(
-    Math.max(0, input.actualUnpaidWagesPaise),
-    'pg_unpaid_wages',
-  );
-  const actualWagesTotalPaise = assertSafePaise(
-    actualPaidWagesPaise + actualUnpaidWagesPaise,
-    'pg_wages_total',
+  let actualPaidWagesPaise: number;
+  let actualUnpaidWagesPaise: number;
+  let unadjustedWorkerAdvancesPaise: number;
+  let incurredLabourCostPaise: number;
+
+  if (input.wageEntries !== undefined) {
+    const wSum = summarizeWorkerWages(input.wageEntries);
+    incurredLabourCostPaise = wSum.wagesEarnedPaise;
+    actualPaidWagesPaise = wSum.wagesPaidTotalPaise;
+    actualUnpaidWagesPaise = wSum.outstandingWagesPaise;
+    unadjustedWorkerAdvancesPaise = wSum.advanceCreditBalancePaise;
+  } else {
+    actualPaidWagesPaise = assertNonNegativePaise(
+      input.actualPaidWagesPaise ?? 0,
+      'actual_paid_wages_paise',
+    );
+    actualUnpaidWagesPaise = assertNonNegativePaise(
+      input.actualUnpaidWagesPaise ?? 0,
+      'actual_unpaid_wages_paise',
+    );
+    unadjustedWorkerAdvancesPaise = assertNonNegativePaise(
+      input.unadjustedWorkerAdvancesPaise ?? 0,
+      'unadjusted_worker_advances_paise',
+    );
+    incurredLabourCostPaise = assertNonNegativePaise(
+      input.incurredLabourCostPaise ??
+        actualPaidWagesPaise + actualUnpaidWagesPaise - unadjustedWorkerAdvancesPaise,
+      'incurred_labour_cost_paise',
+    );
+    if (
+      incurredLabourCostPaise - actualPaidWagesPaise !==
+      actualUnpaidWagesPaise - unadjustedWorkerAdvancesPaise
+    ) {
+      throw new DomainRuleError(
+        'WAGE_ACCOUNTING_MISMATCH',
+        'Wage accounting values must satisfy (earned - cashPaid == unpaid - unadjustedAdvance).',
+      );
+    }
+  }
+
+  const actualWagesTotalPaise = incurredLabourCostPaise;
+  const actualTotalCostPaise = assertSafePaise(
+    actualExpensesTotalPaise + incurredLabourCostPaise,
+    'pg_actual_total_cost',
   );
 
-  const actualTotalCostPaise = assertSafePaise(
-    actualExpensesTotalPaise + actualWagesTotalPaise,
-    'pg_actual_total_cost',
+  const actualCashOutflowPaise = assertSafePaise(
+    actualPaidExpensesPaise + actualPaidWagesPaise,
+    'pg_actual_cash_outflow',
   );
 
   let remainingOpenCommitmentsPaise = 0;
   for (const c of input.commitments) {
+    const orig = assertNonNegativePaise(c.originalCommittedPaise, 'pg_commit_orig');
+    const consumed = assertNonNegativePaise(c.incurredConsumedPaise, 'pg_commit_consumed');
     if (c.status === 'cancelled' || c.status === 'fulfilled') continue;
-    const orig = assertSafePaise(c.originalCommittedPaise, 'pg_commit_orig');
-    const consumed = assertSafePaise(c.incurredConsumedPaise, 'pg_commit_consumed');
+    if (consumed > orig) {
+      throw new DomainRuleError(
+        'COMMITMENT_CONSUMPTION_EXCEEDED',
+        'Consumed commitment balance cannot exceed original committed amount.',
+      );
+    }
     remainingOpenCommitmentsPaise = assertSafePaise(
-      remainingOpenCommitmentsPaise + Math.max(0, orig - consumed),
+      remainingOpenCommitmentsPaise + (orig - consumed),
       'pg_open_commitments',
     );
   }
 
-  const remainingEstimateBasis: 'budget_residual' | 'manual_estimate_override' =
-    input.manualRemainingUncommittedPaise !== null ? 'manual_estimate_override' : 'budget_residual';
-  const remainingUncommittedEstimatePaise =
+  const manualRemaining =
     input.manualRemainingUncommittedPaise !== null
-      ? assertSafePaise(input.manualRemainingUncommittedPaise, 'pg_manual_rem')
-      : Math.max(
-          0,
-          revisedEstimatedBudgetPaise - actualTotalCostPaise - remainingOpenCommitmentsPaise,
-        );
+      ? assertNonNegativePaise(
+          input.manualRemainingUncommittedPaise,
+          'manual_remaining_uncommitted_paise',
+        )
+      : null;
 
-  const forecastTotalCostPaise = assertSafePaise(
-    actualTotalCostPaise + remainingOpenCommitmentsPaise + remainingUncommittedEstimatePaise,
-    'pg_forecast_total',
-  );
-  const budgetVariancePaise = assertSafePaise(
-    forecastTotalCostPaise - revisedEstimatedBudgetPaise,
-    'pg_budget_variance',
-  );
-  const projectedGrossProfitPaise = assertSafePaise(
-    revisedContractPaise - forecastTotalCostPaise,
-    'pg_gross_profit',
-  );
+  let remainingUncommittedEstimatePaise: number | null;
+  let remainingEstimateBasis: 'budget_residual' | 'manual_estimate_override' | 'unavailable';
+  let forecastCompleteness: ForecastCompleteness;
+  const incompleteForecastReasons: IncompleteForecastReason[] = [];
+
+  if (manualRemaining !== null) {
+    remainingEstimateBasis = 'manual_estimate_override';
+    remainingUncommittedEstimatePaise = manualRemaining;
+    if (revisedEstimatedBudgetPaise !== null) {
+      forecastCompleteness = 'complete';
+    } else {
+      forecastCompleteness = 'partial';
+      incompleteForecastReasons.push('MISSING_BUDGET_BASELINE');
+    }
+  } else if (revisedEstimatedBudgetPaise !== null) {
+    remainingEstimateBasis = 'budget_residual';
+    remainingUncommittedEstimatePaise = Math.max(
+      0,
+      revisedEstimatedBudgetPaise - actualTotalCostPaise - remainingOpenCommitmentsPaise,
+    );
+    forecastCompleteness = 'complete';
+  } else {
+    remainingEstimateBasis = 'unavailable';
+    remainingUncommittedEstimatePaise = null;
+    forecastCompleteness = 'incomplete';
+    incompleteForecastReasons.push('MISSING_BUDGET_BASELINE', 'NO_REMAINING_COST_ESTIMATE');
+  }
+
+  const forecastTotalCostPaise =
+    remainingUncommittedEstimatePaise !== null
+      ? assertSafePaise(
+          actualTotalCostPaise + remainingOpenCommitmentsPaise + remainingUncommittedEstimatePaise,
+          'pg_forecast_total',
+        )
+      : null;
+
+  // Sign convention aligned with FINANCIAL_ENGINE.md: positive = within/under budget; negative = projected overrun
+  const budgetVariancePaise =
+    revisedEstimatedBudgetPaise !== null && forecastTotalCostPaise !== null
+      ? assertSafePaise(revisedEstimatedBudgetPaise - forecastTotalCostPaise, 'pg_budget_variance')
+      : null;
+
+  const projectedGrossProfitPaise =
+    forecastTotalCostPaise !== null
+      ? assertSafePaise(revisedContractPaise - forecastTotalCostPaise, 'pg_gross_profit')
+      : null;
+
   const projectedGrossMarginBps =
-    revisedContractPaise > 0
+    projectedGrossProfitPaise !== null && revisedContractPaise > 0
       ? mulDivHalfUp(projectedGrossProfitPaise, 10000, revisedContractPaise)
       : null;
 
@@ -663,9 +793,9 @@ export function calculateProfitGuardMetrics(input: ProfitGuardProjectInput): Pro
     input.customerPaymentsReceivedPaise,
     'pg_cust_recv',
   );
-  const customerPendingPaymentsPaise = assertSafePaise(
-    Math.max(0, input.customerPendingPaymentsPaise),
-    'pg_cust_pend',
+  const customerPendingPaymentsPaise = assertNonNegativePaise(
+    input.customerPendingPaymentsPaise,
+    'customer_pending_payments_paise',
   );
   const customerOutstandingBalancePaise = Math.max(
     0,
@@ -676,7 +806,7 @@ export function calculateProfitGuardMetrics(input: ProfitGuardProjectInput): Pro
     customerPaymentsReceivedPaise - revisedContractPaise,
   );
   const netOperatingCashMovementPaise = assertSafePaise(
-    customerPaymentsReceivedPaise - actualPaidExpensesPaise - actualPaidWagesPaise,
+    customerPaymentsReceivedPaise - actualCashOutflowPaise,
     'pg_net_cash',
   );
 
@@ -713,6 +843,7 @@ export function calculateProfitGuardMetrics(input: ProfitGuardProjectInput): Pro
 
   const warnings = detectProfitGuardWarnings({
     revisedContractPaise,
+    budgetBaselineSource,
     revisedEstimatedBudgetPaise,
     actualTotalCostPaise,
     forecastTotalCostPaise,
@@ -740,6 +871,7 @@ export function calculateProfitGuardMetrics(input: ProfitGuardProjectInput): Pro
     originalContractPaise,
     approvedChangeOrdersDeltaPaise,
     revisedContractPaise,
+    budgetBaselineSource,
     originalEstimatedBudgetPaise,
     approvedCrCostDeltaPaise,
     revisedEstimatedBudgetPaise,
@@ -748,11 +880,16 @@ export function calculateProfitGuardMetrics(input: ProfitGuardProjectInput): Pro
     actualExpensesTotalPaise,
     actualPaidWagesPaise,
     actualUnpaidWagesPaise,
+    unadjustedWorkerAdvancesPaise,
+    incurredLabourCostPaise,
     actualWagesTotalPaise,
     actualTotalCostPaise,
+    actualCashOutflowPaise,
     remainingOpenCommitmentsPaise,
     remainingUncommittedEstimatePaise,
     remainingEstimateBasis,
+    forecastCompleteness,
+    incompleteForecastReasons,
     forecastTotalCostPaise,
     budgetVariancePaise,
     projectedGrossProfitPaise,
@@ -771,11 +908,12 @@ export function calculateProfitGuardMetrics(input: ProfitGuardProjectInput): Pro
 
 export function detectProfitGuardWarnings(ctx: {
   revisedContractPaise: number;
-  revisedEstimatedBudgetPaise: number;
+  budgetBaselineSource: BudgetBaselineSource;
+  revisedEstimatedBudgetPaise: number | null;
   actualTotalCostPaise: number;
-  forecastTotalCostPaise: number;
-  budgetVariancePaise: number;
-  projectedGrossProfitPaise: number;
+  forecastTotalCostPaise: number | null;
+  budgetVariancePaise: number | null;
+  projectedGrossProfitPaise: number | null;
   projectedGrossMarginBps: number | null;
   minMarginWarningBps: number;
   varianceThresholdBps: number;
@@ -793,6 +931,7 @@ export function detectProfitGuardWarnings(ctx: {
   const out: ProfitGuardWarning[] = [];
 
   if (
+    ctx.revisedEstimatedBudgetPaise !== null &&
     ctx.revisedEstimatedBudgetPaise > 0 &&
     ctx.actualTotalCostPaise > ctx.revisedEstimatedBudgetPaise
   ) {
@@ -801,32 +940,36 @@ export function detectProfitGuardWarnings(ctx: {
       severity: 'critical',
       titleEn: 'Actual site cost exceeds revised budget',
       titleKn: 'ವಾಸ್ತವಿಕ ಸೈಟ್ ವೆಚ್ಚವು ಪರಿಷ್ಕೃತ ಬಜೆಟ್ ಮೀರಿದೆ',
-      detailEn: 'Posted expenses and accrued wages already exceed the current budget baseline.',
-      detailKn: 'ದಾಖಲಾದ ಖರ್ಚು ಮತ್ತು ಕೂಲಿ ಈಗಾಗಲೇ ಬಜೆಟ್ ಮಿತಿಯನ್ನು ಮೀರಿದೆ.',
+      detailEn: 'Posted expenses and earned wages already exceed the current budget baseline.',
+      detailKn: 'ದಾಖಲಾದ ಖರ್ಚು ಮತ್ತು ಗಳಿಸಿದ ಕೂಲಿ ಈಗಾಗಲೇ ಬಜೆಟ್ ಮಿತಿಯನ್ನು ಮೀರಿದೆ.',
     });
   }
 
-  const overrunThresholdPaise = mulDivHalfUp(
-    ctx.revisedEstimatedBudgetPaise,
-    ctx.varianceThresholdBps,
-    10000,
-  );
   if (
+    ctx.revisedEstimatedBudgetPaise !== null &&
     ctx.revisedEstimatedBudgetPaise > 0 &&
-    ctx.forecastTotalCostPaise > ctx.revisedEstimatedBudgetPaise &&
-    ctx.budgetVariancePaise >= overrunThresholdPaise
+    ctx.forecastTotalCostPaise !== null &&
+    ctx.budgetVariancePaise !== null &&
+    ctx.forecastTotalCostPaise > ctx.revisedEstimatedBudgetPaise
   ) {
-    out.push({
-      code: 'COST_OVERRUN_FORECAST',
-      severity: 'critical',
-      titleEn: 'Forecast total cost exceeds budget threshold',
-      titleKn: 'ಅಂದಾಜು ಒಟ್ಟು ವೆಚ್ಚವು ಬಜೆಟ್ ಮಿತಿಯನ್ನು ಮೀರಲಿದೆ',
-      detailEn: 'Actuals plus open commitments and remaining estimates exceed revised budget.',
-      detailKn: 'ವಾಸ್ತವ ವೆಚ್ಚ, ಬಾಕಿ ಬದ್ಧತೆ ಮತ್ತು ಉಳಿದ ಅಂದಾಜು ಬಜೆಟ್ ಮೀರಿದೆ.',
-    });
+    const overrunThresholdPaise = mulDivHalfUp(
+      ctx.revisedEstimatedBudgetPaise,
+      ctx.varianceThresholdBps,
+      10000,
+    );
+    if (ctx.budgetVariancePaise <= -overrunThresholdPaise) {
+      out.push({
+        code: 'COST_OVERRUN_FORECAST',
+        severity: 'critical',
+        titleEn: 'Forecast total cost exceeds budget threshold',
+        titleKn: 'ಅಂದಾಜು ಒಟ್ಟು ವೆಚ್ಚವು ಬಜೆಟ್ ಮಿತಿಯನ್ನು ಮೀರಲಿದೆ',
+        detailEn: 'Actuals plus open commitments and remaining estimates exceed revised budget.',
+        detailKn: 'ವಾಸ್ತವ ವೆಚ್ಚ, ಬಾಕಿ ಬದ್ಧತೆ ಮತ್ತು ಉಳಿದ ಅಂದಾಜು ಬಜೆಟ್ ಮೀರಿದೆ.',
+      });
+    }
   }
 
-  if (ctx.projectedGrossProfitPaise < 0) {
+  if (ctx.projectedGrossProfitPaise !== null && ctx.projectedGrossProfitPaise < 0) {
     out.push({
       code: 'NEGATIVE_PROJECTED_MARGIN',
       severity: 'critical',
@@ -880,7 +1023,7 @@ export function detectProfitGuardWarnings(ctx: {
       severity: 'attention',
       titleEn: 'Earned worker wages payable',
       titleKn: 'ಕಾರ್ಮಿಕರಿಗೆ ಕೊಡಬೇಕಾದ ಕೂಲಿ ಬಾಕಿ ಇದೆ',
-      detailEn: 'Accrued worker attendance wages exceed payouts recorded so far.',
+      detailEn: 'Accrued worker attendance wages exceed payments recorded so far.',
       detailKn: 'ಹಾಜರಾತಿಗೆ ಅನುಗುಣವಾಗಿ ಗಳಿಸಿದ ಕೂಲಿ ಪಾವತಿಗೆ ಬಾಕಿಯಿದೆ.',
     });
   }
@@ -944,14 +1087,26 @@ export function detectProfitGuardWarnings(ctx: {
     });
   }
 
-  if (ctx.revisedContractPaise > 0 && ctx.revisedEstimatedBudgetPaise === 0) {
+  if (ctx.budgetBaselineSource === 'missing') {
     out.push({
       code: 'UNLINKED_BUDGET_BASELINE',
-      severity: 'info',
-      titleEn: 'Estimated internal budget baseline is zero',
-      titleKn: 'ಆಂತರಿಕ ವೆಚ್ಚದ ಬಜೆಟ್ ಮಿತಿ ಇನ್ನೂ ಹೊಂದಿಸಿಲ್ಲ',
-      detailEn: 'Set the project cost budget baseline so margin warnings stay accurate.',
-      detailKn: 'ನಿಖರ ಲಾಭದ ಎಚ್ಚರಿಕೆಗಳಿಗಾಗಿ ಸೈಟ್ ಬಜೆಟ್ ಅಂದಾಜನ್ನು ನಮೂದಿಸಿ.',
+      severity: 'attention',
+      titleEn:
+        ctx.forecastTotalCostPaise === null
+          ? 'Cost estimate unavailable — forecast incomplete'
+          : 'Estimated cost baseline not configured',
+      titleKn:
+        ctx.forecastTotalCostPaise === null
+          ? 'ವೆಚ್ಚದ ಅಂದಾಜು ಲಭ್ಯವಿಲ್ಲ — ಲಾಭ ಮುನ್ಸೂಚನೆ ಅಪೂರ್ಣವಾಗಿದೆ'
+          : 'ಆಂತರಿಕ ವೆಚ್ಚದ ಬಜೆಟ್ ಮಿತಿ ಇನ್ನೂ ಹೊಂದಿಸಿಲ್ಲ',
+      detailEn:
+        ctx.forecastTotalCostPaise === null
+          ? 'Actuals and commitments are tracked accurately, but projected profit stays withheld until you save a budget baseline or remaining cost estimate.'
+          : 'Manual remaining estimate is active, while original budget variance remains unavailable without a saved baseline.',
+      detailKn:
+        ctx.forecastTotalCostPaise === null
+          ? 'ದಾಖಲಾದ ಖರ್ಚು ಮತ್ತು ಬದ್ಧತೆ ನಿಖರವಾಗಿದೆ; ಬಜೆಟ್ ಮಿತಿ ಅಥವಾ ಉಳಿದ ಅಂದಾಜು ನಮೂದಿಸಿದ ನಂತರವೇ ಲಾಭಾಂಶ ಲೆಕ್ಕ ಹಾಕಲಾಗುತ್ತದೆ.'
+          : 'ಉಳಿದ ಅಂದಾಜು ಮಾತ್ರ ಲಭ್ಯವಿದೆ; ಮೂಲ ಬಜೆಟ್ ವ್ಯತ್ಯಾಸ ನೋಡಲು ಬಜೆಟ್ ಮಿತಿ ಉಳಿಸಿ.',
     });
   }
 
@@ -961,8 +1116,8 @@ export function detectProfitGuardWarnings(ctx: {
       severity: 'attention',
       titleEn: 'Negative cash movement on this site',
       titleKn: 'ಈ ಸೈಟ್‌ನಲ್ಲಿ ನಗದು ಒಳಹರಿವು ಕಡಿಮೆಯಿದೆ',
-      detailEn: 'Cash paid for expenses and wages exceeds confirmed cash received from customer.',
-      detailKn: 'ಬಂದ ಹಣಕ್ಕಿಂತ ಪಾವತಿಸಿದ ಖರ್ಚು ಮತ್ತು ಕೂಲಿ ಹೆಚ್ಚಾಗಿದೆ.',
+      detailEn: 'Cash paid for expenses, wages, and advances exceeds confirmed customer receipts.',
+      detailKn: 'ಬಂದ ಹಣಕ್ಕಿಂತ ಪಾವತಿಸಿದ ಖರ್ಚು, ಕೂಲಿ ಮತ್ತು ಮುಂಗಡ ಹೆಚ್ಚಾಗಿದೆ.',
     });
   }
 
@@ -971,12 +1126,20 @@ export function detectProfitGuardWarnings(ctx: {
 
 export interface PortfolioProfitGuardSummary {
   projectCount: number;
+  completeForecastCount: number;
+  partialForecastCount: number;
+  incompleteForecastCount: number;
+  portfolioForecastCompleteness: ForecastCompleteness;
   totalRevisedContractPaise: number;
+  totalForecastedContractPaise: number;
   totalActualCostPaise: number;
+  totalUnpaidWagesPaise: number;
+  totalUnadjustedWorkerAdvancesPaise: number;
+  totalCashOutflowPaise: number;
   totalOpenCommitmentsPaise: number;
-  totalRemainingUncommittedEstimatePaise: number;
-  totalForecastCostPaise: number;
-  totalProjectedGrossProfitPaise: number;
+  totalRemainingUncommittedEstimatePaise: number | null;
+  totalForecastCostPaise: number | null;
+  totalProjectedGrossProfitPaise: number | null;
   weightedGrossMarginBps: number | null;
   totalCustomerReceivedPaise: number;
   totalCustomerBalancePaise: number;
@@ -988,12 +1151,20 @@ export interface PortfolioProfitGuardSummary {
 export function calculatePortfolioProfitGuard(
   projects: readonly ProfitGuardMetrics[],
 ): PortfolioProfitGuardSummary {
+  let completeForecastCount = 0;
+  let partialForecastCount = 0;
+  let incompleteForecastCount = 0;
   let totalRevisedContractPaise = 0;
+  let totalForecastedContractPaise = 0;
   let totalActualCostPaise = 0;
+  let totalUnpaidWagesPaise = 0;
+  let totalUnadjustedWorkerAdvancesPaise = 0;
+  let totalCashOutflowPaise = 0;
   let totalOpenCommitmentsPaise = 0;
   let totalRemainingUncommittedEstimatePaise = 0;
   let totalForecastCostPaise = 0;
   let totalProjectedGrossProfitPaise = 0;
+  let hasAnyForecast = false;
   let totalCustomerReceivedPaise = 0;
   let totalCustomerBalancePaise = 0;
   let totalRefundableCreditPaise = 0;
@@ -1009,22 +1180,51 @@ export function calculatePortfolioProfitGuard(
       totalActualCostPaise + p.actualTotalCostPaise,
       'port_act',
     );
+    totalUnpaidWagesPaise = assertSafePaise(
+      totalUnpaidWagesPaise + p.actualUnpaidWagesPaise,
+      'port_unpaid_wages',
+    );
+    totalUnadjustedWorkerAdvancesPaise = assertSafePaise(
+      totalUnadjustedWorkerAdvancesPaise + p.unadjustedWorkerAdvancesPaise,
+      'port_adv_wages',
+    );
+    totalCashOutflowPaise = assertSafePaise(
+      totalCashOutflowPaise + p.actualCashOutflowPaise,
+      'port_cash_outflow',
+    );
     totalOpenCommitmentsPaise = assertSafePaise(
       totalOpenCommitmentsPaise + p.remainingOpenCommitmentsPaise,
       'port_comm',
     );
-    totalRemainingUncommittedEstimatePaise = assertSafePaise(
-      totalRemainingUncommittedEstimatePaise + p.remainingUncommittedEstimatePaise,
-      'port_rem',
-    );
-    totalForecastCostPaise = assertSafePaise(
-      totalForecastCostPaise + p.forecastTotalCostPaise,
-      'port_fcst',
-    );
-    totalProjectedGrossProfitPaise = assertSafePaise(
-      totalProjectedGrossProfitPaise + p.projectedGrossProfitPaise,
-      'port_gp',
-    );
+
+    if (p.forecastCompleteness === 'complete') completeForecastCount += 1;
+    else if (p.forecastCompleteness === 'partial') partialForecastCount += 1;
+    else incompleteForecastCount += 1;
+
+    if (
+      p.forecastTotalCostPaise !== null &&
+      p.projectedGrossProfitPaise !== null &&
+      p.remainingUncommittedEstimatePaise !== null
+    ) {
+      hasAnyForecast = true;
+      totalForecastedContractPaise = assertSafePaise(
+        totalForecastedContractPaise + p.revisedContractPaise,
+        'port_fcst_contract',
+      );
+      totalRemainingUncommittedEstimatePaise = assertSafePaise(
+        totalRemainingUncommittedEstimatePaise + p.remainingUncommittedEstimatePaise,
+        'port_rem',
+      );
+      totalForecastCostPaise = assertSafePaise(
+        totalForecastCostPaise + p.forecastTotalCostPaise,
+        'port_fcst',
+      );
+      totalProjectedGrossProfitPaise = assertSafePaise(
+        totalProjectedGrossProfitPaise + p.projectedGrossProfitPaise,
+        'port_gp',
+      );
+    }
+
     totalCustomerReceivedPaise = assertSafePaise(
       totalCustomerReceivedPaise + p.customerPaymentsReceivedPaise,
       'port_recv',
@@ -1041,17 +1241,34 @@ export function calculatePortfolioProfitGuard(
     criticalWarningsCount += p.warnings.filter((w) => w.severity === 'critical').length;
   }
 
+  const portfolioForecastCompleteness: ForecastCompleteness =
+    projects.length === 0 || (incompleteForecastCount === 0 && partialForecastCount === 0)
+      ? 'complete'
+      : hasAnyForecast
+        ? 'partial'
+        : 'incomplete';
+
   return {
     projectCount: projects.length,
+    completeForecastCount,
+    partialForecastCount,
+    incompleteForecastCount,
+    portfolioForecastCompleteness,
     totalRevisedContractPaise,
+    totalForecastedContractPaise,
     totalActualCostPaise,
+    totalUnpaidWagesPaise,
+    totalUnadjustedWorkerAdvancesPaise,
+    totalCashOutflowPaise,
     totalOpenCommitmentsPaise,
-    totalRemainingUncommittedEstimatePaise,
-    totalForecastCostPaise,
-    totalProjectedGrossProfitPaise,
+    totalRemainingUncommittedEstimatePaise: hasAnyForecast
+      ? totalRemainingUncommittedEstimatePaise
+      : null,
+    totalForecastCostPaise: hasAnyForecast ? totalForecastCostPaise : null,
+    totalProjectedGrossProfitPaise: hasAnyForecast ? totalProjectedGrossProfitPaise : null,
     weightedGrossMarginBps:
-      totalRevisedContractPaise > 0
-        ? mulDivHalfUp(totalProjectedGrossProfitPaise, 10000, totalRevisedContractPaise)
+      hasAnyForecast && totalForecastedContractPaise > 0
+        ? mulDivHalfUp(totalProjectedGrossProfitPaise, 10000, totalForecastedContractPaise)
         : null,
     totalCustomerReceivedPaise,
     totalCustomerBalancePaise,

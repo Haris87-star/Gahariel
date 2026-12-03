@@ -1,7 +1,7 @@
 # Database Schema — Cloudflare D1 (SQLite)
 
 All tables use SQLite strict conventions compatible with Cloudflare D1 (`PRAGMA foreign_keys = ON;`).
-**Canonical Application Table Count:** **46 application tables** (`db/migrations/0001_init.sql` 39 core tables + `db/migrations/0002_phase2_auth_and_guards.sql` 7 Phase 2 auth/concurrency guard tables; SQLite also tracks `sqlite_sequence` internally). _(Note: Phase 0 initial summary erroneously stated 32; reconciled to 39 in Phase 1 and expanded to 46 in Phase 2.)_
+**Canonical Table Inventory (`0001`–`0004`):** **56 application tables** (`db/migrations/0001_init.sql`: `39` + `0002_phase2_auth_and_guards.sql`: `7` + `0003_phase3_contractor_core.sql`: `6` net after rebuilding `workers`, `attendance_logs`, `wage_ledgers` + `0004_phase4_scopelock_profitguard.sql`: `4`), plus **3 SQLite / Cloudflare D1 internal metadata tables** (`d1_migrations`, `_cf_KV`, `sqlite_sequence`) = **`59` total SQLite tables** on live Cloudflare D1 (`55` pre-`0004` -> `59` post-`0004`). _(Note: Phase 0 initial summary erroneously stated 32; reconciled to 39 in Phase 1, 46 in Phase 2, 52 app tables in Phase 3, and 56 app tables / 59 total D1 tables in Phase 4.)_
 
 ## 1. Global Schema Conventions
 
@@ -769,7 +769,7 @@ To support passwordless FIDO2/WebAuthn passkeys (`ADR-013`) and guarantee strict
 
 ## 8. Phase 4 ScopeLock & ProfitGuard Schema Extensions (`0004_phase4_scopelock_profitguard.sql`)
 
-To enforce atomic `customer_approved -> implemented` contract versioning, edit invalidation, unique material recovery deduplication, and double-count-free ProfitGuard budget/commitment tracking while preserving all existing Phase 2–3 tables and founder lock, additive migration `0004_phase4_scopelock_profitguard.sql` adds **4 application tables** (`56` application tables / `57` total D1 tables incl. `d1_migrations`):
+To enforce atomic `customer_approved -> implemented` contract versioning, edit invalidation, unique material recovery deduplication, and double-count-free ProfitGuard budget/commitment tracking while preserving all existing Phase 2–3 tables and founder lock, additive migration `0004_phase4_scopelock_profitguard.sql` adds **4 application tables** (`56` application tables + `3` D1/SQLite internal metadata tables `d1_migrations`, `_cf_KV`, `sqlite_sequence` = **`59` total SQLite tables** on live D1; `55` -> `59`):
 
 - **Expanded Existing Columns (`ALTER TABLE ADD COLUMN`):**
   - `change_requests`: `contractor_internal_cost_delta_paise`, `tax_basis_note`, `mixed_scope_approved`, `contractor_approved_by`, `contractor_approved_at`, `customer_approved_by`, `customer_approved_at`, `approved_snapshot_sha256`, `implementation_credit_payment_id`, `rebased_from_version_id`, `voice_draft_id`.
@@ -779,7 +779,7 @@ To enforce atomic `customer_approved -> implemented` contract versioning, edit i
 - **Added Tables (4):**
   1. `change_request_material_recoveries` — Return/reuse/transfer/restocking credit rows per CR with unique index `idx_cr_mat_rec_unique_ref` on `(project_id, change_request_id, material_reference_key)`.
   2. `contract_implementation_locks` — Composite atomic concurrency lock (`UNIQUE (contract_id, base_contract_version_id)`) verified before inserting `contract_versions` `v+1`.
-  3. `project_budgets` — Integer-paise baseline cost estimates (`original_estimated_cost_paise`), manual remaining overrides (`manual_remaining_uncommitted_paise`), and warning thresholds (`min_margin_warning_bps`, `variance_threshold_bps`) per project.
+  3. `project_budgets` — Integer-paise baseline cost estimates (`original_estimated_cost_paise`), manual remaining overrides (`manual_remaining_uncommitted_paise`), and warning thresholds (`min_margin_warning_bps`, `variance_threshold_bps`) per project. Row presence (`budgetBaselineSource = 'confirmed_budget'`) explicitly distinguishes a confirmed `0` baseline from an unconfigured/absent estimate (`budgetRow === null && projects.estimated_cost_paise === 0`).
   4. `project_commitments` — Open vendor/subcontractor commitments (`original_committed_paise`, `incurred_consumed_paise`, `status`: `open` | `partially_incurred` | `fully_incurred` | `cancelled`, `version`) consumed atomically when linked expenses post or release on reversal.
 - **Trigger Guards Added / Upgraded:** `trg_change_request_version_guard`, `trg_contract_impl_lock_stale_guard` (`CONTRACT_VERSION_STALE`), updated `trg_contract_immutable_guard` (blocking finalized contract amount/version mutation unless paired with a freshly inserted linked `contract_versions` row), `trg_change_request_events_no_update`, and `trg_change_request_events_no_delete`.
 

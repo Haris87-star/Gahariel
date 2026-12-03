@@ -25,7 +25,7 @@ import {
 } from '@nirmaan/ui';
 import { z } from 'zod';
 import { formatIndiaDate } from '@nirmaan/domain';
-import { localizeApiError } from '../../i18n/errorMessages.js';
+import { localizeApiError, localizeApiErrorToast } from '../../i18n/errorMessages.js';
 import { apiRequest } from '../../lib/apiClient.js';
 import {
   formatMilliUnits,
@@ -335,7 +335,8 @@ export function ContractorQuotesPage() {
     event.preventDefault();
     if (!selectedProjectId) {
       pushToast({
-        title: locale === 'kn' ? 'ಮೊದಲು ಸೈಟ್ ಆಯ್ಕೆ ಮಾಡಿ.' : 'Select a project first.',
+        title: 'Select a project first.',
+        titleKn: 'ಮೊದಲು ಸೈಟ್ ಆಯ್ಕೆ ಮಾಡಿ.',
         tone: 'critical',
       });
       return;
@@ -349,10 +350,8 @@ export function ContractorQuotesPage() {
       const taxBps = parsePercentToBps(line.taxPercent);
       if (qtyMilli === null || rate === null || cost === null || taxBps === null) {
         pushToast({
-          title:
-            locale === 'kn'
-              ? 'ಮಾನ್ಯ ಪ್ರಮಾಣ, ದರ ಮತ್ತು ತೆರಿಗೆ ಶೇಕಡಾವಾರು ನಮೂದಿಸಿ.'
-              : 'Enter valid numeric quantities, rates, and tax %.',
+          title: 'Enter valid numeric quantities, rates, and tax %.',
+          titleKn: 'ಮಾನ್ಯ ಪ್ರಮಾಣ, ದರ ಮತ್ತು ತೆರಿಗೆ ಶೇಕಡಾವಾರು ನಮೂದಿಸಿ.',
           tone: 'critical',
         });
         return;
@@ -380,10 +379,8 @@ export function ContractorQuotesPage() {
       flatTaxBps === null
     ) {
       pushToast({
-        title:
-          locale === 'kn'
-            ? 'ವೆಚ್ಚಗಳು, ರಿಯಾಯಿತಿ ಮತ್ತು ತೆರಿಗೆ ನಮೂದುಗಳನ್ನು ಪರಿಶೀಲಿಸಿ.'
-            : 'Check charges, discount, and tax inputs.',
+        title: 'Check charges, discount, and tax inputs.',
+        titleKn: 'ವೆಚ್ಚಗಳು, ರಿಯಾಯಿತಿ ಮತ್ತು ತೆರಿಗೆ ನಮೂದುಗಳನ್ನು ಪರಿಶೀಲಿಸಿ.',
         tone: 'critical',
       });
       return;
@@ -414,21 +411,14 @@ export function ContractorQuotesPage() {
         },
       );
       pushToast({
-        title:
-          locale === 'kn'
-            ? `ಕೊಟೇಷನ್ ${res.data.quotation.quoteNumber} ರಚಿಸಲಾಗಿದೆ`
-            : `Quotation ${res.data.quotation.quoteNumber} created`,
+        title: `Quotation ${res.data.quotation.quoteNumber} created`,
+        titleKn: `ಕೊಟೇಷನ್ ${res.data.quotation.quoteNumber} ರಚಿಸಲಾಗಿದೆ`,
         tone: 'verified',
       });
       void navigate(`/app/contractor/quotes/${res.data.quotation.id}`);
     } catch (err) {
       pushToast({
-        title: localizeApiError(
-          err,
-          locale,
-          'Unable to create quotation.',
-          'ಕೊಟೇಷನ್ ರಚಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.',
-        ),
+        ...localizeApiErrorToast(err, 'Unable to create quotation.', 'ಕೊಟೇಷನ್ ರಚಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.'),
         tone: 'critical',
       });
     } finally {
@@ -446,18 +436,15 @@ export function ContractorQuotesPage() {
         { method: 'POST', csrfToken, body: {} },
       );
       pushToast({
-        title:
-          locale === 'kn'
-            ? 'ಕೊಟೇಷನ್ ಬಿಡುಗಡೆ ಮಾಡಿ ಲಾಕ್ ಮಾಡಲಾಗಿದೆ'
-            : 'Quotation issued & locked against silent edits',
+        title: 'Quotation issued & locked against silent edits',
+        titleKn: 'ಕೊಟೇಷನ್ ಬಿಡುಗಡೆ ಮಾಡಿ ಲಾಕ್ ಮಾಡಲಾಗಿದೆ',
         tone: 'verified',
       });
       await loadDetail(detail.quotation.id);
     } catch (err) {
       pushToast({
-        title: localizeApiError(
+        ...localizeApiErrorToast(
           err,
-          locale,
           'Unable to issue quotation.',
           'ಕೊಟೇಷನ್ ಬಿಡುಗಡೆ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.',
         ),
@@ -478,21 +465,14 @@ export function ContractorQuotesPage() {
         { method: 'POST', csrfToken, body: {} },
       );
       pushToast({
-        title:
-          locale === 'kn'
-            ? `ಪರಿಷ್ಕೃತ ಕರಡು v${res.data.revisionNumber} ರಚಿಸಲಾಗಿದೆ`
-            : `Revision v${res.data.revisionNumber} draft created`,
+        title: `Revision v${res.data.revisionNumber} draft created`,
+        titleKn: `ಪರಿಷ್ಕೃತ ಕರಡು v${res.data.revisionNumber} ರಚಿಸಲಾಗಿದೆ`,
         tone: 'verified',
       });
       void navigate(`/app/contractor/quotes/${res.data.quotationId}`);
     } catch (err) {
       pushToast({
-        title: localizeApiError(
-          err,
-          locale,
-          'Unable to revise quotation.',
-          'ಕೊಟೇಷನ್ ಪರಿಷ್ಕರಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.',
-        ),
+        ...localizeApiErrorToast(err, 'Unable to revise quotation.', 'ಕೊಟೇಷನ್ ಪರಿಷ್ಕರಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.'),
         tone: 'critical',
       });
     } finally {
@@ -1172,7 +1152,8 @@ export function ContractorContractsPage() {
     event.preventDefault();
     if (!projectId) {
       pushToast({
-        title: locale === 'kn' ? 'ಮೊದಲು ಸೈಟ್ ಆಯ್ಕೆ ಮಾಡಿ.' : 'Select a project first.',
+        title: 'Select a project first.',
+        titleKn: 'ಮೊದಲು ಸೈಟ್ ಆಯ್ಕೆ ಮಾಡಿ.',
         tone: 'critical',
       });
       return;
@@ -1180,10 +1161,8 @@ export function ContractorContractsPage() {
     const manualPaise = agreedRupees.trim() ? parseRupeesToPaise(agreedRupees) : undefined;
     if (manualPaise === null) {
       pushToast({
-        title:
-          locale === 'kn'
-            ? 'ಮಾನ್ಯ ಒಪ್ಪಿತ ಮೊತ್ತವನ್ನು ರೂಪಾಯಿಗಳಲ್ಲಿ ನಮೂದಿಸಿ.'
-            : 'Enter valid agreed amount in Rupees.',
+        title: 'Enter valid agreed amount in Rupees.',
+        titleKn: 'ಮಾನ್ಯ ಒಪ್ಪಿತ ಮೊತ್ತವನ್ನು ರೂಪಾಯಿಗಳಲ್ಲಿ ನಮೂದಿಸಿ.',
         tone: 'critical',
       });
       return;
@@ -1209,18 +1188,15 @@ export function ContractorContractsPage() {
         },
       );
       pushToast({
-        title:
-          locale === 'kn'
-            ? `ಒಪ್ಪಂದದ ಕರಡು ${res.data.contract.contractNumber} ಸಿದ್ಧವಾಗಿದೆ`
-            : `Draft agreement ${res.data.contract.contractNumber} prepared`,
+        title: `Draft agreement ${res.data.contract.contractNumber} prepared`,
+        titleKn: `ಒಪ್ಪಂದದ ಕರಡು ${res.data.contract.contractNumber} ಸಿದ್ಧವಾಗಿದೆ`,
         tone: 'verified',
       });
       void navigate(`/app/contractor/contracts/${res.data.contract.id}`);
     } catch (err) {
       pushToast({
-        title: localizeApiError(
+        ...localizeApiErrorToast(
           err,
-          locale,
           'Unable to create agreement draft.',
           'ಒಪ್ಪಂದದ ಕರಡು ರಚಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.',
         ),
@@ -1257,20 +1233,19 @@ export function ContractorContractsPage() {
       pushToast({
         title:
           action === 'issue'
-            ? locale === 'kn'
-              ? 'ಸ್ಮಾರ್ಟ್ ಒಪ್ಪಂದ v1 ಬಿಡುಗಡೆಯಾಗಿ ಲಾಕ್ ಆಗಿದೆ'
-              : 'SmartContract v1 issued (append-only version locked)'
-            : locale === 'kn'
-              ? 'ಬಾಹ್ಯ ಗ್ರಾಹಕ ಸಮ್ಮತಿ ದಾಖಲಿಸಿ v1 ಲಾಕ್ ಮಾಡಲಾಗಿದೆ'
-              : 'External agreement provenance recorded & v1 locked',
+            ? 'SmartContract v1 issued (append-only version locked)'
+            : 'External agreement provenance recorded & v1 locked',
+        titleKn:
+          action === 'issue'
+            ? 'ಸ್ಮಾರ್ಟ್ ಒಪ್ಪಂದ v1 ಬಿಡುಗಡೆಯಾಗಿ ಲಾಕ್ ಆಗಿದೆ'
+            : 'ಬಾಹ್ಯ ಗ್ರಾಹಕ ಸಮ್ಮತಿ ದಾಖಲಿಸಿ v1 ಲಾಕ್ ಮಾಡಲಾಗಿದೆ',
         tone: 'verified',
       });
       await loadDetail(detail.contract.id);
     } catch (err) {
       pushToast({
-        title: localizeApiError(
+        ...localizeApiErrorToast(
           err,
-          locale,
           'Unable to finalize agreement.',
           'ಒಪ್ಪಂದವನ್ನು ಅಂತಿಮಗೊಳಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.',
         ),

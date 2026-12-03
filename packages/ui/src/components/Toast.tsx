@@ -8,7 +8,9 @@ export interface ToastItem {
   id: string;
   tone: ToastTone;
   title: string;
+  titleKn?: string;
   description?: string;
+  descriptionKn?: string;
 }
 
 interface ToastContextValue {
@@ -28,9 +30,11 @@ const TONE_STYLES: Record<ToastTone, string> = {
 export function ToastProvider({
   children,
   dismissLabel = 'Dismiss notification',
+  locale = 'en',
 }: {
   children: ReactNode;
   dismissLabel?: string;
+  locale?: 'en' | 'kn';
 }) {
   const [items, setItems] = useState<ToastItem[]>([]);
 
@@ -73,9 +77,13 @@ export function ToastProvider({
               )}
             </span>
             <div className="min-w-0 flex-1">
-              <p className="text-[15px] font-semibold text-[#F1EDE6]">{item.title}</p>
-              {item.description ? (
-                <p className="mt-0.5 text-sm text-[#b9babd]">{item.description}</p>
+              <p className="text-[15px] font-semibold text-[#F1EDE6]">
+                {locale === 'kn' && item.titleKn ? item.titleKn : item.title}
+              </p>
+              {item.description || item.descriptionKn ? (
+                <p className="mt-0.5 text-sm text-[#b9babd]">
+                  {locale === 'kn' && item.descriptionKn ? item.descriptionKn : item.description}
+                </p>
               ) : null}
             </div>
             <IconButton

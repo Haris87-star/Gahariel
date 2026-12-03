@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 import { Button, Dialog, MoneyAmount, SurfaceCard, useToast } from '@nirmaan/ui';
 import { z } from 'zod';
-import { localizeApiError } from '../../i18n/errorMessages.js';
+import { localizeApiErrorToast } from '../../i18n/errorMessages.js';
 import { apiRequest } from '../../lib/apiClient.js';
 import {
   createMutationId,
@@ -157,7 +157,8 @@ export function ContractorSimpleGuidedView({
     const amountPaise = parseRupeesToPaise(amountDigits);
     if (!effectiveSiteId || !amountPaise || amountPaise <= 0) {
       pushToast({
-        title: locale === 'kn' ? 'ಸೈಟ್ ಮತ್ತು ಮೊತ್ತವನ್ನು ಆಯ್ಕೆ ಮಾಡಿ' : 'Select site and amount',
+        title: 'Select site and amount',
+        titleKn: 'ಸೈಟ್ ಮತ್ತು ಮೊತ್ತವನ್ನು ಆಯ್ಕೆ ಮಾಡಿ',
         tone: 'critical',
       });
       return;
@@ -188,14 +189,15 @@ export function ContractorSimpleGuidedView({
         },
       );
       pushToast({
-        title: locale === 'kn' ? 'ಖರ್ಚು ಉಳಿಸಲಾಗಿದೆ!' : 'Expense saved',
+        title: 'Expense saved',
+        titleKn: 'ಖರ್ಚು ಉಳಿಸಲಾಗಿದೆ!',
         tone: 'verified',
       });
       setFlow(null);
       await onMutated();
     } catch (err) {
       pushToast({
-        title: localizeApiError(err, locale, 'Unable to save expense', 'ಖರ್ಚು ಉಳಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ'),
+        ...localizeApiErrorToast(err, 'Unable to save expense', 'ಖರ್ಚು ಉಳಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ'),
         tone: 'critical',
       });
     } finally {
@@ -207,7 +209,8 @@ export function ContractorSimpleGuidedView({
     const amountPaise = parseRupeesToPaise(amountDigits);
     if (!effectiveSiteId || !amountPaise || amountPaise <= 0) {
       pushToast({
-        title: locale === 'kn' ? 'ಸೈಟ್ ಮತ್ತು ಮೊತ್ತವನ್ನು ನಮೂದಿಸಿ' : 'Select site and amount',
+        title: 'Select site and amount',
+        titleKn: 'ಸೈಟ್ ಮತ್ತು ಮೊತ್ತವನ್ನು ನಮೂದಿಸಿ',
         tone: 'critical',
       });
       return;
@@ -232,14 +235,15 @@ export function ContractorSimpleGuidedView({
         },
       );
       pushToast({
-        title: locale === 'kn' ? 'ಬಂದ ಹಣ ಉಳಿಸಲಾಗಿದೆ!' : 'Payment recorded',
+        title: 'Payment recorded',
+        titleKn: 'ಬಂದ ಹಣ ಉಳಿಸಲಾಗಿದೆ!',
         tone: 'verified',
       });
       setFlow(null);
       await onMutated();
     } catch (err) {
       pushToast({
-        title: localizeApiError(err, locale, 'Unable to save payment', 'ಪಾವತಿ ಉಳಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ'),
+        ...localizeApiErrorToast(err, 'Unable to save payment', 'ಪಾವತಿ ಉಳಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ'),
         tone: 'critical',
       });
     } finally {
@@ -250,7 +254,8 @@ export function ContractorSimpleGuidedView({
   async function submitSimpleAttendance() {
     if (!effectiveSiteId || !effectiveWorkerId) {
       pushToast({
-        title: locale === 'kn' ? 'ಸೈಟ್ ಮತ್ತು ಕೆಲಸಗಾರರನ್ನು ಆಯ್ಕೆ ಮಾಡಿ' : 'Select site and worker',
+        title: 'Select site and worker',
+        titleKn: 'ಸೈಟ್ ಮತ್ತು ಕೆಲಸಗಾರರನ್ನು ಆಯ್ಕೆ ಮಾಡಿ',
         tone: 'critical',
       });
       return;
@@ -272,19 +277,15 @@ export function ContractorSimpleGuidedView({
         },
       );
       pushToast({
-        title: locale === 'kn' ? 'ಹಾಜರಾತಿ ದಾಖಲಾಗಿದೆ!' : 'Attendance saved',
+        title: 'Attendance saved',
+        titleKn: 'ಹಾಜರಾತಿ ದಾಖಲಾಗಿದೆ!',
         tone: 'verified',
       });
       setFlow(null);
       await onMutated();
     } catch (err) {
       pushToast({
-        title: localizeApiError(
-          err,
-          locale,
-          'Unable to save attendance',
-          'ಹಾಜರಾತಿ ಉಳಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ',
-        ),
+        ...localizeApiErrorToast(err, 'Unable to save attendance', 'ಹಾಜರಾತಿ ಉಳಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ'),
         tone: 'critical',
       });
     } finally {
@@ -296,7 +297,8 @@ export function ContractorSimpleGuidedView({
     const amountPaise = parseRupeesToPaise(amountDigits);
     if (!effectiveWorkerId || !amountPaise || amountPaise <= 0) {
       pushToast({
-        title: locale === 'kn' ? 'ಕಾರ್ಮಿಕರು ಮತ್ತು ಮೊತ್ತವನ್ನು ಆಯ್ಕೆ ಮಾಡಿ' : 'Select worker and rupee amount',
+        title: 'Select worker and rupee amount',
+        titleKn: 'ಕಾರ್ಮಿಕರು ಮತ್ತು ಮೊತ್ತವನ್ನು ಆಯ್ಕೆ ಮಾಡಿ',
         tone: 'critical',
       });
       return;
@@ -316,16 +318,16 @@ export function ContractorSimpleGuidedView({
         },
       });
       pushToast({
-        title: locale === 'kn' ? 'ಕೂಲಿ ಪಾವತಿ ಉಳಿಸಲಾಗಿದೆ!' : 'Wage payout saved',
+        title: 'Wage payout saved',
+        titleKn: 'ಕೂಲಿ ಪಾವತಿ ಉಳಿಸಲಾಗಿದೆ!',
         tone: 'verified',
       });
       setFlow(null);
       await onMutated();
     } catch (err) {
       pushToast({
-        title: localizeApiError(
+        ...localizeApiErrorToast(
           err,
-          locale,
           'Unable to record wage payout',
           'ಕೂಲಿ ಪಾವತಿ ದಾಖಲಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ',
         ),

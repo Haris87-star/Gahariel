@@ -24,7 +24,7 @@ import {
   useToast,
 } from '@nirmaan/ui';
 import { z } from 'zod';
-import { localizeApiError } from '../../i18n/errorMessages.js';
+import { localizeApiError, localizeApiErrorToast } from '../../i18n/errorMessages.js';
 import { apiRequest } from '../../lib/apiClient.js';
 import { humanizeStatus } from '../../i18n/statusLabels.js';
 import { CHANGE_TYPES } from './ContractorScopeLockPage.js';
@@ -146,15 +146,15 @@ export function CustomerWorkspacePage() {
       );
       setCrComment('');
       pushToast({
-        title: humanizeStatus(targetState, locale).label,
+        title: humanizeStatus(targetState, 'en').label,
+        titleKn: humanizeStatus(targetState, 'kn').label,
         tone: targetState === 'customer_approved' ? 'verified' : 'attention',
       });
       await refreshCustomerCrs();
     } catch (err) {
       pushToast({
-        title: localizeApiError(
+        ...localizeApiErrorToast(
           err,
-          locale,
           'Unable to submit homeowner response.',
           'ನಿಮ್ಮ ಪ್ರತಿಕ್ರಿಯೆಯನ್ನು ಸಲ್ಲಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.',
         ),

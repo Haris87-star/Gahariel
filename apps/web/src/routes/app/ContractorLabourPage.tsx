@@ -15,7 +15,7 @@ import {
 } from '@nirmaan/ui';
 import { z } from 'zod';
 import { formatIndiaDate } from '@nirmaan/domain';
-import { localizeApiError } from '../../i18n/errorMessages.js';
+import { localizeApiError, localizeApiErrorToast } from '../../i18n/errorMessages.js';
 import { apiRequest } from '../../lib/apiClient.js';
 import {
   createMutationId,
@@ -170,10 +170,8 @@ export default function ContractorLabourPage() {
     const ratePaise = parseRupeesToPaise(wDailyRupees);
     if (ratePaise === null || ratePaise < 0) {
       pushToast({
-        title:
-          locale === 'kn'
-            ? 'ಮಾನ್ಯವಾದ ದಿನಗೂಲಿ ಮೊತ್ತವನ್ನು ನಮೂದಿಸಿ.'
-            : 'Enter valid daily wage rate in Rupees.',
+        title: 'Enter valid daily wage rate in Rupees.',
+        titleKn: 'ಮಾನ್ಯವಾದ ದಿನಗೂಲಿ ಮೊತ್ತವನ್ನು ನಮೂದಿಸಿ.',
         tone: 'critical',
       });
       return;
@@ -194,18 +192,14 @@ export default function ContractorLabourPage() {
       setWName('');
       setWPhone('');
       pushToast({
-        title: locale === 'kn' ? 'ಕಾರ್ಮಿಕರನ್ನು ಸೇರಿಸಲಾಗಿದೆ' : 'Worker added to directory',
+        title: 'Worker added to directory',
+        titleKn: 'ಕಾರ್ಮಿಕರನ್ನು ಸೇರಿಸಲಾಗಿದೆ',
         tone: 'verified',
       });
       await loadLabour();
     } catch (err) {
       pushToast({
-        title: localizeApiError(
-          err,
-          locale,
-          'Unable to add worker.',
-          'ಕಾರ್ಮಿಕರನ್ನು ಸೇರಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.',
-        ),
+        ...localizeApiErrorToast(err, 'Unable to add worker.', 'ಕಾರ್ಮಿಕರನ್ನು ಸೇರಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.'),
         tone: 'critical',
       });
     } finally {
@@ -217,7 +211,8 @@ export default function ContractorLabourPage() {
     event.preventDefault();
     if (!attProjectId || !attWorkerId) {
       pushToast({
-        title: locale === 'kn' ? 'ಸೈಟ್ ಮತ್ತು ಕಾರ್ಮಿಕರನ್ನು ಆಯ್ಕೆ ಮಾಡಿ.' : 'Select both site and worker.',
+        title: 'Select both site and worker.',
+        titleKn: 'ಸೈಟ್ ಮತ್ತು ಕಾರ್ಮಿಕರನ್ನು ಆಯ್ಕೆ ಮಾಡಿ.',
         tone: 'critical',
       });
       return;
@@ -239,18 +234,14 @@ export default function ContractorLabourPage() {
         },
       );
       pushToast({
-        title: locale === 'kn' ? 'ಹಾಜರಾತಿ ಮತ್ತು ದಿನಗೂಲಿ ದಾಖಲಾಗಿದೆ' : 'Attendance & wage accrual recorded',
+        title: 'Attendance & wage accrual recorded',
+        titleKn: 'ಹಾಜರಾತಿ ಮತ್ತು ದಿನಗೂಲಿ ದಾಖಲಾಗಿದೆ',
         tone: 'verified',
       });
       await loadLabour();
     } catch (err) {
       pushToast({
-        title: localizeApiError(
-          err,
-          locale,
-          'Unable to mark attendance.',
-          'ಹಾಜರಾತಿ ದಾಖಲಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.',
-        ),
+        ...localizeApiErrorToast(err, 'Unable to mark attendance.', 'ಹಾಜರಾತಿ ದಾಖಲಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.'),
         tone: 'critical',
       });
     } finally {
@@ -276,15 +267,15 @@ export default function ContractorLabourPage() {
         },
       );
       pushToast({
-        title: locale === 'kn' ? 'ಹಾಜರಾತಿ ತಿದ್ದುಪಡಿ ದಾಖಲಾಗಿದೆ' : 'Attendance corrected with audit entry',
+        title: 'Attendance corrected with audit entry',
+        titleKn: 'ಹಾಜರಾತಿ ತಿದ್ದುಪಡಿ ದಾಖಲಾಗಿದೆ',
         tone: 'verified',
       });
       await loadLabour();
     } catch (err) {
       pushToast({
-        title: localizeApiError(
+        ...localizeApiErrorToast(
           err,
-          locale,
           'Unable to correct attendance.',
           'ಹಾಜರಾತಿ ತಿದ್ದುಪಡಿ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.',
         ),
@@ -298,8 +289,8 @@ export default function ContractorLabourPage() {
     const amountPaise = parseRupeesToPaise(payRupees);
     if (!payWorkerId || !amountPaise || amountPaise <= 0) {
       pushToast({
-        title:
-          locale === 'kn' ? 'ಕಾರ್ಮಿಕರು ಮತ್ತು ಮಾನ್ಯ ಮೊತ್ತ ನಮೂದಿಸಿ.' : 'Select worker and valid amount.',
+        title: 'Select worker and valid amount.',
+        titleKn: 'ಕಾರ್ಮಿಕರು ಮತ್ತು ಮಾನ್ಯ ಮೊತ್ತ ನಮೂದಿಸಿ.',
         tone: 'critical',
       });
       return;
@@ -322,22 +313,15 @@ export default function ContractorLabourPage() {
       setPayRupees('');
       setPayNotes('');
       pushToast({
-        title:
-          payType === 'advance'
-            ? locale === 'kn'
-              ? 'ಕಾರ್ಮಿಕರ ಮುಂಗಡ ದಾಖಲಾಗಿದೆ'
-              : 'Worker advance recorded'
-            : locale === 'kn'
-              ? 'ಕೂಲಿ ಪಾವತಿ ದಾಖಲಾಗಿದೆ'
-              : 'Wage payout recorded',
+        title: payType === 'advance' ? 'Worker advance recorded' : 'Wage payout recorded',
+        titleKn: payType === 'advance' ? 'ಕಾರ್ಮಿಕರ ಮುಂಗಡ ದಾಖಲಾಗಿದೆ' : 'ಕೂಲಿ ಪಾವತಿ ದಾಖಲಾಗಿದೆ',
         tone: 'verified',
       });
       await loadLabour();
     } catch (err) {
       pushToast({
-        title: localizeApiError(
+        ...localizeApiErrorToast(
           err,
-          locale,
           'Unable to record wage entry.',
           'ಕೂಲಿ ನಮೂದು ದಾಖಲಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.',
         ),
@@ -598,9 +582,19 @@ export default function ContractorLabourPage() {
                     },
                     {
                       key: 'due',
-                      header: locale === 'kn' ? 'ಬಾಕಿ ಇದೆ' : 'Balance Due',
+                      header: locale === 'kn' ? 'ಬಾಕಿ / ಮುಂಗಡ' : 'Due / Adv. Credit',
                       align: 'right',
-                      render: (r) => <MoneyAmount paise={r.wageSummary.outstandingWagesPaise} />,
+                      render: (r) => (
+                        <div className="space-y-0.5 text-right">
+                          <MoneyAmount paise={r.wageSummary.outstandingWagesPaise} />
+                          {r.wageSummary.advanceCreditBalancePaise > 0 ? (
+                            <p className="text-[11px] text-[#f0b65a]">
+                              {locale === 'kn' ? 'ಮುಂಗಡ ಬಾಕಿ:' : 'Adv:'}{' '}
+                              <MoneyAmount paise={r.wageSummary.advanceCreditBalancePaise} />
+                            </p>
+                          ) : null}
+                        </div>
+                      ),
                     },
                   ]}
                 />

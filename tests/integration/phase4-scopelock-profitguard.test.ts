@@ -1035,4 +1035,251 @@ describe('Phase 4 ScopeLock & ProfitGuard — Full D1 Transactions, Concurrency,
       ).status,
     ).toBe(403);
   });
+
+  it('separates worker advances (> earned wages) from incurred labour cost in D1, handles multi-worker non-netting, and enforces incomplete vs confirmed-zero forecast boundaries', async () => {
+    // 1. Create a fresh site with NO initial estimated cost (0 -> missing baseline until confirmed)
+    const siteRes = await api('POST', '/api/v1/projects', {
+      cookie: contractorACookie,
+      csrf: contractorACsrf,
+      body: {
+        code: 'PG-ADV-01',
+        name: 'Advance & Forecast Boundary Site',
+        siteAddress: '4th Block Jayanagar',
+        city: 'Bengaluru',
+        estimatedCostPaise: 0,
+      },
+    });
+    expect(siteRes.status).toBe(201);
+    const siteId = (await siteRes.json<{ data: { id: string } }>()).data.id;
+
+    // 2. Verify initial forecast is INCOMPLETE (projected profit & margin withheld!)
+    const incPg = await (
+      await api('GET', `/api/v1/projects/${siteId}/profitguard`, { cookie: contractorACookie })
+    ).json<{
+      data: {
+        metrics: {
+          budgetBaselineSource: string;
+          forecastCompleteness: string;
+          forecastTotalCostPaise: number | null;
+          projectedGrossProfitPaise: number | null;
+          projectedGrossMarginBps: number | null;
+          warnings: Array<{ code: string }>;
+        };
+      };
+    }>();
+    expect(incPg.data.metrics.budgetBaselineSource).toBe('missing');
+    expect(incPg.data.metrics.forecastCompleteness).toBe('incomplete');
+    expect(incPg.data.metrics.forecastTotalCostPaise).toBeNull();
+    expect(incPg.data.metrics.projectedGrossProfitPaise).toBeNull();
+    expect(incPg.data.metrics.projectedGrossMarginBps).toBeNull();
+    expect(incPg.data.metrics.warnings.some((w) => w.code === 'UNLINKED_BUDGET_BASELINE')).toBe(
+      true,
+    );
+
+    // 3. Portfolio excludes incomplete site while reporting incompleteForecastCount cleanly
+    const portInc = await (
+      await api('GET', '/api/v1/profitguard/portfolio', { cookie: contractorACookie })
+    ).json<{
+      data: {
+        portfolio: {
+          projectCount: number;
+          completeForecastCount: number;
+          incompleteForecastCount: number;
+          portfolioForecastCompleteness: string;
+        };
+      };
+    }>();
+    expect(portInc.data.portfolio.projectCount).toBe(3);
+    expect(portInc.data.portfolio.incompleteForecastCount).toBeGreaterThanOrEqual(1);
+    expect(portInc.data.portfolio.portfolioForecastCompleteness).toBe('partial');
+
+    // 4. Explicitly save confirmed ZERO-cost baseline via PUT /budget -> becomes 'complete' (distinguished from unknown!)
+    const zeroBudgetRes = await api('PUT', `/api/v1/projects/${siteId}/profitguard/budget`, {
+      cookie: contractorACookie,
+      csrf: contractorACsrf,
+      body: {
+        originalEstimatedCostPaise: 0,
+        manualRemainingUncommittedPaise: null,
+        minMarginWarningBps: 1000,
+        varianceThresholdBps: 1000,
+      },
+    });
+    expect(zeroBudgetRes.status).toBe(200);
+
+    // 5. Add 2 workers (Worker 1: Rs 3,000 earned + Rs 5,000 cash advance -> Rs 3,000 incurred, Rs 5,000 outflow, Rs 2,000 unadjusted advance, Rs 0 unpaid;
+    //                   Worker 2: Rs 4,000 earned + Rs 1,000 payout -> Rs 3,000 unpaid NOT netted against Worker 1!)
+    const w1Res = await api('POST', '/api/v1/workers', {
+      cookie: contractorACookie,
+      csrf: contractorACsrf,
+      body: {
+        displayName: 'Ramesh Advance Worker',
+        tradeType: 'mason',
+        assignedProjectId: siteId,
+        dailyRatePaise: 150_000, // Rs 1,500/day
+      },
+    });
+    const w2Res = await api('POST', '/api/v1/workers', {
+      cookie: contractorACookie,
+      csrf: contractorACsrf,
+      body: {
+        displayName: 'Mahesh Payable Worker',
+        tradeType: 'helper',
+        assignedProjectId: siteId,
+        dailyRatePaise: 200_000, // Rs 2,000/day
+      },
+    });
+    expect(w1Res.status).toBe(201);
+    expect(w2Res.status).toBe(201);
+    const w1Id = (await w1Res.json<{ data: { worker: { id: string } } }>()).data.worker.id;
+    const w2Id = (await w2Res.json<{ data: { worker: { id: string } } }>()).data.worker.id;
+
+    // 2 days * Rs 1,500 = Rs 3,000 for Worker 1
+    for (const dt of ['2026-12-01', '2026-12-02']) {
+      expect(
+        (
+          await api('POST', `/api/v1/projects/${siteId}/attendance`, {
+            cookie: contractorACookie,
+            csrf: contractorACsrf,
+            body: { workerId: w1Id, workDate: dt, attendanceStatus: 'present' },
+          })
+        ).status,
+      ).toBe(201);
+    }
+    // Rs 5,000 cash advance for Worker 1
+    expect(
+      (
+        await api('POST', '/api/v1/wages/entries', {
+          cookie: contractorACookie,
+          csrf: contractorACsrf,
+          body: {
+            workerId: w1Id,
+            projectId: siteId,
+            entryType: 'advance',
+            amountPaise: 500_000,
+            paymentMethod: 'cash',
+            entryDate: '2026-12-02',
+            clientMutationId: 'adv_stage1_mutation_001',
+          },
+        })
+      ).status,
+    ).toBe(201);
+
+    const pgAfterAdvance = await (
+      await api('GET', `/api/v1/projects/${siteId}/profitguard`, { cookie: contractorACookie })
+    ).json<{
+      data: {
+        metrics: {
+          budgetBaselineSource: string;
+          forecastCompleteness: string;
+          incurredLabourCostPaise: number;
+          actualPaidWagesPaise: number;
+          actualUnpaidWagesPaise: number;
+          unadjustedWorkerAdvancesPaise: number;
+          actualTotalCostPaise: number;
+          actualCashOutflowPaise: number;
+          warnings: Array<{ code: string }>;
+        };
+      };
+    }>();
+    expect(pgAfterAdvance.data.metrics.budgetBaselineSource).toBe('confirmed_budget');
+    expect(pgAfterAdvance.data.metrics.forecastCompleteness).toBe('complete');
+    expect(pgAfterAdvance.data.metrics.incurredLabourCostPaise).toBe(300_000);
+    expect(pgAfterAdvance.data.metrics.actualTotalCostPaise).toBe(300_000);
+    expect(pgAfterAdvance.data.metrics.actualPaidWagesPaise).toBe(500_000);
+    expect(pgAfterAdvance.data.metrics.actualCashOutflowPaise).toBe(500_000);
+    expect(pgAfterAdvance.data.metrics.unadjustedWorkerAdvancesPaise).toBe(200_000);
+    expect(pgAfterAdvance.data.metrics.actualUnpaidWagesPaise).toBe(0);
+
+    // Worker 2 earns Rs 4,000 (2 days @ Rs 2,000) and gets Rs 1,000 payout -> Rs 3,000 unpaid NOT netted against Worker 1!
+    for (const dt of ['2026-12-01', '2026-12-02']) {
+      expect(
+        (
+          await api('POST', `/api/v1/projects/${siteId}/attendance`, {
+            cookie: contractorACookie,
+            csrf: contractorACsrf,
+            body: { workerId: w2Id, workDate: dt, attendanceStatus: 'present' },
+          })
+        ).status,
+      ).toBe(201);
+    }
+    expect(
+      (
+        await api('POST', '/api/v1/wages/entries', {
+          cookie: contractorACookie,
+          csrf: contractorACsrf,
+          body: {
+            workerId: w2Id,
+            projectId: siteId,
+            entryType: 'payout',
+            amountPaise: 100_000,
+            paymentMethod: 'cash',
+            entryDate: '2026-12-02',
+            clientMutationId: 'w2_payout_mutation_001',
+          },
+        })
+      ).status,
+    ).toBe(201);
+
+    const pgMultiWorker = await (
+      await api('GET', `/api/v1/projects/${siteId}/profitguard`, { cookie: contractorACookie })
+    ).json<{
+      data: {
+        metrics: {
+          incurredLabourCostPaise: number;
+          actualPaidWagesPaise: number;
+          actualUnpaidWagesPaise: number;
+          unadjustedWorkerAdvancesPaise: number;
+        };
+      };
+    }>();
+    expect(pgMultiWorker.data.metrics.incurredLabourCostPaise).toBe(700_000);
+    expect(pgMultiWorker.data.metrics.actualPaidWagesPaise).toBe(600_000);
+    expect(pgMultiWorker.data.metrics.actualUnpaidWagesPaise).toBe(300_000);
+    expect(pgMultiWorker.data.metrics.unadjustedWorkerAdvancesPaise).toBe(200_000);
+
+    // Worker 1 later earns Rs 2,000 more (+150k + +50k/adjustment -> Rs 5,000 total earned) without new payment -> advance collapses to 0!
+    expect(
+      (
+        await api('POST', `/api/v1/projects/${siteId}/attendance`, {
+          cookie: contractorACookie,
+          csrf: contractorACsrf,
+          body: { workerId: w1Id, workDate: '2026-12-03', attendanceStatus: 'present' },
+        })
+      ).status,
+    ).toBe(201);
+    expect(
+      (
+        await api('POST', '/api/v1/wages/entries', {
+          cookie: contractorACookie,
+          csrf: contractorACsrf,
+          body: {
+            workerId: w1Id,
+            projectId: siteId,
+            entryType: 'adjustment',
+            amountPaise: 50_000,
+            entryDate: '2026-12-03',
+            notes: 'Approved Rs 500 night bonus',
+            clientMutationId: 'w1_adj_mutation_001',
+          },
+        })
+      ).status,
+    ).toBe(201);
+
+    const pgFinal = await (
+      await api('GET', `/api/v1/projects/${siteId}/profitguard`, { cookie: contractorACookie })
+    ).json<{
+      data: {
+        metrics: {
+          incurredLabourCostPaise: number;
+          actualPaidWagesPaise: number;
+          actualUnpaidWagesPaise: number;
+          unadjustedWorkerAdvancesPaise: number;
+        };
+      };
+    }>();
+    expect(pgFinal.data.metrics.incurredLabourCostPaise).toBe(900_000); // 500k + 400k
+    expect(pgFinal.data.metrics.actualPaidWagesPaise).toBe(600_000); // Unchanged cash paid
+    expect(pgFinal.data.metrics.actualUnpaidWagesPaise).toBe(300_000); // Still Worker 2's unpaid 300k
+    expect(pgFinal.data.metrics.unadjustedWorkerAdvancesPaise).toBe(0); // Worker 1 advance fully settled!
+  });
 });

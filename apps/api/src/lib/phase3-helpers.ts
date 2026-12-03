@@ -305,8 +305,8 @@ export async function computeFinancialSummaryForScope(
        FROM expenses WHERE tenant_id = ?1`;
 
   const wageSql = projectId
-    ? `SELECT entry_type, amount_paise FROM wage_ledgers WHERE tenant_id = ?1 AND project_id = ?2`
-    : `SELECT entry_type, amount_paise FROM wage_ledgers WHERE tenant_id = ?1`;
+    ? `SELECT worker_id, entry_type, amount_paise FROM wage_ledgers WHERE tenant_id = ?1 AND project_id = ?2`
+    : `SELECT worker_id, entry_type, amount_paise FROM wage_ledgers WHERE tenant_id = ?1`;
 
   const bindArgs = projectId ? [tenantId, projectId] : [tenantId];
 
@@ -339,7 +339,11 @@ export async function computeFinancialSummaryForScope(
     db
       .prepare(wageSql)
       .bind(...bindArgs)
-      .all<{ entry_type: WageLedgerEntryInput['entryType']; amount_paise: number }>(),
+      .all<{
+        worker_id: string;
+        entry_type: WageLedgerEntryInput['entryType'];
+        amount_paise: number;
+      }>(),
   ]);
 
   return summarizeContractorFinances({
@@ -357,6 +361,7 @@ export async function computeFinancialSummaryForScope(
       approvalStatus: r.approval_status,
     })),
     wageEntries: (wageRows.results ?? []).map((r) => ({
+      workerId: r.worker_id,
       entryType: r.entry_type,
       amountPaise: r.amount_paise,
     })),

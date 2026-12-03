@@ -1727,7 +1727,7 @@ export function createPhase3LedgerLabourRoutes(): Hono<AppEnv> {
       const active = c.get('activeMembership')!;
       const workerIdFilter = c.req.query('workerId')?.trim() || null;
 
-      const [workersRes, ledgerRes] = await Promise.all([
+      const [workersRes, aggLedgerRes, recentLedgerRes] = await Promise.all([
         db
           .prepare(
             `SELECT w.id, w.display_name, w.trade_type, w.daily_rate_paise, w.assigned_project_id, p.name AS project_name
@@ -1744,6 +1744,19 @@ export function createPhase3LedgerLabourRoutes(): Hono<AppEnv> {
             daily_rate_paise: number;
             assigned_project_id: string | null;
             project_name: string | null;
+          }>(),
+        db
+          .prepare(
+            `SELECT worker_id, entry_type, COALESCE(SUM(amount_paise), 0) AS total_paise
+             FROM wage_ledgers
+             WHERE tenant_id = ?1 ${workerIdFilter ? 'AND worker_id = ?2' : ''}
+             GROUP BY worker_id, entry_type`,
+          )
+          .bind(...(workerIdFilter ? [active.tenantId, workerIdFilter] : [active.tenantId]))
+          .all<{
+            worker_id: string;
+            entry_type: WageLedgerEntryInput['entryType'];
+            total_paise: number;
           }>(),
         db
           .prepare(
@@ -1774,8 +1787,12 @@ export function createPhase3LedgerLabourRoutes(): Hono<AppEnv> {
 
       const entriesByWorker = new Map<string, WageLedgerEntryInput[]>();
       const allEntries: WageLedgerEntryInput[] = [];
-      for (const row of ledgerRes.results ?? []) {
-        const entry = { entryType: row.entry_type, amountPaise: row.amount_paise };
+      for (const row of aggLedgerRes.results ?? []) {
+        const entry: WageLedgerEntryInput = {
+          workerId: row.worker_id,
+          entryType: row.entry_type,
+          amountPaise: row.total_paise,
+        };
         allEntries.push(entry);
         const list = entriesByWorker.get(row.worker_id) ?? [];
         list.push(entry);
@@ -1796,7 +1813,7 @@ export function createPhase3LedgerLabourRoutes(): Hono<AppEnv> {
             projectName: w.project_name,
             ...summarizeWorkerWages(entriesByWorker.get(w.id) ?? []),
           })),
-          recentEntries: (ledgerRes.results ?? []).map((e) => ({
+          recentEntries: (recentLedgerRes.results ?? []).map((e) => ({
             id: e.id,
             workerId: e.worker_id,
             workerName: e.worker_name,

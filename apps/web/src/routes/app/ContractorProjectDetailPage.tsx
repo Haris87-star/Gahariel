@@ -27,7 +27,7 @@ import {
 } from '@nirmaan/ui';
 import { z } from 'zod';
 import { formatIndiaDate } from '@nirmaan/domain';
-import { localizeApiError } from '../../i18n/errorMessages.js';
+import { localizeApiError, localizeApiErrorToast } from '../../i18n/errorMessages.js';
 import { apiRequest } from '../../lib/apiClient.js';
 import {
   CONSTRUCTION_CATEGORIES,
@@ -196,10 +196,8 @@ export default function ContractorProjectDetailPage() {
     const weightBps = parsePercentToBps(msPercent);
     if (weightBps === null) {
       pushToast({
-        title:
-          locale === 'kn'
-            ? '0 ರಿಂದ 100% ಒಳಗಿನ ಹಂತದ ತೂಕ ನಮೂದಿಸಿ.'
-            : 'Enter milestone weight between 0 and 100%.',
+        title: 'Enter milestone weight between 0 and 100%.',
+        titleKn: '0 ರಿಂದ 100% ಒಳಗಿನ ಹಂತದ ತೂಕ ನಮೂದಿಸಿ.',
         tone: 'critical',
       });
       return;
@@ -217,16 +215,11 @@ export default function ContractorProjectDetailPage() {
       });
       setMsTitle('');
       setMsTargetDate('');
-      pushToast({ title: locale === 'kn' ? 'ಹಂತ ಸೇರಿಸಲಾಗಿದೆ' : 'Milestone added', tone: 'verified' });
+      pushToast({ title: 'Milestone added', titleKn: 'ಹಂತ ಸೇರಿಸಲಾಗಿದೆ', tone: 'verified' });
       await loadProjectWorkspace();
     } catch (err) {
       pushToast({
-        title: localizeApiError(
-          err,
-          locale,
-          'Unable to add milestone.',
-          'ಹಂತವನ್ನು ಸೇರಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.',
-        ),
+        ...localizeApiErrorToast(err, 'Unable to add milestone.', 'ಹಂತವನ್ನು ಸೇರಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.'),
         tone: 'critical',
       });
     } finally {
@@ -252,9 +245,8 @@ export default function ContractorProjectDetailPage() {
       await loadProjectWorkspace();
     } catch (err) {
       pushToast({
-        title: localizeApiError(
+        ...localizeApiErrorToast(
           err,
-          locale,
           'Unable to update milestone.',
           'ಹಂತವನ್ನು ನವೀಕರಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.',
         ),
@@ -277,18 +269,14 @@ export default function ContractorProjectDetailPage() {
         },
       });
       pushToast({
-        title: locale === 'kn' ? 'ಸೈಟ್ ಸ್ಥಿತಿ ನವೀಕರಿಸಲಾಗಿದೆ' : 'Site updated',
+        title: 'Site updated',
+        titleKn: 'ಸೈಟ್ ಸ್ಥಿತಿ ನವೀಕರಿಸಲಾಗಿದೆ',
         tone: 'verified',
       });
       await loadProjectWorkspace();
     } catch (err) {
       pushToast({
-        title: localizeApiError(
-          err,
-          locale,
-          'Unable to update site.',
-          'ಸೈಟ್ ಸ್ಥಿತಿ ಬದಲಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.',
-        ),
+        ...localizeApiErrorToast(err, 'Unable to update site.', 'ಸೈಟ್ ಸ್ಥಿತಿ ಬದಲಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.'),
         tone: 'critical',
       });
     } finally {
@@ -305,15 +293,15 @@ export default function ContractorProjectDetailPage() {
         csrfToken,
       });
       pushToast({
-        title: locale === 'kn' ? 'ಖಾಲಿ ಸೈಟ್ ಅಳಿಸಲಾಗಿದೆ' : 'Draft site deleted',
+        title: 'Draft site deleted',
+        titleKn: 'ಖಾಲಿ ಸೈಟ್ ಅಳಿಸಲಾಗಿದೆ',
         tone: 'verified',
       });
       void navigate('/app/contractor', { replace: true });
     } catch (err) {
       pushToast({
-        title: localizeApiError(
+        ...localizeApiErrorToast(
           err,
-          locale,
           'Cannot delete active site.',
           'ಸಕ್ರಿಯ ಸೈಟ್ ಅಥವಾ ದಾಖಲೆಗಳಿರುವ ಸೈಟ್ ಅಳಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ.',
         ),

@@ -173,7 +173,7 @@ test.describe('Nirmaan Nexus Phase 4 — ScopeLock, Contract Revisions, ProfitGu
     await pageA.getByLabel(/Material Purchases/i).fill('40000');
     await pageA.getByLabel(/Recoverable Credit/i).fill('25000');
     await pageA.getByRole('button', { name: /Save ScopeLock Draft/i }).click();
-    await expect(pageA.getByText('-₹85,000')).toBeVisible();
+    await expect(pageA.getByRole('table').getByText('-₹85,000')).toBeVisible();
 
     await pageA.getByRole('button', { name: 'ಕನ್ನಡ', exact: true }).click();
     await expect(pageA.getByRole('heading', { name: 'ಕೆಲಸದ ಬದಲಾವಣೆ ವಿನಂತಿಗಳು' })).toBeVisible();
@@ -191,6 +191,16 @@ test.describe('Nirmaan Nexus Phase 4 — ScopeLock, Contract Revisions, ProfitGu
       path: path.join(SCREENSHOT_DIR, '04-profitguard-portfolio-desktop.png'),
       fullPage: true,
     });
+    await pageA.setViewportSize({ width: 360, height: 800 });
+    expect(
+      await pageA.evaluate(() => document.documentElement.scrollWidth > window.innerWidth),
+    ).toBe(false);
+    await runAxeAudit(pageA, '/app/contractor/profitguard (portfolio 360px mobile)');
+    await pageA.screenshot({
+      path: path.join(SCREENSHOT_DIR, '07-profitguard-portfolio-mobile-360.png'),
+      fullPage: true,
+    });
+    await pageA.setViewportSize({ width: 1440, height: 900 });
 
     await pageA.getByRole('link', { name: /HSR Layout Residence/i }).click();
     await expect(pageA).toHaveURL(/\/app\/contractor\/projects\/prj_.*\/profitguard/);
@@ -205,7 +215,7 @@ test.describe('Nirmaan Nexus Phase 4 — ScopeLock, Contract Revisions, ProfitGu
     await pageA.getByLabel(/Commitment Scope/i).fill('M25 Roof Concrete Supply');
     await pageA.getByLabel(/Committed Amount/i).fill('250000');
     await pageA.getByRole('button', { name: /Record Vendor Commitment/i }).click();
-    await expect(pageA.getByText('Bangalore ReadyMix')).toBeVisible();
+    await expect(pageA.getByRole('table').getByText('Bangalore ReadyMix')).toBeVisible();
     await runAxeAudit(pageA, '/app/contractor/projects/:id/profitguard');
     await pageA.screenshot({
       path: path.join(SCREENSHOT_DIR, '05-profitguard-site-desktop.png'),
@@ -227,9 +237,11 @@ test.describe('Nirmaan Nexus Phase 4 — ScopeLock, Contract Revisions, ProfitGu
       expect(overflow, `Overflow at ${vp.width}x${vp.height} on ProfitGuard`).toBe(false);
     }
 
-    // Mobile Kannada + High Contrast Screenshot on ProfitGuard
+    // Mobile Kannada + High Contrast Screenshot on ProfitGuard -> ALSO verify active toast switched reactively to Kannada!
     await pageA.setViewportSize({ width: 390, height: 844 });
     await pageA.getByRole('button', { name: 'ಕನ್ನಡ', exact: true }).click();
+    await expect(pageA.getByText('ಬಜೆಟ್ ಮತ್ತು ಎಚ್ಚರಿಕೆ ಮಿತಿ ಉಳಿಸಲಾಗಿದೆ')).toBeVisible();
+    await expect(pageA.getByText('ತೆರೆದ ವ್ಯಾಪಾರಿ ಬದ್ಧತೆ ಸೇರಿಸಲಾಗಿದೆ')).toBeVisible();
     await pageA
       .getByRole('button', { name: /ಖಾತೆ ಮತ್ತು ಸೆಟ್ಟಿಂಗ್ ಮೆನು|Account & settings menu/i })
       .click();
