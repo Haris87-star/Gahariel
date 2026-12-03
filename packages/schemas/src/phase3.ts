@@ -257,6 +257,7 @@ export const expenseCreateSchema = z.object({
   taxPaise: nonNegPaiseInt.default(0),
   expenseDate: isoDateSchema,
   paymentState: expensePaymentStateSchema.default('paid'),
+  commitmentId: z.string().min(4).max(64).optional(),
   confirmedByUser: z.literal(true),
   clientMutationId: z.string().min(8).max(80).optional(),
 });
