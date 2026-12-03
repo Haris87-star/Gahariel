@@ -1,0 +1,604 @@
+import { useEffect, useState, type FormEvent } from 'react';
+import { Link, useNavigate, useParams } from 'react-router';
+import {
+  ArrowLeft,
+  Building2,
+  CheckCircle2,
+  FileSignature,
+  FileSpreadsheet,
+  HardHat,
+  IndianRupee,
+  Plus,
+  ReceiptText,
+  Trash2,
+} from 'lucide-react';
+import {
+  Button,
+  EmptyState,
+  InputField,
+  LoadingState,
+  MoneyAmount,
+  SelectField,
+  StatusIndicator,
+  SurfaceCard,
+  useToast,
+} from '@nirmaan/ui';
+import { z } from 'zod';
+import { apiRequest, ClientApiError } from '../../lib/apiClient.js';
+import {
+  CONSTRUCTION_CATEGORIES,
+  labelFromCatalog,
+  parsePercentToBps,
+} from '../../lib/moneyInput.js';
+import { humanizeStatus } from '../../i18n/statusLabels.js';
+import { useAuth } from '../../state/AuthContext.js';
+import { usePreferences } from '../../state/PreferencesContext.js';
+import { AuthenticatedShell } from './AppShellGuards.js';
+import { ContractorSubNav, useContractorNavItems } from './ContractorNav.js';
+
+const projectSummaryResponseSchema = z.object({
+  project: z.object({
+    id: z.string(),
+    code: z.string(),
+    name: z.string(),
+    status: z.string(),
+    estimatedCostPaise: z.number(),
+    agreedContractPaise: z.number().nullable(),
+  }),
+  progress: z.object({
+    hasMilestones: z.boolean(),
+    totalCount: z.number(),
+    completedCount: z.number(),
+    inProgressCount: z.number(),
+    progressPercent: z.number(),
+  }),
+  summary: z.object({
+    quotedAmountPaise: z.number(),
+    agreedContractValuePaise: z.number(),
+    paymentsReceivedPaise: z.number(),
+    pendingPaymentsPaise: z.number(),
+    outstandingCustomerBalancePaise: z.number(),
+    customerOverpaymentCreditPaise: z.number(),
+    expensesIncurredPaise: z.number(),
+    expensesPaidPaise: z.number(),
+    expensesUnpaidPaise: z.number(),
+    wagesEarnedPaise: z.number(),
+    wagesPaidPaise: z.number(),
+    outstandingWagesPaise: z.number(),
+    cashInflowPaise: z.number(),
+    cashOutflowPaise: z.number(),
+    netOperatingCashMovementPaise: z.number(),
+  }),
+});
+
+const projectDetailSchema = z.object({
+  project: z.object({
+    id: z.string(),
+    code: z.string(),
+    name: z.string(),
+    nameKn: z.string().nullable(),
+    customerId: z.string().nullable().optional(),
+    customerName: z.string().nullable().optional(),
+    siteAddress: z.string(),
+    city: z.string(),
+    constructionCategory: z.string().optional(),
+    scopeSummary: z.string().nullable().optional(),
+    status: z.string(),
+    startDate: z.string().nullable().optional(),
+    targetEndDate: z.string().nullable().optional(),
+    estimatedCostPaise: z.number().optional(),
+    agreedContractPaise: z.number().nullable().optional(),
+    version: z.number().optional(),
+  }),
+});
+
+const milestonesResponseSchema = z.object({
+  progress: z.object({
+    hasMilestones: z.boolean(),
+    totalCount: z.number(),
+    completedCount: z.number(),
+    progressPercent: z.number(),
+  }),
+  milestones: z.array(
+    z.object({
+      id: z.string(),
+      sortOrder: z.number(),
+      title: z.string(),
+      titleKn: z.string().nullable(),
+      weightBps: z.number(),
+      status: z.enum(['pending', 'in_progress', 'completed']),
+      targetDate: z.string().nullable(),
+      completedAt: z.string().nullable(),
+    }),
+  ),
+});
+
+const milestoneMutationSchema = z.object({
+  milestone: z.object({ id: z.string() }).optional(),
+  status: z.string().optional(),
+});
+
+const projectUpdateResponseSchema = z.object({
+  projectId: z.string(),
+  version: z.number(),
+  status: z.string(),
+});
+
+const deleteResponseSchema = z.object({
+  deleted: z.boolean(),
+});
+
+export default function ContractorProjectDetailPage() {
+  const { projectId } = useParams();
+  const navigate = useNavigate();
+  const { csrfToken } = useAuth();
+  const { locale, t } = usePreferences();
+  const { pushToast } = useToast();
+  const navItems = useContractorNavItems(locale);
+
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [project, setProject] = useState<z.infer<typeof projectDetailSchema>['project'] | null>(
+    null,
+  );
+  const [summaryData, setSummaryData] = useState<z.infer<
+    typeof projectSummaryResponseSchema
+  > | null>(null);
+  const [milestones, setMilestones] = useState<
+    z.infer<typeof milestonesResponseSchema>['milestones']
+  >([]);
+
+  const [msTitle, setMsTitle] = useState('');
+  const [msPercent, setMsPercent] = useState('25');
+  const [msTargetDate, setMsTargetDate] = useState('');
+  const [nextStatus, setNextStatus] = useState('active');
+  const [saving, setSaving] = useState(false);
+
+  async function loadProjectWorkspace() {
+    if (!projectId) return;
+    try {
+      const [projRes, sumRes, msRes] = await Promise.all([
+        apiRequest(`/api/v1/projects/${projectId}`, projectDetailSchema),
+        apiRequest(`/api/v1/projects/${projectId}/summary`, projectSummaryResponseSchema),
+        apiRequest(`/api/v1/projects/${projectId}/milestones`, milestonesResponseSchema),
+      ]);
+      setError(null);
+      setProject(projRes.data.project);
+      setNextStatus(projRes.data.project.status);
+      setSummaryData(sumRes.data);
+      setMilestones(msRes.data.milestones);
+    } catch (err) {
+      setError(err instanceof ClientApiError ? err.message : 'Unable to load project workspace.');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    void Promise.resolve().then(() => loadProjectWorkspace());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [projectId]);
+
+  async function handleAddMilestone(event: FormEvent) {
+    event.preventDefault();
+    if (!projectId) return;
+    const weightBps = parsePercentToBps(msPercent);
+    if (weightBps === null) {
+      pushToast({ title: 'Enter milestone weight between 0 and 100%.', tone: 'critical' });
+      return;
+    }
+    setSaving(true);
+    try {
+      await apiRequest(`/api/v1/projects/${projectId}/milestones`, milestoneMutationSchema, {
+        method: 'POST',
+        csrfToken,
+        body: {
+          title: msTitle.trim(),
+          weightBps,
+          ...(msTargetDate ? { targetDate: msTargetDate } : {}),
+        },
+      });
+      setMsTitle('');
+      setMsTargetDate('');
+      pushToast({ title: locale === 'kn' ? 'ಹಂತ ಸೇರಿಸಲಾಗಿದೆ' : 'Milestone added', tone: 'verified' });
+      await loadProjectWorkspace();
+    } catch (err) {
+      pushToast({
+        title: err instanceof ClientApiError ? err.message : 'Unable to add milestone.',
+        tone: 'critical',
+      });
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleMilestoneStatus(
+    milestoneId: string,
+    status: 'pending' | 'in_progress' | 'completed',
+  ) {
+    if (!projectId) return;
+    try {
+      await apiRequest(
+        `/api/v1/projects/${projectId}/milestones/${milestoneId}`,
+        milestoneMutationSchema,
+        {
+          method: 'PATCH',
+          csrfToken,
+          body: { status },
+        },
+      );
+      await loadProjectWorkspace();
+    } catch (err) {
+      pushToast({
+        title: err instanceof ClientApiError ? err.message : 'Unable to update milestone.',
+        tone: 'critical',
+      });
+    }
+  }
+
+  async function handleStatusUpdate(archive?: boolean) {
+    if (!projectId || !project?.version) return;
+    setSaving(true);
+    try {
+      await apiRequest(`/api/v1/projects/${projectId}`, projectUpdateResponseSchema, {
+        method: 'PATCH',
+        csrfToken,
+        body: {
+          expectedVersion: project.version,
+          status: nextStatus,
+          ...(archive !== undefined ? { archive } : {}),
+        },
+      });
+      pushToast({
+        title: locale === 'kn' ? 'ಸೈಟ್ ಸ್ಥಿತಿ ನವೀಕರಿಸಲಾಗಿದೆ' : 'Site updated',
+        tone: 'verified',
+      });
+      await loadProjectWorkspace();
+    } catch (err) {
+      pushToast({
+        title: err instanceof ClientApiError ? err.message : 'Unable to update site.',
+        tone: 'critical',
+      });
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleSafeDelete() {
+    if (!projectId) return;
+    setSaving(true);
+    try {
+      await apiRequest(`/api/v1/projects/${projectId}`, deleteResponseSchema, {
+        method: 'DELETE',
+        csrfToken,
+      });
+      pushToast({ title: 'Draft site deleted', tone: 'verified' });
+      void navigate('/app/contractor', { replace: true });
+    } catch (err) {
+      pushToast({
+        title: err instanceof ClientApiError ? err.message : 'Cannot delete active site.',
+        tone: 'critical',
+      });
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <AuthenticatedShell roleLabel={t.shells.roles.contractor} navItems={navItems}>
+      <div className="space-y-6">
+        <ContractorSubNav locale={locale} />
+        <Link
+          to="/app/contractor"
+          className="inline-flex min-h-[44px] items-center gap-2 text-sm text-[#C6A477] hover:underline"
+        >
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          <span>{locale === 'kn' ? 'ಗುತ್ತಿಗೆದಾರರ ಮುಖಪುಟಕ್ಕೆ ಹಿಂತಿರುಗಿ' : 'All Sites & Operations'}</span>
+        </Link>
+
+        {loading ? (
+          <LoadingState label={t.statusPage.loadingLabel} />
+        ) : error || !project || !summaryData ? (
+          <StatusIndicator tone="critical" label={error ?? 'Site not found'} />
+        ) : (
+          <>
+            {/* Architectural Non-Photographic Site Datum Header (Deferred Remote Media Safe) */}
+            <div className="rounded-[8px] border border-[rgba(198,164,119,0.32)] bg-[#17181B] p-5 sm:p-6">
+              <div className="flex flex-wrap items-start justify-between gap-4">
+                <div className="space-y-1.5">
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <span className="inline-flex items-center gap-1.5 rounded-[4px] border border-[rgba(198,164,119,0.35)] bg-[#101113] px-2.5 py-1 font-mono text-xs text-[#C6A477]">
+                      <Building2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      {project.code}
+                    </span>
+                    <span className="text-xs text-[#929395]">
+                      {labelFromCatalog(
+                        CONSTRUCTION_CATEGORIES,
+                        project.constructionCategory ?? 'residential_new',
+                        locale,
+                      )}
+                    </span>
+                  </div>
+                  <h1 className="font-editorial text-3xl font-semibold text-[#F1EDE6]">
+                    {project.name}
+                  </h1>
+                  <p className="text-sm text-[#b9babd]">
+                    {project.siteAddress}, {project.city}
+                    {project.customerName ? ` · ${project.customerName}` : ''}
+                  </p>
+                  {project.scopeSummary ? (
+                    <p className="max-w-2xl pt-1 text-sm text-[#929395]">{project.scopeSummary}</p>
+                  ) : null}
+                </div>
+                <div className="space-y-2 text-right">
+                  <StatusIndicator
+                    tone={humanizeStatus(project.status, locale).tone}
+                    label={humanizeStatus(project.status, locale).label}
+                  />
+                  <p className="text-xs text-[#929395]">
+                    {summaryData.progress.hasMilestones
+                      ? locale === 'kn'
+                        ? `ನಿಜವಾದ ಪ್ರಗತಿ: ${summaryData.progress.progressPercent}% (${summaryData.progress.completedCount}/${summaryData.progress.totalCount} ಹಂತಗಳು)`
+                        : `Verified progress: ${summaryData.progress.progressPercent}% (${summaryData.progress.completedCount}/${summaryData.progress.totalCount} milestones)`
+                      : locale === 'kn'
+                        ? 'ಪ್ರಗತಿ ಅಳೆಯಲು ಹಂತಗಳನ್ನು ಸೇರಿಸಿ'
+                        : 'Add milestones to measure real progress'}
+                  </p>
+                </div>
+              </div>
+
+              {/* Honest Milestone Progress Bar */}
+              <div className="mt-4 h-2 w-full overflow-hidden rounded-full bg-[#101113]">
+                <div
+                  className="h-full bg-[#C6A477] transition-all"
+                  style={{ width: `${summaryData.progress.progressPercent}%` }}
+                />
+              </div>
+
+              {/* Direct Module Shortcuts */}
+              <div className="mt-5 flex flex-wrap gap-2.5">
+                <Link
+                  to={`/app/contractor/quotes?projectId=${project.id}`}
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] border border-[rgba(198,164,119,0.4)] bg-[#101113] px-3.5 py-2 text-sm font-medium text-[#F1EDE6] hover:border-[#C6A477]"
+                >
+                  <FileSpreadsheet className="h-4 w-4 text-[#C6A477]" aria-hidden="true" />
+                  <span>{locale === 'kn' ? 'ಕೊಟೇಷನ್‌ಗಳು' : 'Quotations'}</span>
+                </Link>
+                <Link
+                  to={`/app/contractor/contracts?projectId=${project.id}`}
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] border border-[rgba(198,164,119,0.4)] bg-[#101113] px-3.5 py-2 text-sm font-medium text-[#F1EDE6] hover:border-[#C6A477]"
+                >
+                  <FileSignature className="h-4 w-4 text-[#C6A477]" aria-hidden="true" />
+                  <span>{locale === 'kn' ? 'ಒಪ್ಪಂದಗಳು' : 'SmartContract v1'}</span>
+                </Link>
+                <Link
+                  to={`/app/contractor/expenses?projectId=${project.id}`}
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] border border-[rgba(198,164,119,0.4)] bg-[#101113] px-3.5 py-2 text-sm font-medium text-[#F1EDE6] hover:border-[#C6A477]"
+                >
+                  <ReceiptText className="h-4 w-4 text-[#C6A477]" aria-hidden="true" />
+                  <span>{locale === 'kn' ? 'ಸೈಟ್ ಖರ್ಚುಗಳು' : 'Site Expenses'}</span>
+                </Link>
+                <Link
+                  to={`/app/contractor/payments?projectId=${project.id}`}
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] border border-[rgba(198,164,119,0.4)] bg-[#101113] px-3.5 py-2 text-sm font-medium text-[#F1EDE6] hover:border-[#C6A477]"
+                >
+                  <IndianRupee className="h-4 w-4 text-[#C6A477]" aria-hidden="true" />
+                  <span>{locale === 'kn' ? 'ಗ್ರಾಹಕ ಪಾವತಿ' : 'Payments'}</span>
+                </Link>
+                <Link
+                  to={`/app/contractor/labour?projectId=${project.id}`}
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] border border-[rgba(198,164,119,0.4)] bg-[#101113] px-3.5 py-2 text-sm font-medium text-[#F1EDE6] hover:border-[#C6A477]"
+                >
+                  <HardHat className="h-4 w-4 text-[#C6A477]" aria-hidden="true" />
+                  <span>{locale === 'kn' ? 'ಹಾಜರಾತಿ ಮತ್ತು ಕೂಲಿ' : 'Labour & Attendance'}</span>
+                </Link>
+              </div>
+            </div>
+
+            {/* Strictly Separated Financial Reconciliation Buckets */}
+            <section aria-label="Site financial separation">
+              <h2 className="mb-3 font-editorial text-2xl font-semibold text-[#F1EDE6]">
+                {locale === 'kn' ? 'ಸೈಟ್ ಹಣಕಾಸು ಸಾರಾಂಶ (ಪ್ರತ್ಯೇಕ ಲೆಕ್ಕ)' : 'Site Financial Separation'}
+              </h2>
+              <div className="grid grid-cols-2 divide-x divide-[rgba(198,164,119,0.18)] border-y border-[rgba(198,164,119,0.18)] lg:grid-cols-6">
+                <div className="px-3 py-3.5">
+                  <p className="text-xs font-semibold text-[#C6A477] uppercase">Quoted</p>
+                  <p className="mt-1 font-editorial text-xl font-semibold text-[#F1EDE6]">
+                    <MoneyAmount paise={summaryData.summary.quotedAmountPaise} />
+                  </p>
+                </div>
+                <div className="px-3 py-3.5">
+                  <p className="text-xs font-semibold text-[#C6A477] uppercase">Agreed Contract</p>
+                  <p className="mt-1 font-editorial text-xl font-semibold text-[#F1EDE6]">
+                    <MoneyAmount paise={summaryData.summary.agreedContractValuePaise} />
+                  </p>
+                </div>
+                <div className="px-3 py-3.5">
+                  <p className="text-xs font-semibold text-[#C6A477] uppercase">Received</p>
+                  <p className="mt-1 font-editorial text-xl font-semibold text-[#F1EDE6]">
+                    <MoneyAmount paise={summaryData.summary.paymentsReceivedPaise} />
+                  </p>
+                  {summaryData.summary.pendingPaymentsPaise > 0 ? (
+                    <p className="text-xs text-[#C68B3C]">
+                      +<MoneyAmount paise={summaryData.summary.pendingPaymentsPaise} /> pending
+                    </p>
+                  ) : null}
+                </div>
+                <div className="px-3 py-3.5">
+                  <p className="text-xs font-semibold text-[#C6A477] uppercase">Cust. Balance</p>
+                  <p className="mt-1 font-editorial text-xl font-semibold text-[#F1EDE6]">
+                    <MoneyAmount paise={summaryData.summary.outstandingCustomerBalancePaise} />
+                  </p>
+                </div>
+                <div className="px-3 py-3.5">
+                  <p className="text-xs font-semibold text-[#C6A477] uppercase">
+                    Expenses (Incurred)
+                  </p>
+                  <p className="mt-1 font-editorial text-xl font-semibold text-[#F1EDE6]">
+                    <MoneyAmount paise={summaryData.summary.expensesIncurredPaise} />
+                  </p>
+                  <p className="text-xs text-[#929395]">
+                    Unpaid: <MoneyAmount paise={summaryData.summary.expensesUnpaidPaise} />
+                  </p>
+                </div>
+                <div className="px-3 py-3.5">
+                  <p className="text-xs font-semibold text-[#C6A477] uppercase">Wages (Earned)</p>
+                  <p className="mt-1 font-editorial text-xl font-semibold text-[#F1EDE6]">
+                    <MoneyAmount paise={summaryData.summary.wagesEarnedPaise} />
+                  </p>
+                  <p className="text-xs text-[#929395]">
+                    Due: <MoneyAmount paise={summaryData.summary.outstandingWagesPaise} />
+                  </p>
+                </div>
+              </div>
+              <p className="mt-2 text-xs text-[#929395]">
+                Operating cash movement (Inflow − Cash Outflow):{' '}
+                <strong className="text-[#F1EDE6]">
+                  <MoneyAmount paise={summaryData.summary.netOperatingCashMovementPaise} showSign />
+                </strong>{' '}
+                — excludes unpaid liabilities and is not final project profit.
+              </p>
+            </section>
+
+            {/* Milestones */}
+            <SurfaceCard>
+              <h2 className="font-editorial text-2xl font-semibold text-[#F1EDE6]">
+                {locale === 'kn' ? 'ನಿರ್ಮಾಣ ಹಂತಗಳು' : 'Construction Milestones'}
+              </h2>
+              {milestones.length === 0 ? (
+                <div className="mt-3">
+                  <EmptyState
+                    title={locale === 'kn' ? 'ಇನ್ನೂ ಹಂತಗಳಿಲ್ಲ' : 'No milestones created'}
+                    description={
+                      locale === 'kn'
+                        ? 'ಕೆಳಗೆ ಹಂತಗಳನ್ನು ಸೇರಿಸಿದಾಗ ನಿಜವಾದ ಪ್ರಗತಿ ಲೆಕ್ಕವಾಗುತ್ತದೆ.'
+                        : 'Add foundation, plinth, slab, plastering, or finishing stages below.'
+                    }
+                  />
+                </div>
+              ) : (
+                <ul className="mt-4 divide-y divide-[rgba(241,237,230,0.1)]">
+                  {milestones.map((ms) => {
+                    const st = humanizeStatus(ms.status, locale);
+                    return (
+                      <li
+                        key={ms.id}
+                        className="flex flex-wrap items-center justify-between gap-3 py-3"
+                      >
+                        <div>
+                          <p className="font-medium text-[#F1EDE6]">
+                            {ms.sortOrder}. {ms.title}
+                          </p>
+                          <p className="text-xs text-[#929395]">
+                            Weight: {(ms.weightBps / 100).toFixed(0)}%
+                            {ms.targetDate ? ` · Target ${ms.targetDate}` : ''}
+                          </p>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <StatusIndicator tone={st.tone} label={st.label} />
+                          {ms.status !== 'completed' ? (
+                            <Button
+                              size="md"
+                              variant="secondary"
+                              leftIcon={<CheckCircle2 className="h-4 w-4" aria-hidden="true" />}
+                              onClick={() => void handleMilestoneStatus(ms.id, 'completed')}
+                            >
+                              {locale === 'kn' ? 'ಪೂರ್ಣಗೊಳಿಸಿ' : 'Mark Complete'}
+                            </Button>
+                          ) : null}
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+
+              <form
+                onSubmit={(e) => void handleAddMilestone(e)}
+                className="mt-5 grid grid-cols-1 gap-3 border-t border-[rgba(241,237,230,0.1)] pt-4 sm:grid-cols-4"
+              >
+                <InputField
+                  label={locale === 'kn' ? 'ಹಂತದ ಹೆಸರು' : 'Milestone stage'}
+                  placeholder="Roof slab casting"
+                  value={msTitle}
+                  onChange={(e) => setMsTitle(e.target.value)}
+                  required
+                />
+                <InputField
+                  label={locale === 'kn' ? 'ತೂಕ (%)' : 'Weight (%)'}
+                  inputMode="numeric"
+                  value={msPercent}
+                  onChange={(e) => setMsPercent(e.target.value)}
+                />
+                <InputField
+                  label={locale === 'kn' ? 'ಗುರಿ ದಿನಾಂಕ' : 'Target date'}
+                  type="date"
+                  value={msTargetDate}
+                  onChange={(e) => setMsTargetDate(e.target.value)}
+                />
+                <div className="flex items-end">
+                  <Button
+                    type="submit"
+                    loading={saving}
+                    className="w-full"
+                    leftIcon={<Plus className="h-4 w-4" aria-hidden="true" />}
+                  >
+                    {locale === 'kn' ? 'ಹಂತ ಸೇರಿಸಿ' : 'Add Milestone'}
+                  </Button>
+                </div>
+              </form>
+            </SurfaceCard>
+
+            {/* Lifecycle & Safe Archive / Delete Controls */}
+            <SurfaceCard>
+              <h2 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
+                {locale === 'kn' ? 'ಸೈಟ್ ಸ್ಥಿತಿ ಮತ್ತು ನಿರ್ವಹಣೆ' : 'Site Status & Archive Controls'}
+              </h2>
+              <div className="mt-4 flex flex-wrap items-end gap-3">
+                <div className="min-w-[220px]">
+                  <SelectField
+                    label={locale === 'kn' ? 'ಹೊಸ ಸ್ಥಿತಿ' : 'Project stage'}
+                    value={nextStatus}
+                    onChange={(e) => setNextStatus(e.target.value)}
+                    options={[
+                      { value: 'planning', label: humanizeStatus('planning', locale).label },
+                      { value: 'active', label: humanizeStatus('active', locale).label },
+                      { value: 'paused', label: humanizeStatus('paused', locale).label },
+                      { value: 'handover', label: humanizeStatus('handover', locale).label },
+                      { value: 'completed', label: humanizeStatus('completed', locale).label },
+                      { value: 'terminated', label: humanizeStatus('terminated', locale).label },
+                    ]}
+                  />
+                </div>
+                <Button type="button" loading={saving} onClick={() => void handleStatusUpdate()}>
+                  {locale === 'kn' ? 'ಸ್ಥಿತಿ ನವೀಕರಿಸಿ' : 'Update Status'}
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  loading={saving}
+                  onClick={() => void handleStatusUpdate(true)}
+                >
+                  {locale === 'kn' ? 'ಸೈಟ್ ಸಂಗ್ರಹಿಸಿ' : 'Archive Site'}
+                </Button>
+                <Button
+                  type="button"
+                  variant="danger"
+                  loading={saving}
+                  leftIcon={<Trash2 className="h-4 w-4" aria-hidden="true" />}
+                  onClick={() => void handleSafeDelete()}
+                >
+                  {locale === 'kn' ? 'ಖಾಲಿ ಸೈಟ್ ಅಳಿಸಿ' : 'Delete Empty Draft'}
+                </Button>
+              </div>
+              <p className="mt-2 text-xs text-[#929395]">
+                Sites with issued agreements or financial history cannot be silently deleted or
+                terminated without formal settlement.
+              </p>
+            </SurfaceCard>
+          </>
+        )}
+      </div>
+    </AuthenticatedShell>
+  );
+}

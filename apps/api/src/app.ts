@@ -1,11 +1,15 @@
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
+import { DomainRuleError, FinancialOverflowError } from '@nirmaan/domain';
 import { healthResponseDataSchema, versionResponseDataSchema } from '@nirmaan/schemas';
 import { ApiHttpError } from './lib/d1.js';
 import { ApiValidationError } from './lib/validation.js';
 import { attachOptionalSession } from './middleware/auth.js';
 import { createAdminRoutes } from './routes/admin.js';
 import { createAuthRoutes } from './routes/auth.js';
+import { createPhase3CustomersProjectsRoutes } from './routes/phase3-customers-projects.js';
+import { createPhase3LedgerLabourRoutes } from './routes/phase3-ledger-labour.js';
+import { createPhase3QuotesContractsRoutes } from './routes/phase3-quotes-contracts.js';
 import { createWorkspaceRoutes } from './routes/workspaces.js';
 import { resolveStorageAdapter, StorageDeferredError } from './storage/adapter.js';
 import type { AppEnv } from './types.js';
@@ -121,8 +125,8 @@ export function createApp(): Hono<AppEnv> {
   app.get('/api/v1/version', (c) => {
     const payload = versionResponseDataSchema.parse({
       service: 'nirmaan-nexus-api',
-      version: c.env?.APP_VERSION ?? '0.2.0-phase2',
-      phase: 'phase-2',
+      version: c.env?.APP_VERSION ?? '0.3.0-phase3',
+      phase: 'phase-3',
       runtime: 'cloudflare-workers',
       environment: c.env?.APP_ENV ?? 'development',
     });
@@ -144,9 +148,12 @@ export function createApp(): Hono<AppEnv> {
     });
   });
 
-  // 9. Mount Phase 2 Identity, Workspaces & Founder Command Centre Routes
+  // 9. Mount Phase 2 Identity, Workspaces, Founder Command Centre & Phase 3 Contractor Core Routes
   app.route('/api/v1/auth', createAuthRoutes());
   app.route('/api/v1', createWorkspaceRoutes());
+  app.route('/api/v1', createPhase3CustomersProjectsRoutes());
+  app.route('/api/v1', createPhase3QuotesContractsRoutes());
+  app.route('/api/v1', createPhase3LedgerLabourRoutes());
   app.route('/api/v1/admin', createAdminRoutes());
 
   // 10. Unknown API routes MUST return JSON 404, never frontend HTML
@@ -215,6 +222,20 @@ export function createApp(): Hono<AppEnv> {
           },
         },
         err.status,
+      );
+    }
+
+    if (err instanceof DomainRuleError || err instanceof FinancialOverflowError) {
+      return c.json(
+        {
+          ok: false,
+          error: {
+            code: err instanceof DomainRuleError ? err.code : 'FINANCIAL_BOUNDS_ERROR',
+            message: err.message,
+            correlation_id: requestId,
+          },
+        },
+        422,
       );
     }
 

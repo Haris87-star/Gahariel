@@ -99,6 +99,58 @@ const STATUS_LABELS: Record<string, { en: HumanStatus; kn: HumanStatus }> = {
     en: { label: 'Disabled', tone: 'critical' },
     kn: { label: 'ನಿಷ್ಕ್ರಿಯವಾಗಿದೆ', tone: 'critical' },
   },
+  sent: {
+    en: { label: 'Issued to client', tone: 'bronze' },
+    kn: { label: 'ಗ್ರಾಹಕರಿಗೆ ಕಳುಹಿಸಲಾಗಿದೆ', tone: 'bronze' },
+  },
+  issued: {
+    en: { label: 'Issued agreement', tone: 'bronze' },
+    kn: { label: 'ನೀಡಲಾದ ಒಪ್ಪಂದ', tone: 'bronze' },
+  },
+  accepted_in_app: {
+    en: { label: 'Accepted in app', tone: 'verified' },
+    kn: { label: 'ಆ್ಯಪ್‌ನಲ್ಲಿ ಒಪ್ಪಲಾಗಿದೆ', tone: 'verified' },
+  },
+  externally_agreed: {
+    en: { label: 'Externally agreed (recorded)', tone: 'verified' },
+    kn: { label: 'ಹೊರಗೆ ಒಪ್ಪಂದ ದಾಖಲಾಗಿದೆ', tone: 'verified' },
+  },
+  paid: {
+    en: { label: 'Paid', tone: 'verified' },
+    kn: { label: 'ಪಾವತಿಸಲಾಗಿದೆ', tone: 'verified' },
+  },
+  unpaid_liability: {
+    en: { label: 'Unpaid / Credit due', tone: 'attention' },
+    kn: { label: 'ಬಾಕಿ ಇದೆ', tone: 'attention' },
+  },
+  confirmed: {
+    en: { label: 'Confirmed', tone: 'verified' },
+    kn: { label: 'ದೃಢೀಕರಿಸಲಾಗಿದೆ', tone: 'verified' },
+  },
+  reversed: {
+    en: { label: 'Reversed', tone: 'critical' },
+    kn: { label: 'ರದ್ದುಪಡಿಸಲಾಗಿದೆ', tone: 'critical' },
+  },
+  archived: {
+    en: { label: 'Archived', tone: 'neutral' },
+    kn: { label: 'ಸಂಗ್ರಹಿಸಲಾಗಿದೆ', tone: 'neutral' },
+  },
+  in_progress: {
+    en: { label: 'In progress', tone: 'bronze' },
+    kn: { label: 'ಪ್ರಗತಿಯಲ್ಲಿದೆ', tone: 'bronze' },
+  },
+  present: {
+    en: { label: 'Present (Full day)', tone: 'verified' },
+    kn: { label: 'ಹಾಜರು (ಪೂರ್ಣ ದಿನ)', tone: 'verified' },
+  },
+  half_day: {
+    en: { label: 'Half day', tone: 'attention' },
+    kn: { label: 'ಅರ್ಧ ದಿನ', tone: 'attention' },
+  },
+  absent: {
+    en: { label: 'Absent', tone: 'neutral' },
+    kn: { label: 'ಗೈರು', tone: 'neutral' },
+  },
 };
 
 export function humanizeStatus(rawStatus: string, locale: Locale): HumanStatus {

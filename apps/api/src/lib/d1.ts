@@ -92,6 +92,34 @@ export async function executeAtomicBatch(
         'User must hold an active membership in the target tenant.',
       );
     }
+    if (msg.includes('QUOTATION_REVISION_IMMUTABLE')) {
+      throw new ApiHttpError(
+        409,
+        'QUOTATION_IMMUTABLE',
+        'Issued or closed quotations cannot be modified. Create a new revision instead.',
+      );
+    }
+    if (msg.includes('CONTRACT_STAGE_IMMUTABLE') || msg.includes('CONTRACT_VERSION_IMMUTABLE')) {
+      throw new ApiHttpError(
+        409,
+        'CONTRACT_IMMUTABLE',
+        'Issued or recorded agreements are immutable and cannot be edited directly.',
+      );
+    }
+    if (msg.includes('PAYMENT_RECORD_IMMUTABLE')) {
+      throw new ApiHttpError(
+        409,
+        'PAYMENT_RECORD_IMMUTABLE',
+        'Financial payment amounts and directions cannot be edited. Record a reversal instead.',
+      );
+    }
+    if (msg.includes('AUDIT_LOG_IMMUTABLE')) {
+      throw new ApiHttpError(
+        409,
+        'AUDIT_LOG_IMMUTABLE',
+        'Audit history entries are strictly append-only.',
+      );
+    }
     if (msg.includes('UNIQUE constraint failed')) {
       throw new ApiHttpError(409, 'RESOURCE_CONFLICT', 'A conflicting record already exists.');
     }

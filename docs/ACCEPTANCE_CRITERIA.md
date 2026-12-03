@@ -9,7 +9,7 @@ Every requirement below must be verified empirically before marking its correspo
 - **AC-SEC-01:** Requesting any `/api/v1/projects/:id/*` resource belonging to Tenant B while authenticated as Tenant A returns HTTP `403` or `404` with zero Tenant B data in headers or body.
 - **AC-SEC-02:** `customer` API payloads for projects, quotations, change requests, and ledgers contain zero contractor internal fields (`estimated_cost_paise`, `estimated_cost_rate_paise`, `contractor_profit_impact_paise`, worker wages).
 - **AC-SEC-03:** `platform_admin` attempting to read tenant financial routes without an active `support_access_grants` row receives HTTP `403`.
-- **AC-SEC-04:** Password hashing executes cleanly on Cloudflare Workers runtime (`workerd`) using `PBKDF2-SHA256` at `100_000` iterations without throwing `NotSupportedError`.
+- **AC-SEC-04:** Primary authentication executes cleanly on Cloudflare Workers (`workerd`) using FIDO2/WebAuthn passkeys (`ES256`/`RS256`, `ADR-013`), single-use expiring challenges, `userVerification: 'required'` for privileged founder accounts, and salted SHA-256 single-use 128-bit recovery codes without PBKDF2 CPU exhaustion.
 - **AC-SEC-05:** Uploading a `.html` or `.svg` file renamed to `.jpg` is rejected by magic-byte validation (`415`/`422`).
 
 ## 2. ScopeLock & SmartContract Acceptance Criteria

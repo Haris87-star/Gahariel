@@ -1,28 +1,21 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import {
-  BrickWall,
-  Building2,
-  Camera,
   Check,
   Copy,
-  Hammer,
+  FileSignature,
+  FileSpreadsheet,
   HardHat,
   IndianRupee,
-  KeyRound,
-  LayoutGrid,
-  Mic,
   Plus,
+  ReceiptText,
   ShieldAlert,
   UserPlus,
   Users,
-  Volume2,
-  Wallet,
 } from 'lucide-react';
 import {
   Button,
   DataTable,
-  Dialog,
   EmptyState,
   InputField,
   LoadingState,
@@ -31,24 +24,140 @@ import {
   StatusIndicator,
   SurfaceCard,
   useToast,
-  type NavItem,
 } from '@nirmaan/ui';
 import { z } from 'zod';
 import { apiRequest, ClientApiError } from '../../lib/apiClient.js';
+import {
+  CONSTRUCTION_CATEGORIES,
+  EXPENSE_CATEGORIES,
+  labelFromCatalog,
+  parseRupeesToPaise,
+} from '../../lib/moneyInput.js';
 import { humanizeRole, humanizeStatus } from '../../i18n/statusLabels.js';
 import { useAuth } from '../../state/AuthContext.js';
 import { usePreferences } from '../../state/PreferencesContext.js';
 import { AuthenticatedShell } from './AppShellGuards.js';
+import { ContractorSubNav, useContractorNavItems } from './ContractorNav.js';
+import { ContractorSimpleGuidedView } from './ContractorSimpleGuidedFlows.js';
 
 const projectRowSchema = z.object({
   id: z.string(),
   code: z.string(),
   name: z.string(),
   nameKn: z.string().nullable(),
+  customerId: z.string().nullable().optional(),
+  customerName: z.string().nullable().optional(),
   siteAddress: z.string(),
   city: z.string(),
+  constructionCategory: z.string().optional(),
   status: z.string(),
   estimatedCostPaise: z.number().optional(),
+  agreedContractPaise: z.number().nullable().optional(),
+});
+
+const dashboardResponseSchema = z.object({
+  todayDate: z.string(),
+  summary: z.object({
+    quotedAmountPaise: z.number(),
+    agreedContractValuePaise: z.number(),
+    paymentsReceivedPaise: z.number(),
+    pendingPaymentsPaise: z.number(),
+    outstandingCustomerBalancePaise: z.number(),
+    customerOverpaymentCreditPaise: z.number(),
+    expensesIncurredPaise: z.number(),
+    expensesPaidPaise: z.number(),
+    expensesUnpaidPaise: z.number(),
+    wagesEarnedPaise: z.number(),
+    wagesPaidPaise: z.number(),
+    outstandingWagesPaise: z.number(),
+    cashInflowPaise: z.number(),
+    cashOutflowPaise: z.number(),
+    netOperatingCashMovementPaise: z.number(),
+  }),
+  counts: z.object({
+    activeSites: z.number(),
+    totalSites: z.number(),
+    activeCustomers: z.number(),
+    activeWorkers: z.number(),
+  }),
+  todayAttendance: z.object({
+    present: z.number(),
+    halfDay: z.number(),
+    absent: z.number(),
+    accruedWagesPaise: z.number(),
+  }),
+  sites: z.array(
+    z.object({
+      id: z.string(),
+      code: z.string(),
+      name: z.string(),
+      city: z.string(),
+      status: z.string(),
+      customerName: z.string().nullable(),
+      outstandingCustomerBalancePaise: z.number(),
+      progressPercent: z.number(),
+      hasMilestones: z.boolean(),
+    }),
+  ),
+  recentExpenses: z.array(
+    z.object({
+      id: z.string(),
+      projectName: z.string().nullable(),
+      category: z.string(),
+      description: z.string(),
+      totalPaise: z.number(),
+      expenseDate: z.string(),
+      paymentState: z.string(),
+      approvalStatus: z.string(),
+    }),
+  ),
+  recentPayments: z.array(
+    z.object({
+      id: z.string(),
+      projectName: z.string(),
+      paymentKind: z.string(),
+      method: z.string(),
+      status: z.string(),
+      amountPaise: z.number(),
+      receivedAt: z.string(),
+    }),
+  ),
+  recentQuotations: z.array(
+    z.object({
+      id: z.string(),
+      projectName: z.string(),
+      quoteNumber: z.string(),
+      revisionNumber: z.number(),
+      status: z.string(),
+      totalPaise: z.number(),
+    }),
+  ),
+  activeContracts: z.array(
+    z.object({
+      id: z.string(),
+      projectName: z.string(),
+      contractNumber: z.string(),
+      title: z.string().nullable(),
+      contractStage: z.string(),
+      agreedAmountPaise: z.number(),
+    }),
+  ),
+});
+
+const customersMiniSchema = z.object({
+  customers: z.array(z.object({ id: z.string(), displayName: z.string() })),
+});
+
+const workersMiniSchema = z.object({
+  workers: z.array(
+    z.object({
+      id: z.string(),
+      displayName: z.string(),
+      tradeType: z.string(),
+      dailyRatePaise: z.number(),
+      wageSummary: z.object({ outstandingWagesPaise: z.number() }),
+    }),
+  ),
 });
 
 const projectsListResponseSchema = z.object({
@@ -97,30 +206,26 @@ const revokeResponseSchema = z.object({
   revoked: z.boolean(),
 });
 
-/** Exact integer string-to-paise parser: avoids JS floating-point math completely. */
-function parseWholeRupeesToPaise(raw: string): number | null {
-  const cleaned = raw.trim();
-  if (!cleaned) return 0;
-  if (!/^\d{1,11}$/.test(cleaned)) return null;
-  const paiseBig = BigInt(cleaned) * 100n;
-  if (paiseBig > BigInt(Number.MAX_SAFE_INTEGER)) return null;
-  return Number(paiseBig);
-}
-
 export default function ContractorWorkspacePage({ simpleMode = false }: { simpleMode?: boolean }) {
   const { activeMembership, csrfToken } = useAuth();
   const { locale, isOnline, t } = usePreferences();
   const { pushToast } = useToast();
+  const navItems = useContractorNavItems(locale);
 
   const [loading, setLoading] = useState(true);
   const [projects, setProjects] = useState<z.infer<typeof projectRowSchema>[]>([]);
+  const [dashboard, setDashboard] = useState<z.infer<typeof dashboardResponseSchema> | null>(null);
+  const [customers, setCustomers] = useState<z.infer<typeof customersMiniSchema>['customers']>([]);
+  const [workers, setWorkers] = useState<z.infer<typeof workersMiniSchema>['workers']>([]);
   const [invitations, setInvitations] = useState<z.infer<typeof invitationRowSchema>[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [voiceModalOpen, setVoiceModalOpen] = useState(false);
+  const [siteFilter, setSiteFilter] = useState('');
 
   // Project creation form
   const [projCode, setProjCode] = useState('');
   const [projName, setProjName] = useState('');
+  const [projCustomerId, setProjCustomerId] = useState('');
+  const [projCategory, setProjCategory] = useState('residential_new');
   const [projAddress, setProjAddress] = useState('');
   const [projCity, setProjCity] = useState('Bengaluru');
   const [projEstimateRupees, setProjEstimateRupees] = useState('');
@@ -152,15 +257,24 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
   const [supportError, setSupportError] = useState<string | null>(null);
 
   async function refreshWorkspaceData() {
-    setLoading(true);
-    setLoadError(null);
     try {
-      const [projRes, invRes] = await Promise.all([
+      const [projRes, invRes, dashRes, custRes, wrkRes] = await Promise.all([
         apiRequest('/api/v1/projects', projectsListResponseSchema),
         apiRequest('/api/v1/tenants/invitations', invitationsListResponseSchema),
+        apiRequest('/api/v1/contractor/dashboard', dashboardResponseSchema).catch(() => null),
+        apiRequest('/api/v1/customers', customersMiniSchema).catch(() => ({
+          data: { customers: [] },
+        })),
+        apiRequest('/api/v1/workers', workersMiniSchema).catch(() => ({
+          data: { workers: [] },
+        })),
       ]);
+      setLoadError(null);
       setProjects(projRes.data.projects);
       setInvitations(invRes.data.invitations);
+      if (dashRes) setDashboard(dashRes.data);
+      setCustomers(custRes.data.customers);
+      setWorkers(wrkRes.data.workers);
     } catch (err) {
       setLoadError(
         err instanceof ClientApiError
@@ -175,43 +289,19 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
   }
 
   useEffect(() => {
-    let active = true;
-    void Promise.all([
-      apiRequest('/api/v1/projects', projectsListResponseSchema),
-      apiRequest('/api/v1/tenants/invitations', invitationsListResponseSchema),
-    ])
-      .then(([projRes, invRes]) => {
-        if (!active) return;
-        setProjects(projRes.data.projects);
-        setInvitations(invRes.data.invitations);
-        setLoadError(null);
-        setLoading(false);
-      })
-      .catch((err: unknown) => {
-        if (!active) return;
-        setLoadError(
-          err instanceof ClientApiError
-            ? err.message
-            : locale === 'kn'
-              ? 'ಕಾರ್ಯಕ್ಷೇತ್ರ ಡೇಟಾ ಲೋಡ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.'
-              : 'Unable to load business workspace data.',
-        );
-        setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [locale]);
+    void Promise.resolve().then(() => refreshWorkspaceData());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   async function handleCreateProject(event: FormEvent) {
     event.preventDefault();
     setProjError(null);
-    const paise = parseWholeRupeesToPaise(projEstimateRupees);
+    const paise = parseRupeesToPaise(projEstimateRupees);
     if (paise === null) {
       setProjError(
         locale === 'kn'
-          ? 'ಅಂದಾಜು ಮೊತ್ತವು ದಶಮಾಂಶವಿಲ್ಲದ ಪೂರ್ಣಾಂಕ ರೂಪಾಯಿಯಲ್ಲಿರಬೇಕು.'
-          : 'Estimated budget must be a whole integer rupee amount.',
+          ? 'ಅಂದಾಜು ಮೊತ್ತವು ಸರಿಯಾದ ರೂಪಾಯಿಯಲ್ಲಿರಬೇಕು.'
+          : 'Estimated budget must be a valid non-negative rupee amount.',
       );
       return;
     }
@@ -223,6 +313,8 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
         body: {
           code: projCode.trim(),
           name: projName.trim(),
+          ...(projCustomerId ? { customerId: projCustomerId } : {}),
+          constructionCategory: projCategory,
           siteAddress: projAddress.trim(),
           city: projCity.trim() || 'Bengaluru',
           estimatedCostPaise: paise,
@@ -334,158 +426,58 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
     }
   }
 
-  const navItems: NavItem[] = [
-    {
-      to: '/app/contractor',
-      label: t.shells.overview,
-      icon: <LayoutGrid className="h-5 w-5" aria-hidden="true" />,
-      end: true,
-    },
-    {
-      to: '/app/contractor/simple',
-      label: t.shells.simplifiedSwitch,
-      icon: <Mic className="h-5 w-5" aria-hidden="true" />,
-    },
-    {
-      to: '/app?manage=1',
-      label: locale === 'kn' ? 'ಸಂಸ್ಥೆಗಳು' : 'Businesses',
-      icon: <Building2 className="h-5 w-5" aria-hidden="true" />,
-    },
-    {
-      to: '/app/security',
-      label: locale === 'kn' ? 'ಭದ್ರತೆ' : 'Security',
-      icon: <KeyRound className="h-5 w-5" aria-hidden="true" />,
-    },
-  ];
-
   if (simpleMode) {
-    const simpleTiles = [
-      {
-        key: 'speak',
-        label: t.simplified.actions.speak.title,
-        icon: <Mic className="h-7 w-7 text-[#C6A477]" aria-hidden="true" />,
-      },
-      {
-        key: 'expenses',
-        label: t.simplified.actions.expenses.title,
-        icon: <Wallet className="h-7 w-7 text-[#C6A477]" aria-hidden="true" />,
-      },
-      {
-        key: 'payments',
-        label: t.simplified.actions.payments.title,
-        icon: <IndianRupee className="h-7 w-7 text-[#C6A477]" aria-hidden="true" />,
-      },
-      {
-        key: 'workers',
-        label: t.simplified.actions.workers.title,
-        icon: <Users className="h-7 w-7 text-[#C6A477]" aria-hidden="true" />,
-      },
-      {
-        key: 'materials',
-        label: t.simplified.actions.materials.title,
-        icon: <BrickWall className="h-7 w-7 text-[#C6A477]" aria-hidden="true" />,
-      },
-      {
-        key: 'work',
-        label: t.simplified.actions.work.title,
-        icon: <Hammer className="h-7 w-7 text-[#C6A477]" aria-hidden="true" />,
-      },
-      {
-        key: 'photos',
-        label: t.simplified.actions.photos.title,
-        icon: <Camera className="h-7 w-7 text-[#C6A477]" aria-hidden="true" />,
-      },
-      {
-        key: 'listenAccounts',
-        label: t.simplified.actions.listenAccounts.title,
-        icon: <Volume2 className="h-7 w-7 text-[#C6A477]" aria-hidden="true" />,
-      },
-    ];
+    const simpleSites =
+      dashboard?.sites.map((s) => ({
+        id: s.id,
+        code: s.code,
+        name: s.name,
+        city: s.city,
+        outstandingCustomerBalancePaise: s.outstandingCustomerBalancePaise,
+      })) ??
+      projects.map((p) => ({
+        id: p.id,
+        code: p.code,
+        name: p.name,
+        city: p.city,
+      }));
 
     return (
-      <AuthenticatedShell roleLabel={t.shells.roles.contractorSimple} navItems={navItems}>
-        <div className="space-y-6">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[rgba(198,164,119,0.2)] pb-4">
-            <div>
-              <p className="text-xs font-semibold tracking-wider text-[#C6A477] uppercase">
-                {activeMembership?.tenantName ?? ''} · {projects.length}{' '}
-                {locale === 'kn' ? 'ಸೈಟ್' : projects.length === 1 ? 'Site' : 'Sites'}
-              </p>
-              <h1 className="mt-1 font-editorial text-3xl font-semibold text-[#F1EDE6]">
-                {t.simplified.heading}
-              </h1>
-            </div>
-            <Link
-              to="/app/contractor"
-              className="inline-flex min-h-[48px] items-center rounded-[6px] border border-[rgba(198,164,119,0.45)] bg-[#17181B] px-4 py-2 text-sm font-semibold text-[#F1EDE6] hover:border-[#C6A477]"
-            >
-              {t.shells.professionalSwitch}
-            </Link>
-          </div>
-
-          {/* Prominent Centered Microphone Control */}
-          <div className="flex flex-col items-center justify-center rounded-[8px] border border-[#C6A477] bg-[#17181B] px-5 py-7 text-center">
-            <button
-              type="button"
-              onClick={() => setVoiceModalOpen(true)}
-              aria-label={t.simplified.voiceButtonLabel}
-              className="flex h-20 w-20 cursor-pointer items-center justify-center rounded-full border-2 border-[#C6A477] bg-[#C6A477] text-[#101113] transition-transform hover:scale-[1.03]"
-            >
-              <Mic className="h-9 w-9" aria-hidden="true" />
-            </button>
-            <p className="mt-3 text-xl font-bold text-[#F1EDE6]">{t.simplified.voiceButtonLabel}</p>
-            <p className="mt-1 max-w-sm text-sm text-[#b9babd]">{t.simplified.voiceButtonHint}</p>
-          </div>
-
-          {/* Clean Two-Column Grid of 8 Operational Icons */}
-          <div className="grid grid-cols-2 gap-3 sm:gap-4">
-            {simpleTiles.map((tile) => (
-              <button
-                key={tile.key}
-                type="button"
-                onClick={() => {
-                  if (tile.key === 'speak') {
-                    setVoiceModalOpen(true);
-                  } else {
-                    pushToast({
-                      tone: 'info',
-                      title: tile.label,
-                      description:
-                        locale === 'kn'
-                          ? 'ಈ ಸೌಲಭ್ಯ ಮುಂದಿನ ನವೀಕರಣದಲ್ಲಿ ಸಕ್ರಿಯಗೊಳ್ಳುತ್ತದೆ.'
-                          : 'This ledger section opens in an upcoming release.',
-                    });
-                  }
-                }}
-                className="flex min-h-[96px] cursor-pointer flex-col items-center justify-center gap-2.5 rounded-[8px] border border-[rgba(198,164,119,0.3)] bg-[#17181B] p-4 text-center transition-colors hover:border-[#C6A477] hover:bg-[#242528]"
-              >
-                <span>{tile.icon}</span>
-                <span className="text-base font-bold text-[#F1EDE6] sm:text-lg">{tile.label}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <Dialog
-          open={voiceModalOpen}
-          onClose={() => setVoiceModalOpen(false)}
-          title={t.simplified.voicePlannedDialogTitle}
-          closeLabel={locale === 'kn' ? 'ಸರಿ' : 'Close'}
-          footer={
-            <Button size="accessible" onClick={() => setVoiceModalOpen(false)}>
-              {locale === 'kn' ? 'ಸರಿ' : 'Close'}
-            </Button>
+      <ContractorSimpleGuidedView
+        tenantName={activeMembership?.tenantName ?? ''}
+        projects={simpleSites}
+        workers={workers}
+        summary={
+          dashboard?.summary ?? {
+            paymentsReceivedPaise: 0,
+            expensesIncurredPaise: 0,
+            outstandingWagesPaise: 0,
+            outstandingCustomerBalancePaise: 0,
           }
-        >
-          <p>{t.simplified.voicePlannedDialogBody}</p>
-        </Dialog>
-      </AuthenticatedShell>
+        }
+        onMutated={refreshWorkspaceData}
+      />
     );
   }
+
+  const filteredProjects = projects.filter((p) => {
+    const q = siteFilter.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      p.name.toLowerCase().includes(q) ||
+      p.code.toLowerCase().includes(q) ||
+      (p.customerName ?? '').toLowerCase().includes(q) ||
+      p.city.toLowerCase().includes(q)
+    );
+  });
+
+  const siteMetaMap = new Map(dashboard?.sites.map((s) => [s.id, s]) ?? []);
 
   return (
     <AuthenticatedShell roleLabel={t.shells.roles.contractor} navItems={navItems}>
       <div className="space-y-8">
+        <ContractorSubNav locale={locale} />
+
         <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[rgba(198,164,119,0.22)] pb-5">
           <div>
             <p className="text-xs font-semibold tracking-widest text-[#C6A477] uppercase">
@@ -511,65 +503,166 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
           <StatusIndicator tone="critical" label={loadError} />
         ) : (
           <>
-            {/* Calm Daily Responsibilities Strip (Real Data + Honest Pre-Ledger Readiness) */}
-            <div className="grid grid-cols-2 divide-x divide-[rgba(198,164,119,0.18)] border-y border-[rgba(198,164,119,0.18)] sm:grid-cols-4">
-              <div className="px-4 py-4">
-                <p className="text-xs font-semibold tracking-wider text-[#C6A477] uppercase">
-                  {locale === 'kn' ? 'ನಿರ್ಮಾಣ ಸೈಟ್‌ಗಳು' : 'Active Sites'}
-                </p>
-                <p className="mt-1 font-editorial text-3xl font-semibold tabular-nums text-[#F1EDE6]">
-                  {projects.length}
-                </p>
-              </div>
-              <div className="px-4 py-4">
-                <p className="text-xs font-semibold tracking-wider text-[#C6A477] uppercase">
-                  {locale === 'kn' ? 'ಬಾಕಿ ಒಪ್ಪಿಗೆಗಳು' : 'Customer Decisions'}
-                </p>
-                <p className="mt-1 text-sm text-[#929395]">
-                  {locale === 'kn' ? 'ಕೆಲಸ ಬದಲಾವಣೆ ವಿಭಾಗದಲ್ಲಿ ಸಕ್ರಿಯವಾಗುತ್ತದೆ' : 'Enabled with Work Changes'}
-                </p>
-              </div>
-              <div className="border-t border-[rgba(198,164,119,0.18)] px-4 py-4 sm:border-t-0">
-                <p className="text-xs font-semibold tracking-wider text-[#C6A477] uppercase">
-                  {locale === 'kn' ? 'ಪಾವತಿ ಮತ್ತು ಖರ್ಚು' : 'Payments & Expenses'}
-                </p>
-                <p className="mt-1 text-sm text-[#929395]">
-                  {locale === 'kn' ? 'ಲೆಕ್ಕಪತ್ರ ವಿಭಾಗದಲ್ಲಿ ಸಕ್ರಿಯವಾಗುತ್ತದೆ' : 'Enabled with Site Accounts'}
-                </p>
-              </div>
-              <div className="border-t border-[rgba(198,164,119,0.18)] px-4 py-4 sm:border-t-0">
-                <p className="text-xs font-semibold tracking-wider text-[#C6A477] uppercase">
-                  {locale === 'kn' ? 'ಕಾರ್ಮಿಕರು ಮತ್ತು ಸಾಮಗ್ರಿ' : 'Crew & Materials'}
-                </p>
-                <p className="mt-1 text-sm text-[#929395]">
-                  {locale === 'kn' ? 'ದೈನಂದಿನ ಹಾಜರಾತಿ ಶೀಘ್ರದಲ್ಲಿ' : 'Daily rosters upcoming'}
-                </p>
-              </div>
+            {/* Quick Operational Links */}
+            <div className="flex flex-wrap gap-2.5">
+              <Link
+                to="/app/contractor/customers"
+                className="inline-flex min-h-[48px] items-center gap-2 rounded-[6px] border border-[rgba(198,164,119,0.35)] bg-[#17181B] px-4 py-2 text-sm font-semibold text-[#F1EDE6] hover:border-[#C6A477]"
+              >
+                <Users className="h-4 w-4 text-[#C6A477]" aria-hidden="true" />
+                <span>
+                  {locale === 'kn' ? 'ಗ್ರಾಹಕರು' : 'Customers'} (
+                  {dashboard?.counts.activeCustomers ?? 0})
+                </span>
+              </Link>
+              <Link
+                to="/app/contractor/quotes"
+                className="inline-flex min-h-[48px] items-center gap-2 rounded-[6px] border border-[rgba(198,164,119,0.35)] bg-[#17181B] px-4 py-2 text-sm font-semibold text-[#F1EDE6] hover:border-[#C6A477]"
+              >
+                <FileSpreadsheet className="h-4 w-4 text-[#C6A477]" aria-hidden="true" />
+                <span>{locale === 'kn' ? 'ಕೊಟೇಷನ್' : 'Quotations'}</span>
+              </Link>
+              <Link
+                to="/app/contractor/contracts"
+                className="inline-flex min-h-[48px] items-center gap-2 rounded-[6px] border border-[rgba(198,164,119,0.35)] bg-[#17181B] px-4 py-2 text-sm font-semibold text-[#F1EDE6] hover:border-[#C6A477]"
+              >
+                <FileSignature className="h-4 w-4 text-[#C6A477]" aria-hidden="true" />
+                <span>{locale === 'kn' ? 'ಒಪ್ಪಂದಗಳು' : 'SmartContract v1'}</span>
+              </Link>
+              <Link
+                to="/app/contractor/expenses"
+                className="inline-flex min-h-[48px] items-center gap-2 rounded-[6px] border border-[rgba(198,164,119,0.35)] bg-[#17181B] px-4 py-2 text-sm font-semibold text-[#F1EDE6] hover:border-[#C6A477]"
+              >
+                <ReceiptText className="h-4 w-4 text-[#C6A477]" aria-hidden="true" />
+                <span>{locale === 'kn' ? 'ಖರ್ಚು ಸೇರಿಸಿ' : 'Expenses'}</span>
+              </Link>
+              <Link
+                to="/app/contractor/payments"
+                className="inline-flex min-h-[48px] items-center gap-2 rounded-[6px] border border-[rgba(198,164,119,0.35)] bg-[#17181B] px-4 py-2 text-sm font-semibold text-[#F1EDE6] hover:border-[#C6A477]"
+              >
+                <IndianRupee className="h-4 w-4 text-[#C6A477]" aria-hidden="true" />
+                <span>{locale === 'kn' ? 'ಪಾವತಿಗಳು' : 'PayTrack'}</span>
+              </Link>
+              <Link
+                to="/app/contractor/labour"
+                className="inline-flex min-h-[48px] items-center gap-2 rounded-[6px] border border-[rgba(198,164,119,0.35)] bg-[#17181B] px-4 py-2 text-sm font-semibold text-[#F1EDE6] hover:border-[#C6A477]"
+              >
+                <HardHat className="h-4 w-4 text-[#C6A477]" aria-hidden="true" />
+                <span>
+                  {locale === 'kn' ? 'ಕಾರ್ಮಿಕರು' : 'LabourTrack'} (
+                  {dashboard?.counts.activeWorkers ?? 0})
+                </span>
+              </Link>
             </div>
 
+            {/* Genuine Persisted Financial Separation Strip */}
+            {dashboard ? (
+              <section aria-label="Business financial summary">
+                <div className="grid grid-cols-2 divide-x divide-[rgba(198,164,119,0.18)] border-y border-[rgba(198,164,119,0.18)] lg:grid-cols-6">
+                  <div className="px-3 py-4">
+                    <p className="text-xs font-semibold tracking-wider text-[#C6A477] uppercase">
+                      {locale === 'kn' ? 'ಒಪ್ಪಂದ ಮೌಲ್ಯ' : 'Agreed Contracts'}
+                    </p>
+                    <p className="mt-1 font-editorial text-2xl font-semibold text-[#F1EDE6]">
+                      <MoneyAmount paise={dashboard.summary.agreedContractValuePaise} />
+                    </p>
+                  </div>
+                  <div className="px-3 py-4">
+                    <p className="text-xs font-semibold tracking-wider text-[#C6A477] uppercase">
+                      {locale === 'kn' ? 'ಬಂದ ಹಣ' : 'Payments Received'}
+                    </p>
+                    <p className="mt-1 font-editorial text-2xl font-semibold text-[#F1EDE6]">
+                      <MoneyAmount paise={dashboard.summary.paymentsReceivedPaise} />
+                    </p>
+                  </div>
+                  <div className="border-t border-[rgba(198,164,119,0.18)] px-3 py-4 lg:border-t-0">
+                    <p className="text-xs font-semibold tracking-wider text-[#C6A477] uppercase">
+                      {locale === 'kn' ? 'ಗ್ರಾಹಕ ಬಾಕಿ' : 'Customer Balance'}
+                    </p>
+                    <p className="mt-1 font-editorial text-2xl font-semibold text-[#F1EDE6]">
+                      <MoneyAmount paise={dashboard.summary.outstandingCustomerBalancePaise} />
+                    </p>
+                  </div>
+                  <div className="border-t border-[rgba(198,164,119,0.18)] px-3 py-4 lg:border-t-0">
+                    <p className="text-xs font-semibold tracking-wider text-[#C6A477] uppercase">
+                      {locale === 'kn' ? 'ಖರ್ಚು (ಪಾವತಿ/ಬಾಕಿ)' : 'Expenses Incurred'}
+                    </p>
+                    <p className="mt-1 font-editorial text-2xl font-semibold text-[#F1EDE6]">
+                      <MoneyAmount paise={dashboard.summary.expensesIncurredPaise} />
+                    </p>
+                    <p className="text-xs text-[#929395]">
+                      Paid: <MoneyAmount paise={dashboard.summary.expensesPaidPaise} />
+                    </p>
+                  </div>
+                  <div className="border-t border-[rgba(198,164,119,0.18)] px-3 py-4 lg:border-t-0">
+                    <p className="text-xs font-semibold tracking-wider text-[#C6A477] uppercase">
+                      {locale === 'kn' ? 'ಬಾಕಿ ಕೂಲಿ' : 'Wages Payable'}
+                    </p>
+                    <p className="mt-1 font-editorial text-2xl font-semibold text-[#C68B3C]">
+                      <MoneyAmount paise={dashboard.summary.outstandingWagesPaise} />
+                    </p>
+                    <p className="text-xs text-[#929395]">
+                      Earned: <MoneyAmount paise={dashboard.summary.wagesEarnedPaise} />
+                    </p>
+                  </div>
+                  <div className="border-t border-[rgba(198,164,119,0.18)] px-3 py-4 lg:border-t-0">
+                    <p className="text-xs font-semibold tracking-wider text-[#C6A477] uppercase">
+                      {locale === 'kn' ? 'ಇಂದಿನ ಹಾಜರಾತಿ' : "Today's Crew"}
+                    </p>
+                    <p className="mt-1 font-editorial text-2xl font-semibold tabular-nums text-[#F1EDE6]">
+                      {dashboard.todayAttendance.present} full · {dashboard.todayAttendance.halfDay}{' '}
+                      half
+                    </p>
+                    <p className="text-xs text-[#929395]">
+                      <MoneyAmount paise={dashboard.todayAttendance.accruedWagesPaise} /> accrued
+                    </p>
+                  </div>
+                </div>
+                <p className="mt-2 text-xs text-[#929395]">
+                  Net operating cash movement (Inflow − Paid Expenses − Paid Wages):{' '}
+                  <strong className="text-[#F1EDE6]">
+                    <MoneyAmount paise={dashboard.summary.netOperatingCashMovementPaise} showSign />
+                  </strong>{' '}
+                  (cash position only — excludes unpaid supplier liabilities and accrued unpaid
+                  wages).
+                </p>
+              </section>
+            ) : null}
+
+            {/* Construction Sites Section */}
             <section aria-labelledby="projects-heading" className="space-y-4">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-3">
                 <h2
                   id="projects-heading"
                   className="font-editorial text-2xl font-semibold text-[#F1EDE6]"
                 >
                   {locale === 'kn' ? 'ನಿರ್ಮಾಣ ಸೈಟ್‌ಗಳು' : 'Construction Sites'} ({projects.length})
                 </h2>
+                {projects.length > 1 ? (
+                  <div className="w-full sm:w-64">
+                    <InputField
+                      label={locale === 'kn' ? 'ಸೈಟ್ ಹುಡುಕಿ' : 'Filter sites'}
+                      placeholder="Code, name, or city"
+                      value={siteFilter}
+                      onChange={(e) => setSiteFilter(e.target.value)}
+                    />
+                  </div>
+                ) : null}
               </div>
 
-              {projects.length === 0 ? (
+              {filteredProjects.length === 0 ? (
                 <EmptyState
                   title={locale === 'kn' ? 'ಇನ್ನೂ ಯಾವುದೇ ಸೈಟ್ ಇಲ್ಲ' : 'No sites registered yet'}
                   description={
                     locale === 'kn'
                       ? 'ಮೊದಲ ನಿರ್ಮಾಣ ಸೈಟ್ ಅನ್ನು ಕೆಳಗೆ ಸೇರಿಸಿ.'
-                      : 'Add your first construction site below to organize team invitations and homeowners.'
+                      : 'Add your first construction site below to organize quotations, agreements, expenses, and crew attendance.'
                   }
                 />
               ) : (
                 <DataTable
                   caption="Registered Tenant Sites"
-                  rows={projects}
+                  rows={filteredProjects}
                   rowKey={(r) => r.id}
                   emptyLabel="No sites"
                   columns={[
@@ -581,7 +674,14 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
                     {
                       key: 'name',
                       header: locale === 'kn' ? 'ಸೈಟ್ ಹೆಸರು' : 'Site Name',
-                      render: (r) => r.name,
+                      render: (r) => (
+                        <Link
+                          to={`/app/contractor/projects/${r.id}`}
+                          className="font-semibold text-[#C6A477] underline-offset-4 hover:underline"
+                        >
+                          {r.name}
+                        </Link>
+                      ),
                     },
                     {
                       key: 'city',
@@ -598,6 +698,15 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
                         ) : (
                           '—'
                         ),
+                    },
+                    {
+                      key: 'progress',
+                      header: locale === 'kn' ? 'ಪ್ರಗತಿ' : 'Progress',
+                      align: 'right',
+                      render: (r) => {
+                        const meta = siteMetaMap.get(r.id);
+                        return meta?.hasMilestones ? `${meta.progressPercent}%` : '—';
+                      },
                     },
                     {
                       key: 'status',
@@ -618,8 +727,8 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
                   </h3>
                   <p className="text-sm text-[#b9babd]">
                     {locale === 'kn'
-                      ? 'ಅಂದಾಜು ಮೊತ್ತವನ್ನು ಪೂರ್ಣಾಂಕ ರೂಪಾಯಿಗಳಲ್ಲಿ ನಮೂದಿಸಿ.'
-                      : 'Enter estimated budget in whole Indian Rupees.'}
+                      ? 'ಅಂದಾಜು ಮೊತ್ತವನ್ನು ರೂಪಾಯಿಗಳಲ್ಲಿ ನಮೂದಿಸಿ.'
+                      : 'Enter estimated budget in Indian Rupees and link a directory customer if applicable.'}
                   </p>
                 </div>
                 <form
@@ -644,26 +753,46 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
                     />
                     <InputField
                       label={locale === 'kn' ? 'ಅಂದಾಜು ಬಜೆಟ್ (₹)' : 'Estimated budget (₹)'}
-                      inputMode="numeric"
+                      inputMode="decimal"
                       placeholder="4500000"
                       value={projEstimateRupees}
                       onChange={(e) => setProjEstimateRupees(e.target.value)}
                     />
                   </div>
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <InputField
-                      label={locale === 'kn' ? 'ಸೈಟ್ ವಿಳಾಸ' : 'Site address'}
-                      placeholder="12th Main, HAL 2nd Stage"
-                      value={projAddress}
-                      onChange={(e) => setProjAddress(e.target.value)}
-                      required
-                    />
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
+                    <div className="sm:col-span-2">
+                      <InputField
+                        label={locale === 'kn' ? 'ಸೈಟ್ ವಿಳಾಸ' : 'Site address'}
+                        placeholder="12th Main, HAL 2nd Stage"
+                        value={projAddress}
+                        onChange={(e) => setProjAddress(e.target.value)}
+                        required
+                      />
+                    </div>
                     <InputField
                       label={locale === 'kn' ? 'ನಗರ' : 'City'}
                       value={projCity}
                       onChange={(e) => setProjCity(e.target.value)}
                     />
+                    <SelectField
+                      label={locale === 'kn' ? 'ಗ್ರಾಹಕರು (ಐಚ್ಛಿಕ)' : 'Customer (optional)'}
+                      value={projCustomerId}
+                      onChange={(e) => setProjCustomerId(e.target.value)}
+                      options={[
+                        { value: '', label: locale === 'kn' ? 'ಯಾರನ್ನೂ ಜೋಡಿಸಿಲ್ಲ' : 'None linked yet' },
+                        ...customers.map((c) => ({ value: c.id, label: c.displayName })),
+                      ]}
+                    />
                   </div>
+                  <SelectField
+                    label={locale === 'kn' ? 'ನಿರ್ಮಾಣ ವರ್ಗ' : 'Construction category'}
+                    value={projCategory}
+                    onChange={(e) => setProjCategory(e.target.value)}
+                    options={CONSTRUCTION_CATEGORIES.map((c) => ({
+                      value: c.value,
+                      label: c[locale],
+                    }))}
+                  />
                   {projError ? (
                     <p role="alert" className="text-sm font-medium text-[#ff9393]">
                       {projError}
@@ -681,6 +810,91 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
               </SurfaceCard>
             </section>
 
+            {/* Recent Activity Feeds (Persisted Records Only) */}
+            {dashboard ? (
+              <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                <SurfaceCard>
+                  <div className="flex items-center justify-between">
+                    <h3 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
+                      Recent Expenses
+                    </h3>
+                    <Link
+                      to="/app/contractor/expenses"
+                      className="text-xs text-[#C6A477] hover:underline"
+                    >
+                      Open Ledger →
+                    </Link>
+                  </div>
+                  {dashboard.recentExpenses.length === 0 ? (
+                    <p className="pt-3 text-sm text-[#929395]">No expenses posted yet.</p>
+                  ) : (
+                    <ul className="divide-y divide-[rgba(241,237,230,0.08)] pt-2 text-sm">
+                      {dashboard.recentExpenses.map((e) => (
+                        <li key={e.id} className="flex items-center justify-between gap-2 py-2.5">
+                          <div>
+                            <p className="font-medium text-[#F1EDE6]">{e.description}</p>
+                            <p className="text-xs text-[#929395]">
+                              {labelFromCatalog(EXPENSE_CATEGORIES, e.category, locale)} ·{' '}
+                              {e.projectName ?? 'Overhead'} · {e.expenseDate}
+                            </p>
+                          </div>
+                          <span className="font-semibold tabular-nums text-[#F1EDE6]">
+                            <MoneyAmount paise={e.totalPaise} />
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </SurfaceCard>
+
+                <SurfaceCard>
+                  <div className="flex items-center justify-between">
+                    <h3 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
+                      Recent Quotations & Agreements
+                    </h3>
+                    <Link
+                      to="/app/contractor/quotes"
+                      className="text-xs text-[#C6A477] hover:underline"
+                    >
+                      Open Quotes →
+                    </Link>
+                  </div>
+                  {dashboard.recentQuotations.length === 0 &&
+                  dashboard.activeContracts.length === 0 ? (
+                    <p className="pt-3 text-sm text-[#929395]">
+                      No quotations or agreements created yet.
+                    </p>
+                  ) : (
+                    <ul className="divide-y divide-[rgba(241,237,230,0.08)] pt-2 text-sm">
+                      {dashboard.recentQuotations.map((q) => (
+                        <li key={q.id} className="flex items-center justify-between gap-2 py-2.5">
+                          <Link
+                            to={`/app/contractor/quotes/${q.id}`}
+                            className="font-medium text-[#C6A477] hover:underline"
+                          >
+                            {q.quoteNumber} v{q.revisionNumber} · {q.projectName}
+                          </Link>
+                          <MoneyAmount paise={q.totalPaise} />
+                        </li>
+                      ))}
+                      {dashboard.activeContracts.map((ct) => (
+                        <li key={ct.id} className="flex items-center justify-between gap-2 py-2.5">
+                          <Link
+                            to={`/app/contractor/contracts/${ct.id}`}
+                            className="font-medium text-[#F1EDE6] hover:underline"
+                          >
+                            {ct.contractNumber} · {ct.title ?? ct.projectName}
+                          </Link>
+                          <MoneyAmount paise={ct.agreedAmountPaise} />
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </SurfaceCard>
+              </section>
+            ) : null}
+
+            {/* Preserved Phase 2 Team & Homeowner Invitations */}
             <section aria-labelledby="invitations-heading" className="space-y-4">
               <h2
                 id="invitations-heading"

@@ -33,6 +33,31 @@ const SessionExpiredPage = lazy(() =>
 // Phase 2 Authenticated Role Workspaces & Isolated Founder Command Centre
 const WorkspaceHubPage = lazy(() => import('./routes/app/WorkspaceHubPage.js'));
 const ContractorWorkspacePage = lazy(() => import('./routes/app/ContractorWorkspacePage.js'));
+const ContractorCustomersPage = lazy(() => import('./routes/app/ContractorCustomersPage.js'));
+const ContractorProjectDetailPage = lazy(
+  () => import('./routes/app/ContractorProjectDetailPage.js'),
+);
+const ContractorQuotesPage = lazy(() =>
+  import('./routes/app/ContractorQuotesContractsPage.js').then((m) => ({
+    default: m.ContractorQuotesPage,
+  })),
+);
+const ContractorContractsPage = lazy(() =>
+  import('./routes/app/ContractorQuotesContractsPage.js').then((m) => ({
+    default: m.ContractorContractsPage,
+  })),
+);
+const ContractorExpensesPage = lazy(() =>
+  import('./routes/app/ContractorExpensesPaymentsPage.js').then((m) => ({
+    default: m.ContractorExpensesPage,
+  })),
+);
+const ContractorPaymentsPage = lazy(() =>
+  import('./routes/app/ContractorExpensesPaymentsPage.js').then((m) => ({
+    default: m.ContractorPaymentsPage,
+  })),
+);
+const ContractorLabourPage = lazy(() => import('./routes/app/ContractorLabourPage.js'));
 const SecuritySettingsPage = lazy(() => import('./routes/app/SecuritySettingsPage.js'));
 const CustomerWorkspacePage = lazy(() =>
   import('./routes/app/RoleWorkspacePages.js').then((m) => ({ default: m.CustomerWorkspacePage })),
@@ -129,6 +154,25 @@ export function AppRoutes() {
           <Route path="/app" element={<WorkspaceHubPage />} />
           <Route path="/app/contractor" element={<ContractorWorkspacePage />} />
           <Route path="/app/contractor/simple" element={<ContractorWorkspacePage simpleMode />} />
+          <Route path="/app/contractor/customers" element={<ContractorCustomersPage />} />
+          <Route
+            path="/app/contractor/customers/:customerId"
+            element={<ContractorCustomersPage />}
+          />
+          <Route
+            path="/app/contractor/projects/:projectId"
+            element={<ContractorProjectDetailPage />}
+          />
+          <Route path="/app/contractor/quotes" element={<ContractorQuotesPage />} />
+          <Route path="/app/contractor/quotes/:quoteId" element={<ContractorQuotesPage />} />
+          <Route path="/app/contractor/contracts" element={<ContractorContractsPage />} />
+          <Route
+            path="/app/contractor/contracts/:contractId"
+            element={<ContractorContractsPage />}
+          />
+          <Route path="/app/contractor/expenses" element={<ContractorExpensesPage />} />
+          <Route path="/app/contractor/payments" element={<ContractorPaymentsPage />} />
+          <Route path="/app/contractor/labour" element={<ContractorLabourPage />} />
           <Route path="/app/customer" element={<CustomerWorkspacePage />} />
           <Route path="/app/worker" element={<WorkerWorkspacePage />} />
           <Route path="/app/supervisor" element={<SupervisorWorkspacePage />} />

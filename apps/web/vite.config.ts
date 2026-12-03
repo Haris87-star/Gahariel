@@ -5,7 +5,7 @@ import tailwindcss from '@tailwindcss/vite';
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   optimizeDeps: {
-    include: ['lucide-react', 'motion/react', 'react-router'],
+    include: ['lucide-react', 'motion/react', 'react-router', 'zod', '@simplewebauthn/browser'],
   },
   server: {
     host: 'localhost',

@@ -249,3 +249,5 @@ export const preferencesUpdateSchema = z.object({
   preferredLocale: localeSchema.optional(),
   highContrastPref: z.boolean().optional(),
 });
+
+export * from './phase3.js';

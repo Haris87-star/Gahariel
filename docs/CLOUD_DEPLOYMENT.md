@@ -19,7 +19,7 @@
 
 1. **R2 Deferred (`ADR-002`, `ADR-011`):** Although R2's 10 GB tier has ₹0 usage fees, Cloudflare requires a credit card / payment method on file to activate R2. Per founder directive, **R2 provisioning is deferred** and no billing card is attached. Binary cloud media uploads sit behind `MediaStorageAdapter` (`deferred` in Phase 1/P0); local device drafts are explicitly labeled local-only and never claim cloud persistence.
 2. **Domain Cost (`ADR-003`):** Free `*.workers.dev` subdomains work at ₹0 for private demo and pilot testing without purchasing a domain. External transactional email DKIM limitations remain documented; invitation onboarding relies on secure shareable invite tokens.
-3. **SMS / OTP Cost:** Commercial SMS OTP in India requires paid DLT registration + per-SMS fees. Therefore, P0 avoids paid SMS OTP and uses email + password / invite links.
+3. **SMS / OTP Cost:** Commercial SMS OTP in India requires paid DLT registration + per-SMS fees. Therefore, P0 avoids paid SMS OTP and uses WebAuthn passkeys (`ADR-013`), recovery codes, and single-use invitation links.
 
 ---
 

@@ -1,10 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import {
   assertSafePaise,
+  calculateProjectProgress,
+  calculateQuotationTotals,
+  calculateWageAccrualPaise,
+  DomainRuleError,
   FinancialOverflowError,
   formatIndiaDate,
   formatInrFromPaise,
   mulDivHalfUp,
+  resolveShiftUnitsMilli,
+  summarizeContractorFinances,
+  summarizeProjectPayments,
+  summarizeWorkerWages,
 } from '@nirmaan/domain';
 import { MAX_ABS_PAISE } from '@nirmaan/schemas';
 
@@ -20,12 +28,9 @@ describe('ProfitGuard exact integer & INR formatting helpers', () => {
   });
 
   it('computes exact BigInt mulDivHalfUp with half-away-from-zero rounding', () => {
-    // 10.500 bags (10500 milli) * ₹350.00 (35000 paise) / 1000 = 367500 paise
     expect(mulDivHalfUp(10_500, 35_000, 1000)).toBe(367_500);
-    // Exact half-up rounding: 5 / 2 = 3, -5 / 2 = -3
     expect(mulDivHalfUp(5, 1, 2)).toBe(3);
     expect(mulDivHalfUp(-5, 1, 2)).toBe(-3);
-    // GST 18% (1800 bps) on ₹100.05 (10005 paise) -> 18009000 / 10000 = 1800.9 -> 1801
     expect(mulDivHalfUp(10_005, 1800, 10_000)).toBe(1801);
   });
 
@@ -40,5 +45,293 @@ describe('ProfitGuard exact integer & INR formatting helpers', () => {
     const formattedKn = formatIndiaDate('2026-12-25T10:00:00.000Z', 'kn');
     expect(formattedEn).toContain('2026');
     expect(formattedKn).toContain('2026');
+  });
+});
+
+describe('SiteSync Milestone progress calculation', () => {
+  it('returns 0% with hasMilestones=false when a site has no milestones', () => {
+    expect(calculateProjectProgress([])).toEqual({
+      hasMilestones: false,
+      totalCount: 0,
+      completedCount: 0,
+      inProgressCount: 0,
+      progressPercent: 0,
+    });
+  });
+
+  it('calculates weighted completion percentage and falls back to equal count weights when weights are 0', () => {
+    expect(
+      calculateProjectProgress([
+        { status: 'completed', weightBps: 3000 },
+        { status: 'in_progress', weightBps: 5000 },
+        { status: 'pending', weightBps: 2000 },
+      ]),
+    ).toEqual({
+      hasMilestones: true,
+      totalCount: 3,
+      completedCount: 1,
+      inProgressCount: 1,
+      progressPercent: 30,
+    });
+
+    expect(
+      calculateProjectProgress([
+        { status: 'completed', weightBps: 0 },
+        { status: 'completed', weightBps: 0 },
+        { status: 'pending', weightBps: 0 },
+      ]).progressPercent,
+    ).toBe(67);
+  });
+});
+
+describe('Quote Intelligence exact integer calculations', () => {
+  it('calculates none, exclusive_flat, and exclusive_itemized tax modes including proportional discount allocation', () => {
+    const baseItems = [
+      {
+        quantityMilli: 1200_000, // 1200 sqft
+        unitRatePaise: 185_000, // ₹1,850/sqft
+        estimatedCostRatePaise: 150_000, // ₹1,500/sqft internal cost
+        taxBps: 1800,
+      },
+      {
+        quantityMilli: 2_500, // 2.5 units
+        unitRatePaise: 10_005, // ₹100.05/unit -> 25012.5 -> 25013 paise
+        estimatedCostRatePaise: 8_000,
+        taxBps: 500,
+      },
+    ];
+
+    const noneResult = calculateQuotationTotals({
+      items: baseItems,
+      labourChargesPaise: 500_000,
+      materialChargesPaise: 250_000,
+      subcontractChargesPaise: 0,
+      discountPaise: 100_000,
+      taxMode: 'none',
+      taxBps: 1800,
+    });
+    expect(noneResult.itemsSubtotalPaise).toBe(222_000_000 + 25_013);
+    expect(noneResult.additionalChargesPaise).toBe(750_000);
+    expect(noneResult.taxPaise).toBe(0);
+    expect(noneResult.totalPaise).toBe(222_025_013 + 750_000 - 100_000);
+    expect(noneResult.estimatedInternalCostPaise).toBe(180_000_000 + 20_000 + 750_000);
+
+    const flatResult = calculateQuotationTotals({
+      items: [baseItems[1]!],
+      labourChargesPaise: 0,
+      materialChargesPaise: 0,
+      subcontractChargesPaise: 0,
+      discountPaise: 5_000,
+      taxMode: 'exclusive_flat',
+      taxBps: 1800,
+    });
+    // subtotal = 25013 - 5000 = 20013; 18% of 20013 = 3602.34 -> 3602
+    expect(flatResult.subtotalPaise).toBe(20_013);
+    expect(flatResult.taxPaise).toBe(3_602);
+    expect(flatResult.totalPaise).toBe(23_615);
+
+    const itemizedFullDiscount = calculateQuotationTotals({
+      items: baseItems,
+      labourChargesPaise: 0,
+      materialChargesPaise: 0,
+      subcontractChargesPaise: 0,
+      discountPaise: 222_025_013, // 100% discount
+      taxMode: 'exclusive_itemized',
+      taxBps: 0,
+    });
+    expect(itemizedFullDiscount.subtotalPaise).toBe(0);
+    expect(itemizedFullDiscount.taxPaise).toBe(0);
+    expect(itemizedFullDiscount.totalPaise).toBe(0);
+
+    const itemizedNoDiscount = calculateQuotationTotals({
+      items: [baseItems[1]!],
+      labourChargesPaise: 0,
+      materialChargesPaise: 0,
+      subcontractChargesPaise: 0,
+      discountPaise: 0,
+      taxMode: 'exclusive_itemized',
+      taxBps: 0,
+    });
+    // 5% of 25013 = 1250.65 -> 1251
+    expect(itemizedNoDiscount.taxPaise).toBe(1_251);
+  });
+
+  it('rejects empty items, negative rates, invalid taxBps, and discounts exceeding gross subtotal', () => {
+    expect(() =>
+      calculateQuotationTotals({
+        items: [],
+        labourChargesPaise: 0,
+        materialChargesPaise: 0,
+        subcontractChargesPaise: 0,
+        discountPaise: 0,
+        taxMode: 'none',
+        taxBps: 0,
+      }),
+    ).toThrow(DomainRuleError);
+
+    expect(() =>
+      calculateQuotationTotals({
+        items: [{ quantityMilli: 1000, unitRatePaise: -1, estimatedCostRatePaise: 0, taxBps: 0 }],
+        labourChargesPaise: 0,
+        materialChargesPaise: 0,
+        subcontractChargesPaise: 0,
+        discountPaise: 0,
+        taxMode: 'none',
+        taxBps: 0,
+      }),
+    ).toThrow(FinancialOverflowError);
+
+    expect(() =>
+      calculateQuotationTotals({
+        items: [
+          { quantityMilli: 1000, unitRatePaise: 10_000, estimatedCostRatePaise: 0, taxBps: 10_001 },
+        ],
+        labourChargesPaise: 0,
+        materialChargesPaise: 0,
+        subcontractChargesPaise: 0,
+        discountPaise: 0,
+        taxMode: 'exclusive_itemized',
+        taxBps: 0,
+      }),
+    ).toThrow(FinancialOverflowError);
+
+    expect(() =>
+      calculateQuotationTotals({
+        items: [
+          { quantityMilli: 1000, unitRatePaise: 10_000, estimatedCostRatePaise: 0, taxBps: 0 },
+        ],
+        labourChargesPaise: 0,
+        materialChargesPaise: 0,
+        subcontractChargesPaise: 0,
+        discountPaise: 10_001,
+        taxMode: 'none',
+        taxBps: 0,
+      }),
+    ).toThrow(DomainRuleError);
+
+    expect(() =>
+      calculateQuotationTotals({
+        items: [
+          { quantityMilli: 1000, unitRatePaise: 10_000, estimatedCostRatePaise: 0, taxBps: 0 },
+        ],
+        labourChargesPaise: -5,
+        materialChargesPaise: 0,
+        subcontractChargesPaise: 0,
+        discountPaise: 0,
+        taxMode: 'exclusive_flat',
+        taxBps: 1800,
+      }),
+    ).toThrow(FinancialOverflowError);
+
+    expect(() =>
+      calculateQuotationTotals({
+        items: [
+          { quantityMilli: 1000, unitRatePaise: 10_000, estimatedCostRatePaise: 0, taxBps: 0 },
+        ],
+        labourChargesPaise: 0,
+        materialChargesPaise: 0,
+        subcontractChargesPaise: 0,
+        discountPaise: 0,
+        taxMode: 'exclusive_flat',
+        taxBps: 20_000,
+      }),
+    ).toThrow(FinancialOverflowError);
+  });
+});
+
+describe('LabourTrack shift multipliers, wage snapshots, & contractor financial reconciliation', () => {
+  it('enforces absent/half-day/present shift constraints and exact OT wage accrual', () => {
+    expect(resolveShiftUnitsMilli('absent')).toBe(0);
+    expect(resolveShiftUnitsMilli('half_day')).toBe(500);
+    expect(resolveShiftUnitsMilli('present')).toBe(1000);
+    expect(resolveShiftUnitsMilli('present', 1500)).toBe(1500);
+    expect(() => resolveShiftUnitsMilli('absent', 500)).toThrow(DomainRuleError);
+    expect(() => resolveShiftUnitsMilli('half_day', 1000)).toThrow(DomainRuleError);
+    expect(() => resolveShiftUnitsMilli('present', 500)).toThrow(DomainRuleError);
+
+    // ₹855/day at 1.5x OT -> 1282.5 -> 128250 paise
+    expect(calculateWageAccrualPaise(85_500, 1500)).toBe(128_250);
+    expect(() => calculateWageAccrualPaise(-1, 1000)).toThrow(FinancialOverflowError);
+    expect(() => calculateWageAccrualPaise(50_000, 750)).toThrow(DomainRuleError);
+  });
+
+  it('tracks worker accruals, adjustments, advances, payouts, and advance credits cleanly', () => {
+    const summary = summarizeWorkerWages([
+      { entryType: 'accrual', amountPaise: 90_000 },
+      { entryType: 'adjustment', amountPaise: -45_000 }, // corrected full->half day
+      { entryType: 'advance', amountPaise: 30_000 },
+      { entryType: 'payout', amountPaise: 25_000 },
+    ]);
+    expect(summary).toEqual({
+      wagesEarnedPaise: 45_000,
+      advancesPaise: 30_000,
+      payoutsPaise: 25_000,
+      wagesPaidTotalPaise: 55_000,
+      outstandingWagesPaise: 0,
+      advanceCreditBalancePaise: 10_000,
+    });
+  });
+
+  it('excludes pending and reversed customer payments and surfaces excess overpayment & unallocated credit', () => {
+    const summary = summarizeProjectPayments(100_000, [
+      { direction: 'customer_payment', status: 'pending', amountPaise: 50_000, invoiceId: null },
+      { direction: 'customer_payment', status: 'reversed', amountPaise: 40_000, invoiceId: null },
+      {
+        direction: 'customer_payment',
+        status: 'confirmed',
+        amountPaise: 130_000,
+        invoiceId: 'inv_1',
+      },
+      { direction: 'customer_payment', status: 'confirmed', amountPaise: 20_000, invoiceId: null },
+      { direction: 'customer_refund', status: 'confirmed', amountPaise: 10_000, invoiceId: null },
+    ]);
+    expect(summary.confirmedPaymentsPaise).toBe(150_000);
+    expect(summary.pendingPaymentsPaise).toBe(50_000);
+    expect(summary.reversedPaymentsPaise).toBe(40_000);
+    expect(summary.refundsPaise).toBe(10_000);
+    expect(summary.paymentsReceivedPaise).toBe(140_000);
+    expect(summary.allocatedToInvoicesPaise).toBe(130_000);
+    expect(summary.unallocatedPaymentsPaise).toBe(10_000);
+    expect(summary.outstandingCustomerBalancePaise).toBe(0);
+    expect(summary.customerOverpaymentCreditPaise).toBe(40_000);
+
+    expect(() =>
+      summarizeProjectPayments(100_000, [
+        { direction: 'customer_payment', status: 'confirmed', amountPaise: 0, invoiceId: null },
+      ]),
+    ).toThrow(DomainRuleError);
+  });
+
+  it('reconciles expenses and worker payouts cleanly without double-counting labour outflow', () => {
+    const fin = summarizeContractorFinances({
+      quotedAmountPaise: 500_000,
+      agreedContractValuePaise: 450_000,
+      payments: [
+        {
+          direction: 'customer_payment',
+          status: 'confirmed',
+          amountPaise: 300_000,
+          invoiceId: null,
+        },
+      ],
+      expenses: [
+        { totalPaise: 100_000, paymentState: 'paid', approvalStatus: 'confirmed' },
+        { totalPaise: 40_000, paymentState: 'unpaid_liability', approvalStatus: 'confirmed' },
+        { totalPaise: 99_999, paymentState: 'paid', approvalStatus: 'reversed' },
+      ],
+      wageEntries: [
+        { entryType: 'accrual', amountPaise: 80_000 },
+        { entryType: 'payout', amountPaise: 50_000 },
+      ],
+    });
+    expect(fin.expensesIncurredPaise).toBe(140_000);
+    expect(fin.expensesPaidPaise).toBe(100_000);
+    expect(fin.expensesUnpaidPaise).toBe(40_000);
+    expect(fin.wagesEarnedPaise).toBe(80_000);
+    expect(fin.wagesPaidPaise).toBe(50_000);
+    expect(fin.outstandingWagesPaise).toBe(30_000);
+    expect(fin.cashInflowPaise).toBe(300_000);
+    expect(fin.cashOutflowPaise).toBe(150_000); // 100,000 paid expenses + 50,000 wage payouts
+    expect(fin.netOperatingCashMovementPaise).toBe(150_000);
   });
 });

@@ -3,7 +3,7 @@ import { z } from 'zod';
 import {
   createBusinessRequestSchema,
   createInvitationRequestSchema,
-  projectCreateSchema,
+  projectCreateV3Schema,
   supportGrantCreateSchema,
   switchWorkspaceRequestSchema,
   tenantRoleSchema,
@@ -11,6 +11,7 @@ import {
 import { setSessionCookie } from '../lib/cookies.js';
 import { randomTokenBase64Url, sha256Hex, slugifyBusinessName } from '../lib/crypto.js';
 import { ApiHttpError, buildAuditInsert, executeAtomicBatch, requireDb } from '../lib/d1.js';
+import { parsePagination, verifyCustomerInTenant } from '../lib/phase3-helpers.js';
 import { parseValidatedJson } from '../lib/validation.js';
 import {
   requireAuth,
@@ -580,16 +581,22 @@ export function createWorkspaceRoutes(): Hono<AppEnv> {
       const db = requireDb(c.env?.DB);
       const user = c.get('user')!;
       const active = c.get('activeMembership')!;
-      const body = await parseValidatedJson(c, projectCreateSchema);
+      const body = await parseValidatedJson(c, projectCreateV3Schema);
       const projectId = `prj_${crypto.randomUUID()}`;
       const nowIso = new Date().toISOString();
+
+      if (body.customerId) {
+        await verifyCustomerInTenant(db, active.tenantId, body.customerId);
+      }
 
       await executeAtomicBatch(db, [
         db
           .prepare(
             `INSERT INTO projects
-             (id, tenant_id, code, name, name_kn, site_address, city, estimated_cost_paise, created_by, created_at, updated_at)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?10)`,
+             (id, tenant_id, code, name, name_kn, customer_id, site_address, city, construction_category,
+              scope_summary, start_date, target_end_date, supervisor_user_id, estimated_cost_paise,
+              created_by, created_at, updated_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?16)`,
           )
           .bind(
             projectId,
@@ -597,8 +604,14 @@ export function createWorkspaceRoutes(): Hono<AppEnv> {
             body.code,
             body.name,
             body.nameKn ?? null,
+            body.customerId ?? null,
             body.siteAddress,
             body.city,
+            body.constructionCategory,
+            body.scopeSummary ?? null,
+            body.startDate ?? null,
+            body.targetEndDate ?? null,
+            body.supervisorUserId ?? null,
             body.estimatedCostPaise,
             user.id,
             nowIso,
@@ -619,7 +632,13 @@ export function createWorkspaceRoutes(): Hono<AppEnv> {
         {
           ok: true,
           request_id: c.get('requestId'),
-          data: { id: projectId, code: body.code, name: body.name },
+          data: {
+            id: projectId,
+            code: body.code,
+            name: body.name,
+            customerId: body.customerId ?? null,
+            constructionCategory: body.constructionCategory,
+          },
         },
         201,
       );
@@ -642,47 +661,76 @@ export function createWorkspaceRoutes(): Hono<AppEnv> {
       const db = requireDb(c.env?.DB);
       const user = c.get('user')!;
       const active = c.get('activeMembership')!;
+      const { limit, offset } = parsePagination(c);
+      const q = (c.req.query('q') ?? '').trim().toLowerCase();
+      const statusFilter = c.req.query('status')?.trim() || null;
+      const includeArchived = c.req.query('includeArchived') === '1';
 
       const tenantWideRole =
         active.roleCode === 'contractor_owner' ||
         active.roleCode === 'contractor_manager' ||
         active.roleCode === 'accountant';
 
-      const sql = tenantWideRole
-        ? `SELECT id, code, name, name_kn, site_address, city, status, estimated_cost_paise
-           FROM projects WHERE tenant_id = ?1 ORDER BY created_at DESC LIMIT 50`
-        : `SELECT p.id, p.code, p.name, p.name_kn, p.site_address, p.city, p.status, p.estimated_cost_paise
-           FROM projects p
-           JOIN project_memberships pm ON pm.project_id = p.id AND pm.tenant_id = p.tenant_id
-           WHERE p.tenant_id = ?1 AND pm.user_id = ?2
-           ORDER BY p.created_at DESC LIMIT 50`;
+      const conditions = ['p.tenant_id = ?1'];
+      const binds: unknown[] = [active.tenantId];
 
-      const res = tenantWideRole
-        ? await db.prepare(sql).bind(active.tenantId).all<{
-            id: string;
-            code: string;
-            name: string;
-            name_kn: string | null;
-            site_address: string;
-            city: string;
-            status: string;
-            estimated_cost_paise: number;
-          }>()
-        : await db.prepare(sql).bind(active.tenantId, user.id).all<{
-            id: string;
-            code: string;
-            name: string;
-            name_kn: string | null;
-            site_address: string;
-            city: string;
-            status: string;
-            estimated_cost_paise: number;
-          }>();
+      if (!tenantWideRole) {
+        binds.push(user.id);
+        conditions.push(
+          `EXISTS (SELECT 1 FROM project_memberships pm WHERE pm.project_id = p.id AND pm.tenant_id = p.tenant_id AND pm.user_id = ?${binds.length})`,
+        );
+      }
+      if (!includeArchived) {
+        conditions.push('p.archived_at IS NULL');
+      }
+      if (statusFilter) {
+        binds.push(statusFilter);
+        conditions.push(`p.status = ?${binds.length}`);
+      }
+      if (q) {
+        const pattern = `%${q}%`;
+        binds.push(pattern);
+        const idx = binds.length;
+        conditions.push(
+          `(LOWER(p.name) LIKE ?${idx} OR LOWER(p.code) LIKE ?${idx} OR LOWER(p.site_address) LIKE ?${idx} OR LOWER(p.city) LIKE ?${idx})`,
+        );
+      }
 
-      const includePrivateCosts =
-        active.roleCode === 'contractor_owner' ||
-        active.roleCode === 'contractor_manager' ||
-        active.roleCode === 'accountant';
+      const sql = `SELECT p.id, p.code, p.name, p.name_kn, p.customer_id, c.display_name AS customer_name,
+                          p.site_address, p.city, p.construction_category, p.scope_summary, p.status,
+                          p.start_date, p.target_end_date, p.estimated_cost_paise, p.agreed_contract_paise,
+                          p.supervisor_user_id, p.archived_at, p.version
+                   FROM projects p
+                   LEFT JOIN customers c ON c.id = p.customer_id AND c.tenant_id = p.tenant_id
+                   WHERE ${conditions.join(' AND ')}
+                   ORDER BY p.created_at DESC
+                   LIMIT ?${binds.length + 1} OFFSET ?${binds.length + 2}`;
+
+      const res = await db
+        .prepare(sql)
+        .bind(...binds, limit, offset)
+        .all<{
+          id: string;
+          code: string;
+          name: string;
+          name_kn: string | null;
+          customer_id: string | null;
+          customer_name: string | null;
+          site_address: string;
+          city: string;
+          construction_category: string;
+          scope_summary: string | null;
+          status: string;
+          start_date: string | null;
+          target_end_date: string | null;
+          estimated_cost_paise: number;
+          agreed_contract_paise: number | null;
+          supervisor_user_id: string | null;
+          archived_at: string | null;
+          version: number;
+        }>();
+
+      const includePrivateCosts = tenantWideRole;
 
       // Explicit allow-listed DTO mapping: customer/worker/supplier/supervisor NEVER receive estimated_cost_paise
       const projects = (res.results ?? []).map((p) =>
@@ -692,10 +740,20 @@ export function createWorkspaceRoutes(): Hono<AppEnv> {
               code: p.code,
               name: p.name,
               nameKn: p.name_kn,
+              customerId: p.customer_id,
+              customerName: p.customer_name,
               siteAddress: p.site_address,
               city: p.city,
+              constructionCategory: p.construction_category,
+              scopeSummary: p.scope_summary,
               status: p.status,
+              startDate: p.start_date,
+              targetEndDate: p.target_end_date,
               estimatedCostPaise: p.estimated_cost_paise,
+              agreedContractPaise: p.agreed_contract_paise,
+              supervisorUserId: p.supervisor_user_id,
+              archivedAt: p.archived_at,
+              version: p.version,
             }
           : {
               id: p.id,
@@ -704,6 +762,7 @@ export function createWorkspaceRoutes(): Hono<AppEnv> {
               nameKn: p.name_kn,
               siteAddress: p.site_address,
               city: p.city,
+              constructionCategory: p.construction_category,
               status: p.status,
             },
       );
@@ -732,8 +791,13 @@ export function createWorkspaceRoutes(): Hono<AppEnv> {
 
       const project = await db
         .prepare(
-          `SELECT id, code, name, name_kn, site_address, city, status, estimated_cost_paise
-           FROM projects WHERE id = ?1 AND tenant_id = ?2`,
+          `SELECT p.id, p.code, p.name, p.name_kn, p.customer_id, c.display_name AS customer_name,
+                  p.site_address, p.city, p.construction_category, p.scope_summary, p.status,
+                  p.start_date, p.target_end_date, p.estimated_cost_paise, p.agreed_contract_paise,
+                  p.supervisor_user_id, p.archived_at, p.version
+           FROM projects p
+           LEFT JOIN customers c ON c.id = p.customer_id AND c.tenant_id = p.tenant_id
+           WHERE p.id = ?1 AND p.tenant_id = ?2`,
         )
         .bind(projectId, active.tenantId)
         .first<{
@@ -741,10 +805,20 @@ export function createWorkspaceRoutes(): Hono<AppEnv> {
           code: string;
           name: string;
           name_kn: string | null;
+          customer_id: string | null;
+          customer_name: string | null;
           site_address: string;
           city: string;
+          construction_category: string;
+          scope_summary: string | null;
           status: string;
+          start_date: string | null;
+          target_end_date: string | null;
           estimated_cost_paise: number;
+          agreed_contract_paise: number | null;
+          supervisor_user_id: string | null;
+          archived_at: string | null;
+          version: number;
         }>();
 
       if (!project) {
@@ -781,10 +855,20 @@ export function createWorkspaceRoutes(): Hono<AppEnv> {
             code: project.code,
             name: project.name,
             nameKn: project.name_kn,
+            customerId: project.customer_id,
+            customerName: project.customer_name,
             siteAddress: project.site_address,
             city: project.city,
+            constructionCategory: project.construction_category,
+            scopeSummary: project.scope_summary,
             status: project.status,
+            startDate: project.start_date,
+            targetEndDate: project.target_end_date,
             estimatedCostPaise: project.estimated_cost_paise,
+            agreedContractPaise: project.agreed_contract_paise,
+            supervisorUserId: project.supervisor_user_id,
+            archivedAt: project.archived_at,
+            version: project.version,
           }
         : {
             id: project.id,
@@ -793,6 +877,7 @@ export function createWorkspaceRoutes(): Hono<AppEnv> {
             nameKn: project.name_kn,
             siteAddress: project.site_address,
             city: project.city,
+            constructionCategory: project.construction_category,
             status: project.status,
           };
 

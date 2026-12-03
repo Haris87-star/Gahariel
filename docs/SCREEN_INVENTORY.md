@@ -4,14 +4,14 @@ All routes are lazy-loaded by workspace so low-end devices never download unused
 
 ## 1. Public Website & Onboarding (`apps/web/src/routes/public`)
 
-| Route                    | Screen                              |           Priority            | Key Elements                                                                            |
-| :----------------------- | :---------------------------------- | :---------------------------: | :-------------------------------------------------------------------------------------- |
-| `/`                      | Platform / Pilot Landing            |              P0               | Imperial Noir editorial showcase, NN monogram, Sign In / Start Business CTA             |
-| `/b/:tenantSlug`         | Contractor Public Business Page     | P0 (Basic) / P2 (Gallery CMS) | Branded portfolio, services, genuine testimonials, Bengaluru contact info, SEO metadata |
-| `/b/:tenantSlug/enquire` | LeadConnect Enquiry & Quote Request |              P0               | Customer enquiry form feeding `leads` table                                             |
-| `/login`                 | Unified Sign In                     |              P0               | Language toggle (`ಕನ್ನಡ` / `English`), High-Contrast toggle, Email/Phone + password      |
-| `/register`              | Self-Service Contractor Signup      |              P0               | Creates business tenant + `contractor_owner` account                                    |
-| `/invite/:token`         | Role Invitation Acceptance          |              P0               | Onboards customer, worker, supervisor, supplier, or accountant into tenant/project      |
+| Route                    | Screen                              |           Priority            | Key Elements                                                                                                  |
+| :----------------------- | :---------------------------------- | :---------------------------: | :------------------------------------------------------------------------------------------------------------ |
+| `/`                      | Platform / Pilot Landing            |              P0               | Imperial Noir editorial showcase, NN monogram, Sign In / Start Business CTA                                   |
+| `/b/:tenantSlug`         | Contractor Public Business Page     | P0 (Basic) / P2 (Gallery CMS) | Branded portfolio, services, genuine testimonials, Bengaluru contact info, SEO metadata                       |
+| `/b/:tenantSlug/enquire` | LeadConnect Enquiry & Quote Request |              P0               | Customer enquiry form feeding `leads` table                                                                   |
+| `/login`                 | Unified Sign In                     |              P0               | Language toggle (`ಕನ್ನಡ` / `English`), High-Contrast toggle, Passwordless WebAuthn passkey sign-in (`ADR-013`) |
+| `/register`              | Self-Service Contractor Signup      |              P0               | Creates business tenant + `contractor_owner` account                                                          |
+| `/invite/:token`         | Role Invitation Acceptance          |              P0               | Onboards customer, worker, supervisor, supplier, or accountant into tenant/project                            |
 
 ---
 

@@ -14,7 +14,7 @@ run_worker_first = ["/api/*"]
 
 [vars]
 APP_ENV = "development"
-APP_VERSION = "0.2.0-phase2"
+APP_VERSION = "0.3.0-phase3"
 STORAGE_MODE = "deferred"
 ALLOWED_ORIGIN = "http://localhost:5173"
 RP_ID = "localhost"
@@ -35,7 +35,7 @@ assets = { directory = "../web/dist", binding = "ASSETS", not_found_handling = "
 
 [env.staging.vars]
 APP_ENV = "staging"
-APP_VERSION = "0.2.0-phase2"
+APP_VERSION = "0.3.0-phase3"
 STORAGE_MODE = "deferred"
 ALLOWED_ORIGIN = "https://nirmaan-nexus-staging.nirmaan-api.workers.dev"
 RP_ID = "nirmaan-nexus-staging.nirmaan-api.workers.dev"
