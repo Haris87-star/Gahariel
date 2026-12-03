@@ -764,3 +764,16 @@ To support passwordless FIDO2/WebAuthn passkeys (`ADR-013`) and guarantee strict
   6. `token_consumptions` — Unique `(token_kind, token_id)` claim ledger inspected by `BEFORE INSERT` triggers so expired, revoked, or previously consumed challenges, invitations, and recovery codes physically abort the entire D1 batch.
   7. `entity_version_locks` — Unique `(entity_type, entity_id, version_number)` guard rows validated by triggers against `tenants.version`, `users.version`, and `projects.version` to abort stale optimistic updates atomically.
 - **Trigger Guards (7):** `trg_consume_challenge_guard`, `trg_consume_invitation_guard`, `trg_consume_recovery_guard`, `trg_tenant_version_guard`, `trg_user_version_guard`, `trg_project_version_guard`, `trg_project_membership_tenant_guard`.
+
+---
+
+## 8. Phase 6 Planned Workforce Scheduling, Leave & Multi-Shift Schema Extensions
+
+_(Planned additive expand-and-contract migration for Phase 6 — keeps existing Phase 3 `workers`, `attendance_logs`, and `wage_ledgers` records and `53` live staging tables intact while adding scheduling, leave, and cross-midnight shift capability.)_
+
+- **`worker_availability`:** Weekly recurring availability windows + ad-hoc unavailability blocks keyed by `tenant_id`, `worker_profile_id` (or canonical linked `user_id` for cross-tenant conflict visibility without tenant data exposure), `start_utc`, `end_utc`.
+- **`shift_assignments`:** `id`, `tenant_id`, `project_id`, `worker_profile_id`, `linked_user_id` (nullable canonical reference), `shift_type` (`morning` | `evening` | `night` | `overnight`), `scheduled_date`, `start_at_utc`, `end_at_utc`, `is_cross_midnight`, `rest_buffer_minutes`, `travel_buffer_minutes`, `allowances_policy_json` (configurable overtime/night allowance bps/paise; no invented statutory defaults), `replaces_assignment_id` (for replacement tracking), `transferred_from_project_id`, `status` (`scheduled` | `active` | `completed` | `cancelled` | `transferred`), `version`. Scheduled rows NEVER auto-accrue wages in `wage_ledgers`.
+- **`schedule_conflict_locks`:** Concurrency-safe D1 atomic slot/bucket guard (`BEFORE INSERT ... RAISE(ABORT, 'SCHEDULE_CONFLICT')`) enforcing single-writer interval lock check across `start_at_utc..end_at_utc` plus configured rest/travel buffer so concurrent batch requests cannot double-book overlapping shifts or bypass conflict rules.
+- **`leave_requests` & `site_holidays`:** Full-day/half-day/emergency absence leave requests (`paid_configured` | `unpaid`), approval/cancellation workflow + weekly/contractor-declared holidays per `tenant_id` (optional `project_id`).
+- **`attendance_correction_requests`:** Worker/supervisor-submitted attendance/wage correction requests routed to `contractor_owner` / `contractor_manager` / `accountant` approval, posting delta entries in `wage_ledgers` against original `daily_rate_snapshot_paise`.
+- **Reconciled Multi-Shift `attendance_logs` Constraint:** Expand-and-contract update adding nullable `shift_assignment_id` + `shift_slot` (`morning` | `evening` | `night` | `overnight` | `unscheduled`) so multiple non-overlapping shifts on one date are allowed per unique shift slot/assignment, while duplicate logging of the same shift or overlapping window still triggers `409 ATTENDANCE_DUPLICATE`.

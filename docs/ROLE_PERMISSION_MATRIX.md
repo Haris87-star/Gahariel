@@ -47,9 +47,13 @@ Legend: `FULL` = Create/Read/Update (per workflow rules) | `READ` = View | `OWN`
 | **TrustLedger Audit Logs**       |        READ         |          READ          |         DENY          |          DENY          | Own Project Events |        DENY         |     READ     |  Platform Events   |
 | **Tenant Entitlements View**     |        READ         |          READ          |         DENY          |          DENY          |        DENY        |        DENY         |     READ     |        FULL        |
 | **Complimentary / Trial Grants** |        DENY         |          DENY          |         DENY          |          DENY          |        DENY        |        DENY         |     DENY     | FULL (Passkey\*\*) |
+| **Shift Schedules & Transfers**  |        FULL         |          FULL          |   FULL / PROPOSE\*    |  OWN (Read/Ack\*\*\*)  |        DENY        |        DENY         |     READ     |        DENY        |
+| **Leaves, Holidays & Avail.**    |        FULL         |          FULL          |     READ / SUBMIT     |   OWN (Leave/Avail.)   |        DENY        |        DENY         |     READ     |        DENY        |
+| **Attend. & Wage Corrections**   |       APPROVE       |        APPROVE         |     SUBMIT (Site)     |   OWN (Request/Read)   |        DENY        |        DENY         |   APPROVE    |        DENY        |
 
 _\*Platform Admin sees tenant status, member count, storage bytes, and API error metrics—never financial figures unless a time-boxed `support_access_grants` token is active._  
-_\*\*`platform_admin` actions, complimentary/lifetime/trial subscription modifications, and high-risk security operations require phishing-resistant WebAuthn passkey authentication + recent step-up (`<= 15m`); OTP-only sessions are strictly denied (`403`)._
+_\*\*`platform_admin` actions, complimentary/lifetime/trial subscription modifications, and high-risk security operations require phishing-resistant WebAuthn passkey authentication + recent step-up (`<= 15m`); OTP-only sessions are strictly denied (`403`)._  
+_\*\*\*Cross-business worker scheduling exposes ONLY minimal busy/conflict availability between linked contractor businesses—zero other-employer identities, rates, projects, or attendance/wage records are revealed._
 
 ---
 
@@ -58,5 +62,5 @@ _\*\*`platform_admin` actions, complimentary/lifetime/trial subscription modific
 1. **Deny by Default:** Unlisted routes or missing role entries evaluate to `403 Forbidden`.
 2. **Project Membership Check:** For `supervisor_engineer`, `worker_subcontractor`, `customer`, and `supplier`, having a `tenant_membership` alone is **insufficient**; the user must also have a matching `project_memberships` row for `:projectId`.
 3. **DTO Separation:** Customer endpoints must construct responses from explicit allow-listed fields (`CustomerProjectDto`, `CustomerChangeRequestDto`)—never `SELECT *` minus excluded keys—so newly added internal columns cannot accidentally leak.
-4. **Cross-Role Same-User Support:** A single user account may hold multiple roles across different projects or tenants (e.g., an independent plumber working for two contractors). Active tenant switching updates `sessions.active_tenant_id`, and project checks run against `(tenant_id, project_id, user_id)`.
+4. **Cross-Role Same-User Support:** A single user account may hold multiple roles across different projects or tenants (e.g., an independent plumber or worker linked across two contractor businesses). Active tenant switching updates `sessions.active_tenant_id`, and attendance, wage ledgers, pay rates, and payments remain strictly tenant-isolated `(tenant_id, project_id, user_id)`; cross-business scheduling checks expose ONLY conflict/busy availability flags without revealing another contractor's name, project, client, or rate.
 5. **Authentication Strength & Server Entitlement Enforcement:** Protected routes verify BOTH role/project permissions AND server-authoritative `subscription_entitlements` (ignoring client-supplied tier hints). Privileged `platform_admin` routes, step-up checks (`requireRecentAuth`), and passkey management strictly require WebAuthn passkey or strong authentication; **OTP-only sessions (`otp_sms` / `otp_email`) are rejected (`403`)** for Founder Command Centre access, complimentary grants, account suspension, or silent privileged passkey enrollment.
