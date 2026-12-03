@@ -60,3 +60,15 @@ _(Strictly isolated DTOs—zero contractor cost estimates, profit margins, or wo
 | `/app/supplier/*`   | Assigned POs, Submit Delivery Challan & Invoice, Payment Status                        |          P1           | Scoped strictly to supplier's own POs                                           |
 | `/app/accountant/*` | Financial Reconciliation, GST & Expense Ledger, Audit Trail, CSV Export                |          P1           | Read-only verification & reconciliation reports                                 |
 | `/app/admin/*`      | Tenant Registry, Quota & Health Monitor, Suspension Controls, Audited Support Entry    |    P0 (Basic) / P1    | No routine tenant financial visibility; requires active `support_access_grants` |
+
+---
+
+## 5. Phase 5 Screen & UX Updates (Implemented)
+
+- **Simplicity-First Contractor Workspace (`/app/contractor/simple` & `/app/contractor`):**
+  - Mobile-first simplified home organized around 4 primary category cards (**Projects**, **Workers**, **Money**, **Customers**) beneath a concise **Daily Summary** (`Received`, `Expenses`, `Wages Due`, `Listen to accounts`) and a single prominent **Voice** control reserved cleanly for Phase 7 Kannada VoiceOS.
+  - Contractor primary mobile navigation trimmed to 4 destinations (`Operations`, `Clients & Leads`, `Money & Profit`, `Simple Mode`), while advanced tools (quotations, contracts, ScopeLock, ProfitGuard, invitations, team settings) expand progressively via accessible drawers and sub-navigation links.
+- **ClientConnect Customer Workspace (`/app/customer`, `/app/customer/projects/:projectId`, `/app/customer/payments`, `/app/notifications`):**
+  - Strictly customer-safe portal exposing only 4 mobile tabs (`My Home`, `My Projects`, `Payments`, `Alerts`), printable summary views, ScopeLock customer decisions, daily progress updates, stage-wise payment request allocations, pending payment reporting, clarifications, and manual WhatsApp link sharing.
+- **LeadConnect & Public Attribution (`/app/contractor/leads`, `/b/:tenantSlug`, `/about`):**
+  - Contractor Lead Inbox with genuine sample-size-guarded funnel metrics and idempotent Lead -> Customer + Site conversion; optional public profile (`/b/:slug`, `404` when unpublished) with zero fake ratings/testimonials; discreet `/about` Founder & Vision attribution page with explicit admin publication gate for bio and portrait.

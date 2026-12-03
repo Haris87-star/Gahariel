@@ -79,3 +79,15 @@ Based on verified Chrome/Android Web Speech API behavior:
 1. **Explicit Consent:** First microphone activation displays a clear visual + spoken Kannada notice explaining that online speech uses browser speech services and recorded fallback clips are accessible only to authorized project managers. Workers must explicitly consent before profile photos appear in visual selectors.
 2. **Zero Unnecessary Retention & No Continuous Listening:** Recording activates ONLY on explicit mic tap/hold (never continuous background listening). When live `SpeechRecognition` succeeds and the user confirms the structured draft, **no raw audio recording is uploaded**.
 3. **Fallback Audio Expiry:** When `audio_note_fallback` is stored once private object storage is approved, `retention_expires_at` defaults to **30 days** post-confirmation (or **7 days** if discarded), purged automatically unless explicitly attached to a disputed ScopeLock claim.
+
+---
+
+## 6. Planned Phase 7 Multilingual VoiceOS Architecture Extensions _(Not Yet Implemented — Phase 7 Scope Only)_
+
+_(Documented strictly as architectural specifications for Phase 7 after Phase 6 Workforce Scheduling; zero speech/LLM transcription loops or automated audio charges exist in Phase 5.)_
+
+- **Modular Regional Language Packs:** Decoupled locale dictionaries, numeric parsers, and unit lexicons (`kn-IN` Kannada primary, plus opt-in modular regional packs such as `hi-IN`, `ta-IN`, `te-IN`, `en-IN`) so adding a language requires registering a self-contained parser/TTS bundle without modifying financial or scheduling engines.
+- **Natural Speech Tolerance (Repetitions, Self-Corrections & Contradictions):**
+  - Spoken transcripts routinely contain hesitation, repeated numerals (`"ಐನೂರು... ಐನೂರು ರೂಪಾಯಿ"`), or mid-sentence corrections (`"ನಾಲ್ಕು ನೂರು... ಅಲ್ಲ ಐದು ನೂರು ರೂಪಾಯಿ"`).
+  - The future Phase 7 transcript normalizer MUST extract superseded/contradicted clauses into `ambiguity_flags[]`, highlight conflicting values visually + aurally, and require explicit binary user confirmation before populating any `draft` amount or quantity.
+- **Voice-Assisted Individual Work-Item Rate Revisions:** Authorized contractors may speak itemized rate updates on saved quotation drafts or ScopeLock revision lines (e.g., naming work item + revised rate/unit), creating a diffed revision preview with old rate vs proposed rate and recalculated contract delta rather than silently mutating finalized agreements.

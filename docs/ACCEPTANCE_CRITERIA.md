@@ -78,3 +78,15 @@ Every requirement below must be verified empirically before marking its correspo
 - **AC-WF-04 (Cross-Midnight Overnight & Allowance Math):** Overnight shifts crossing `00:00` compute exact integer minute/hour duration, configured overtime, and configured night-shift allowances without floating-point errors or fabricated statutory minimums.
 - **AC-WF-05 (Leaves, Holidays, Transfers, Replacements & Correction Requests):** Full-day/half-day leave, emergency absence, weekly/contractor holidays, leave requests/approvals/cancellations, site transfers, replacement workers, and audited attendance/wage correction requests preserve rate snapshots and audit trails.
 - **AC-VO-05 (Kannada Voice Scheduling & Consequential Confirmation):** Phase 7 Kannada VoiceOS supports worker selection, leave recording, shift assignment, site transfers, attendance, wage summaries, and weekly settlements with spoken read-back confirmation prior to financially consequential commits using zero paid external APIs.
+
+---
+
+## 9. Phase 5 Acceptance Criteria (`AC-P5-01` – `AC-P5-07`)
+
+- **AC-P5-01 (Customer Privacy & Project Redaction):** Assigned homeowner sees only their active linked project(s), zero internal cost rates, zero internal ScopeLock cost deltas, zero contractor private site notes, and zero sibling-project data (`403` across projects and after membership revocation).
+- **AC-P5-02 (Quote -> SmartContract v1 -> ScopeLock Integrity):** Homeowner quotation accept/reject/clarify records provenance + SHA-256 snapshot and idempotently generates `SmartContract v1` without duplicating contracts on retry (`idx_contracts_unique_accepted_quote`); ScopeLock CR changes update revised agreed balances transparently.
+- **AC-P5-03 (Stage Payment Requests & Pending Reporting):** Stage payment requests stay within agreed contract limits (unless variance note logged) without inflating total contract value; homeowner-reported external payments stay in `pending` balance until contractor confirmation.
+- **AC-P5-04 (LeadConnect Public Page & Single Conversion):** Unpublished `/b/:slug` returns `404`; published `/b/:slug` avoids fake ratings/testimonials/stock images and captures rate-limited consent-backed enquiries converted idempotently (`trg_lead_single_conversion`).
+- **AC-P5-05 (Simplicity-First 4-Category Home):** Contractor Simplified Home centers Daily Summary + single Voice button above 4 clear category cards (`Projects`, `Workers`, `Money`, `Customers`) with <= 4 mobile bottom navigation items and clean progressive disclosure drawers.
+- **AC-P5-06 (Gated Founder & Vision Attribution):** `/about` renders `Harish P.` (`Founder & Technopreneur`, `Computer Science & Engineering`) while hiding detailed bio/portrait until `platform_admin` step-up publish approval; contractor PDFs/sheets contain zero founder branding.
+- **AC-P5-07 (WCAG 2.2 AA & Mobile Responsiveness):** All new public, customer, contractor LeadConnect, notifications, and vision screens pass `@axe-core/playwright` (`[]` violations), `scrollWidth <= innerWidth` across `320/360/390/430/768/1440px`, EN/KN parity, and zero console/page errors.

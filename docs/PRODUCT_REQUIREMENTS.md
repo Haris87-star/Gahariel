@@ -143,3 +143,12 @@ _(Any fictional administrative preview during pre-auth phases MUST be explicitly
 
 - Every role workspace MUST be crafted around its user's actual workflow—never cloning one generic card-grid template across Contractor, Homeowner, Worker, Supplier, and Founder screens.
 - Strictly follow the Zero AI Slop and Quality Gate standards defined in [`AGENTS.md`](../AGENTS.md) and [`DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md).
+
+---
+
+## 8. Phase 5 Delivered Extensions: Simplicity-First UX, ClientConnect, LeadConnect & Founder Attribution
+
+- **Simplicity-First Contractor Reorganization:** Preserves full backend functionality behind progressive disclosure drawers and secondary sub-navigation while simplifying the mobile-first workspace around **Projects**, **Workers**, **Money**, and **Customers**, beneath a Daily Summary strip and single Voice button (VoiceOS engine staged for Phase 7).
+- **ClientConnect Customer Workspace:** Gives invited homeowners dedicated project dossiers, quotation review (`accept`/`reject`/`clarify`) -> idempotent `SmartContract v1` creation, ScopeLock change review, published daily progress updates (`internal_private_notes` excluded), stage-wise payment request tracking, pending UPI/bank payment reporting, clarifications, deduplicated bilingual notifications, and explicit contractor access revocation.
+- **LeadConnect Public Profiles & Enquiries:** Optional contractor-published `/b/:slug` pages (`is_published = 0` draft by default; zero fake stats/ratings/images) with consent-backed enquiries (`POST /api/v1/public/tenants/:slug/leads`), funnel metrics, and single-conversion workflows (`/app/contractor/leads`).
+- **Founder & Vision Attribution (`/about`):** Introduces `Harish P.` (`Founder & Technopreneur`, `Computer Science & Engineering`) discreetly via public footer links while holding extended biography and photo unpublished by default until `platform_admin` step-up approval.

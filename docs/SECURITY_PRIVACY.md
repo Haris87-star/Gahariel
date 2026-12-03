@@ -84,3 +84,12 @@ Primary threats addressed:
   2. **GST & Tax Invoicing Rules:** Whether contractor quotation/demand notes vs tax invoices require mandatory HSN/SAC codes, GSTIN formatting, and sequential tax invoice numbering per financial year.
   3. **Indian Contract Act, 1872 & IT Act, 2000:** Legal enforceability of clickwrap/OTP/timestamped digital approvals for ScopeLock construction agreements vs physical/Aadhaar eSign for high-value contracts.
   4. **Labour & Building Welfare Laws (BOCW / Karnataka):** Ensuring worker attendance/wage ledgers serve as accurate contractor operational records without misrepresenting statutory PF/ESI compliance filings.
+
+---
+
+## 8. Phase 5 ClientConnect, LeadConnect & Non-Production Indexing Controls
+
+- **Same-Tenant Project Isolation (`pm.status = 'active'`):** Customer sessions verify `tenant_id` membership AND active per-project `project_memberships` on every request (`GET /customer/projects/:projectId`, quotations, contracts, payment reports, clarifications). Same-tenant homeowners never see each other's projects, quotations, or payments (`403`).
+- **Allow-Listed Customer Projections:** Zero internal contractor pricing, margins, wages, personal worker phone numbers, or internal private update notes are ever returned or embedded in customer routes.
+- **Public LeadConnect Safeguards:** Unpublished tenant profiles always return `404`, public enquiries are rate-limited per IP/slug (`auth_rate_limits`), Aadhaar/PAN prompts are absent, and staging responses inject `X-Robots-Tag: noindex, nofollow` across `/api/v1/public/*` when `APP_ENV !== 'production'`.
+- **Gated Founder Attribution:** Extended founder biography and portrait remain private (`is_bio_published = 0`, `is_photo_published = 0`) until explicit WebAuthn step-up-verified `platform_admin` approval via `/api/v1/admin/founder-profile`.

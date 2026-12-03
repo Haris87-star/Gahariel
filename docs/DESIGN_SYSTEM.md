@@ -86,3 +86,10 @@ Before any phase is approved, engineering MUST:
 3. Run accessibility (`@axe-core/playwright` WCAG 2.2 AA), responsive overflow, and console-error checks.
 4. Review English and Kannada phrasing for clarity and check for leftover placeholder/stub content.
 5. **Explicitly report any remaining generic, unfinished, or rough design elements** rather than claiming perfection.
+
+---
+
+## 7. Phase 5 Simplicity-First Progressive Disclosure & Table Accessibility
+
+- **Maximum Backend Capability with Minimum Frontend Complexity:** Operational modules keep complete transactional capability while primary landing workspaces expose 4 clear categories (`Projects`, `Workers`, `Money`, `Customers`) and contextual `<details>` drawers / modal selectors to avoid visual density and repetitive chrome.
+- **Keyboard-Accessible Scrollable Data Tables (`DataTable`):** Horizontally scrollable table wrappers explicitly bind `role="region"`, `aria-label={caption}`, `tabIndex={0}`, and high-contrast focus outlines (`focus-visible:outline-[#C6A477]`) so keyboard/Safari mobile users satisfy WCAG 2.2 AA (`scrollable-region-focusable`).

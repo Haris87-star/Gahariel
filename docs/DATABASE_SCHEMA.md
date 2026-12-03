@@ -795,3 +795,25 @@ _(Planned additive expand-and-contract migration for Phase 6 — keeps existing 
 - **`leave_requests` & `site_holidays`:** Full-day/half-day/emergency absence leave requests (`paid_configured` | `unpaid`), approval/cancellation workflow + weekly/contractor-declared holidays per `tenant_id` (optional `project_id`).
 - **`attendance_correction_requests`:** Worker/supervisor-submitted attendance/wage correction requests routed to `contractor_owner` / `contractor_manager` / `accountant` approval, posting delta entries in `wage_ledgers` against original `daily_rate_snapshot_paise`.
 - **Reconciled Multi-Shift `attendance_logs` Constraint:** Expand-and-contract update adding nullable `shift_assignment_id` + `shift_slot` (`morning` | `evening` | `night` | `overnight` | `unscheduled`) so multiple non-overlapping shifts on one date are allowed per unique shift slot/assignment, while duplicate logging of the same shift or overlapping window still triggers `409 ATTENDANCE_DUPLICATE`.
+
+---
+
+## 10. Phase 5 ClientConnect, LeadConnect & Founder Brand Schema Extensions (`0005_phase5_clientconnect_leadconnect.sql`)
+
+Additive, non-destructive migration `0005_phase5_clientconnect_leadconnect.sql` expands **existing tables** cleanly while adding **4 new application tables** (`60` total application tables + `3` D1/SQLite internal tables `d1_migrations`, `_cf_KV`, `sqlite_sequence` = **`63` total SQLite tables** on D1) and **1 new single-conversion database trigger** (`trg_lead_single_conversion`):
+
+- **Expanded Existing Columns & Uniqueness Guards (`ALTER TABLE`):**
+  - `invitations`: `customer_id TEXT` (optional FK binding to `customers(id)` for directory linkage without unverified auto-merging).
+  - `project_memberships`: `status` (`active` | `revoked`), `revoked_at`, `revoked_by` + index `idx_pm_tenant_proj_status` so revoked homeowners lose access immediately without breaking historical audit rows.
+  - `quotations`: `decision_note`, `accepted_snapshot_sha256`, `approved_by_user_id`, `approved_at`, `rejected_by_user_id`, `rejected_at`, `clarification_requested_at`, `converted_contract_id`.
+  - `contracts`: unique partial index `idx_contracts_unique_accepted_quote` on `(tenant_id, source_quotation_id)` WHERE `source_quotation_id IS NOT NULL` preventing double conversion from one quotation.
+  - `invoices`: `contract_version_id`, `milestone_id`, `title`, `description`, `tax_bps`, `tax_paise`, `notes`, `variance_override_note`, `cancelled_at`, `cancel_reason`.
+  - `payment_transactions`: `reported_by_role` (`contractor` | `customer` | `accountant`).
+  - `media_assets`: `visibility` (`internal_only` | `customer_shared`), `captured_at`, `revoked_at` (with live R2 storage still deferred under `STORAGE_MODE = 'deferred'`).
+  - `notifications`: `title_kn`, `body_kn`, `dedup_key` + unique index `idx_notifications_dedup` on `(tenant_id, user_id, dedup_key)` WHERE `dedup_key IS NOT NULL`.
+  - `leads`: `workflow_status` (`new` | `contacted` | `under_discussion` | `quoted` | `converted` | `closed_unsuccessful` | `spam` | `archived`), `preferred_contact_method`, `requested_service`, `budget_range_label`, `preferred_start_period`, `follow_up_notes`, `consent_granted`, `quotation_id`, `conversion_mutation_id`, `converted_at`, `converted_by`, `version`, `updated_at` + unique `idx_leads_conversion_idem` + trigger `trg_lead_single_conversion`.
+- **Added Tables (4):**
+  1. `project_updates` (`#57`) — Homeowner progress reports with explicit draft/published/corrected/withdrawn lifecycle (`internal_private_notes` strictly isolated on contractor endpoints).
+  2. `project_clarifications` (`#58`) — Project-scoped homeowner <-> contractor Q&A threads attached to project, quotation, contract, CR, update, or invoice targets.
+  3. `tenant_public_profiles` (`#59`) — Contractor-controlled public LeadConnect profile (`slug`, `is_published`, services, service areas, optional contact/portfolio), unpublished (`0`) by default.
+  4. `founder_brand_config` (`#60`) — Singleton attribution record (`id = 'primary'`, `is_bio_published = 0`, `is_photo_published = 0`) gating detailed biography/portrait behind Founder step-up authentication.
