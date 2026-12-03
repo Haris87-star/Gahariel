@@ -59,10 +59,11 @@ export function createApp(): Hono<AppEnv> {
   // 4. Scoped CORS for /api/*
   app.use('/api/*', async (c, next) => {
     const allowedOrigin = c.env?.ALLOWED_ORIGIN ?? 'http://127.0.0.1:5173';
+    const isHostedEnv = c.env?.APP_ENV === 'staging' || c.env?.APP_ENV === 'production';
     const middleware = cors({
       origin: (origin) => {
         if (!origin) return allowedOrigin;
-        if (origin === allowedOrigin || origin === 'http://localhost:5173') {
+        if (origin === allowedOrigin || (!isHostedEnv && origin === 'http://localhost:5173')) {
           return origin;
         }
         return '';

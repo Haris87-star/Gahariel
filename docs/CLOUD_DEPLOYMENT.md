@@ -39,6 +39,26 @@ _(Will be activated only after founder approves deployment and configures secret
    - Deploy unified Worker + Static Assets (`wrangler deploy`)
    - Run post-deploy read-only `/api/v1/health` smoke check.
 
+3. **Staging & Production Environment Cutover (`ADR-015`, `ADR-016`):**
+   - Private staging uses a dedicated Cloudflare Worker + D1 database (`nirmaan-nexus-staging`) with `REGISTRATION_MODE = "restricted"`, HTTPS `EXPECTED_ORIGIN`/`ALLOWED_ORIGIN`/`RP_ID` pinned to the staging `*.workers.dev` host, and Wrangler secrets (`FOUNDER_BOOTSTRAP_TOKEN_SHA256`, `TESTER_ACCESS_CODE_SHA256`) stored strictly in Cloudflare (never in `.git`).
+   - Because WebAuthn passkeys are bound to `RP_ID`, migrating later from `*.workers.dev` to a custom domain requires users to redeem one single-use domain-independent recovery code on the custom domain and enroll a new passkey scoped to the custom domain `RP_ID` (before revoking old staging credentials).
+
+### Staging Deployment Commands (Cloudflare Free Tier, No Billing Card)
+
+Run manually only with an authenticated `wrangler` session (`wrangler login` or `CLOUDFLARE_API_TOKEN`):
+
+```powershell
+pnpm --filter @nirmaan/api exec wrangler whoami
+pnpm --filter @nirmaan/api exec wrangler d1 create nirmaan-nexus-staging
+# Set database_id in [env.staging] of apps/api/wrangler.toml, then apply migrations:
+pnpm --filter @nirmaan/api exec wrangler d1 migrations apply nirmaan-nexus-staging --env staging --remote
+# Set hashed secrets (generate SHA-256 of offline high-entropy tokens, never commit plaintext):
+pnpm --filter @nirmaan/api exec wrangler secret put FOUNDER_BOOTSTRAP_TOKEN_SHA256 --env staging
+pnpm --filter @nirmaan/api exec wrangler secret put TESTER_ACCESS_CODE_SHA256 --env staging
+pnpm build
+pnpm --filter @nirmaan/api exec wrangler deploy --env staging
+```
+
 ---
 
 ## 3. Backup, Recovery & Rollback Strategy

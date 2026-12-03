@@ -639,6 +639,17 @@ describe('Phase 2 D1 Migrations, Concurrency Triggers, WebAuthn Auth & Multi-Ten
       body: { email: 'founder@nirmaan.example', recoveryCode: founderRecoveryCodes[0]! },
     });
     expect(recRes1.status).toBe(200);
+    const recCookie = extractSessionCookie(recRes1);
+    const recCsrf = await getCsrf(recCookie);
+
+    // Recovery-code sessions must NOT satisfy step-up recent passkey verification
+    const recStepUpDenied = await api('/api/v1/auth/recovery-codes/regenerate', {
+      method: 'POST',
+      cookie: recCookie,
+      csrfToken: recCsrf,
+    });
+    expect(recStepUpDenied.status).toBe(403);
+
     const recRes2 = await api('/api/v1/auth/recovery/redeem', {
       method: 'POST',
       body: { email: 'founder@nirmaan.example', recoveryCode: founderRecoveryCodes[0]! },

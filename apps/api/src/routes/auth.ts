@@ -1276,7 +1276,7 @@ export function createAuthRoutes(): Hono<AppEnv> {
         .prepare(
           `INSERT INTO sessions
            (id, user_id, token_hash, csrf_secret_hash, active_tenant_id, auth_method, recent_auth_at, idle_expires_at, expires_at, created_at)
-           VALUES (?1, ?2, ?3, ?4, ?5, 'recovery_code', ?6, ?7, ?8, ?6)`,
+           VALUES (?1, ?2, ?3, ?4, ?5, 'recovery_code', ?6, ?7, ?8, ?9)`,
         )
         .bind(
           session.sessionId,
@@ -1284,9 +1284,10 @@ export function createAuthRoutes(): Hono<AppEnv> {
           session.tokenHash,
           session.csrfSecretHash,
           firstMembership?.tenant_id ?? null,
-          session.nowIso,
+          '1970-01-01T00:00:00.000Z',
           session.idleExpiresAt,
           session.expiresAt,
+          session.nowIso,
         ),
       buildAuditInsert(db, {
         tenantId: 'platform',
@@ -1441,7 +1442,8 @@ export function createAuthRoutes(): Hono<AppEnv> {
     }
 
     const { credential, credentialDeviceType, credentialBackedUp } = verification.registrationInfo;
-    await executeAtomicBatch(db, [
+    const activeSession = c.get('session');
+    const passkeyEnrollBatch: D1PreparedStatement[] = [
       db
         .prepare(
           `INSERT INTO token_consumptions (token_kind, token_id, consumed_by_user_id, consumed_at)
@@ -1478,7 +1480,21 @@ export function createAuthRoutes(): Hono<AppEnv> {
         correlationId: c.get('requestId'),
         createdAt: nowIso,
       }),
-    ]);
+    ];
+
+    if (activeSession) {
+      passkeyEnrollBatch.push(
+        db
+          .prepare(
+            `UPDATE sessions
+             SET auth_method = 'passkey', recent_auth_at = ?1
+             WHERE id = ?2 AND user_id = ?3 AND revoked_at IS NULL`,
+          )
+          .bind(nowIso, activeSession.id, user.id),
+      );
+    }
+
+    await executeAtomicBatch(db, passkeyEnrollBatch);
 
     return c.json(
       {

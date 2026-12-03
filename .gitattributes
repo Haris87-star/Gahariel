@@ -1,0 +1,16 @@
+# Enforce consistent LF line endings in Git index and across Linux CI / Windows workstations
+* text=auto eol=lf
+
+# Preserve Windows PowerShell and batch script CRLF line endings for Windows PowerShell 5.1 compatibility
+*.ps1 text eol=crlf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Binary assets
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.ico binary
+*.woff binary
+*.woff2 binary

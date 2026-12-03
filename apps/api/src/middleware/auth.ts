@@ -189,11 +189,12 @@ export const requireCsrf: MiddlewareHandler<AppEnv> = async (c, next) => {
   const origin = c.req.header('origin');
   const expectedOrigin = c.env?.EXPECTED_ORIGIN ?? 'http://127.0.0.1:5173';
   const allowedOrigin = c.env?.ALLOWED_ORIGIN ?? expectedOrigin;
+  const isHostedEnv = c.env?.APP_ENV === 'staging' || c.env?.APP_ENV === 'production';
   if (
     origin &&
     origin !== expectedOrigin &&
     origin !== allowedOrigin &&
-    origin !== 'http://localhost:5173'
+    (isHostedEnv || origin !== 'http://localhost:5173')
   ) {
     throw new ApiHttpError(403, 'CSRF_ORIGIN_MISMATCH', 'Cross-origin request rejected.');
   }
@@ -217,7 +218,11 @@ export const requireRecentAuth: MiddlewareHandler<AppEnv> = async (c, next) => {
     throw new ApiHttpError(401, 'UNAUTHENTICATED', 'Authentication is required.');
   }
   const recentMs = Date.parse(session.recentAuthAt);
-  if (Number.isNaN(recentMs) || Date.now() - recentMs > RECENT_AUTH_MAX_AGE_SECONDS * 1000) {
+  if (
+    session.authMethod === 'recovery_code' ||
+    Number.isNaN(recentMs) ||
+    Date.now() - recentMs > RECENT_AUTH_MAX_AGE_SECONDS * 1000
+  ) {
     throw new ApiHttpError(
       403,
       'RECENT_AUTH_REQUIRED',
