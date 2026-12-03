@@ -5,8 +5,10 @@ import {
   Copy,
   FileSignature,
   FileSpreadsheet,
+  GitBranch,
   HardHat,
   IndianRupee,
+  Layers,
   Plus,
   ReceiptText,
   ShieldAlert,
@@ -552,6 +554,20 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
               >
                 <FileSignature className="h-4 w-4 text-[#C6A477]" aria-hidden="true" />
                 <span>{locale === 'kn' ? 'ಒಪ್ಪಂದಗಳು' : 'SmartContract v1'}</span>
+              </Link>
+              <Link
+                to="/app/contractor/scopelock"
+                className="inline-flex min-h-[48px] items-center gap-2 rounded-[6px] border border-[rgba(198,164,119,0.35)] bg-[#17181B] px-4 py-2 text-sm font-semibold text-[#F1EDE6] hover:border-[#C6A477]"
+              >
+                <GitBranch className="h-4 w-4 text-[#C6A477]" aria-hidden="true" />
+                <span>{locale === 'kn' ? 'ಕೆಲಸ ಬದಲಾವಣೆ' : 'ScopeLock'}</span>
+              </Link>
+              <Link
+                to="/app/contractor/profitguard"
+                className="inline-flex min-h-[48px] items-center gap-2 rounded-[6px] border border-[rgba(198,164,119,0.35)] bg-[#17181B] px-4 py-2 text-sm font-semibold text-[#F1EDE6] hover:border-[#C6A477]"
+              >
+                <Layers className="h-4 w-4 text-[#C6A477]" aria-hidden="true" />
+                <span>{locale === 'kn' ? 'ಲಾಭ-ವೆಚ್ಚ ವಿಶ್ಲೇಷಣೆ' : 'ProfitGuard'}</span>
               </Link>
               <Link
                 to="/app/contractor/expenses"

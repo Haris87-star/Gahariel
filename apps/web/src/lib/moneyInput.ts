@@ -13,6 +13,17 @@ export function parseRupeesToPaise(raw: string): number | null {
   return Number(paise);
 }
 
+/** Exact signed rupee string-to-paise parser (supports leading +/- sign without floats). */
+export function parseSignedRupeesToPaise(raw: string): number | null {
+  const trimmed = raw.trim().replace(/,/g, '');
+  if (!trimmed) return 0;
+  const sign = trimmed.startsWith('-') ? -1 : 1;
+  const unsigned = trimmed.replace(/^[+-]/, '');
+  const abs = parseRupeesToPaise(unsigned);
+  if (abs === null) return null;
+  return abs === 0 ? 0 : sign * abs;
+}
+
 /** Exact string-to-milli-units parser supporting up to 3 decimal digits without floats. */
 export function parseDecimalToMilli(raw: string): number | null {
   const cleaned = raw.trim().replace(/,/g, '');

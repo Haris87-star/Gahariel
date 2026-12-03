@@ -1,13 +1,15 @@
 import { useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import {
   BrickWall,
   Building2,
   Check,
   Delete,
+  GitBranch,
   Hammer,
   HardHat,
   IndianRupee,
+  Layers,
   Mic,
   Volume2,
   Wallet,
@@ -124,6 +126,7 @@ export function ContractorSimpleGuidedView({
   const { csrfToken } = useAuth();
   const { locale, isOnline, t } = usePreferences();
   const { pushToast } = useToast();
+  const navigate = useNavigate();
   const navItems = useContractorNavItems(locale);
 
   const [flow, setFlow] = useState<ActiveSimpleFlow>(null);
@@ -427,6 +430,30 @@ export function ContractorSimpleGuidedView({
               <span className="text-base font-bold text-[#F1EDE6] sm:text-lg">{tile.label}</span>
             </button>
           ))}
+          <button
+            type="button"
+            onClick={() => void navigate('/app/contractor/scopelock')}
+            className="flex min-h-[100px] cursor-pointer flex-col items-center justify-center gap-2.5 rounded-[8px] border border-[rgba(198,164,119,0.32)] bg-[#17181B] p-4 text-center transition-colors hover:border-[#C6A477] hover:bg-[#242528]"
+          >
+            <span>
+              <GitBranch className="h-8 w-8 text-[#C6A477]" aria-hidden="true" />
+            </span>
+            <span className="text-base font-bold text-[#F1EDE6] sm:text-lg">
+              {locale === 'kn' ? 'ಕೆಲಸ ಬದಲಾವಣೆ' : 'Work Changes'}
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={() => void navigate('/app/contractor/profitguard')}
+            className="flex min-h-[100px] cursor-pointer flex-col items-center justify-center gap-2.5 rounded-[8px] border border-[rgba(198,164,119,0.32)] bg-[#17181B] p-4 text-center transition-colors hover:border-[#C6A477] hover:bg-[#242528]"
+          >
+            <span>
+              <Layers className="h-8 w-8 text-[#C6A477]" aria-hidden="true" />
+            </span>
+            <span className="text-base font-bold text-[#F1EDE6] sm:text-lg">
+              {locale === 'kn' ? 'ಲಾಭ-ವೆಚ್ಚ ಎಚ್ಚರಿಕೆ' : 'Profit & Warnings'}
+            </span>
+          </button>
         </div>
       </div>
 

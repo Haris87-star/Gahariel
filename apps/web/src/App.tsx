@@ -58,6 +58,8 @@ const ContractorPaymentsPage = lazy(() =>
   })),
 );
 const ContractorLabourPage = lazy(() => import('./routes/app/ContractorLabourPage.js'));
+const ContractorScopeLockPage = lazy(() => import('./routes/app/ContractorScopeLockPage.js'));
+const ContractorProfitGuardPage = lazy(() => import('./routes/app/ContractorProfitGuardPage.js'));
 const SecuritySettingsPage = lazy(() => import('./routes/app/SecuritySettingsPage.js'));
 const CustomerWorkspacePage = lazy(() =>
   import('./routes/app/RoleWorkspacePages.js').then((m) => ({ default: m.CustomerWorkspacePage })),
@@ -173,6 +175,17 @@ export function AppRoutes() {
           <Route path="/app/contractor/expenses" element={<ContractorExpensesPage />} />
           <Route path="/app/contractor/payments" element={<ContractorPaymentsPage />} />
           <Route path="/app/contractor/labour" element={<ContractorLabourPage />} />
+          <Route path="/app/contractor/scopelock" element={<ContractorScopeLockPage />} />
+          <Route path="/app/contractor/scopelock/:crId" element={<ContractorScopeLockPage />} />
+          <Route
+            path="/app/contractor/projects/:projectId/scopelock"
+            element={<ContractorScopeLockPage />}
+          />
+          <Route path="/app/contractor/profitguard" element={<ContractorProfitGuardPage />} />
+          <Route
+            path="/app/contractor/projects/:projectId/profitguard"
+            element={<ContractorProfitGuardPage />}
+          />
           <Route path="/app/customer" element={<CustomerWorkspacePage />} />
           <Route path="/app/worker" element={<WorkerWorkspacePage />} />
           <Route path="/app/supervisor" element={<SupervisorWorkspacePage />} />

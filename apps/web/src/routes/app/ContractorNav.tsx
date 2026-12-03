@@ -1,9 +1,11 @@
 import {
   FileSignature,
   FileSpreadsheet,
+  GitBranch,
   HardHat,
   IndianRupee,
   KeyRound,
+  Layers,
   LayoutGrid,
   Mic,
   ReceiptText,
@@ -46,6 +48,16 @@ export function useContractorNavItems(locale: Locale): NavItem[] {
       to: '/app/contractor/contracts',
       label: locale === 'kn' ? 'ಒಪ್ಪಂದಗಳು' : 'Agreements',
       icon: <FileSignature className="h-5 w-5" aria-hidden="true" />,
+    },
+    {
+      to: '/app/contractor/scopelock',
+      label: locale === 'kn' ? 'ಕೆಲಸ ಬದಲಾವಣೆ' : 'ScopeLock',
+      icon: <GitBranch className="h-5 w-5" aria-hidden="true" />,
+    },
+    {
+      to: '/app/contractor/profitguard',
+      label: locale === 'kn' ? 'ಲಾಭ-ವೆಚ್ಚ' : 'ProfitGuard',
+      icon: <Layers className="h-5 w-5" aria-hidden="true" />,
     },
     {
       to: '/app/contractor/payments',
@@ -91,6 +103,18 @@ export function ContractorSubNav({ locale }: { locale: Locale }) {
       en: 'Agreements',
       kn: 'ಒಪ್ಪಂದಗಳು',
       icon: <FileSignature className="h-4 w-4" aria-hidden="true" />,
+    },
+    {
+      to: '/app/contractor/scopelock',
+      en: 'ScopeLock',
+      kn: 'ಬದಲಾವಣೆಗಳು',
+      icon: <GitBranch className="h-4 w-4" aria-hidden="true" />,
+    },
+    {
+      to: '/app/contractor/profitguard',
+      en: 'ProfitGuard',
+      kn: 'ಲಾಭ-ವೆಚ್ಚ',
+      icon: <Layers className="h-4 w-4" aria-hidden="true" />,
     },
     {
       to: '/app/contractor/expenses',

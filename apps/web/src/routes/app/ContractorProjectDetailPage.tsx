@@ -6,8 +6,10 @@ import {
   CheckCircle2,
   FileSignature,
   FileSpreadsheet,
+  GitBranch,
   HardHat,
   IndianRupee,
+  Layers,
   Plus,
   ReceiptText,
   Trash2,
@@ -411,6 +413,20 @@ export default function ContractorProjectDetailPage() {
                 >
                   <FileSignature className="h-4 w-4 text-[#C6A477]" aria-hidden="true" />
                   <span>{locale === 'kn' ? 'ಒಪ್ಪಂದಗಳು' : 'SmartContract v1'}</span>
+                </Link>
+                <Link
+                  to={`/app/contractor/projects/${project.id}/scopelock`}
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] border border-[rgba(198,164,119,0.4)] bg-[#101113] px-3.5 py-2 text-sm font-medium text-[#F1EDE6] hover:border-[#C6A477]"
+                >
+                  <GitBranch className="h-4 w-4 text-[#C6A477]" aria-hidden="true" />
+                  <span>{locale === 'kn' ? 'ಕೆಲಸ ಬದಲಾವಣೆ (ScopeLock)' : 'ScopeLock Changes'}</span>
+                </Link>
+                <Link
+                  to={`/app/contractor/projects/${project.id}/profitguard`}
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] border border-[rgba(198,164,119,0.4)] bg-[#101113] px-3.5 py-2 text-sm font-medium text-[#F1EDE6] hover:border-[#C6A477]"
+                >
+                  <Layers className="h-4 w-4 text-[#C6A477]" aria-hidden="true" />
+                  <span>{locale === 'kn' ? 'ಲಾಭ-ವೆಚ್ಚ (ProfitGuard)' : 'ProfitGuard Forecast'}</span>
                 </Link>
                 <Link
                   to={`/app/contractor/expenses?projectId=${project.id}`}

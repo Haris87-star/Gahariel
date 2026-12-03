@@ -41,7 +41,7 @@ export async function apiRequest<TOutput>(
   path: string,
   schema: z.ZodType<TOutput>,
   options: {
-    method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
+    method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
     body?: unknown;
     csrfToken?: string | null;
   } = {},

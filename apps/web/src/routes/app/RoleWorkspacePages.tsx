@@ -13,17 +13,21 @@ import {
   Wallet,
 } from 'lucide-react';
 import {
+  Button,
   DataTable,
   EmptyState,
+  InputField,
   LoadingState,
   MoneyAmount,
   StatusIndicator,
   SurfaceCard,
+  useToast,
 } from '@nirmaan/ui';
 import { z } from 'zod';
 import { localizeApiError } from '../../i18n/errorMessages.js';
 import { apiRequest } from '../../lib/apiClient.js';
 import { humanizeStatus } from '../../i18n/statusLabels.js';
+import { CHANGE_TYPES } from './ContractorScopeLockPage.js';
 import { useAuth } from '../../state/AuthContext.js';
 import { usePreferences } from '../../state/PreferencesContext.js';
 import { AuthenticatedShell } from './AppShellGuards.js';
@@ -76,10 +80,90 @@ function useAssignedProjects(locale: 'kn' | 'en') {
   return { loading, projects, error };
 }
 
+const customerCrSchema = z.object({
+  id: z.string(),
+  crNumber: z.string(),
+  changeType: z.string(),
+  title: z.string(),
+  description: z.string(),
+  state: z.string(),
+  isBaseVersionCurrent: z.boolean(),
+  netCustomerDeltaPaise: z.number(),
+  completedWorkValuePaise: z.number(),
+  recoverableMaterialCreditPaise: z.number(),
+  nonRecoverableMaterialPaise: z.number(),
+  taxDeltaPaise: z.number(),
+  scheduleImpactDays: z.number(),
+  version: z.number(),
+});
+
 export function CustomerWorkspacePage() {
-  const { activeMembership } = useAuth();
-  const { locale, t } = usePreferences();
+  const { activeMembership, csrfToken } = useAuth();
+  const { locale, isOnline, t } = usePreferences();
+  const { pushToast } = useToast();
   const { loading, projects, error } = useAssignedProjects(locale);
+  const [customerCrs, setCustomerCrs] = useState<z.infer<typeof customerCrSchema>[]>([]);
+  const [crComment, setCrComment] = useState('');
+  const [actingCrId, setActingCrId] = useState<string | null>(null);
+
+  async function refreshCustomerCrs() {
+    try {
+      const res = await apiRequest(
+        '/api/v1/change-requests',
+        z.object({ changeRequests: z.array(customerCrSchema) }),
+      );
+      setCustomerCrs(res.data.changeRequests);
+    } catch {
+      // Handled gracefully when no active change requests are shared yet
+    }
+  }
+
+  useEffect(() => {
+    void Promise.resolve().then(() => refreshCustomerCrs());
+  }, []);
+
+  async function handleCustomerDecision(
+    cr: z.infer<typeof customerCrSchema>,
+    targetState: 'customer_approved' | 'clarification_requested' | 'disputed' | 'rejected',
+  ) {
+    setActingCrId(cr.id);
+    try {
+      await apiRequest(
+        `/api/v1/change-requests/${cr.id}/transition`,
+        z.object({ changeRequestId: z.string(), state: z.string() }),
+        {
+          method: 'POST',
+          csrfToken,
+          body: {
+            targetState,
+            expectedVersion: cr.version,
+            ...(targetState === 'customer_approved'
+              ? { customerApprovalMode: 'in_app_customer_approved' }
+              : {}),
+            ...(crComment.trim() ? { comment: crComment.trim() } : {}),
+          },
+        },
+      );
+      setCrComment('');
+      pushToast({
+        title: humanizeStatus(targetState, locale).label,
+        tone: targetState === 'customer_approved' ? 'verified' : 'attention',
+      });
+      await refreshCustomerCrs();
+    } catch (err) {
+      pushToast({
+        title: localizeApiError(
+          err,
+          locale,
+          'Unable to submit homeowner response.',
+          'ನಿಮ್ಮ ಪ್ರತಿಕ್ರಿಯೆಯನ್ನು ಸಲ್ಲಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.',
+        ),
+        tone: 'critical',
+      });
+    } finally {
+      setActingCrId(null);
+    }
+  }
 
   const homeownerSections = [
     {
@@ -186,6 +270,133 @@ export function CustomerWorkspacePage() {
             })}
           </div>
         )}
+
+        {/* Customer ScopeLock Work-Change Review & Approval Section */}
+        <section className="space-y-4" aria-labelledby="customer-scopelock-heading">
+          <h2
+            id="customer-scopelock-heading"
+            className="font-editorial text-2xl font-semibold text-[#F1EDE6]"
+          >
+            {locale === 'kn'
+              ? 'ಕೆಲಸದ ಬದಲಾವಣೆ ಪರಿಶೀಲನೆ (ಸ್ಕೋಪ್‌ಲಾಕ್)'
+              : 'Work Change Approvals (ScopeLock)'}
+          </h2>
+          {customerCrs.length === 0 ? (
+            <SurfaceCard>
+              <p className="text-sm text-[#929395]">
+                {locale === 'kn'
+                  ? 'ಪ್ರಸ್ತುತ ನಿಮ್ಮ ಅನುಮೋದನೆಗೆ ಯಾವುದೇ ಕೆಲಸದ ಬದಲಾವಣೆ ವಿನಂತಿಗಳಿಲ್ಲ.'
+                  : 'No work change requests have been sent for your review yet.'}
+              </p>
+            </SurfaceCard>
+          ) : (
+            <div className="space-y-4">
+              {customerCrs.map((cr) => {
+                const st = humanizeStatus(cr.state, locale);
+                const typeLabel =
+                  CHANGE_TYPES.find((c) => c.value === cr.changeType)?.[locale] ?? cr.changeType;
+                return (
+                  <SurfaceCard key={cr.id} elevated={cr.state === 'contractor_approved'}>
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div>
+                        <p className="font-mono text-xs text-[#C6A477]">
+                          {cr.crNumber} · {typeLabel}
+                        </p>
+                        <h3 className="mt-1 font-editorial text-xl font-semibold text-[#F1EDE6]">
+                          {cr.title}
+                        </h3>
+                        <p className="mt-1 text-sm text-[#b9babd]">{cr.description}</p>
+                      </div>
+                      <div className="text-right">
+                        <StatusIndicator tone={st.tone} label={st.label} />
+                        <p className="mt-2 font-editorial text-2xl font-bold text-[#F1EDE6]">
+                          <MoneyAmount paise={cr.netCustomerDeltaPaise} showSign />
+                        </p>
+                        <p className="text-xs text-[#929395]">
+                          {locale === 'kn'
+                            ? `ಕಾಲಾವಧಿ ಬದಲಾವಣೆ: ${cr.scheduleImpactDays} ದಿನ`
+                            : `Schedule impact: ${cr.scheduleImpactDays} days`}
+                        </p>
+                      </div>
+                    </div>
+
+                    {cr.recoverableMaterialCreditPaise > 0 || cr.nonRecoverableMaterialPaise > 0 ? (
+                      <p className="mt-3 text-xs text-[#b9babd]">
+                        {locale === 'kn' ? 'ಸಾಮಗ್ರಿ ಮರುಪಡೆಯುವಿಕೆ ಕ್ರೆಡಿಟ್:' : 'Material recovery credit:'}{' '}
+                        <MoneyAmount paise={cr.recoverableMaterialCreditPaise} /> ·{' '}
+                        {locale === 'kn' ? 'ಮರುಪಡೆಯಲಾಗದ ಸಾಮಗ್ರಿ:' : 'Non-recoverable:'}{' '}
+                        <MoneyAmount paise={cr.nonRecoverableMaterialPaise} />
+                      </p>
+                    ) : null}
+
+                    {cr.state === 'contractor_approved' ? (
+                      <div className="mt-4 space-y-3 border-t border-[rgba(241,237,230,0.12)] pt-4">
+                        {!cr.isBaseVersionCurrent ? (
+                          <StatusIndicator
+                            tone="attention"
+                            label={
+                              locale === 'kn'
+                                ? 'ಒಪ್ಪಂದ ಆವೃತ್ತಿ ನವೀಕರಿಸಲಾಗಿದೆ — ಗುತ್ತಿಗೆದಾರರು ರೀಬೇಸ್ ಮಾಡಿದ ನಂತರ ಅನುಮೋದಿಸಿ.'
+                                : 'Agreement updated recently — ask your contractor to rebase before approval.'
+                            }
+                          />
+                        ) : null}
+                        <InputField
+                          label={
+                            locale === 'kn'
+                              ? 'ನಿಮ್ಮ ಟಿಪ್ಪಣಿ / ಪ್ರಶ್ನೆ (ಐಚ್ಛಿಕ)'
+                              : 'Your Note / Question (optional)'
+                          }
+                          value={crComment}
+                          onChange={(e) => setCrComment(e.target.value)}
+                        />
+                        <div className="flex flex-wrap gap-2">
+                          <Button
+                            type="button"
+                            loading={actingCrId === cr.id}
+                            disabled={!isOnline || !cr.isBaseVersionCurrent}
+                            onClick={() => void handleCustomerDecision(cr, 'customer_approved')}
+                          >
+                            {locale === 'kn' ? 'ಬದಲಾವಣೆಗೆ ಒಪ್ಪಿಗೆ ನೀಡಿ' : 'Approve Work Change'}
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="secondary"
+                            loading={actingCrId === cr.id}
+                            disabled={!isOnline}
+                            onClick={() =>
+                              void handleCustomerDecision(cr, 'clarification_requested')
+                            }
+                          >
+                            {locale === 'kn' ? 'ಸ್ಪಷ್ಟನೆ ಕೇಳಿ' : 'Ask Clarification'}
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            loading={actingCrId === cr.id}
+                            disabled={!isOnline}
+                            onClick={() => void handleCustomerDecision(cr, 'disputed')}
+                          >
+                            {locale === 'kn' ? 'ವಿವಾದ ದಾಖಲಿಸಿ' : 'Raise Dispute'}
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="danger"
+                            loading={actingCrId === cr.id}
+                            disabled={!isOnline}
+                            onClick={() => void handleCustomerDecision(cr, 'rejected')}
+                          >
+                            {locale === 'kn' ? 'ನಿರಾಕರಿಸಿ' : 'Decline'}
+                          </Button>
+                        </div>
+                      </div>
+                    ) : null}
+                  </SurfaceCard>
+                );
+              })}
+            </div>
+          )}
+        </section>
 
         {/* Homeowner Focus Priorities (Distinct From Contractor Accounting Console) */}
         <section className="divide-y divide-[rgba(198,164,119,0.16)] border-y border-[rgba(198,164,119,0.16)]">
