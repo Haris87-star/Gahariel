@@ -9,6 +9,8 @@
 
 ## 1. Executive Summary & Core Problem
 
+**Primary Product Standard — Literacy-Independent Operation:** The founder's father (first intended pilot) is an experienced construction contractor who cannot read or write. Kannada UI translation alone is insufficient. Nirmaan Nexus MUST progressively enable him to run essential daily construction operations independently—recording attendance, cash advances, expenses, customer payments, hearing outstanding balances, preparing voice-assisted quotations, protecting extra work with ScopeLock, and sending client progress updates—without depending on reading, writing, English literacy, external calculators, spreadsheets, or continuous founder assistance. Automated accessibility checks never substitute for human usability verification with a representative non-literate user.
+
 Small and mid-sized residential and commercial building contractors in India manage projects worth ₹25 lakhs to ₹5+ crores using fragmented paper notebooks, verbal commitments, WhatsApp voice messages, and informal spreadsheets. This creates four severe operational failures:
 
 1. **Uncontrolled Scope Creep:** Customers frequently change tiles, electrical points, dimensions, or cancel partially built work mid-project. Without structured change orders, contractors absorb unbilled material/labour losses or face disputes over final bills.
@@ -68,6 +70,19 @@ Given the **December 25, 2026** private demonstration target (23 days from Phase
   - Native Android wrapper / on-device WASM ASR exploration if browser speech proves insufficient in field trials.
 
 ---
+
+- **Voice-First Operational Capabilities (Staged Across Phases 5–7+):**
+  - **Voice-First Contractor Operating Mode:** Prominent microphone control, recognizable operational icons, worker photos (with consent) or spoken name selection, spoken Kannada navigation/instructions/summaries, replay buttons, guided error recovery, minimal typing, consistent screens, and full-screen Confirm/Fix controls requiring zero toast reading.
+  - **LabourTrack Saturday Weekly Settlement:** Spoken worker selection, daily/half-day attendance, historical rate snapshots, cash advances, weekly settlements, partial payouts, carry-forward balances, spoken wage summaries, printable settlement records, duplicate-advance protection, and zero double-counting between advances/payouts and general expenses.
+  - **Voice-to-Quotation & Billing:** Structured Kannada speech -> unconfirmed draft quotation/measurement/payment-request line items using deterministic domain calculators, clarification prompts for ambiguous rates/quantities, bilingual printouts—never inventing rates, legal terms, tax classifications, or client consent.
+  - **Voice-Originated ScopeLock & ClientConnect:** Spoken change requests preserving agreed-vs-requested work, client provenance, cost/schedule impact, recoverable material credits, explicit contractor confirmation + authenticated customer approval; optional voice-originated daily client updates shareable via manually initiated authenticated WhatsApp links (never unrestricted public financial links).
+  - **MaterialPulse & Supplier Ecosystem (Future P1/P2):** Voice material requests, receipt photo OCR (strictly as unconfirmed drafts post privacy/accuracy review), supplier quotes/deliveries, and disclosed distributor commissions only after commercial supplier agreements—never live payments, commissions, or private procurement data resale during pilot.
+
+- **Commercial SaaS Revenue Roadmap (Post-Demo Validation; ₹0 Expenditure Preserved Now):**
+  1. **Contractor Premium Operational Tools** (multi-site workflows, advanced VoiceOS & exports).
+  2. **Homeowner Premium Transparency & Reporting** (enhanced progress/documentation timelines).
+  3. **Supplier Procurement & Disclosed Distributor Commissions** (requires explicit commercial agreements, disclosed commission terms, and privacy consent—disabled during pilot).
+     _(No paid subscriptions, billing cards, or synthetic revenue forecasts are enabled prior to explicit founder authorization.)_
 
 ## 4. Integrated Module Map (20 Coherent Modules)
 

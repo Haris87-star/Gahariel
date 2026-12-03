@@ -22,7 +22,7 @@ This file establishes mandatory, persistent rules for all future engineering ses
 2. **Estimates vs. Actuals:** ProfitGuard MUST never blend estimated costs, committed POs, and actual posted expenses into a single unlabelled figure.
 3. **No Invented Rates or Fake Stats:** Never hardcode material rates, sample profit margins, or synthetic dashboard KPIs in production code. All sample fixtures belong strictly under `db/seeds/` and test files.
 4. **No Automatic Penalties or Liability Assignment:** ScopeLock must never auto-apply cancellation fees or fault attribution; all settlements follow documented costs, contract terms, and explicit authorized approvals.
-5. **Append-Only Legal & Audit History:** Approved `contract_versions`, `change_request_events`, and `audit_logs` are strictly immutable. Corrections create new superseding records or reversing ledger entries—never destructive `UPDATE`/`DELETE`.
+5. **Append-Only Legal & Audit History:** Approved `contract_versions`, `change_request_events`, and `audit_logs` are strictly append-only, auditable, tamper-evident records (`RAISE(ABORT)` database guards + SHA-256 digests where supported; never claim records are "absolutely tamper-proof"). Corrections create new superseding records or reversing ledger entries—never destructive `UPDATE`/`DELETE`.
 6. **AI Input vs. Final Record Boundary:** Any AI/speech parser output creates a `draft` record requiring explicit human confirmation before mutating authoritative financial or contractual state.
 
 ---
@@ -45,7 +45,7 @@ This file establishes mandatory, persistent rules for all future engineering ses
 1. **Honest Sync State:** Offline mutations queued in IndexedDB MUST display clear pending/failed states. **Never** display a change-order approval, contract signature, or payment receipt as finalized until the server returns `200`/`201` confirmation.
 2. **Idempotency:** Every mutating POST/PUT/PATCH endpoint supporting offline replay MUST require and enforce an `idempotency_key` (`client_mutation_id`).
 3. **Shared-Device Cleanup:** Logging out MUST clear user/tenant IndexedDB stores, cached private API responses in Cache Storage, and in-memory state.
-4. **VoiceOS Honesty & Fallback:** Never assume browser `SpeechRecognition` works offline for Kannada (`kn-IN`). Always pair voice controls with large recognizable icons, prerecorded Kannada audio cues, explicit confirm/cancel buttons, and local audio-note draft fallback when offline or unsupported.
+4. **VoiceOS Honesty & Literacy-Independent Primary Standard:** The founder's father is an experienced contractor who cannot read or write; Kannada translation alone is insufficient. Treat literacy-independent usability (one prominent microphone control, recognizable icons, worker photos with consent or spoken name selection, spoken Kannada navigation/instructions/read-back summaries, replay audio buttons, large visual Yes/Fix confirmation screens, minimal typing, zero reliance on reading toast errors, and never silently substituting English/Hindi audio when Kannada TTS is missing) as a primary product requirement—never an optional enhancement. Never assume browser `SpeechRecognition` works offline for `kn-IN`; maintain local prerecorded guidance and numeric keypad fallbacks. Do not claim literacy-independent usability until representative human testing completes.
 
 ---
 

@@ -131,6 +131,7 @@ export function ContractorSimpleGuidedView({
   const [selectedWorkerId, setSelectedWorkerId] = useState(workers[0]?.id ?? '');
   const [attStatus, setAttStatus] = useState<'present' | 'half_day' | 'absent'>('present');
   const [confirmReady, setConfirmReady] = useState(false);
+  const [flowMutationId, setFlowMutationId] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   const effectiveSiteId = selectedSiteId || projects[0]?.id || '';
@@ -139,12 +140,14 @@ export function ContractorSimpleGuidedView({
   function openFlow(next: ActiveSimpleFlow) {
     setAmountDigits('');
     setConfirmReady(false);
+    setFlowMutationId(createMutationId());
     if (!selectedSiteId && projects[0]) setSelectedSiteId(projects[0].id);
     if (!selectedWorkerId && workers[0]) setSelectedWorkerId(workers[0].id);
     setFlow(next);
   }
 
   async function submitSimpleExpense() {
+    if (submitting) return;
     const amountPaise = parseRupeesToPaise(amountDigits);
     if (!effectiveSiteId || !amountPaise || amountPaise <= 0) {
       pushToast({
@@ -174,7 +177,7 @@ export function ContractorSimpleGuidedView({
             expenseDate: todayIsoIst(),
             paymentState: 'paid',
             confirmedByUser: true,
-            clientMutationId: createMutationId(),
+            clientMutationId: flowMutationId || createMutationId(),
           },
         },
       );
@@ -218,7 +221,7 @@ export function ContractorSimpleGuidedView({
             status: 'confirmed',
             amountPaise,
             receivedAt: todayIsoIst(),
-            clientMutationId: createMutationId(),
+            clientMutationId: flowMutationId || createMutationId(),
           },
         },
       );

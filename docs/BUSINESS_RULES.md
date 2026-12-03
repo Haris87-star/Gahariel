@@ -50,3 +50,12 @@ This document codifies the non-negotiable operational rules spanning constructio
 
 - **BR-15 (Tenant Suspension Behavior):** Suspending a tenant disables mutating APIs and member logins except read-only export/recovery requests by `contractor_owner`, preserving data integrity for dispute/export compliance.
 - **BR-16 (Audited Support Access):** `platform_admin` cannot inspect tenant project financials unless `contractor_owner` creates a `support_access_grants` record with explicit `reason` and `expires_at` (`<= 24 hours`).
+
+---
+
+## 7. Literacy-Independent Integrity, Cost Separation & Commercial Rules
+
+- **BR-17 (Zero Expense Double-Counting Across Wages & Advances):** Worker cash advances, Saturday weekly wage settlements, and partial payouts live exclusively in `wage_ledgers` and `cashOutflowPaise` (`expensesPaidPaise + wagesPaidTotalPaise`). They MUST NEVER be duplicated into non-wage material/overhead `expenses`.
+- **BR-18 (Spoken Read-Back & Duplicate Advance Guard):** Every voice-originated financial entry (advance, wage settlement, expense, payment, quotation line, ScopeLock delta) requires spoken/visual read-back of worker/party, transaction type, and rupee amount + explicit human confirmation before commit, and warns against duplicate same-worker same-day advances.
+- **BR-19 (Honest Audit Trail Terminology):** UI, legal printouts, and docs MUST describe cryptographic SHA-256 snapshots and `audit_logs` as **auditable, tamper-evident records** rather than claiming absolute tamper-proof impossibility.
+- **BR-20 (Draft-Only OCR & Commercial Boundaries):** Future material receipt OCR extracts MUST enter as unconfirmed drafts; supplier bulk-procurement or disclosed distributor commission models require executed commercial supplier agreements and explicit privacy/pricing disclosure—never secret markups or contractor data sharing.

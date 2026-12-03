@@ -1092,4 +1092,576 @@ describe('Phase 3 Contractor Business Core — Multi-Tenant Security, Immutabili
     await db.prepare(`UPDATE tenants SET status = 'active' WHERE id = ?1`).bind(tenantAId).run();
     expect((await api('/api/v1/customers', { cookie: tenantAContractorCookie })).status).toBe(200);
   });
+
+  it('exercises financial edge cases: draft edits, atomic replacement expense reversal, payment reversal/overpayment, wage advances, overflow & concurrent idempotency', async () => {
+    // Customer read/update & Project update + termination protection on Project A1
+    expect((await api('/api/v1/customers', { cookie: tenantAContractorCookie })).status).toBe(200);
+    const cDet = await api(`/api/v1/customers/${customerAId}`, { cookie: tenantAContractorCookie });
+    expect(cDet.status).toBe(200);
+    expect(
+      (
+        await api(`/api/v1/customers/${customerAId}`, {
+          method: 'PATCH',
+          cookie: tenantAContractorCookie,
+          csrfToken: tenantAContractorCsrf,
+          body: { expectedVersion: 1, requirementsNotes: 'Updated compound wall details' },
+        })
+      ).status,
+    ).toBe(200);
+
+    const projDet = await (
+      await api(`/api/v1/projects/${projectA1Id}`, { cookie: tenantAContractorCookie })
+    ).json<{ data: { project: { version: number } } }>();
+    const projVersion = projDet.data.project.version;
+
+    // Stale version rejected cleanly
+    expect(
+      (
+        await api(`/api/v1/projects/${projectA1Id}`, {
+          method: 'PATCH',
+          cookie: tenantAContractorCookie,
+          csrfToken: tenantAContractorCsrf,
+          body: { expectedVersion: projVersion - 1, status: 'active' },
+        })
+      ).status,
+    ).toBe(409);
+
+    // Current version termination blocked cleanly (has contracts/expenses/payments)
+    expect(
+      (
+        await api(`/api/v1/projects/${projectA1Id}`, {
+          method: 'PATCH',
+          cookie: tenantAContractorCookie,
+          csrfToken: tenantAContractorCsrf,
+          body: { expectedVersion: projVersion, status: 'terminated' },
+        })
+      ).status,
+    ).toBe(409);
+
+    expect(
+      (
+        await api(`/api/v1/projects/${projectA1Id}`, {
+          method: 'PATCH',
+          cookie: tenantAContractorCookie,
+          csrfToken: tenantAContractorCsrf,
+          body: { expectedVersion: projVersion, status: 'active' },
+        })
+      ).status,
+    ).toBe(200);
+
+    // Edit rev2 draft quotation before issue -> test exclusive_itemized discount math
+    expect(
+      (
+        await api(`/api/v1/quotations/${quoteA1Rev2Id}`, {
+          method: 'PATCH',
+          cookie: tenantAContractorCookie,
+          csrfToken: tenantAContractorCsrf,
+          body: {
+            expectedVersion: 1,
+            discountPaise: 1_000_000,
+            taxMode: 'exclusive_itemized',
+            items: [
+              {
+                description: 'Foundation Steel & Concrete',
+                unit: 'sqft',
+                quantityMilli: 100_000,
+                unitRatePaise: 200_000,
+                estimatedCostRatePaise: 150_000,
+                taxBps: 1800,
+              },
+            ],
+          },
+        })
+      ).status,
+    ).toBe(200);
+    // Stale version conflict check on rev2 draft
+    expect(
+      (
+        await api(`/api/v1/quotations/${quoteA1Rev2Id}`, {
+          method: 'PATCH',
+          cookie: tenantAContractorCookie,
+          csrfToken: tenantAContractorCsrf,
+          body: { expectedVersion: 1, discountPaise: 0 },
+        })
+      ).status,
+    ).toBe(409);
+
+    // Contract list, draft update, and versions endpoint
+    expect((await api('/api/v1/contracts', { cookie: tenantAContractorCookie })).status).toBe(200);
+    expect(
+      (
+        await api(`/api/v1/projects/${projectA1Id}/contracts/${contractA1Id}/versions`, {
+          cookie: tenantAContractorCookie,
+        })
+      ).status,
+    ).toBe(200);
+    const cDraftRes = await api(`/api/v1/projects/${projectA1Id}/contracts`, {
+      method: 'POST',
+      cookie: tenantAContractorCookie,
+      csrfToken: tenantAContractorCsrf,
+      body: {
+        title: 'Boundary Wall Addendum Draft',
+        scopeSummary: 'Compound wall masonry work',
+        materialResponsibility: 'Contractor supplies blocks.',
+        labourResponsibility: 'Contractor provides masons.',
+        agreedAmountPaise: 5_000_000,
+        termsText: 'Due on completion.',
+      },
+    });
+    expect(cDraftRes.status).toBe(201);
+    const cDraftId = (await cDraftRes.json<{ data: { contract: { id: string } } }>()).data.contract
+      .id;
+    expect(
+      (
+        await api(`/api/v1/contracts/${cDraftId}`, {
+          method: 'PATCH',
+          cookie: tenantAContractorCookie,
+          csrfToken: tenantAContractorCsrf,
+          body: { expectedVersion: 1, agreedAmountPaise: 5_500_000 },
+        })
+      ).status,
+    ).toBe(200);
+
+    // Custom expense category + filtered GET /expenses + atomic replacement reversal
+    const catRes = await api('/api/v1/expense-categories', {
+      method: 'POST',
+      cookie: tenantAContractorCookie,
+      csrfToken: tenantAContractorCsrf,
+      body: { labelEn: 'Waterproofing Chemicals', labelKn: 'ಜಲನಿರೋಧಕ ರಾಸಾಯನಿಕ' },
+    });
+    expect(catRes.status).toBe(201);
+    const customCatId = (await catRes.json<{ data: { category: { id: string } } }>()).data.category
+      .id;
+    expect(
+      (await api('/api/v1/expense-categories', { cookie: tenantAContractorCookie })).status,
+    ).toBe(200);
+
+    const custExpRes = await api('/api/v1/expenses', {
+      method: 'POST',
+      cookie: tenantAContractorCookie,
+      csrfToken: tenantAContractorCsrf,
+      body: {
+        expenseScope: 'project',
+        projectId: projectA1Id,
+        category: 'custom',
+        customCategoryId: customCatId,
+        description: 'Dr Fixit waterproofing drum',
+        amountPaise: 900_000,
+        taxPaise: 0,
+        expenseDate: '2026-12-03',
+        paymentMethod: 'upi',
+        paymentState: 'paid',
+        confirmedByUser: true,
+      },
+    });
+    expect(custExpRes.status).toBe(201);
+    const custExpId = (await custExpRes.json<{ data: { expense: { id: string } } }>()).data.expense
+      .id;
+
+    // Reverse with atomic replacement expense
+    const repRevRes = await api(`/api/v1/expenses/${custExpId}/reverse`, {
+      method: 'POST',
+      cookie: tenantAContractorCookie,
+      csrfToken: tenantAContractorCsrf,
+      body: {
+        reason: 'Correct amount from 9,000 to 8,500',
+        replacementExpense: {
+          expenseScope: 'project',
+          projectId: projectA1Id,
+          category: 'custom',
+          customCategoryId: customCatId,
+          description: 'Dr Fixit waterproofing drum corrected',
+          amountPaise: 850_000,
+          taxPaise: 0,
+          expenseDate: '2026-12-03',
+          paymentMethod: 'upi',
+          paymentState: 'paid',
+          confirmedByUser: true,
+        },
+      },
+    });
+    expect(repRevRes.status).toBe(200);
+    expect(
+      (
+        await api(`/api/v1/expenses?projectId=${projectA1Id}&scope=project&month=2026-12&q=fixit`, {
+          cookie: tenantAContractorCookie,
+        })
+      ).status,
+    ).toBe(200);
+
+    // Concurrent idempotent expense submissions: same Idempotency-Key in Promise.all
+    const concurrentKey = '22222222-2222-4222-8222-222222222222';
+    const concBody = {
+      expenseScope: 'project',
+      projectId: projectA1Id,
+      category: 'bricks_blocks',
+      description: 'Concurrent brick load check',
+      amountPaise: 1_200_000,
+      taxPaise: 0,
+      expenseDate: '2026-12-03',
+      paymentMethod: 'cash',
+      paymentState: 'paid',
+      confirmedByUser: true,
+    };
+    const [c1, c2] = await Promise.all([
+      api('/api/v1/expenses', {
+        method: 'POST',
+        cookie: tenantAContractorCookie,
+        csrfToken: tenantAContractorCsrf,
+        headers: { 'Idempotency-Key': concurrentKey },
+        body: concBody,
+      }),
+      api('/api/v1/expenses', {
+        method: 'POST',
+        cookie: tenantAContractorCookie,
+        csrfToken: tenantAContractorCsrf,
+        headers: { 'Idempotency-Key': concurrentKey },
+        body: concBody,
+      }),
+    ]);
+    expect([c1.status, c2.status]).toContain(201);
+    const concCount = await db
+      .prepare(
+        `SELECT COUNT(*) AS cnt FROM expenses WHERE tenant_id = ?1 AND description = 'Concurrent brick load check'`,
+      )
+      .bind(tenantAId)
+      .first<{ cnt: number }>();
+    expect(concCount?.cnt).toBe(1);
+
+    // Integer overflow & invalid negative inputs rejected cleanly
+    expect(
+      (
+        await api('/api/v1/expenses', {
+          method: 'POST',
+          cookie: tenantAContractorCookie,
+          csrfToken: tenantAContractorCsrf,
+          body: { ...concBody, amountPaise: 1_000_000_000_001 },
+        })
+      ).status,
+    ).toBe(400);
+    expect(
+      (
+        await api('/api/v1/expenses', {
+          method: 'POST',
+          cookie: tenantAContractorCookie,
+          csrfToken: tenantAContractorCsrf,
+          body: { ...concBody, amountPaise: -500 },
+        })
+      ).status,
+    ).toBe(400);
+
+    // Overpayment, reversal validation, & double-reversal rejection
+    const overPay = await api(`/api/v1/projects/${projectA1Id}/payments`, {
+      method: 'POST',
+      cookie: tenantAContractorCookie,
+      csrfToken: tenantAContractorCsrf,
+      body: {
+        paymentKind: 'final',
+        method: 'bank_transfer',
+        status: 'confirmed',
+        amountPaise: 200_000_000,
+        receivedAt: '2026-12-03',
+      },
+    });
+    expect(overPay.status).toBe(201);
+    const overPayId = (await overPay.json<{ data: { payment: { id: string } } }>()).data.payment.id;
+    const payList = await (
+      await api(`/api/v1/payments?projectId=${projectA1Id}`, { cookie: tenantAContractorCookie })
+    ).json<{
+      data: {
+        summary: { customerOverpaymentCreditPaise: number; unallocatedPaymentsPaise: number };
+      };
+    }>();
+    expect(payList.data.summary.customerOverpaymentCreditPaise).toBeGreaterThan(0);
+    expect(payList.data.summary.unallocatedPaymentsPaise).toBeGreaterThan(0);
+
+    expect(
+      (
+        await api(`/api/v1/payments/${overPayId}/transition`, {
+          method: 'POST',
+          cookie: tenantAContractorCookie,
+          csrfToken: tenantAContractorCsrf,
+          body: { action: 'reverse' }, // missing reason -> 400
+        })
+      ).status,
+    ).toBe(400);
+    expect(
+      (
+        await api(`/api/v1/payments/${overPayId}/transition`, {
+          method: 'POST',
+          cookie: tenantAContractorCookie,
+          csrfToken: tenantAContractorCsrf,
+          body: { action: 'reverse', reason: 'Bank cheque bounced' },
+        })
+      ).status,
+    ).toBe(200);
+    expect(
+      (
+        await api(`/api/v1/payments/${overPayId}/transition`, {
+          method: 'POST',
+          cookie: tenantAContractorCookie,
+          csrfToken: tenantAContractorCsrf,
+          body: { action: 'reverse', reason: 'Retry' },
+        })
+      ).status,
+    ).toBe(409);
+
+    // Wage advance & negative/zero invalid checks + GET workers/attendance/wages/summary
+    expect(
+      (
+        await api('/api/v1/wages/entries', {
+          method: 'POST',
+          cookie: tenantAContractorCookie,
+          csrfToken: tenantAContractorCsrf,
+          body: {
+            workerId: workerA1Id,
+            projectId: projectA1Id,
+            entryType: 'advance',
+            amountPaise: 15_000,
+            paymentMethod: 'cash',
+            entryDate: '2026-12-03',
+          },
+        })
+      ).status,
+    ).toBe(201);
+    expect(
+      (
+        await api('/api/v1/wages/entries', {
+          method: 'POST',
+          cookie: tenantAContractorCookie,
+          csrfToken: tenantAContractorCsrf,
+          body: {
+            workerId: workerA1Id,
+            entryType: 'advance',
+            amountPaise: -500,
+            entryDate: '2026-12-03',
+          },
+        })
+      ).status,
+    ).toBe(422);
+    expect(
+      (
+        await api('/api/v1/wages/entries', {
+          method: 'POST',
+          cookie: tenantAContractorCookie,
+          csrfToken: tenantAContractorCsrf,
+          body: {
+            workerId: workerA1Id,
+            entryType: 'adjustment',
+            amountPaise: 0,
+            entryDate: '2026-12-03',
+          },
+        })
+      ).status,
+    ).toBe(422);
+    expect((await api('/api/v1/workers', { cookie: tenantAContractorCookie })).status).toBe(200);
+    expect((await api('/api/v1/attendance', { cookie: tenantAContractorCookie })).status).toBe(200);
+    expect((await api('/api/v1/wages/summary', { cookie: tenantAContractorCookie })).status).toBe(
+      200,
+    );
+  });
+
+  it('reconciles the deterministic worked example (₹5L contract, ₹1L received, ₹25k expense, 5x₹800 wages, ₹2k paid) across D1, APIs & dashboard', async () => {
+    const ownerC = await registerUser({
+      email: 'worked.owner@nirmaan.example',
+      displayName: 'Shivakumar Worked Owner',
+      businessName: 'Worked Reconciliation Builders',
+      accessCode: testerCode,
+    });
+
+    const pRes = await api('/api/v1/projects', {
+      method: 'POST',
+      cookie: ownerC.cookie,
+      csrfToken: ownerC.csrf,
+      body: {
+        code: 'WRK-500',
+        name: 'Worked Example Residence',
+        siteAddress: '10th Cross, Malleswaram',
+        city: 'Bengaluru',
+      },
+    });
+    expect(pRes.status).toBe(201);
+    const pId = (await pRes.json<{ data: { id: string } }>()).data.id;
+
+    // Agreed contract value: ₹5,00,000 (50,000,000 paise)
+    const ctrRes = await api(`/api/v1/projects/${pId}/contracts`, {
+      method: 'POST',
+      cookie: ownerC.cookie,
+      csrfToken: ownerC.csrf,
+      body: {
+        title: 'Fixed Residential Package',
+        scopeSummary: 'Worked reconciliation civil works',
+        materialResponsibility: 'Contractor supplies core materials.',
+        labourResponsibility: 'Contractor provides site crew.',
+        agreedAmountPaise: 50_000_000,
+        termsText: 'Agreed milestone schedule.',
+      },
+    });
+    expect(ctrRes.status).toBe(201);
+    const ctrId = (await ctrRes.json<{ data: { contract: { id: string } } }>()).data.contract.id;
+    expect(
+      (
+        await api(`/api/v1/contracts/${ctrId}/finalize`, {
+          method: 'POST',
+          cookie: ownerC.cookie,
+          csrfToken: ownerC.csrf,
+          body: {
+            expectedVersion: 1,
+            action: 'record_external_agreement',
+            provenance: 'externally_agreed_signed_copy',
+            externalAcceptedByName: 'Client Worked',
+            externalAcceptedAt: '2026-11-25',
+          },
+        })
+      ).status,
+    ).toBe(200);
+
+    // Confirmed customer payment: ₹1,00,000 (10,000,000 paise)
+    expect(
+      (
+        await api(`/api/v1/projects/${pId}/payments`, {
+          method: 'POST',
+          cookie: ownerC.cookie,
+          csrfToken: ownerC.csrf,
+          body: {
+            paymentKind: 'advance',
+            method: 'bank_transfer',
+            status: 'confirmed',
+            amountPaise: 10_000_000,
+            receivedAt: '2026-11-26',
+          },
+        })
+      ).status,
+    ).toBe(201);
+
+    // Paid non-wage expenses: ₹25,000 (2,500,000 paise)
+    expect(
+      (
+        await api(`/api/v1/projects/${pId}/expenses`, {
+          method: 'POST',
+          cookie: ownerC.cookie,
+          csrfToken: ownerC.csrf,
+          body: {
+            expenseScope: 'project',
+            projectId: pId,
+            category: 'cement',
+            description: 'Non-wage material purchase',
+            paymentMethod: 'upi',
+            amountPaise: 2_500_000,
+            taxPaise: 0,
+            expenseDate: '2026-11-26',
+            paymentState: 'paid',
+            confirmedByUser: true,
+          },
+        })
+      ).status,
+    ).toBe(201);
+
+    // Worker ₹800/day -> 5 full days (5 x 80,000 = 400,000 paise = ₹4,000) -> ₹2,000 payout
+    const wRes = await api('/api/v1/workers', {
+      method: 'POST',
+      cookie: ownerC.cookie,
+      csrfToken: ownerC.csrf,
+      body: {
+        displayName: 'Shankar Worked Mason',
+        tradeType: 'mason',
+        assignedProjectId: pId,
+        dailyRatePaise: 80_000,
+      },
+    });
+    expect(wRes.status).toBe(201);
+    const wId = (await wRes.json<{ data: { worker: { id: string } } }>()).data.worker.id;
+
+    for (const day of ['2026-11-26', '2026-11-27', '2026-11-28', '2026-11-29', '2026-11-30']) {
+      expect(
+        (
+          await api(`/api/v1/projects/${pId}/attendance`, {
+            method: 'POST',
+            cookie: ownerC.cookie,
+            csrfToken: ownerC.csrf,
+            body: { workerId: wId, workDate: day, attendanceStatus: 'present' },
+          })
+        ).status,
+      ).toBe(201);
+    }
+
+    expect(
+      (
+        await api('/api/v1/wages/entries', {
+          method: 'POST',
+          cookie: ownerC.cookie,
+          csrfToken: ownerC.csrf,
+          body: {
+            workerId: wId,
+            projectId: pId,
+            entryType: 'payout',
+            amountPaise: 200_000,
+            paymentMethod: 'cash',
+            entryDate: '2026-11-30',
+          },
+        })
+      ).status,
+    ).toBe(201);
+
+    // Verify stored D1 rows directly
+    const storedExpenses = await db
+      .prepare(`SELECT COALESCE(SUM(total_paise), 0) AS total FROM expenses WHERE tenant_id = ?1`)
+      .bind(ownerC.tenantId)
+      .first<{ total: number }>();
+    expect(storedExpenses?.total).toBe(2_500_000); // Zero wage payout double-counted into expenses!
+
+    // Verify Project Summary endpoint
+    const projSummaryRes = await api(`/api/v1/projects/${pId}/summary`, { cookie: ownerC.cookie });
+    expect(projSummaryRes.status).toBe(200);
+    const projSummaryText = await projSummaryRes.text();
+    expect(projSummaryText.toLowerCase()).not.toContain('"profit');
+    const projSummary = JSON.parse(projSummaryText) as {
+      data: {
+        summary: {
+          agreedContractValuePaise: number;
+          paymentsReceivedPaise: number;
+          outstandingCustomerBalancePaise: number;
+          expensesPaidPaise: number;
+          wagesEarnedPaise: number;
+          wagesPaidPaise: number;
+          outstandingWagesPaise: number;
+          cashOutflowPaise: number;
+          netOperatingCashMovementPaise: number;
+        };
+      };
+    };
+    expect(projSummary.data.summary.agreedContractValuePaise).toBe(50_000_000);
+    expect(projSummary.data.summary.paymentsReceivedPaise).toBe(10_000_000);
+    expect(projSummary.data.summary.outstandingCustomerBalancePaise).toBe(40_000_000);
+    expect(projSummary.data.summary.expensesPaidPaise).toBe(2_500_000);
+    expect(projSummary.data.summary.wagesEarnedPaise).toBe(400_000);
+    expect(projSummary.data.summary.wagesPaidPaise).toBe(200_000);
+    expect(projSummary.data.summary.outstandingWagesPaise).toBe(200_000);
+    expect(projSummary.data.summary.cashOutflowPaise).toBe(2_700_000);
+    expect(projSummary.data.summary.netOperatingCashMovementPaise).toBe(7_300_000);
+
+    // Verify Contractor Dashboard endpoint & Wages Summary endpoint match identically
+    const dashRes = await api('/api/v1/contractor/dashboard', { cookie: ownerC.cookie });
+    expect(dashRes.status).toBe(200);
+    const dashJson = await dashRes.json<{
+      data: {
+        summary: typeof projSummary.data.summary;
+      };
+    }>();
+    expect(dashJson.data.summary.outstandingCustomerBalancePaise).toBe(40_000_000);
+    expect(dashJson.data.summary.wagesEarnedPaise).toBe(400_000);
+    expect(dashJson.data.summary.outstandingWagesPaise).toBe(200_000);
+    expect(dashJson.data.summary.cashOutflowPaise).toBe(2_700_000);
+    expect(dashJson.data.summary.netOperatingCashMovementPaise).toBe(7_300_000);
+
+    const wageSumRes = await api('/api/v1/wages/summary', { cookie: ownerC.cookie });
+    const wageSum = await wageSumRes.json<{
+      data: {
+        totals: { wagesEarnedPaise: number; payoutsPaise: number; outstandingWagesPaise: number };
+      };
+    }>();
+    expect(wageSum.data.totals.wagesEarnedPaise).toBe(400_000);
+    expect(wageSum.data.totals.payoutsPaise).toBe(200_000);
+    expect(wageSum.data.totals.outstandingWagesPaise).toBe(200_000);
+  });
 });

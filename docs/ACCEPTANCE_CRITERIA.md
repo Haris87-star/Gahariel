@@ -25,12 +25,16 @@ Every requirement below must be verified empirically before marking its correspo
 - **AC-PG-01:** Zero floating-point types or decimal rounding drift across `10,000` randomized paise/milli-unit/bps property tests.
 - **AC-PG-02:** Accruing worker daily wages and later marking a payout never double-counts labour cost in `actual_expenses_paise`.
 - **AC-PG-03:** `customer_outstanding_paise` strictly equals `revised_contract_paise - cash_received_paise` across positive, zero, and negative (credit) ScopeLock adjustments.
+- **AC-PG-04 (Deterministic Worked Cashflow Reconciliation & Honest Labelling):** For `₹5,00,000` agreed contract, `₹1,00,000` confirmed customer payment, `₹25,000` paid non-wage expense, `5` full days @ `₹800/day` (`₹4,000` earned wages), and `₹2,000` wage payout: stored D1 records, `/projects/:id/summary`, `/wages/summary`, and `/contractor/dashboard` match identically (`₹4,00,000` customer balance, `₹4,000` earned wages, `₹2,000` wages due, `₹27,000` cash outflow, `₹73,000` net operating cash movement) and NEVER label net cash movement as `"profit"`.
+- **AC-LT-01 (Saturday Weekly Settlement & Duplicate Advance Guard):** Wage advances, attendance accruals, and Saturday partial/full settlements preserve carry-forward unpaid balances and historical rate snapshots, block duplicate same-day attendance/advances, and support spoken/printable weekly settlement readouts (Phases 6–7).
 
 ## 4. VoiceOS & Literacy-Independent UX Acceptance Criteria
 
 - **AC-VO-01:** A user can complete an expense entry (e.g., 10 bags cement @ ₹350 = ₹3,500) using site cover photo tap + VoiceOS flow + Confirm button without typing a single character.
 - **AC-VO-02:** Turning off network connectivity disables online `SpeechRecognition` cleanly, plays the offline Kannada audio cue, saves a `MediaRecorder` / keypad draft locally, and displays **"Saved on phone — waiting for internet"**.
-- **AC-VO-03:** Missing `kn-IN` OS TTS voice falls back to bundled Kannada audio clips without silent failure or uncaught console errors.
+- **AC-VO-03:** Missing `kn-IN` OS TTS voice falls back to bundled/consented prerecorded Kannada audio clips without silent failure, silent English/Hindi audio substitution, or uncaught console errors.
+- **AC-VO-04 (Spoken Read-Back & Clarification Guard for Quotes, ScopeLock & ClientConnect):** Voice-originated quotations, ScopeLock change orders, wage advances/settlements, and ClientConnect daily updates play spoken Kannada read-back and ask explicit clarification prompts for ambiguous quantities/rates before committing any state change; verbal input never claims verified customer consent.
+- **AC-ACC-PILOT (Mandatory Representative Non-Literate Human Usability Gate — Pre-Pilot):** Automated `@axe-core/playwright` audits NEVER replace human testing. Before approving the private pilot, a representative consenting contractor user who cannot read or write must be assessed on an actual Android phone across all 12 tasks—(1) open app, (2) passkey sign-in, (3) select site, (4) identify worker, (5) record cash advance, (6) record attendance, (7) record expense, (8) record customer payment, (9) hear outstanding balances, (10) correct wrong amount, (11) cancel unfinished action, (12) recover from ASR failure—recording task completion, confusion points, errors, and human assistance needed.
 
 ## 5. Offline Sync, Design & Cloud Deployment Acceptance Criteria
 

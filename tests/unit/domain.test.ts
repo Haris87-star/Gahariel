@@ -334,4 +334,119 @@ describe('LabourTrack shift multipliers, wage snapshots, & contractor financial 
     expect(fin.cashOutflowPaise).toBe(150_000); // 100,000 paid expenses + 50,000 wage payouts
     expect(fin.netOperatingCashMovementPaise).toBe(150_000);
   });
+
+  it('covers remaining boundary branches in money, itemized discount tax, overtime, reversals & invalid dates', () => {
+    // Non-safe-integer args & overflow result in mulDivHalfUp + invalid date fallback
+    expect(() => mulDivHalfUp(1.5, 2, 1)).toThrow(FinancialOverflowError);
+    expect(() => mulDivHalfUp(Number.MAX_SAFE_INTEGER, 2, 1)).toThrow(FinancialOverflowError);
+    expect(formatIndiaDate('not-a-valid-date', 'en')).toBe('not-a-valid-date');
+
+    // Partial discount with exclusive_itemized proportional tax allocation
+    const partialDiscountTax = calculateQuotationTotals({
+      items: [
+        {
+          quantityMilli: 1000,
+          unitRatePaise: 100_000,
+          estimatedCostRatePaise: 70_000,
+          taxBps: 1800,
+        },
+        {
+          quantityMilli: 1000,
+          unitRatePaise: 100_000,
+          estimatedCostRatePaise: 70_000,
+          taxBps: 500,
+        },
+      ],
+      labourChargesPaise: 0,
+      materialChargesPaise: 0,
+      subcontractChargesPaise: 0,
+      discountPaise: 50_000, // 25% discount across ₹2,000 subtotal
+      taxMode: 'exclusive_itemized',
+      taxBps: 0,
+    });
+    // raw itemized tax = 18,000 + 5,000 = 23,000; 75% net -> 17,250 paise
+    expect(partialDiscountTax.subtotalPaise).toBe(150_000);
+    expect(partialDiscountTax.taxPaise).toBe(17_250);
+    expect(partialDiscountTax.totalPaise).toBe(167_250);
+
+    // 2x OT and worker wage reversal entry + invalid payment negative amount + refund handling
+    expect(resolveShiftUnitsMilli('present', 2000)).toBe(2000);
+    expect(calculateWageAccrualPaise(80_000, 2000)).toBe(160_000);
+
+    const wageWithReversal = summarizeWorkerWages([
+      { entryType: 'accrual', amountPaise: 80_000 },
+      { entryType: 'payout', amountPaise: 50_000 },
+      { entryType: 'reversal', amountPaise: -50_000 },
+    ]);
+    expect(wageWithReversal.wagesPaidTotalPaise).toBe(0);
+    expect(wageWithReversal.outstandingWagesPaise).toBe(80_000);
+
+    expect(() =>
+      summarizeProjectPayments(100_000, [
+        { direction: 'customer_payment', status: 'confirmed', amountPaise: -100, invoiceId: null },
+      ]),
+    ).toThrow(DomainRuleError);
+
+    const pendingRefundIgnored = summarizeProjectPayments(100_000, [
+      { direction: 'customer_refund', status: 'pending', amountPaise: 50_000, invoiceId: null },
+      { direction: 'customer_refund', status: 'reversed', amountPaise: 50_000, invoiceId: null },
+      { direction: 'customer_refund', status: 'confirmed', amountPaise: 20_000, invoiceId: null },
+    ]);
+    expect(pendingRefundIgnored.paymentsReceivedPaise).toBe(-20_000);
+    expect(pendingRefundIgnored.unallocatedPaymentsPaise).toBe(0);
+
+    // Draft expenses must never be included in contractor financial totals
+    const draftExcluded = summarizeContractorFinances({
+      quotedAmountPaise: 0,
+      agreedContractValuePaise: 0,
+      payments: [],
+      expenses: [{ totalPaise: 50_000, paymentState: 'paid', approvalStatus: 'draft' }],
+      wageEntries: [],
+    });
+    expect(draftExcluded.expensesIncurredPaise).toBe(0);
+  });
+
+  it('matches deterministic worked Phase 3 financial reconciliation example identically', () => {
+    // Agreed contract value: ₹5,00,000 (50,000,000 paise)
+    // Confirmed payment: ₹1,00,000 (10,000,000 paise)
+    // Paid non-wage expenses: ₹25,000 (2,500,000 paise)
+    // Worker attendance: 5 full days @ ₹800/day (80,000 paise) = ₹4,000 (400,000 paise)
+    // Wage payment: ₹2,000 (200,000 paise)
+    const fiveDaysAccruals = Array.from({ length: 5 }, () => ({
+      entryType: 'accrual' as const,
+      amountPaise: calculateWageAccrualPaise(80_000, resolveShiftUnitsMilli('present')),
+    }));
+
+    const result = summarizeContractorFinances({
+      quotedAmountPaise: 50_000_000,
+      agreedContractValuePaise: 50_000_000,
+      payments: [
+        {
+          direction: 'customer_payment',
+          status: 'confirmed',
+          amountPaise: 10_000_000,
+          invoiceId: null,
+        },
+      ],
+      expenses: [
+        {
+          totalPaise: 2_500_000,
+          paymentState: 'paid',
+          approvalStatus: 'confirmed',
+        },
+      ],
+      wageEntries: [...fiveDaysAccruals, { entryType: 'payout', amountPaise: 200_000 }],
+    });
+
+    expect(result.agreedContractValuePaise).toBe(50_000_000); // ₹5,00,000
+    expect(result.paymentsReceivedPaise).toBe(10_000_000); // ₹1,00,000
+    expect(result.outstandingCustomerBalancePaise).toBe(40_000_000); // ₹4,00,000
+    expect(result.expensesPaidPaise).toBe(2_500_000); // ₹25,000
+    expect(result.wagesEarnedPaise).toBe(400_000); // ₹4,000
+    expect(result.wagesPaidPaise).toBe(200_000); // ₹2,000
+    expect(result.outstandingWagesPaise).toBe(200_000); // ₹2,000
+    expect(result.cashOutflowPaise).toBe(2_700_000); // ₹27,000
+    expect(result.netOperatingCashMovementPaise).toBe(7_300_000); // ₹73,000
+    expect(Object.keys(result).some((k) => k.toLowerCase().includes('profit'))).toBe(false);
+  });
 });

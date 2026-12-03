@@ -17,6 +17,7 @@
     "lint": "eslint .",
     "format:check": "prettier --check \"**/*.{ts,tsx,js,mjs,json,css,md}\"",
     "test": "vitest run",
+    "test:coverage": "vitest run --coverage --coverage.provider=v8 --coverage.include=\"packages/domain/src/**\" --coverage.include=\"apps/api/src/routes/phase3-*.ts\" --coverage.include=\"apps/api/src/lib/phase3-helpers.ts\" --coverage.include=\"apps/api/src/lib/d1.ts\"",
     "test:e2e": "playwright test"
   },
   "devDependencies": {
@@ -26,6 +27,7 @@
     "@testing-library/jest-dom": "8.0.0",
     "@testing-library/react": "16.3.3",
     "@types/node": "24.10.0",
+    "@vitest/coverage-v8": "^5.1.2",
     "eslint": "10.16.0",
     "eslint-plugin-react-hooks": "7.1.1",
     "jsdom": "31.0.1",

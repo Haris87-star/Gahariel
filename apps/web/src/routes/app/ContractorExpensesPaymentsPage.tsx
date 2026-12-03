@@ -146,6 +146,7 @@ export function ContractorExpensesPage() {
   const [expenseDate, setExpenseDate] = useState(todayIsoIst());
   const [paymentState, setPaymentState] = useState<'paid' | 'unpaid_liability'>('paid');
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [pendingMutationId, setPendingMutationId] = useState<string>('');
   const [saving, setSaving] = useState(false);
   const [newCustomLabel, setNewCustomLabel] = useState('');
 
@@ -188,10 +189,12 @@ export function ContractorExpensesPage() {
       pushToast({ title: 'Select a construction site.', tone: 'critical' });
       return;
     }
+    setPendingMutationId(createMutationId());
     setConfirmOpen(true);
   }
 
   async function submitConfirmedExpense() {
+    if (saving) return;
     const amountPaise = parseRupeesToPaise(amountRupees);
     if (!amountPaise || amountPaise <= 0) return;
     setSaving(true);
@@ -213,7 +216,7 @@ export function ContractorExpensesPage() {
           expenseDate,
           paymentState,
           confirmedByUser: true,
-          clientMutationId: createMutationId(),
+          clientMutationId: pendingMutationId || createMutationId(),
         },
       });
       setConfirmOpen(false);
