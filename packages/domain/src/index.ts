@@ -56,3 +56,18 @@ export {
   type ProfitGuardMetrics,
   type PortfolioProfitGuardSummary,
 } from './phase4.js';
+
+export {
+  buildCustomerFinancialSummary,
+  assertStageInvoiceAllocationWithinContract,
+  calculateStageInvoiceTotal,
+  calculateLeadConnectMetrics,
+  normalizePublicBusinessSlug,
+  type StageInvoiceInput,
+  type CustomerFinancialSummaryInput,
+  type CustomerStageRequestAllocation,
+  type CustomerFinancialSummary,
+  type LeadWorkflowStatus,
+  type LeadMetricRecord,
+  type LeadConnectMetrics,
+} from './phase5.js';

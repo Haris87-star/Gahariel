@@ -213,6 +213,7 @@ export const switchWorkspaceRequestSchema = z.object({
 export const createInvitationRequestSchema = z.object({
   roleCode: invitableRoleSchema,
   projectId: z.string().min(4).max(64).optional(),
+  customerId: z.string().min(4).max(64).optional(),
   targetEmail: z.string().trim().email().max(160).optional(),
   targetPhoneE164: z
     .string()
@@ -252,3 +253,4 @@ export const preferencesUpdateSchema = z.object({
 
 export * from './phase3.js';
 export * from './phase4.js';
+export * from './phase5.js';
