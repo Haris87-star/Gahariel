@@ -75,3 +75,48 @@ This file establishes mandatory, persistent rules for all future engineering ses
 - **No Unapproved Paid Services or Public Deploys:** Do not enable billing, attach payment methods, purchase domains, or deploy publicly without explicit founder authorization.
 - **Data Protection:** Never access or copy real data from the founder's father's business into development or test environments without explicit authorization. Use strictly fictional seed data.
 - **Testing & Visual Quality Gate:** Every PR / milestone change affecting `packages/domain`, `apps/api`, or auth/RBAC MUST pass `typecheck`, `lint`, unit tests, and cross-tenant negative authorization tests. Before approving any phase, inspect rendered desktop and mobile UIs, test every implemented interaction, verify accessibility/responsiveness, review EN/KN copy, check for placeholders, verify backend integration, inspect console errors, and explicitly report any remaining generic or unfinished design elements (never claim the product is free from AI slop merely because these rules exist).
+
+---
+
+## 7. Permanent Development Workflow
+
+Every future phase MUST follow this exact sequence on the active `develop` branch (`main` remains the stable release branch):
+
+1. Inspect the current repository (`git status`, `git branch -vv`, docs, and existing implementation).
+2. Implement the authorized phase strictly within its approved scope.
+3. Review visual craftsmanship and human-centred design (Imperial Noir restraint, mobile ergonomics, EN/KN natural copy).
+4. Run formatting (`pnpm format:check`), dependency audit (`pnpm audit --audit-level=high`), strict typecheck (`pnpm typecheck`), lint (`pnpm lint`), build (`pnpm build`), unit/integration tests (`pnpm test`), and Playwright E2E tests (`pnpm test:e2e`).
+5. Fix critical failures and re-verify after the final edit.
+6. Scan tracked changes and history for secrets and sensitive information.
+7. Create a meaningful Git commit on `develop`.
+8. Push verified changes to `origin/develop`.
+9. Verify remote commit synchronization (`git ls-remote --heads origin`, `git branch -vv`).
+10. Update `docs/PROGRESS.md` and deliver an honest completion report separating implemented, verified, planned, and unverified functionality.
+
+**Strict Repository Guardrails:**
+
+- Maintain `main` as stable and `develop` as the active development branch.
+- NEVER automatically merge unreviewed changes into `main`.
+- NEVER force-push, rewrite pushed history, expose secrets, publish the private repository, or activate paid services without explicit founder authorization.
+
+---
+
+## 7. Permanent Development Workflow
+
+Every future phase MUST follow this exact sequence on the active `develop` branch (`main` remains the stable release branch):
+
+1. Inspect the current repository (`git status`, `git branch -vv`, docs, and existing implementation).
+2. Implement the authorized phase strictly within its approved scope.
+3. Review visual craftsmanship and human-centred design (Imperial Noir restraint, mobile ergonomics, EN/KN natural copy).
+4. Run formatting (`pnpm format:check`), dependency audit (`pnpm audit --audit-level=high`), strict typecheck (`pnpm typecheck`), lint (`pnpm lint`), build (`pnpm build`), unit/integration tests (`pnpm test`), and Playwright E2E tests (`pnpm test:e2e`).
+5. Fix critical failures and re-verify after the final edit.
+6. Scan tracked changes and history for secrets and sensitive information.
+7. Create a meaningful Git commit on `develop`.
+8. Push verified changes to `origin/develop`.
+9. Verify remote commit synchronization (`git ls-remote --heads origin`, `git branch -vv`).
+10. Update `docs/PROGRESS.md` and deliver an honest completion report separating implemented, verified, planned, and unverified functionality.
+
+**Strict Repository Guardrails:**
+- Maintain `main` as stable and `develop` as the active development branch.
+- NEVER automatically merge unreviewed changes into `main`.
+- NEVER force-push, rewrite pushed history, expose secrets, publish the private repository, or activate paid services without explicit founder authorization.
