@@ -37,6 +37,15 @@ export function resolveApiUrl(path: string): string {
   return base ? `${base}${path}` : path;
 }
 
+const GET_CACHE_TTL_MS = 15_000;
+const getCache = new Map<string, { expiresAt: number; requestId: string; rawData: unknown }>();
+const inFlightGets = new Map<string, Promise<{ requestId: string; rawData: unknown }>>();
+
+export function clearApiCache(): void {
+  getCache.clear();
+  inFlightGets.clear();
+}
+
 export async function apiRequest<TOutput>(
   path: string,
   schema: z.ZodType<TOutput>,
@@ -44,51 +53,96 @@ export async function apiRequest<TOutput>(
     method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
     body?: unknown;
     csrfToken?: string | null;
+    signal?: AbortSignal;
+    skipCache?: boolean;
   } = {},
 ): Promise<{ requestId: string; data: TOutput }> {
-  const headers: Record<string, string> = {
-    Accept: 'application/json',
+  const method = options.method ?? 'GET';
+  const isCacheableGet = method === 'GET' && !options.skipCache && path !== '/api/v1/auth/me';
+
+  if (isCacheableGet) {
+    const cached = getCache.get(path);
+    if (cached && cached.expiresAt > Date.now()) {
+      return { requestId: cached.requestId, data: schema.parse(cached.rawData) };
+    }
+    const pending = inFlightGets.get(path);
+    if (pending) {
+      const res = await pending;
+      return { requestId: res.requestId, data: schema.parse(res.rawData) };
+    }
+  } else if (method !== 'GET') {
+    // Invalidate scoped in-memory GET cache on any authoritative mutation
+    getCache.clear();
+  }
+
+  const executeFetch = async (): Promise<{ requestId: string; rawData: unknown }> => {
+    const headers: Record<string, string> = {
+      Accept: 'application/json',
+    };
+    if (options.body !== undefined) {
+      headers['Content-Type'] = 'application/json';
+    }
+    if (options.csrfToken) {
+      headers['X-CSRF-Token'] = options.csrfToken;
+    }
+
+    const response = await fetch(resolveApiUrl(path), {
+      method,
+      credentials: 'include',
+      headers,
+      ...(options.signal ? { signal: options.signal } : {}),
+      ...(options.body !== undefined ? { body: JSON.stringify(options.body) } : {}),
+    });
+
+    const json: unknown = await response.json().catch(() => null);
+    if (!response.ok) {
+      if (response.status === 401 || response.status === 403) {
+        clearApiCache();
+      }
+      const errObj =
+        json && typeof json === 'object' && 'error' in json
+          ? (
+              json as {
+                error?: {
+                  code?: string;
+                  message?: string;
+                  message_kn?: string;
+                  correlation_id?: string;
+                };
+              }
+            ).error
+          : undefined;
+      throw new ClientApiError(
+        response.status,
+        errObj?.code ?? `HTTP_${response.status}`,
+        errObj?.message ?? `Request failed with status ${response.status}.`,
+        errObj?.correlation_id,
+        errObj?.message_kn,
+      );
+    }
+
+    const parsed = apiSuccessEnvelopeSchema(schema).parse(json);
+    if (isCacheableGet) {
+      getCache.set(path, {
+        expiresAt: Date.now() + GET_CACHE_TTL_MS,
+        requestId: parsed.request_id,
+        rawData: parsed.data,
+      });
+    }
+    return { requestId: parsed.request_id, rawData: parsed.data };
   };
-  if (options.body !== undefined) {
-    headers['Content-Type'] = 'application/json';
-  }
-  if (options.csrfToken) {
-    headers['X-CSRF-Token'] = options.csrfToken;
-  }
 
-  const response = await fetch(resolveApiUrl(path), {
-    method: options.method ?? 'GET',
-    credentials: 'include',
-    headers,
-    ...(options.body !== undefined ? { body: JSON.stringify(options.body) } : {}),
-  });
-
-  const json: unknown = await response.json().catch(() => null);
-  if (!response.ok) {
-    const errObj =
-      json && typeof json === 'object' && 'error' in json
-        ? (
-            json as {
-              error?: {
-                code?: string;
-                message?: string;
-                message_kn?: string;
-                correlation_id?: string;
-              };
-            }
-          ).error
-        : undefined;
-    throw new ClientApiError(
-      response.status,
-      errObj?.code ?? `HTTP_${response.status}`,
-      errObj?.message ?? `Request failed with status ${response.status}.`,
-      errObj?.correlation_id,
-      errObj?.message_kn,
-    );
+  if (isCacheableGet) {
+    const promise = executeFetch().finally(() => {
+      inFlightGets.delete(path);
+    });
+    inFlightGets.set(path, promise);
+    const res = await promise;
+    return { requestId: res.requestId, data: res.rawData as TOutput };
   }
 
-  const parsed = apiSuccessEnvelopeSchema(schema).parse(json);
-  return { requestId: parsed.request_id, data: parsed.data };
+  const res = await executeFetch();
+  return { requestId: res.requestId, data: res.rawData as TOutput };
 }
 
 export function fetchApiHealth() {

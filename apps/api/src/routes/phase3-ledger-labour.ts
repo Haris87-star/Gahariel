@@ -1903,6 +1903,11 @@ export function createPhase3LedgerLabourRoutes(): Hono<AppEnv> {
 
       const entryId = `wag_${crypto.randomUUID()}`;
       const nowIso = new Date().toISOString();
+      const workerSettlementRow = await db
+        .prepare(`SELECT settlement_version FROM workers WHERE id = ?1 AND tenant_id = ?2`)
+        .bind(body.workerId, active.tenantId)
+        .first<{ settlement_version: number }>();
+      const nextSettlementVer = Number(workerSettlementRow?.settlement_version ?? 1) + 1;
       const responsePayload = {
         ok: true as const,
         request_id: c.get('requestId'),
@@ -1922,6 +1927,19 @@ export function createPhase3LedgerLabourRoutes(): Hono<AppEnv> {
       };
 
       const batch: D1PreparedStatement[] = [
+        db
+          .prepare(
+            `INSERT INTO worker_settlement_version_locks
+             (tenant_id, worker_id, settlement_version, settlement_id, locked_at)
+             VALUES (?1, ?2, ?3, ?4, ?5)`,
+          )
+          .bind(active.tenantId, body.workerId, nextSettlementVer, entryId, nowIso),
+        db
+          .prepare(
+            `UPDATE workers SET settlement_version = ?1, updated_at = ?2
+             WHERE id = ?3 AND tenant_id = ?4`,
+          )
+          .bind(nextSettlementVer, nowIso, body.workerId, active.tenantId),
         db
           .prepare(
             `INSERT INTO wage_ledgers

@@ -440,7 +440,7 @@ export function ContractorSimpleGuidedView({
         <div className="flex flex-col items-center justify-center rounded-[8px] border border-[#C6A477] bg-[#17181B] px-5 py-6 text-center">
           <button
             type="button"
-            onClick={() => openFlow('voice')}
+            onClick={() => void navigate('/app/contractor/voice')}
             aria-label={t.simplified.voiceButtonLabel}
             className="flex h-20 w-20 cursor-pointer items-center justify-center rounded-full border-2 border-[#C6A477] bg-[#C6A477] text-[#101113] transition-transform hover:scale-[1.03]"
           >
@@ -632,27 +632,7 @@ export function ContractorSimpleGuidedView({
         </div>
       </Dialog>
 
-      {/* Honest VoiceOS Phase 7 Dialog */}
-      <Dialog
-        open={flow === 'voice'}
-        onClose={() => setFlow(null)}
-        title={t.simplified.voicePlannedDialogTitle}
-        closeLabel={locale === 'kn' ? 'ಮುಚ್ಚಿ' : 'Close'}
-        footer={
-          <div className="flex flex-wrap gap-2">
-            <Button size="accessible" onClick={() => openFlow('expense')}>
-              {locale === 'kn' ? 'ಖರ್ಚು ಸೇರಿಸಿ' : 'Add Expense Now'}
-            </Button>
-            <Button size="accessible" variant="secondary" onClick={() => setFlow(null)}>
-              {locale === 'kn' ? 'ಸರಿ' : 'Close'}
-            </Button>
-          </div>
-        }
-      >
-        <p className="text-base leading-relaxed text-[#F1EDE6]">
-          {t.simplified.voicePlannedDialogBody}
-        </p>
-      </Dialog>
+      {/* VoiceOS is routed directly to /app/contractor/voice */}
 
       {/* Guided Expense Entry */}
       <Dialog

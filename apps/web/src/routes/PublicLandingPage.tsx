@@ -186,7 +186,7 @@ export default function PublicLandingPage() {
       ) : null}
 
       {/* Compact Architectural Header */}
-      <header className="sticky top-0 z-30 border-b border-[rgba(198,164,119,0.2)] bg-[#101113]/95 pt-[env(safe-area-inset-top)] backdrop-blur-sm">
+      <header className="sticky top-0 z-30 border-b border-[rgba(198,164,119,0.2)] bg-[#101113] pt-[env(safe-area-inset-top)]">
         <div className="mx-auto flex min-h-[64px] max-w-7xl items-center justify-between gap-2 px-3 py-2 sm:px-6">
           <Link to="/" className="shrink-0 rounded-[4px]">
             <NirmaanWordmark compact />

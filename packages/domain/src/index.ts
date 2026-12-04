@@ -91,3 +91,14 @@ export {
   type WeeklySettlementCalcInput,
   type WeeklySettlementCalcResult,
 } from './phase6.js';
+
+export {
+  normalizeVoiceTranscript,
+  decimalStringToScaledInt,
+  extractNumbersFromText,
+  parseVoiceUtterance,
+  buildVoiceConfirmationSummary,
+  type VoiceConfirmationFact,
+  type VoiceConfirmationSummary,
+  type VoiceParseResult,
+} from './phase7-voice.js';

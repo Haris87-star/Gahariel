@@ -11,7 +11,7 @@ import {
 } from '@nirmaan/ui';
 import { z } from 'zod';
 import type { ContrastMode, Locale } from '@nirmaan/schemas';
-import { apiRequest } from '../../lib/apiClient.js';
+import { apiRequest, clearApiCache } from '../../lib/apiClient.js';
 import { humanizeRole } from '../../i18n/statusLabels.js';
 import { useAuth } from '../../state/AuthContext.js';
 import { usePreferences } from '../../state/PreferencesContext.js';
@@ -122,6 +122,7 @@ export function AuthenticatedShell({ roleLabel, navItems, children }: Authentica
       body: { tenantId },
       csrfToken,
     });
+    clearApiCache();
     await refreshAuth();
     void navigate('/app');
   }

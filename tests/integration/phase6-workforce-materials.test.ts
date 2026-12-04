@@ -1274,5 +1274,113 @@ describe('Phase 6 Workforce Scheduling, Leave, Saturday Settlements & MaterialPu
     expect(recRes.data.remainingPoCommitmentPaise).toBe(3_000_000);
     expect(recRes.data.confirmedSupplierPaidPaise).toBe(1_000_000);
     expect(recRes.data.outstandingSupplierPayablePaise).toBe(1_000_000);
+
+    // 6. Historical period settlement respects later payouts + concurrent /wages/entries vs /wages/weekly-settlements
+    const histWorkerRes = await api('POST', '/api/v1/workers', {
+      cookie: contractorACookie,
+      csrf: contractorACsrf,
+      body: {
+        displayName: 'Hist Settlement Worker',
+        tradeType: 'helper',
+        dailyRatePaise: 50_000,
+        assignedProjectId: pRecon,
+        clientMutationId: `hw_${crypto.randomUUID()}`,
+      },
+    });
+    expect(histWorkerRes.status).toBe(201);
+    const histWorkerId = (await histWorkerRes.json<{ data: { worker: { id: string } } }>()).data
+      .worker.id;
+
+    // Earn ₹500 in early period (2026-11-02) via attendance
+    const earnRes = await api('POST', `/api/v1/projects/${pRecon}/attendance/multi-shift`, {
+      cookie: contractorACookie,
+      csrf: contractorACsrf,
+      body: {
+        workerId: histWorkerId,
+        workDate: '2026-11-02',
+        shiftSlot: 'morning',
+        attendanceStatus: 'present',
+        shiftUnitsMilli: 1000,
+        clientMutationId: `hearn_${crypto.randomUUID()}`,
+      },
+    });
+    expect(earnRes.status).toBe(201);
+
+    // Pay ₹500 AFTER periodEndDate (2026-11-20)
+    const laterPayRes = await api('POST', '/api/v1/wages/entries', {
+      cookie: contractorACookie,
+      csrf: contractorACsrf,
+      body: {
+        workerId: histWorkerId,
+        projectId: pRecon,
+        entryType: 'payout',
+        amountPaise: 50_000,
+        paymentMethod: 'cash',
+        entryDate: '2026-11-20',
+        clientMutationId: `hpay_${crypto.randomUUID()}`,
+      },
+    });
+    expect(laterPayRes.status).toBe(201);
+
+    // Attempting historical settlement for 2026-11-01..2026-11-07 must fail because overall outstanding is ₹0
+    const staleHistSettle = await api('POST', '/api/v1/wages/weekly-settlements', {
+      cookie: contractorACookie,
+      csrf: contractorACsrf,
+      body: {
+        projectId: pRecon,
+        periodStartDate: '2026-11-01',
+        periodEndDate: '2026-11-07',
+        settlementDate: '2026-11-07',
+        items: [{ workerId: histWorkerId, payoutPaise: 50_000, paymentMethod: 'cash' }],
+        clientMutationId: `hsettle_${crypto.randomUUID()}`,
+      },
+    });
+    expect(staleHistSettle.status).toBe(422);
+
+    // Earn another ₹500 on 2026-11-25 and test concurrent /wages/entries vs /wages/weekly-settlements
+    const earn2Res = await api('POST', `/api/v1/projects/${pRecon}/attendance/multi-shift`, {
+      cookie: contractorACookie,
+      csrf: contractorACsrf,
+      body: {
+        workerId: histWorkerId,
+        workDate: '2026-11-25',
+        shiftSlot: 'morning',
+        attendanceStatus: 'present',
+        shiftUnitsMilli: 1000,
+        clientMutationId: `hearn2_${crypto.randomUUID()}`,
+      },
+    });
+    expect(earn2Res.status).toBe(201);
+
+    const [cEntry, cSettle] = await Promise.all([
+      api('POST', '/api/v1/wages/entries', {
+        cookie: contractorACookie,
+        csrf: contractorACsrf,
+        body: {
+          workerId: histWorkerId,
+          projectId: pRecon,
+          entryType: 'payout',
+          amountPaise: 50_000,
+          paymentMethod: 'cash',
+          entryDate: '2026-11-26',
+          clientMutationId: `cpay_${crypto.randomUUID()}`,
+        },
+      }),
+      api('POST', '/api/v1/wages/weekly-settlements', {
+        cookie: contractorACookie,
+        csrf: contractorACsrf,
+        body: {
+          projectId: pRecon,
+          periodStartDate: '2026-11-24',
+          periodEndDate: '2026-11-30',
+          settlementDate: '2026-11-30',
+          items: [{ workerId: histWorkerId, payoutPaise: 50_000, paymentMethod: 'cash' }],
+          clientMutationId: `csettle_${crypto.randomUUID()}`,
+        },
+      }),
+    ]);
+    const statuses = [cEntry.status, cSettle.status].sort((a, b) => a - b);
+    expect(statuses[0]).toBe(201);
+    expect(statuses[1]).toBe(409);
   });
 });

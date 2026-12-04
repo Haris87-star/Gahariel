@@ -1,0 +1,138 @@
+import { describe, expect, it } from 'vitest';
+import {
+  decimalStringToScaledInt,
+  extractNumbersFromText,
+  normalizeVoiceTranscript,
+  parseVoiceUtterance,
+} from '@nirmaan/domain';
+
+describe('Phase 7 VoiceOS Domain Parser (Kannada & English Only)', () => {
+  it('normalizes Kannada digits ೦-೯ and deduplicates repeated ASR fragments', () => {
+    expect(normalizeVoiceTranscript('ಸಿಮೆಂಟ್ ೫೦೦ ಸಿಮೆಂಟ್ ೫೦೦')).toBe('ಸಿಮೆಂಟ್ 500');
+    expect(normalizeVoiceTranscript('cement 600 600 bags')).toBe('cement 600 bags');
+  });
+
+  it('converts decimal strings to exact integer paise/milli without float precision drift', () => {
+    expect(decimalStringToScaledInt('1250.50', 100)).toBe(125_050);
+    expect(decimalStringToScaledInt('19.99', 100)).toBe(1_999);
+    expect(decimalStringToScaledInt('2.375', 1000)).toBe(2_375);
+    expect(decimalStringToScaledInt('invalid', 100)).toBeNull();
+  });
+
+  it('parses English and Kannada number words and detects mid-sentence corrections', () => {
+    const enWords = extractNumbersFromText('paid twenty five thousand for steel');
+    expect(enWords.numbers[0]?.valueScaled).toBe(25_000_000);
+
+    const knWords = extractNumbersFromText('ಐದು ನೂರು ರೂಪಾಯಿ ಸಿಮೆಂಟ್ ಖರ್ಚು');
+    expect(knWords.numbers[0]?.valueScaled).toBe(500_000);
+
+    const corrected = extractNumbersFromText('cement expense 500 no 600 cash');
+    expect(corrected.correctionDetected).toBe(true);
+    expect(corrected.numbers[corrected.numbers.length - 1]?.valueScaled).toBe(600_000);
+  });
+
+  it('strictly rejects unsupported languages (Hindi, Tamil, Telugu, Malayalam) per ADR-033', () => {
+    for (const sample of [
+      'सीमेंट का खर्चा 500 रुपये',
+      'சிமெண்ட் செலவு 500 ரூபாய்',
+      'సిమెంట్ ఖర్చు 500 రూపాయలు',
+      'സിമന്റ് ചെലവ് 500 രൂപ',
+    ]) {
+      const res = parseVoiceUtterance({
+        transcriptText: sample,
+        locale: 'kn-IN',
+        referenceDate: '2026-12-04',
+      });
+      expect(res.parsedIntent.detectedLocale).toBe('unsupported');
+      expect(res.parsedIntent.intentType).toBe('unknown_or_clarify');
+      expect(res.ambiguityFlags.some((f) => f.reasonCode === 'unsupported_language')).toBe(true);
+    }
+  });
+
+  it('parses expense in English & Kannada with exact paise and requiresExplicitConfirm=true', () => {
+    const enRes = parseVoiceUtterance({
+      transcriptText: 'Spent 4500 on cement by upi',
+      locale: 'en-IN',
+      projectId: 'prj_1',
+      referenceDate: '2026-12-04',
+    });
+    expect(enRes.parsedIntent.intentType).toBe('record_expense');
+    expect(enRes.parsedIntent.category).toBe('material');
+    expect(enRes.parsedIntent.paymentMethod).toBe('upi');
+    expect(enRes.parsedIntent.amountPaise).toBe(450_000);
+    expect(enRes.confirmationSummary.requiresExplicitConfirm).toBe(true);
+
+    const knRes = parseVoiceUtterance({
+      transcriptText: 'ಸಿಮೆಂಟ್ ಖರ್ಚು ೧೨೦೦ ನಗದು',
+      locale: 'kn-IN',
+      projectId: 'prj_1',
+      referenceDate: '2026-12-04',
+    });
+    expect(knRes.parsedIntent.intentType).toBe('record_expense');
+    expect(knRes.parsedIntent.amountPaise).toBe(120_000);
+    expect(knRes.parsedIntent.paymentMethod).toBe('cash');
+  });
+
+  it('parses workforce, material, ScopeLock, payment, quotation, navigation & briefing intents', () => {
+    const att = parseVoiceUtterance({
+      transcriptText: 'Mark morning attendance present for Ramesh',
+      locale: 'en-IN',
+      referenceDate: '2026-12-04',
+    });
+    expect(att.parsedIntent.intentType).toBe('mark_attendance');
+    expect(att.parsedIntent.shiftSlot).toBe('morning');
+    expect(att.parsedIntent.attendanceStatus).toBe('present');
+
+    const adv = parseVoiceUtterance({
+      transcriptText: 'Worker advance 2000 cash',
+      locale: 'en-IN',
+      referenceDate: '2026-12-04',
+    });
+    expect(adv.parsedIntent.intentType).toBe('record_worker_advance');
+    expect(adv.parsedIntent.amountPaise).toBe(200_000);
+
+    const mat = parseVoiceUtterance({
+      transcriptText: 'Received 50 bags cement stock',
+      locale: 'en-IN',
+      referenceDate: '2026-12-04',
+    });
+    expect(mat.parsedIntent.intentType).toBe('material_stock_action');
+    expect(mat.parsedIntent.quantityMilli).toBe(50_000);
+    expect(mat.parsedIntent.unit).toBe('bags');
+
+    const scope = parseVoiceUtterance({
+      transcriptText: 'Add work scope lock 15000 extra tile work',
+      locale: 'en-IN',
+      referenceDate: '2026-12-04',
+    });
+    expect(scope.parsedIntent.intentType).toBe('create_scopelock_draft');
+    expect(scope.parsedIntent.scopeRequestType).toBe('add_work');
+    expect(scope.parsedIntent.amountPaise).toBe(1_500_000);
+
+    const pay = parseVoiceUtterance({
+      transcriptText: 'Customer paid 50000 by bank transfer',
+      locale: 'en-IN',
+      referenceDate: '2026-12-04',
+    });
+    expect(pay.parsedIntent.intentType).toBe('record_customer_payment');
+    expect(pay.parsedIntent.paymentMethod).toBe('bank_transfer');
+    expect(pay.parsedIntent.amountPaise).toBe(5_000_000);
+
+    const brief = parseVoiceUtterance({
+      transcriptText: 'Give me evening briefing',
+      locale: 'en-IN',
+      referenceDate: '2026-12-04',
+    });
+    expect(brief.parsedIntent.intentType).toBe('evening_briefing');
+    expect(brief.confirmationSummary.requiresExplicitConfirm).toBe(false);
+
+    const nav = parseVoiceUtterance({
+      transcriptText: 'Open workers',
+      locale: 'en-IN',
+      referenceDate: '2026-12-04',
+    });
+    expect(nav.parsedIntent.intentType).toBe('navigate_workspace');
+    expect(nav.parsedIntent.navigationTarget).toBe('workers');
+    expect(nav.confirmationSummary.requiresExplicitConfirm).toBe(false);
+  });
+});

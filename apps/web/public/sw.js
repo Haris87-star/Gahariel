@@ -1,4 +1,4 @@
-const SHELL_CACHE = 'nn-app-shell-v2';
+const SHELL_CACHE = 'nn-app-shell-v3';
 const APP_SHELL_URLS = [
   '/',
   '/manifest.webmanifest',
@@ -9,7 +9,12 @@ const APP_SHELL_URLS = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(SHELL_CACHE).then((cache) => cache.addAll(APP_SHELL_URLS)));
-  self.skipWaiting();
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
 });
 
 self.addEventListener('activate', (event) => {
@@ -53,7 +58,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Stale-while-revalidate for static assets (JS, CSS, local woff2 fonts, SVG/PNG icons)
+  // Cache-first for immutable content-hashed assets (JS, CSS, local woff2 fonts, SVG/PNG icons)
   if (
     url.pathname.startsWith('/assets/') ||
     url.pathname.startsWith('/icons/') ||
@@ -62,14 +67,14 @@ self.addEventListener('fetch', (event) => {
   ) {
     event.respondWith(
       caches.match(request).then((cached) => {
-        const networkFetch = fetch(request).then((response) => {
+        if (cached) return cached;
+        return fetch(request).then((response) => {
           if (response.ok) {
             const copy = response.clone();
             void caches.open(SHELL_CACHE).then((cache) => cache.put(request, copy));
           }
           return response;
         });
-        return cached || networkFetch;
       }),
     );
   }

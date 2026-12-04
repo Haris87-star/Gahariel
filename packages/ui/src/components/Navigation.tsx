@@ -80,7 +80,7 @@ export function MobileBottomNav({
     <nav
       aria-label={navAriaLabel}
       data-testid="mobile-bottom-nav"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-[rgba(198,164,119,0.28)] bg-[#101113]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-sm lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-[rgba(198,164,119,0.28)] bg-[#101113] pb-[env(safe-area-inset-bottom)] lg:hidden"
     >
       <ul className={`mx-auto grid max-w-lg ${colsClass} gap-1 px-2 py-1.5`}>
         {visibleItems.map((item) => (
@@ -145,7 +145,7 @@ export function AppShell({
         navAriaLabel={navAriaLabel}
       />
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 border-b border-[rgba(198,164,119,0.2)] bg-[#101113]/95 pt-[env(safe-area-inset-top)] backdrop-blur-sm">
+        <header className="sticky top-0 z-30 border-b border-[rgba(198,164,119,0.2)] bg-[#101113] pt-[env(safe-area-inset-top)]">
           <div className="flex min-h-[60px] items-center justify-between gap-2 px-3 py-2 sm:px-6">
             <div className="flex min-w-0 items-center gap-3">
               <NavLink to="/" className="shrink-0 rounded-[4px] lg:hidden">

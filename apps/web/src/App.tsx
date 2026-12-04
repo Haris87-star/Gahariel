@@ -78,6 +78,9 @@ const CustomerPaymentsPage = lazy(() =>
     default: m.CustomerPaymentsPage,
   })),
 );
+const VoiceOSPage = lazy(() =>
+  import('./routes/app/VoiceOSPage.js').then((m) => ({ default: m.VoiceOSPage })),
+);
 const WorkerWorkspacePage = lazy(() =>
   import('./routes/app/RoleWorkspacePages.js').then((m) => ({ default: m.WorkerWorkspacePage })),
 );
@@ -172,6 +175,7 @@ export function AppRoutes() {
           <Route path="/app" element={<WorkspaceHubPage />} />
           <Route path="/app/contractor" element={<ContractorWorkspacePage />} />
           <Route path="/app/contractor/simple" element={<ContractorWorkspacePage simpleMode />} />
+          <Route path="/app/contractor/voice" element={<VoiceOSPage />} />
           <Route path="/app/contractor/customers" element={<ContractorCustomersPage />} />
           <Route
             path="/app/contractor/customers/:customerId"

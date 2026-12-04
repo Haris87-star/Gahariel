@@ -9,7 +9,7 @@ import {
 } from 'react';
 import type { AuthMeResponse, MembershipSummary, UserProfile } from '@nirmaan/schemas';
 import { z } from 'zod';
-import { apiRequest, ClientApiError, fetchAuthMe } from '../lib/apiClient.js';
+import { apiRequest, clearApiCache, ClientApiError, fetchAuthMe } from '../lib/apiClient.js';
 import { usePreferences } from './PreferencesContext.js';
 
 interface AuthContextValue {
@@ -35,6 +35,8 @@ async function clearSharedDeviceLocalData(): Promise<void> {
     try {
       const { default: Dexie } = await import('dexie');
       await Dexie.delete('nirmaan_nexus_phase1_prefs');
+      const { clearOfflineVoiceStore } = await import('../voice/offlineVoiceStore.js');
+      await clearOfflineVoiceStore();
     } catch {
       // Ignore deletion errors on restricted browsers
     }
@@ -81,6 +83,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return res.data;
     } catch (err) {
       if (err instanceof ClientApiError && err.status === 401) {
+        clearApiCache();
         setSessionExpired(true);
       }
       setAuthData((prev) => ({
@@ -143,6 +146,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Best-effort server revocation even if offline
     } finally {
       await clearSharedDeviceLocalData();
+      clearApiCache();
       setAuthData((prev) => ({
         ...prev,
         authenticated: false,
@@ -157,6 +161,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [authData.csrfToken]);
 
   const markSessionExpired = useCallback(() => {
+    clearApiCache();
     setSessionExpired(true);
     setAuthData((prev) => ({
       ...prev,

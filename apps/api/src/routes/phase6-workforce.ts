@@ -2155,6 +2155,12 @@ export function createPhase6WorkforceRoutes() {
             amountPaise: r.amount_paise,
           })),
         );
+        const overallSummary = summarizeWorkerWages(
+          (ledgersRes.results ?? []).map((r) => ({
+            entryType: r.entry_type as 'accrual',
+            amountPaise: r.amount_paise,
+          })),
+        );
 
         const calc = calculateWeeklySettlementSnapshot({
           openingOutstandingPaise: priorSummary.outstandingWagesPaise,
@@ -2164,28 +2170,29 @@ export function createPhase6WorkforceRoutes() {
           proposedPayoutPaise: item.payoutPaise,
         });
 
-        if (calc.closingAdvancePaise > 0 && item.payoutPaise > 0) {
-          const netPayableBeforePayout = Math.max(
+        const netPayableBeforePayout = Math.min(
+          Math.max(
             0,
             calc.openingOutstandingPaise +
               calc.periodEarnedPaise -
               calc.openingAdvancePaise -
               calc.periodPaidPaise,
+          ),
+          overallSummary.outstandingWagesPaise,
+        );
+        if (item.payoutPaise > netPayableBeforePayout && !item.allowExcessAdvance) {
+          throw new ApiHttpError(
+            422,
+            'EXCESS_SETTLEMENT_REQUIRES_CONFIRMATION',
+            'Settlement payout exceeds outstanding wages (including later payouts). Explicitly confirm excess advance or retry with refreshed balances.',
           );
-          if (item.payoutPaise > netPayableBeforePayout && !item.allowExcessAdvance) {
-            throw new ApiHttpError(
-              422,
-              'EXCESS_SETTLEMENT_REQUIRES_CONFIRMATION',
-              'Settlement payout exceeds outstanding wages. Explicitly confirm excess advance or retry with refreshed balances.',
-            );
-          }
-          if (item.allowExcessAdvance && !item.excessAdvanceReason) {
-            throw new ApiHttpError(
-              422,
-              'EXCESS_ADVANCE_REASON_REQUIRED',
-              'An explicit reason is required when confirming an excess wage advance.',
-            );
-          }
+        }
+        if (item.allowExcessAdvance && !item.excessAdvanceReason) {
+          throw new ApiHttpError(
+            422,
+            'EXCESS_ADVANCE_REASON_REQUIRED',
+            'An explicit reason is required when confirming an excess wage advance.',
+          );
         }
 
         const settlementId = `wst_${crypto.randomUUID()}`;
