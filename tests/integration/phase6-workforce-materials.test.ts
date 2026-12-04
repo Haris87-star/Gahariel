@@ -250,6 +250,7 @@ describe('Phase 6 Workforce Scheduling, Leave, Saturday Settlements & MaterialPu
       'db/migrations/0005_phase5_clientconnect_leadconnect.sql',
       'db/migrations/0006_phase5_extensions.sql',
       'db/migrations/0007_phase6_workforce_materialpulse.sql',
+      'db/migrations/0008_phase6_closure_guards.sql',
     ]) {
       await applySqlFile(db, path.resolve(file));
     }
@@ -892,5 +893,386 @@ describe('Phase 6 Workforce Scheduling, Leave, Saturday Settlements & MaterialPu
       },
     });
     expect(wForbidden.status).toBe(403);
+  });
+
+  it('Scenarios Z–AE: concurrent PO receipt 60+(40||40), concurrent settlement ₹2,900||₹2,900, multi-site reconciliation, wage policy, MaterialPulse ₹50k/₹20k/₹10k & revocation', async () => {
+    // 1. Concurrent PO receipt race: 100 ordered, 60 received, two concurrent 40-bag receipts
+    const matRaceId = (
+      await (
+        await api('POST', '/api/v1/materials', {
+          cookie: contractorACookie,
+          csrf: contractorACsrf,
+          body: {
+            projectId: projectA1Id,
+            name: 'Race Cement',
+            unit: 'bags',
+            openingStockMilli: 0,
+            standardUnitCostPaise: 50_000,
+          },
+        })
+      ).json<{ data: { id: string } }>()
+    ).data.id;
+
+    const poRace = await (
+      await api('POST', '/api/v1/purchase-orders', {
+        cookie: contractorACookie,
+        csrf: contractorACsrf,
+        body: {
+          projectId: projectA1Id,
+          supplierUserId,
+          supplierName: 'Cauvery Cement Traders',
+          items: [
+            {
+              materialId: matRaceId,
+              description: 'Race Cement',
+              unit: 'bags',
+              orderedQtyMilli: 100_000,
+              unitRatePaise: 50_000,
+            },
+          ],
+          clientMutationId: `por_${crypto.randomUUID()}`,
+        },
+      })
+    ).json<{ data: { id: string } }>();
+    const poRaceList = await (
+      await api('GET', `/api/v1/purchase-orders?projectId=${projectA1Id}`, {
+        cookie: contractorACookie,
+      })
+    ).json<{ data: { purchaseOrders: Array<{ id: string; items: Array<{ id: string }> }> } }>();
+    const poRaceItemId = poRaceList.data.purchaseOrders.find((p) => p.id === poRace.data.id)!
+      .items[0]!.id;
+
+    // Supplier reports 60 bags (must NOT increase stock)
+    const supReport = await api('POST', `/api/v1/purchase-orders/${poRace.data.id}/deliveries`, {
+      cookie: supplierCookie,
+      csrf: (
+        await (
+          await api('GET', '/api/v1/auth/me', { cookie: supplierCookie })
+        ).json<{ data: { csrfToken: string } }>()
+      ).data.csrfToken,
+      body: {
+        deliveryDate: '2026-12-02',
+        supplierChallanRef: 'DC-RACE-60',
+        items: [{ poItemId: poRaceItemId, acceptedQtyMilli: 60_000 }],
+        clientMutationId: `sr60_${crypto.randomUUID()}`,
+      },
+    });
+    expect(supReport.status).toBe(201);
+    const supDelivId = (await supReport.json<{ data: { deliveryId: string } }>()).data.deliveryId;
+
+    // Verify 60 bags referencing supplierDeliveryId
+    const ver60 = await api('POST', `/api/v1/purchase-orders/${poRace.data.id}/deliveries`, {
+      cookie: contractorACookie,
+      csrf: contractorACsrf,
+      body: {
+        deliveryDate: '2026-12-02',
+        supplierDeliveryId: supDelivId,
+        items: [{ poItemId: poRaceItemId, acceptedQtyMilli: 60_000 }],
+        clientMutationId: `vr60_${crypto.randomUUID()}`,
+      },
+    });
+    expect(ver60.status).toBe(201);
+
+    // Double verification of same supplierDeliveryId blocked (409)
+    const dblVer = await api('POST', `/api/v1/purchase-orders/${poRace.data.id}/deliveries`, {
+      cookie: contractorACookie,
+      csrf: contractorACsrf,
+      body: {
+        deliveryDate: '2026-12-02',
+        supplierDeliveryId: supDelivId,
+        items: [{ poItemId: poRaceItemId, acceptedQtyMilli: 10_000 }],
+        clientMutationId: `dv_${crypto.randomUUID()}`,
+      },
+    });
+    expect(dblVer.status).toBe(409);
+
+    // Duplicate poItemId within single request -> 422
+    const dupItem = await api('POST', `/api/v1/purchase-orders/${poRace.data.id}/deliveries`, {
+      cookie: contractorACookie,
+      csrf: contractorACsrf,
+      body: {
+        deliveryDate: '2026-12-03',
+        items: [
+          { poItemId: poRaceItemId, acceptedQtyMilli: 10_000 },
+          { poItemId: poRaceItemId, acceptedQtyMilli: 10_000 },
+        ],
+        clientMutationId: `di_${crypto.randomUUID()}`,
+      },
+    });
+    expect(dupItem.status).toBe(422);
+
+    // Concurrent 40 + 40 race: at most 1 succeeds, stock stays exactly 100
+    const [race1, race2] = await Promise.all([
+      api('POST', `/api/v1/purchase-orders/${poRace.data.id}/deliveries`, {
+        cookie: contractorACookie,
+        csrf: contractorACsrf,
+        body: {
+          deliveryDate: '2026-12-03',
+          items: [{ poItemId: poRaceItemId, acceptedQtyMilli: 40_000 }],
+          clientMutationId: `rc1_${crypto.randomUUID()}`,
+        },
+      }),
+      api('POST', `/api/v1/purchase-orders/${poRace.data.id}/deliveries`, {
+        cookie: contractorACookie,
+        csrf: contractorACsrf,
+        body: {
+          deliveryDate: '2026-12-03',
+          items: [{ poItemId: poRaceItemId, acceptedQtyMilli: 40_000 }],
+          clientMutationId: `rc2_${crypto.randomUUID()}`,
+        },
+      }),
+    ]);
+    const raceStatuses = [race1.status, race2.status].sort((a, b) => a - b);
+    expect(raceStatuses[0]).toBe(201);
+    expect([409, 422]).toContain(raceStatuses[1]);
+
+    const matsAfter = await (
+      await api('GET', `/api/v1/materials?projectId=${projectA1Id}`, { cookie: contractorACookie })
+    ).json<{ data: { materials: Array<{ id: string; currentStockMilli: number }> } }>();
+    expect(matsAfter.data.materials.find((m) => m.id === matRaceId)?.currentStockMilli).toBe(
+      100_000,
+    );
+
+    // 2. Concurrent Weekly Settlement race (₹2,900 outstanding, two concurrent ₹2,900 payouts)
+    const settW = (
+      await (
+        await api('POST', '/api/v1/workers', {
+          cookie: contractorACookie,
+          csrf: contractorACsrf,
+          body: {
+            displayName: 'Concurrent Wage Worker',
+            tradeType: 'mason',
+            dailyRatePaise: 290_000,
+            assignedProjectId: projectA1Id,
+            clientMutationId: `cw_${crypto.randomUUID()}`,
+          },
+        })
+      ).json<{ data: { worker: { id: string } } }>()
+    ).data.worker.id;
+
+    await api('POST', `/api/v1/projects/${projectA1Id}/attendance/multi-shift`, {
+      cookie: contractorACookie,
+      csrf: contractorACsrf,
+      body: {
+        workerId: settW,
+        workDate: '2026-12-01',
+        shiftSlot: 'morning',
+        attendanceStatus: 'present',
+        shiftUnitsMilli: 1000,
+        clientMutationId: `cwa_${crypto.randomUUID()}`,
+      },
+    });
+
+    const [s1, s2] = await Promise.all([
+      api('POST', '/api/v1/wages/weekly-settlements', {
+        cookie: contractorACookie,
+        csrf: contractorACsrf,
+        body: {
+          projectId: projectA1Id,
+          periodStartDate: '2026-12-01',
+          periodEndDate: '2026-12-05',
+          settlementDate: '2026-12-05',
+          items: [{ workerId: settW, payoutPaise: 290_000, paymentMethod: 'cash' }],
+          clientMutationId: `sw1_${crypto.randomUUID()}`,
+        },
+      }),
+      api('POST', '/api/v1/wages/weekly-settlements', {
+        cookie: contractorACookie,
+        csrf: contractorACsrf,
+        body: {
+          projectId: projectA1Id,
+          periodStartDate: '2026-12-01',
+          periodEndDate: '2026-12-05',
+          settlementDate: '2026-12-05',
+          items: [{ workerId: settW, payoutPaise: 290_000, paymentMethod: 'cash' }],
+          clientMutationId: `sw2_${crypto.randomUUID()}`,
+        },
+      }),
+    ]);
+    const sStatuses = [s1.status, s2.status].sort((a, b) => a - b);
+    expect(sStatuses[0]).toBe(201);
+    expect([409, 422]).toContain(sStatuses[1]);
+
+    // 3. Multi-site worker project-specific settlement isolation
+    const attSite2 = await api('POST', `/api/v1/projects/${projectA2Id}/attendance/multi-shift`, {
+      cookie: contractorACookie,
+      csrf: contractorACsrf,
+      body: {
+        workerId: settW,
+        workDate: '2026-12-02',
+        shiftSlot: 'morning',
+        attendanceStatus: 'half_day',
+        shiftUnitsMilli: 500,
+        clientMutationId: `cwa2_${crypto.randomUUID()}`,
+      },
+    });
+    expect(attSite2.status).toBe(201);
+    const settSite2 = await api('POST', '/api/v1/wages/weekly-settlements', {
+      cookie: contractorACookie,
+      csrf: contractorACsrf,
+      body: {
+        projectId: projectA2Id,
+        periodStartDate: '2026-12-01',
+        periodEndDate: '2026-12-05',
+        settlementDate: '2026-12-05',
+        items: [{ workerId: settW, payoutPaise: 145_000, paymentMethod: 'upi' }],
+        clientMutationId: `sw_s2_${crypto.randomUUID()}`,
+      },
+    });
+    expect(settSite2.status).toBe(201);
+    const settSite2Json = await settSite2.json<{
+      data: {
+        settlements: Array<{ closingOutstandingPaise: number; closingAdvancePaise: number }>;
+      };
+    }>();
+    expect(settSite2Json.data.settlements[0]?.closingOutstandingPaise).toBe(0);
+    expect(settSite2Json.data.settlements[0]?.closingAdvancePaise).toBe(0);
+
+    // 4. Measured-work subcontractor & arbitrary overtime policy guards
+    const pieceW = (
+      await (
+        await api('POST', '/api/v1/workers', {
+          cookie: contractorACookie,
+          csrf: contractorACsrf,
+          body: {
+            displayName: 'Piecework Mason',
+            tradeType: 'mason',
+            dailyRatePaise: 100_000,
+            assignedProjectId: projectA1Id,
+            clientMutationId: `pw_${crypto.randomUUID()}`,
+          },
+        })
+      ).json<{ data: { worker: { id: string } } }>()
+    ).data.worker.id;
+    await api('PATCH', `/api/v1/workers/${pieceW}/phase6`, {
+      cookie: contractorACookie,
+      csrf: contractorACsrf,
+      body: { expectedVersion: 1, engagementType: 'measured_piecework' },
+    });
+    const blockedPieceAtt = await api(
+      'POST',
+      `/api/v1/projects/${projectA1Id}/attendance/multi-shift`,
+      {
+        cookie: contractorACookie,
+        csrf: contractorACsrf,
+        body: {
+          workerId: pieceW,
+          workDate: '2026-12-03',
+          shiftSlot: 'morning',
+          attendanceStatus: 'present',
+          shiftUnitsMilli: 1000,
+          clientMutationId: `pwa_${crypto.randomUUID()}`,
+        },
+      },
+    );
+    expect(blockedPieceAtt.status).toBe(422);
+
+    const blockedOt = await api('POST', `/api/v1/projects/${projectA1Id}/attendance/multi-shift`, {
+      cookie: contractorACookie,
+      csrf: contractorACsrf,
+      body: {
+        workerId: settW,
+        workDate: '2026-12-04',
+        shiftSlot: 'morning',
+        attendanceStatus: 'present',
+        shiftUnitsMilli: 1000,
+        overtimePaise: 50_000,
+        clientMutationId: `otb_${crypto.randomUUID()}`,
+      },
+    });
+    expect(blockedOt.status).toBe(422);
+
+    // 5. MaterialPulse Financial Reconciliation: ₹50,000 PO -> ₹20,000 receipt -> ₹30,000 rem -> ₹10,000 paid -> ₹10,000 payable
+    const pRecon = (
+      await (
+        await api('POST', '/api/v1/projects', {
+          cookie: contractorACookie,
+          csrf: contractorACsrf,
+          body: { code: 'WF-REC', name: 'Recon Site', siteAddress: 'HSR', city: 'Bengaluru' },
+        })
+      ).json<{ data: { id: string } }>()
+    ).data.id;
+    const matRecId = (
+      await (
+        await api('POST', '/api/v1/materials', {
+          cookie: contractorACookie,
+          csrf: contractorACsrf,
+          body: {
+            projectId: pRecon,
+            name: 'Steel Bars',
+            unit: 'kg',
+            openingStockMilli: 0,
+            standardUnitCostPaise: 10_000,
+          },
+        })
+      ).json<{ data: { id: string } }>()
+    ).data.id;
+    const poRec = (
+      await (
+        await api('POST', '/api/v1/purchase-orders', {
+          cookie: contractorACookie,
+          csrf: contractorACsrf,
+          body: {
+            projectId: pRecon,
+            supplierName: 'Steel Corp',
+            items: [
+              {
+                materialId: matRecId,
+                description: 'Steel Bars',
+                unit: 'kg',
+                orderedQtyMilli: 50_000,
+                unitRatePaise: 100_000,
+              },
+            ],
+            clientMutationId: `prec_${crypto.randomUUID()}`,
+          },
+        })
+      ).json<{ data: { id: string } }>()
+    ).data;
+    const poRecList = await (
+      await api('GET', `/api/v1/purchase-orders?projectId=${pRecon}`, { cookie: contractorACookie })
+    ).json<{ data: { purchaseOrders: Array<{ id: string; items: Array<{ id: string }> }> } }>();
+    const poRecItemId = poRecList.data.purchaseOrders.find((p) => p.id === poRec.id)!.items[0]!.id;
+    await api('POST', `/api/v1/purchase-orders/${poRec.id}/deliveries`, {
+      cookie: contractorACookie,
+      csrf: contractorACsrf,
+      body: {
+        deliveryDate: '2026-12-04',
+        items: [{ poItemId: poRecItemId, acceptedQtyMilli: 20_000 }],
+        clientMutationId: `drec_${crypto.randomUUID()}`,
+      },
+    });
+    const expRec = await api('POST', `/api/v1/projects/${pRecon}/expenses`, {
+      cookie: contractorACookie,
+      csrf: contractorACsrf,
+      body: {
+        category: 'steel',
+        description: 'Partial supplier payment Steel Corp',
+        amountPaise: 1_000_000,
+        paymentMethod: 'bank_transfer',
+        expenseDate: '2026-12-04',
+        confirmedByUser: true,
+        clientMutationId: `exp_rec_${crypto.randomUUID()}`,
+      },
+    });
+    expect(expRec.status).toBe(201);
+    const recRes = await (
+      await api('GET', `/api/v1/projects/${pRecon}/materials/reconciliation`, {
+        cookie: contractorACookie,
+      })
+    ).json<{
+      data: {
+        poCommittedPaise: number;
+        verifiedReceiptValuePaise: number;
+        remainingPoCommitmentPaise: number;
+        confirmedSupplierPaidPaise: number;
+        outstandingSupplierPayablePaise: number;
+      };
+    }>();
+    expect(recRes.data.poCommittedPaise).toBe(5_000_000);
+    expect(recRes.data.verifiedReceiptValuePaise).toBe(2_000_000);
+    expect(recRes.data.remainingPoCommitmentPaise).toBe(3_000_000);
+    expect(recRes.data.confirmedSupplierPaidPaise).toBe(1_000_000);
+    expect(recRes.data.outstandingSupplierPayablePaise).toBe(1_000_000);
   });
 });

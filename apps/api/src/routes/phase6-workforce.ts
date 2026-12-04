@@ -200,6 +200,16 @@ export function createPhase6WorkforceRoutes() {
             `UPDATE schedule_conflict_locks SET linked_user_id = ?1 WHERE tenant_id = ?2 AND worker_id = ?3`,
           )
           .bind(body.linkedUserId, active.tenantId, workerId),
+        db
+          .prepare(
+            `UPDATE leave_requests SET linked_user_id = ?1 WHERE tenant_id = ?2 AND worker_id = ?3 AND status IN ('pending','approved')`,
+          )
+          .bind(body.linkedUserId, active.tenantId, workerId),
+        db
+          .prepare(
+            `UPDATE worker_availability SET linked_user_id = ?1 WHERE tenant_id = ?2 AND worker_id = ?3`,
+          )
+          .bind(body.linkedUserId, active.tenantId, workerId),
         buildAuditInsert(db, {
           tenantId: active.tenantId,
           actorUserId: user.id,
@@ -256,6 +266,16 @@ export function createPhase6WorkforceRoutes() {
         db
           .prepare(
             `UPDATE schedule_conflict_locks SET linked_user_id = NULL WHERE tenant_id = ?1 AND worker_id = ?2`,
+          )
+          .bind(active.tenantId, workerId),
+        db
+          .prepare(
+            `UPDATE leave_requests SET linked_user_id = NULL WHERE tenant_id = ?1 AND worker_id = ?2`,
+          )
+          .bind(active.tenantId, workerId),
+        db
+          .prepare(
+            `UPDATE worker_availability SET linked_user_id = NULL WHERE tenant_id = ?1 AND worker_id = ?2`,
           )
           .bind(active.tenantId, workerId),
         buildAuditInsert(db, {
@@ -410,7 +430,9 @@ export function createPhase6WorkforceRoutes() {
       const binds: unknown[] = [active.tenantId];
       if (active.roleCode === 'worker_subcontractor') {
         binds.push(user.id);
-        conditions.push(`sa.linked_user_id = ?${binds.length}`);
+        conditions.push(
+          `sa.linked_user_id = ?${binds.length} AND EXISTS (SELECT 1 FROM project_memberships pm WHERE pm.tenant_id = sa.tenant_id AND pm.project_id = sa.project_id AND pm.user_id = ?${binds.length} AND pm.status = 'active')`,
+        );
       } else if (!isTenantWideRole(active.roleCode)) {
         binds.push(user.id);
         conditions.push(
@@ -1389,17 +1411,114 @@ export function createPhase6WorkforceRoutes() {
 
       const worker = await db
         .prepare(
-          `SELECT id, daily_rate_paise, linked_user_id, status FROM workers WHERE id = ?1 AND tenant_id = ?2`,
+          `SELECT id, daily_rate_paise, engagement_type, overtime_rate_bps, night_allowance_paise,
+                  linked_user_id, status
+           FROM workers WHERE id = ?1 AND tenant_id = ?2`,
         )
         .bind(body.workerId, active.tenantId)
         .first<{
           id: string;
           daily_rate_paise: number;
+          engagement_type: string;
+          overtime_rate_bps: number;
+          night_allowance_paise: number;
           linked_user_id: string | null;
           status: string;
         }>();
       if (!worker || worker.status !== 'active') {
         throw new ApiHttpError(404, 'WORKER_NOT_FOUND', 'Active worker profile not found.');
+      }
+
+      // Enforce status <-> shiftUnitsMilli consistency
+      if (body.attendanceStatus === 'absent' && body.shiftUnitsMilli !== 0) {
+        throw new ApiHttpError(
+          422,
+          'INVALID_ATTENDANCE_UNITS',
+          'Absent attendance must have 0 shift units and 0 wage accrual.',
+        );
+      }
+      if (body.attendanceStatus === 'half_day' && body.shiftUnitsMilli !== 500) {
+        throw new ApiHttpError(
+          422,
+          'INVALID_ATTENDANCE_UNITS',
+          'Half-day attendance must have 500 milli-units (0.5 day).',
+        );
+      }
+      if (body.attendanceStatus === 'present' && body.shiftUnitsMilli < 1000) {
+        throw new ApiHttpError(
+          422,
+          'INVALID_ATTENDANCE_UNITS',
+          'Present attendance requires at least 1000 milli-units (1.0 day).',
+        );
+      }
+
+      // Block unintended daily-rate accrual for measured piecework / subcontractor unless authorized override
+      if (
+        (worker.engagement_type === 'measured_piecework' ||
+          worker.engagement_type === 'subcontractor') &&
+        body.shiftUnitsMilli > 0 &&
+        !body.overrideArrangement
+      ) {
+        throw new ApiHttpError(
+          422,
+          'ARRANGEMENT_REQUIRES_OVERRIDE',
+          'Measured piecework or subcontractor profiles do not accrue daily wages without an explicit authorized override.',
+        );
+      }
+      if (body.overrideArrangement || body.overrideAllowance) {
+        if (active.roleCode !== 'contractor_owner' && active.roleCode !== 'contractor_manager') {
+          throw new ApiHttpError(
+            403,
+            'FORBIDDEN',
+            'Only contractor owners or managers may authorize wage policy overrides.',
+          );
+        }
+        if (!body.overrideReason) {
+          throw new ApiHttpError(
+            422,
+            'OVERRIDE_REASON_REQUIRED',
+            'An explicit reason is required when overriding configured wage or allowance policies.',
+          );
+        }
+      }
+
+      // Prevent duplicate pay if approved paid_configured leave already exists on workDate
+      if (body.shiftUnitsMilli > 0) {
+        const paidLeave = await db
+          .prepare(
+            `SELECT id FROM leave_requests
+             WHERE tenant_id = ?1 AND worker_id = ?2 AND status = 'approved' AND pay_mode = 'paid_configured'
+               AND start_date <= ?3 AND end_date >= ?3
+             LIMIT 1`,
+          )
+          .bind(active.tenantId, worker.id, body.workDate)
+          .first<{ id: string }>();
+        if (paidLeave) {
+          throw new ApiHttpError(
+            409,
+            'PAID_LEAVE_ALREADY_ACCRUED',
+            'Worker already has an approved paid leave on this date.',
+          );
+        }
+
+        // Prevent cross-endpoint duplication with legacy unscheduled attendance on the same site/date
+        if (body.shiftSlot !== 'unscheduled') {
+          const legacyDup = await db
+            .prepare(
+              `SELECT id FROM attendance_logs
+               WHERE tenant_id = ?1 AND project_id = ?2 AND worker_id = ?3 AND work_date = ?4 AND shift_slot = 'unscheduled'
+               LIMIT 1`,
+            )
+            .bind(active.tenantId, projectId, worker.id, body.workDate)
+            .first<{ id: string }>();
+          if (legacyDup) {
+            throw new ApiHttpError(
+              409,
+              'ATTENDANCE_DUPLICATE',
+              'Daily attendance is already recorded for this worker and site date.',
+            );
+          }
+        }
       }
 
       if (body.shiftAssignmentId) {
@@ -1425,9 +1544,61 @@ export function createPhase6WorkforceRoutes() {
         }
       }
 
-      const baseAccrual = mulDivHalfUp(worker.daily_rate_paise, body.shiftUnitsMilli, 1000);
+      // Server-side validation of overtime and night allowances against configured worker policy
+      const configuredMaxOvertime =
+        body.shiftUnitsMilli > 1000
+          ? mulDivHalfUp(
+              mulDivHalfUp(worker.daily_rate_paise, body.shiftUnitsMilli - 1000, 1000),
+              worker.overtime_rate_bps > 0 ? worker.overtime_rate_bps : 10_000,
+              10_000,
+            )
+          : 0;
+      const effectiveOvertime =
+        body.attendanceStatus === 'absent'
+          ? 0
+          : body.overrideAllowance
+            ? body.overtimePaise
+            : Math.min(body.overtimePaise, configuredMaxOvertime);
+      if (
+        body.attendanceStatus !== 'absent' &&
+        !body.overrideAllowance &&
+        body.overtimePaise > configuredMaxOvertime
+      ) {
+        throw new ApiHttpError(
+          422,
+          'OVERTIME_EXCEEDS_CONFIGURED_POLICY',
+          'Overtime exceeds configured shift policy; authorize an explicit override with reason.',
+        );
+      }
+      const effectiveNightAllowance =
+        body.attendanceStatus === 'absent'
+          ? 0
+          : body.overrideAllowance
+            ? body.nightAllowancePaise
+            : body.shiftSlot === 'night' || body.shiftSlot === 'overnight'
+              ? Math.min(body.nightAllowancePaise, worker.night_allowance_paise)
+              : 0;
+      if (
+        body.attendanceStatus !== 'absent' &&
+        !body.overrideAllowance &&
+        body.nightAllowancePaise >
+          (body.shiftSlot === 'night' || body.shiftSlot === 'overnight'
+            ? worker.night_allowance_paise
+            : 0)
+      ) {
+        throw new ApiHttpError(
+          422,
+          'NIGHT_ALLOWANCE_EXCEEDS_POLICY',
+          'Night allowance exceeds configured worker policy; authorize an explicit override with reason.',
+        );
+      }
+
+      const baseAccrual =
+        body.attendanceStatus === 'absent'
+          ? 0
+          : mulDivHalfUp(worker.daily_rate_paise, body.shiftUnitsMilli, 1000);
       const totalAccrual = assertSafePaise(
-        baseAccrual + body.overtimePaise + body.nightAllowancePaise,
+        baseAccrual + effectiveOvertime + effectiveNightAllowance,
         'multi_shift_wage_accrued_paise',
       );
       const attId = `att_${crypto.randomUUID()}`;
@@ -1907,6 +2078,26 @@ export function createPhase6WorkforceRoutes() {
         return c.json(idem.cached.body, idem.cached.status as 201);
       }
 
+      if (body.periodStartDate > body.periodEndDate) {
+        throw new ApiHttpError(
+          422,
+          'INVALID_SETTLEMENT_PERIOD',
+          'Settlement period start date must be on or before end date.',
+        );
+      }
+
+      const seenWorkers = new Set<string>();
+      for (const item of body.items) {
+        if (seenWorkers.has(item.workerId)) {
+          throw new ApiHttpError(
+            422,
+            'DUPLICATE_WORKER_IN_SETTLEMENT',
+            'Each worker may appear at most once per weekly settlement batch.',
+          );
+        }
+        seenWorkers.add(item.workerId);
+      }
+
       const nowIso = new Date().toISOString();
       const batch: D1PreparedStatement[] = [];
       const settledResults: Array<{
@@ -1918,18 +2109,28 @@ export function createPhase6WorkforceRoutes() {
       }> = [];
 
       for (const item of body.items) {
+        const ledgerQuery = body.projectId
+          ? db
+              .prepare(
+                `SELECT entry_type, amount_paise, entry_date
+                 FROM wage_ledgers WHERE tenant_id = ?1 AND worker_id = ?2 AND project_id = ?3`,
+              )
+              .bind(active.tenantId, item.workerId, body.projectId)
+          : db
+              .prepare(
+                `SELECT entry_type, amount_paise, entry_date
+                 FROM wage_ledgers WHERE tenant_id = ?1 AND worker_id = ?2`,
+              )
+              .bind(active.tenantId, item.workerId);
+
         const [worker, ledgersRes] = await Promise.all([
           db
-            .prepare(`SELECT id, linked_user_id FROM workers WHERE id = ?1 AND tenant_id = ?2`)
-            .bind(item.workerId, active.tenantId)
-            .first<{ id: string; linked_user_id: string | null }>(),
-          db
             .prepare(
-              `SELECT entry_type, amount_paise, entry_date
-               FROM wage_ledgers WHERE tenant_id = ?1 AND worker_id = ?2`,
+              `SELECT id, linked_user_id, settlement_version FROM workers WHERE id = ?1 AND tenant_id = ?2`,
             )
-            .bind(active.tenantId, item.workerId)
-            .all<{ entry_type: string; amount_paise: number; entry_date: string }>(),
+            .bind(item.workerId, active.tenantId)
+            .first<{ id: string; linked_user_id: string | null; settlement_version: number }>(),
+          ledgerQuery.all<{ entry_type: string; amount_paise: number; entry_date: string }>(),
         ]);
         if (!worker) {
           throw new ApiHttpError(404, 'WORKER_NOT_FOUND', `Worker ${item.workerId} not found.`);
@@ -1963,7 +2164,47 @@ export function createPhase6WorkforceRoutes() {
           proposedPayoutPaise: item.payoutPaise,
         });
 
+        if (calc.closingAdvancePaise > 0 && item.payoutPaise > 0) {
+          const netPayableBeforePayout = Math.max(
+            0,
+            calc.openingOutstandingPaise +
+              calc.periodEarnedPaise -
+              calc.openingAdvancePaise -
+              calc.periodPaidPaise,
+          );
+          if (item.payoutPaise > netPayableBeforePayout && !item.allowExcessAdvance) {
+            throw new ApiHttpError(
+              422,
+              'EXCESS_SETTLEMENT_REQUIRES_CONFIRMATION',
+              'Settlement payout exceeds outstanding wages. Explicitly confirm excess advance or retry with refreshed balances.',
+            );
+          }
+          if (item.allowExcessAdvance && !item.excessAdvanceReason) {
+            throw new ApiHttpError(
+              422,
+              'EXCESS_ADVANCE_REASON_REQUIRED',
+              'An explicit reason is required when confirming an excess wage advance.',
+            );
+          }
+        }
+
         const settlementId = `wst_${crypto.randomUUID()}`;
+        const nextSettlementVer = Number(worker.settlement_version ?? 1) + 1;
+        batch.push(
+          db
+            .prepare(
+              `INSERT INTO worker_settlement_version_locks
+               (tenant_id, worker_id, settlement_version, settlement_id, locked_at)
+               VALUES (?1, ?2, ?3, ?4, ?5)`,
+            )
+            .bind(active.tenantId, item.workerId, nextSettlementVer, settlementId, nowIso),
+          db
+            .prepare(
+              `UPDATE workers SET settlement_version = ?1, updated_at = ?2
+               WHERE id = ?3 AND tenant_id = ?4`,
+            )
+            .bind(nextSettlementVer, nowIso, item.workerId, active.tenantId),
+        );
         let ledgerId: string | null = null;
         if (item.payoutPaise > 0) {
           ledgerId = `wlg_${crypto.randomUUID()}`;
@@ -2131,9 +2372,14 @@ export function createPhase6WorkforceRoutes() {
              FROM shift_assignments sa
              JOIN projects p ON p.id = sa.project_id AND p.tenant_id = sa.tenant_id
              WHERE sa.tenant_id = ?1 AND sa.worker_id = ?2
+               AND EXISTS (
+                 SELECT 1 FROM project_memberships pm
+                 WHERE pm.tenant_id = sa.tenant_id AND pm.project_id = sa.project_id
+                   AND pm.user_id = ?3 AND pm.status = 'active'
+               )
              ORDER BY sa.start_at_utc DESC LIMIT 20`,
           )
-          .bind(active.tenantId, workerProfile.id)
+          .bind(active.tenantId, workerProfile.id, user.id)
           .all(),
         db
           .prepare(

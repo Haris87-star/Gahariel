@@ -263,6 +263,7 @@ describe('Phase 2 D1 Migrations, Concurrency Triggers, WebAuthn Auth & Multi-Ten
     await applySqlFile(db, path.resolve('db/migrations/0005_phase5_clientconnect_leadconnect.sql'));
     await applySqlFile(db, path.resolve('db/migrations/0006_phase5_extensions.sql'));
     await applySqlFile(db, path.resolve('db/migrations/0007_phase6_workforce_materialpulse.sql'));
+    await applySqlFile(db, path.resolve('db/migrations/0008_phase6_closure_guards.sql'));
 
     env = {
       DB: db,
@@ -327,7 +328,7 @@ describe('Phase 2 D1 Migrations, Concurrency Triggers, WebAuthn Auth & Multi-Ten
         `SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%'`,
       )
       .all<{ name: string }>();
-    expect(tables.results.length).toBe(73);
+    expect(tables.results.length).toBe(74);
   });
 
   it('blocks duplicate/cross-tenant project membership FK via trigger and composite key', async () => {

@@ -265,6 +265,7 @@ describe('Phase 5 ClientConnect & LeadConnect — Real D1 Scenarios A-N & Securi
     await applySqlFile(db, path.resolve('db/migrations/0005_phase5_clientconnect_leadconnect.sql'));
     await applySqlFile(db, path.resolve('db/migrations/0006_phase5_extensions.sql'));
     await applySqlFile(db, path.resolve('db/migrations/0007_phase6_workforce_materialpulse.sql'));
+    await applySqlFile(db, path.resolve('db/migrations/0008_phase6_closure_guards.sql'));
 
     env = {
       DB: db,

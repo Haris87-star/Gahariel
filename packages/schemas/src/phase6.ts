@@ -149,6 +149,9 @@ export const multiShiftAttendanceCreateSchema = z.object({
   ]),
   overtimePaise: nonNegPaise.default(0),
   nightAllowancePaise: nonNegPaise.default(0),
+  overrideArrangement: z.boolean().default(false),
+  overrideAllowance: z.boolean().default(false),
+  overrideReason: z.string().trim().min(3).max(300).optional(),
   notes: z.string().trim().max(400).optional(),
   source: z.enum(['manual', 'voice_confirmed', 'offline_sync']).default('manual'),
   clientMutationId: idempotencyField,
@@ -184,6 +187,8 @@ export const weeklySettlementCreateSchema = z.object({
       z.object({
         workerId: z.string().trim().min(4).max(80),
         payoutPaise: nonNegPaise,
+        allowExcessAdvance: z.boolean().default(false),
+        excessAdvanceReason: z.string().trim().min(3).max(300).optional(),
         paymentMethod: z.enum(['cash', 'upi', 'bank_transfer', 'cheque']).nullable().optional(),
         referenceNo: z.string().trim().max(120).optional(),
         notes: z.string().trim().max(300).optional(),
@@ -264,6 +269,7 @@ export const purchaseOrderCreateSchema = z.object({
 
 export const materialDeliveryCreateSchema = z.object({
   deliveryDate: isoDateSchema,
+  supplierDeliveryId: z.string().trim().min(4).max(80).optional(),
   supplierChallanRef: z.string().trim().max(120).optional(),
   supplierInvoiceRef: z.string().trim().max(120).optional(),
   notes: z.string().trim().max(400).optional(),

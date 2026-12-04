@@ -132,7 +132,7 @@ export function createApp(): Hono<AppEnv> {
   app.get('/api/v1/version', (c) => {
     const payload = versionResponseDataSchema.parse({
       service: 'nirmaan-nexus-api',
-      version: c.env?.APP_VERSION ?? '0.6.0-phase6',
+      version: c.env?.APP_VERSION ?? '0.6.1-phase6',
       phase: 'phase-6',
       runtime: 'cloudflare-workers',
       environment: c.env?.APP_ENV ?? 'development',

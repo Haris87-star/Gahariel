@@ -156,6 +156,36 @@ export async function executeAtomicBatch(
         },
       );
     }
+    if (msg.includes('PO_OVER_DELIVERY')) {
+      throw new ApiHttpError(
+        409,
+        'PO_OVER_DELIVERY',
+        'Accepted delivery quantity exceeds remaining ordered quantity on this purchase order.',
+        {
+          messageKn: 'ಸ್ವೀಕರಿಸಿದ ಪ್ರಮಾಣವು ಖರೀದಿ ಆದೇಶದ ಬಾಕಿ ಪ್ರಮಾಣವನ್ನು ಮೀರಿದೆ.',
+        },
+      );
+    }
+    if (msg.includes('DELIVERY_ALREADY_VERIFIED')) {
+      throw new ApiHttpError(
+        409,
+        'DELIVERY_ALREADY_VERIFIED',
+        'This supplier delivery report has already been verified.',
+        {
+          messageKn: 'ಈ ಪೂರೈಕೆದಾರರ ವಿತರಣಾ ವರದಿಯನ್ನು ಈಗಾಗಲೇ ದೃಢೀಕರಿಸಲಾಗಿದೆ.',
+        },
+      );
+    }
+    if (msg.includes('worker_settlement_version_locks')) {
+      throw new ApiHttpError(
+        409,
+        'SETTLEMENT_CONCURRENCY_CONFLICT',
+        'Worker wage settlement was updated concurrently. Refresh balances and retry.',
+        {
+          messageKn: 'ಕಾರ್ಮಿಕರ ಕೂಲಿ ತೀರ್ಮಾನ ಏಕಕಾಲದಲ್ಲಿ ಬದಲಾಗಿದೆ. ದಯವಿಟ್ಟು ಮರುಪ್ರಯತ್ನಿಸಿ.',
+        },
+      );
+    }
     if (msg.includes('QUOTATION_REVISION_IMMUTABLE')) {
       throw new ApiHttpError(
         409,

@@ -765,7 +765,16 @@ export function createPhase6MaterialsRoutes() {
       let acceptedTotalPaise = 0;
       const deliveredDeltaByItem = new Map<string, number>();
 
+      const seenItemIds = new Set<string>();
       for (const reqItem of body.items) {
+        if (seenItemIds.has(reqItem.poItemId)) {
+          throw new ApiHttpError(
+            422,
+            'DUPLICATE_PO_ITEM_IN_DELIVERY',
+            'Each purchase order line item may appear at most once per delivery entry.',
+          );
+        }
+        seenItemIds.add(reqItem.poItemId);
         const poItem = poItemMap.get(reqItem.poItemId);
         if (!poItem) {
           throw new ApiHttpError(404, 'PO_ITEM_NOT_FOUND', 'Purchase order line item not found.');
@@ -789,19 +798,38 @@ export function createPhase6MaterialsRoutes() {
               .prepare(
                 `UPDATE purchase_order_items
                  SET delivered_qty_milli = delivered_qty_milli + ?1, version = version + 1
-                 WHERE id = ?2 AND tenant_id = ?3 AND delivered_qty_milli + ?1 <= ordered_qty_milli`,
+                 WHERE id = ?2 AND tenant_id = ?3 AND purchase_order_id = ?4`,
               )
-              .bind(reqItem.acceptedQtyMilli, poItem.id, active.tenantId),
+              .bind(reqItem.acceptedQtyMilli, poItem.id, active.tenantId, poId),
           );
           if (poItem.material_id) {
+            const matRow = await db
+              .prepare(
+                `SELECT id, project_id FROM materials WHERE id = ?1 AND tenant_id = ?2 AND status = 'active'`,
+              )
+              .bind(poItem.material_id, active.tenantId)
+              .first<{ id: string; project_id: string }>();
+            if (!matRow || matRow.project_id !== po.project_id) {
+              throw new ApiHttpError(
+                422,
+                'MATERIAL_PROJECT_MISMATCH',
+                'Referenced material does not belong to this purchase order site.',
+              );
+            }
             batch.push(
               db
                 .prepare(
                   `UPDATE materials
                    SET current_stock_milli = current_stock_milli + ?1, version = version + 1, updated_at = ?2
-                   WHERE id = ?3 AND tenant_id = ?4`,
+                   WHERE id = ?3 AND tenant_id = ?4 AND project_id = ?5`,
                 )
-                .bind(reqItem.acceptedQtyMilli, nowIso, poItem.material_id, active.tenantId),
+                .bind(
+                  reqItem.acceptedQtyMilli,
+                  nowIso,
+                  poItem.material_id,
+                  active.tenantId,
+                  po.project_id,
+                ),
               db
                 .prepare(
                   `INSERT INTO material_movements
@@ -826,6 +854,51 @@ export function createPhase6MaterialsRoutes() {
             );
           }
         }
+      }
+
+      if (!isSupplierReport && body.supplierDeliveryId) {
+        const supDeliv = await db
+          .prepare(
+            `SELECT id, purchase_order_id, verification_status, verified_delivery_id
+             FROM material_deliveries WHERE id = ?1 AND tenant_id = ?2`,
+          )
+          .bind(body.supplierDeliveryId, active.tenantId)
+          .first<{
+            id: string;
+            purchase_order_id: string;
+            verification_status: string;
+            verified_delivery_id: string | null;
+          }>();
+        if (!supDeliv || supDeliv.purchase_order_id !== poId) {
+          throw new ApiHttpError(
+            404,
+            'SUPPLIER_DELIVERY_NOT_FOUND',
+            'Referenced supplier delivery report was not found for this purchase order.',
+          );
+        }
+        if (supDeliv.verification_status !== 'supplier_reported') {
+          throw new ApiHttpError(
+            422,
+            'INVALID_SUPPLIER_DELIVERY_REF',
+            'Only supplier-reported dispatches can be referenced for verification.',
+          );
+        }
+        if (supDeliv.verified_delivery_id) {
+          throw new ApiHttpError(
+            409,
+            'DELIVERY_ALREADY_VERIFIED',
+            'This supplier delivery report has already been verified.',
+          );
+        }
+        batch.push(
+          db
+            .prepare(
+              `UPDATE material_deliveries
+               SET verified_delivery_id = ?1, verified_by = ?2, verified_at = ?3
+               WHERE id = ?4 AND tenant_id = ?5`,
+            )
+            .bind(delivId, user.id, nowIso, body.supplierDeliveryId, active.tenantId),
+        );
       }
 
       let nextPoStatus = po.status;
@@ -1111,6 +1184,80 @@ export function createPhase6MaterialsRoutes() {
 
       await executeAtomicBatch(db, batch);
       return c.json(responsePayload, 201);
+    },
+  );
+
+  // --- 5. MaterialPulse Financial Reconciliation (PO Commitments, Verified Receipts, Supplier Payables) ---
+  routes.get(
+    '/projects/:projectId/materials/reconciliation',
+    requireAuth,
+    requireTenantRole(['contractor_owner', 'contractor_manager', 'accountant']),
+    async (c) => {
+      const db = requireDb(c.env?.DB);
+      const user = c.get('user')!;
+      const active = c.get('activeMembership')!;
+      const projectId = c.req.param('projectId');
+      await verifyProjectAccess(db, active.tenantId, user.id, active.roleCode, projectId);
+
+      const [poAgg, delivAgg, expAgg, trAgg] = await Promise.all([
+        db
+          .prepare(
+            `SELECT COALESCE(SUM(total_paise), 0) AS committed_paise
+             FROM purchase_orders
+             WHERE tenant_id = ?1 AND project_id = ?2 AND status IN ('issued','partially_delivered','delivered')`,
+          )
+          .bind(active.tenantId, projectId)
+          .first<{ committed_paise: number }>(),
+        db
+          .prepare(
+            `SELECT COALESCE(SUM(accepted_total_paise), 0) AS verified_receipt_paise
+             FROM material_deliveries
+             WHERE tenant_id = ?1 AND project_id = ?2 AND verification_status = 'verified'`,
+          )
+          .bind(active.tenantId, projectId)
+          .first<{ verified_receipt_paise: number }>(),
+        db
+          .prepare(
+            `SELECT COALESCE(SUM(total_paise), 0) AS total_paid_paise
+             FROM expenses
+             WHERE tenant_id = ?1 AND project_id = ?2
+               AND approval_status = 'confirmed' AND payment_state = 'paid'
+               AND category IN ('cement','steel','sand','aggregates','bricks_blocks','electrical_materials','plumbing_materials','centring','material')`,
+          )
+          .bind(active.tenantId, projectId)
+          .first<{ total_paid_paise: number }>(),
+        db
+          .prepare(
+            `SELECT COUNT(*) AS transfer_count
+             FROM material_transfers
+             WHERE tenant_id = ?1 AND (from_project_id = ?2 OR to_project_id = ?2)`,
+          )
+          .bind(active.tenantId, projectId)
+          .first<{ transfer_count: number }>(),
+      ]);
+
+      const poCommittedPaise = Number(poAgg?.committed_paise ?? 0);
+      const verifiedReceiptValuePaise = Number(delivAgg?.verified_receipt_paise ?? 0);
+      const remainingPoCommitmentPaise = Math.max(0, poCommittedPaise - verifiedReceiptValuePaise);
+      const confirmedSupplierPaidPaise = Number(expAgg?.total_paid_paise ?? 0);
+      const outstandingSupplierPayablePaise = Math.max(
+        0,
+        verifiedReceiptValuePaise - confirmedSupplierPaidPaise,
+      );
+
+      return c.json({
+        ok: true,
+        request_id: c.get('requestId'),
+        data: {
+          projectId,
+          poCommittedPaise,
+          verifiedReceiptValuePaise,
+          remainingPoCommitmentPaise,
+          confirmedSupplierPaidPaise,
+          outstandingSupplierPayablePaise,
+          interSiteTransferCount: Number(trAgg?.transfer_count ?? 0),
+        },
+      });
     },
   );
 
