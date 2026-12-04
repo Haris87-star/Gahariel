@@ -270,9 +270,7 @@ CREATE TABLE weekly_settlements (
 CREATE INDEX idx_weekly_settlement_worker ON weekly_settlements(tenant_id, worker_id, settlement_date);
 
 -- 10. Reconcile attendance_logs for Multi-Shift Support Without Losing Existing Rows
--- Temporarily recreate attendance_logs with shift_assignment_id + shift_slot while preserving FKs from wage_ledgers & attendance_corrections.
-PRAGMA foreign_keys = OFF;
-
+-- Recreate attendance_logs, wage_ledgers, and attendance_corrections together so composite FKs remain valid with PRAGMA foreign_keys = ON.
 CREATE TABLE attendance_logs_v6 (
   id TEXT PRIMARY KEY,
   tenant_id TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
@@ -310,15 +308,79 @@ SELECT
   0, 0, wage_accrued_paise, notes, source, recorded_by, created_at, updated_at
 FROM attendance_logs;
 
+CREATE TABLE wage_ledgers_v6 (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+  project_id TEXT,
+  worker_id TEXT NOT NULL,
+  worker_user_id TEXT REFERENCES users(id),
+  entry_type TEXT NOT NULL CHECK (entry_type IN ('accrual','payout','advance','adjustment','reversal')),
+  amount_paise INTEGER NOT NULL,
+  payment_method TEXT CHECK (payment_method IS NULL OR payment_method IN ('cash','upi','bank_transfer','cheque')),
+  reference_no TEXT,
+  reference_attendance_id TEXT,
+  reverses_ledger_id TEXT,
+  settlement_id TEXT,
+  leave_request_id TEXT,
+  entry_date TEXT NOT NULL,
+  notes TEXT,
+  recorded_by TEXT NOT NULL REFERENCES users(id),
+  created_at TEXT NOT NULL,
+  FOREIGN KEY (tenant_id, project_id) REFERENCES projects(tenant_id, id) ON DELETE SET NULL,
+  FOREIGN KEY (tenant_id, worker_id) REFERENCES workers(tenant_id, id) ON DELETE CASCADE,
+  FOREIGN KEY (tenant_id, reference_attendance_id) REFERENCES attendance_logs_v6(tenant_id, id) ON DELETE SET NULL
+);
+
+INSERT INTO wage_ledgers_v6 (
+  id, tenant_id, project_id, worker_id, worker_user_id, entry_type, amount_paise,
+  payment_method, reference_no, reference_attendance_id, reverses_ledger_id,
+  settlement_id, leave_request_id, entry_date, notes, recorded_by, created_at
+)
+SELECT
+  id, tenant_id, project_id, worker_id, worker_user_id, entry_type, amount_paise,
+  payment_method, reference_no, reference_attendance_id, reverses_ledger_id,
+  NULL, NULL, entry_date, notes, recorded_by, created_at
+FROM wage_ledgers;
+
+CREATE TABLE attendance_corrections_v6 (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+  attendance_id TEXT NOT NULL,
+  previous_status TEXT NOT NULL,
+  new_status TEXT NOT NULL,
+  previous_shift_units_milli INTEGER NOT NULL,
+  new_shift_units_milli INTEGER NOT NULL,
+  previous_wage_paise INTEGER NOT NULL,
+  new_wage_paise INTEGER NOT NULL,
+  reason TEXT NOT NULL,
+  corrected_by TEXT NOT NULL REFERENCES users(id),
+  created_at TEXT NOT NULL,
+  FOREIGN KEY (tenant_id, attendance_id) REFERENCES attendance_logs_v6(tenant_id, id) ON DELETE CASCADE
+);
+
+INSERT INTO attendance_corrections_v6 (
+  id, tenant_id, attendance_id, previous_status, new_status,
+  previous_shift_units_milli, new_shift_units_milli, previous_wage_paise,
+  new_wage_paise, reason, corrected_by, created_at
+)
+SELECT
+  id, tenant_id, attendance_id, previous_status, new_status,
+  previous_shift_units_milli, new_shift_units_milli, previous_wage_paise,
+  new_wage_paise, reason, corrected_by, created_at
+FROM attendance_corrections;
+
+DROP TABLE attendance_corrections;
+DROP TABLE wage_ledgers;
 DROP TABLE attendance_logs;
+
 ALTER TABLE attendance_logs_v6 RENAME TO attendance_logs;
+ALTER TABLE wage_ledgers_v6 RENAME TO wage_ledgers;
+ALTER TABLE attendance_corrections_v6 RENAME TO attendance_corrections;
+
 CREATE INDEX idx_attendance_project_date ON attendance_logs(tenant_id, project_id, work_date);
 CREATE UNIQUE INDEX idx_attendance_unique_shift ON attendance_logs(tenant_id, shift_assignment_id) WHERE shift_assignment_id IS NOT NULL;
-
-PRAGMA foreign_keys = ON;
-
-ALTER TABLE wage_ledgers ADD COLUMN settlement_id TEXT;
-ALTER TABLE wage_ledgers ADD COLUMN leave_request_id TEXT;
+CREATE INDEX idx_wage_worker ON wage_ledgers(tenant_id, worker_id, entry_date);
+CREATE INDEX idx_wage_project ON wage_ledgers(tenant_id, project_id, entry_date);
 
 -- 11. MaterialPulse Foundations (Extend Existing Materials / POs / Movements + 3 New Tables #71-#73)
 ALTER TABLE materials ADD COLUMN category TEXT NOT NULL DEFAULT 'other';
