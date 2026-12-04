@@ -429,8 +429,8 @@ describe('Phase 7 VoiceOS & Perf Indexes — Real Miniflare D1', () => {
     expect(briefJson.data.spokenBriefingKn).toContain('ಸಂಜೆ ವರದಿ');
   });
 
-  it('enforces supervisor RBAC restriction on customer payment voice confirm and allows draft discard', async () => {
-    const supInterp = await api('POST', '/api/v1/voice/interpret', {
+  it('enforces supervisor RBAC restriction on customer payment voice command and allows draft discard', async () => {
+    const blockedSup = await api('POST', '/api/v1/voice/interpret', {
       cookie: supervisorACookie,
       csrf: supervisorACsrf,
       body: {
@@ -441,25 +441,158 @@ describe('Phase 7 VoiceOS & Perf Indexes — Real Miniflare D1', () => {
         referenceDate: '2026-12-04',
       },
     });
-    expect(supInterp.status).toBe(201);
-    const supDraft = (await supInterp.json<{ data: { draft: { id: string; version: number } } }>())
-      .data.draft;
+    expect(blockedSup.status).toBe(403);
 
-    const blockedConfirm = await api('POST', `/api/v1/voice/drafts/${supDraft.id}/confirm`, {
+    const supInterp = await api('POST', '/api/v1/voice/interpret', {
       cookie: supervisorACookie,
       csrf: supervisorACsrf,
       body: {
-        expectedVersion: supDraft.version,
-        confirmedByUser: true,
-        clientMutationId: `sc_${crypto.randomUUID()}`,
+        locale: 'en-IN',
+        inputMode: 'manual_text',
+        transcriptText: 'Daily site report foundation poured',
+        projectId: projectAId,
+        referenceDate: '2026-12-04',
       },
     });
-    expect(blockedConfirm.status).toBe(403);
+    expect(supInterp.status).toBe(201);
+    const supDraft = (await supInterp.json<{ data: { draft: { id: string; version: number } } }>())
+      .data.draft;
 
     const discardRes = await api('DELETE', `/api/v1/voice/drafts/${supDraft.id}`, {
       cookie: supervisorACookie,
       csrf: supervisorACsrf,
     });
     expect(discardRes.status).toBe(200);
+  });
+
+  it('executes genuine handlers for attendance/DPR/quotation, rejects deferred hiring 501, and enforces worker self-service vs contractor RBAC', async () => {
+    // Create a worker linked to a worker user
+    const wInv = await api('POST', '/api/v1/tenants/invitations', {
+      cookie: contractorACookie,
+      csrf: contractorACsrf,
+      body: { email: 'worker-v@nirmaan.local', roleCode: 'worker_subcontractor' },
+    });
+    const wToken = (await wInv.json<{ data: { inviteToken: string } }>()).data.inviteToken;
+    const workerUser = await registerUser({
+      email: 'worker-v@nirmaan.local',
+      displayName: 'Raju Mason',
+      inviteToken: wToken,
+    });
+
+    const wCreate = await api('POST', '/api/v1/workers', {
+      cookie: contractorACookie,
+      csrf: contractorACsrf,
+      body: {
+        displayName: 'Raju Mason',
+        tradeType: 'mason',
+        dailyRatePaise: 80_000,
+        assignedProjectId: projectAId,
+        clientMutationId: `wv_${crypto.randomUUID()}`,
+      },
+    });
+    expect(wCreate.status).toBe(201);
+    const workerId = (await wCreate.json<{ data: { worker: { id: string } } }>()).data.worker.id;
+    await api('POST', `/api/v1/workers/${workerId}/link-account`, {
+      cookie: contractorACookie,
+      csrf: contractorACsrf,
+      body: { linkedUserId: workerUser.userId, expectedVersion: 1 },
+    });
+
+    // 1. Worker can request leave via VoiceOS, but is blocked (403) from contractor expense
+    const wBlocked = await api('POST', '/api/v1/voice/interpret', {
+      cookie: workerUser.cookie,
+      csrf: workerUser.csrf,
+      body: {
+        locale: 'en-IN',
+        inputMode: 'manual_text',
+        transcriptText: 'Spent 500 on cement cash',
+        projectId: projectAId,
+      },
+    });
+    expect(wBlocked.status).toBe(403);
+
+    const wLeaveInterp = await api('POST', '/api/v1/voice/interpret', {
+      cookie: workerUser.cookie,
+      csrf: workerUser.csrf,
+      body: {
+        locale: 'en-IN',
+        inputMode: 'manual_text',
+        transcriptText: 'Request leave tomorrow',
+        referenceDate: '2026-12-05',
+      },
+    });
+    expect(wLeaveInterp.status).toBe(201);
+    const wLeaveDraft = (
+      await wLeaveInterp.json<{ data: { draft: { id: string; version: number } } }>()
+    ).data.draft;
+    const wLeaveConfirm = await api('POST', `/api/v1/voice/drafts/${wLeaveDraft.id}/confirm`, {
+      cookie: workerUser.cookie,
+      csrf: workerUser.csrf,
+      body: {
+        expectedVersion: wLeaveDraft.version,
+        confirmedByUser: true,
+        clientMutationId: `wlc_${crypto.randomUUID()}`,
+      },
+    });
+    expect(wLeaveConfirm.status).toBe(200);
+    const wLeaveConfirmJson = await wLeaveConfirm.json<{
+      data: { executedEntityType: string };
+    }>();
+    expect(wLeaveConfirmJson.data.executedEntityType).toBe('leave_request');
+
+    // 2. Contractor executes genuine mark_attendance handler
+    const attInterp = await api('POST', '/api/v1/voice/interpret', {
+      cookie: contractorACookie,
+      csrf: contractorACsrf,
+      body: {
+        locale: 'en-IN',
+        inputMode: 'manual_text',
+        transcriptText: 'Mark morning attendance present for Raju Mason',
+        projectId: projectAId,
+        referenceDate: '2026-12-04',
+      },
+    });
+    expect(attInterp.status).toBe(201);
+    const attDraft = (await attInterp.json<{ data: { draft: { id: string; version: number } } }>())
+      .data.draft;
+    const attConfirm = await api('POST', `/api/v1/voice/drafts/${attDraft.id}/confirm`, {
+      cookie: contractorACookie,
+      csrf: contractorACsrf,
+      body: {
+        expectedVersion: attDraft.version,
+        confirmedByUser: true,
+        clientMutationId: `ac_${crypto.randomUUID()}`,
+      },
+    });
+    expect(attConfirm.status).toBe(200);
+    expect(
+      (await attConfirm.json<{ data: { executedEntityType: string } }>()).data.executedEntityType,
+    ).toBe('attendance_log');
+
+    // 3. Urgent external hiring returns 501 DEFERRED_EXTERNAL_HIRING (never falsely confirmed)
+    const hireInterp = await api('POST', '/api/v1/voice/interpret', {
+      cookie: contractorACookie,
+      csrf: contractorACsrf,
+      body: {
+        locale: 'en-IN',
+        inputMode: 'manual_text',
+        transcriptText: 'Need masons urgent workers 3',
+        projectId: projectAId,
+      },
+    });
+    expect(hireInterp.status).toBe(201);
+    const hireDraft = (
+      await hireInterp.json<{ data: { draft: { id: string; version: number } } }>()
+    ).data.draft;
+    const hireConfirm = await api('POST', `/api/v1/voice/drafts/${hireDraft.id}/confirm`, {
+      cookie: contractorACookie,
+      csrf: contractorACsrf,
+      body: {
+        expectedVersion: hireDraft.version,
+        confirmedByUser: true,
+        clientMutationId: `hc_${crypto.randomUUID()}`,
+      },
+    });
+    expect(hireConfirm.status).toBe(501);
   });
 });

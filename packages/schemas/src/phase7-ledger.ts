@@ -61,6 +61,7 @@ export const supplierPaymentCreateSchema = z.object({
 export const supplierCreditNoteSchema = z.object({
   creditNotePaise: posPaise,
   reason: z.string().trim().min(2).max(240),
+  noteDate: isoDate.optional(),
   expectedVersion: z.number().int().min(1),
   clientMutationId: z.string().trim().min(8).max(128),
 });
@@ -78,5 +79,6 @@ export const saturdayReviewCreateSchema = z.object({
   periodStartDate: isoDate,
   periodEndDate: isoDate,
   reviewDay: z.string().trim().min(3).max(20).default('saturday'),
+  supersedesReviewId: z.string().trim().min(1).max(120).optional(),
   clientMutationId: z.string().trim().min(8).max(128),
 });

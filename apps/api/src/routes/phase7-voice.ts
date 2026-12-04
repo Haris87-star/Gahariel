@@ -8,9 +8,12 @@ import {
   type VoiceParsedIntent,
 } from '@nirmaan/schemas';
 import {
+  allocateOldestOutstandingFirst,
   buildVoiceConfirmationSummary,
+  calculateWageAccrualPaise,
   formatInrFromPaise,
   parseVoiceUtterance,
+  resolveShiftUnitsMilli,
 } from '@nirmaan/domain';
 import { ApiHttpError, buildAuditInsert, executeAtomicBatch, requireDb } from '../lib/d1.js';
 import {
@@ -51,7 +54,14 @@ const VOICE_ALLOWED_ROLES = [
   'contractor_manager',
   'supervisor_engineer',
   'accountant',
+  'worker_subcontractor',
 ] as const;
+
+const WORKER_ALLOWED_INTENTS = new Set([
+  'navigate_workspace',
+  'request_leave',
+  'unknown_or_clarify',
+]);
 
 const SUPERVISOR_RESTRICTED_INTENTS = new Set([
   'record_customer_payment',
@@ -59,7 +69,46 @@ const SUPERVISOR_RESTRICTED_INTENTS = new Set([
   'weekly_settlement',
   'create_quotation_draft',
   'revise_quotation_rate',
+  'record_supplier_purchase',
+  'record_supplier_payment',
+  'query_supplier_balance',
+  'query_saturday_accounts',
 ]);
+
+const READ_ONLY_INTENTS = new Set([
+  'query_financial_summary',
+  'evening_briefing',
+  'navigate_workspace',
+  'query_supplier_balance',
+  'query_saturday_accounts',
+]);
+
+function assertVoiceRolePermitted(roleCode: string, intentType: string): void {
+  if (roleCode === 'worker_subcontractor' && !WORKER_ALLOWED_INTENTS.has(intentType)) {
+    throw new ApiHttpError(
+      403,
+      'FORBIDDEN_ROLE',
+      'Worker role may only use personal leave and navigation voice commands.',
+    );
+  }
+  if (roleCode === 'supervisor_engineer' && SUPERVISOR_RESTRICTED_INTENTS.has(intentType)) {
+    throw new ApiHttpError(
+      403,
+      'FORBIDDEN_ROLE',
+      'Supervisor role cannot execute this financial voice action.',
+    );
+  }
+}
+
+function assertDraftActorAccess(draft: VoiceDraftRow, userId: string, roleCode: string): void {
+  if (draft.user_id !== userId && roleCode !== 'contractor_owner') {
+    throw new ApiHttpError(
+      403,
+      'FORBIDDEN_DRAFT_ACCESS',
+      'Only the draft creator or business owner may access or modify this voice draft.',
+    );
+  }
+}
 
 function mapVoiceDraft(row: VoiceDraftRow) {
   return {
@@ -114,6 +163,7 @@ export function createPhase7VoiceRoutes(): Hono<AppEnv> {
         .bind(active.tenantId, body.clientMutationId)
         .first<VoiceDraftRow>();
       if (existing) {
+        assertDraftActorAccess(existing, user.id, active.roleCode);
         return c.json({
           ok: true,
           request_id: c.get('requestId'),
@@ -134,13 +184,17 @@ export function createPhase7VoiceRoutes(): Hono<AppEnv> {
       referenceDate: todayDate,
     });
 
-    // Resolve tenant project candidates if project is not specified for a project-scoped mutation
+    assertVoiceRolePermitted(active.roleCode, parsed.parsedIntent.intentType);
+
     const projectRequiredIntents = new Set([
       'record_expense',
       'record_customer_payment',
+      'mark_attendance',
       'create_daily_site_report',
       'post_client_update',
       'create_quotation_draft',
+      'create_scopelock_draft',
+      'record_supplier_purchase',
     ]);
     if (!resolvedProjectId && projectRequiredIntents.has(parsed.parsedIntent.intentType)) {
       const projects = await db
@@ -177,37 +231,48 @@ export function createPhase7VoiceRoutes(): Hono<AppEnv> {
       }
     }
 
-    // Resolve worker candidates if worker advance / attendance / settlement
     if (
       parsed.parsedIntent.intentType === 'record_worker_advance' ||
+      parsed.parsedIntent.intentType === 'mark_attendance' ||
+      parsed.parsedIntent.intentType === 'request_leave' ||
       parsed.parsedIntent.intentType === 'weekly_settlement'
     ) {
-      const workers = await db
-        .prepare(
-          `SELECT id, display_name, trade_type FROM workers
-           WHERE tenant_id = ?1 AND status = 'active'
-           ORDER BY display_name ASC LIMIT 10`,
-        )
-        .bind(active.tenantId)
-        .all<{ id: string; display_name: string; trade_type: string }>();
-      const lowerText = body.transcriptText.toLowerCase();
-      const matchedWorkers = workers.results.filter((w) =>
-        lowerText.includes(w.display_name.toLowerCase()),
-      );
-      if (matchedWorkers.length === 1) {
-        parsed.parsedIntent.workerId = matchedWorkers[0]!.id;
-      } else if (workers.results.length > 0) {
-        parsed.ambiguityFlags.push({
-          field: 'workerId',
-          reasonCode: matchedWorkers.length > 1 ? 'multiple_candidates' : 'missing_required',
-          messageEn: 'Select the worker for this entry.',
-          messageKn: 'ದಯವಿಟ್ಟು ಕೆಲಸಗಾರರನ್ನು ಆಯ್ಕೆಮಾಡಿ.',
-          candidates: (matchedWorkers.length > 0 ? matchedWorkers : workers.results).map((w) => ({
-            id: w.id,
-            label: w.display_name,
-            sublabel: w.trade_type,
-          })),
-        });
+      if (active.roleCode === 'worker_subcontractor') {
+        const ownWorker = await db
+          .prepare(
+            `SELECT id FROM workers WHERE tenant_id = ?1 AND linked_user_id = ?2 AND status = 'active'`,
+          )
+          .bind(active.tenantId, user.id)
+          .first<{ id: string }>();
+        if (ownWorker) parsed.parsedIntent.workerId = ownWorker.id;
+      } else {
+        const workers = await db
+          .prepare(
+            `SELECT id, display_name, trade_type FROM workers
+             WHERE tenant_id = ?1 AND status = 'active'
+             ORDER BY display_name ASC LIMIT 10`,
+          )
+          .bind(active.tenantId)
+          .all<{ id: string; display_name: string; trade_type: string }>();
+        const lowerText = body.transcriptText.toLowerCase();
+        const matchedWorkers = workers.results.filter((w) =>
+          lowerText.includes(w.display_name.toLowerCase()),
+        );
+        if (matchedWorkers.length === 1) {
+          parsed.parsedIntent.workerId = matchedWorkers[0]!.id;
+        } else if (workers.results.length > 0) {
+          parsed.ambiguityFlags.push({
+            field: 'workerId',
+            reasonCode: matchedWorkers.length > 1 ? 'multiple_candidates' : 'missing_required',
+            messageEn: 'Select the worker for this entry.',
+            messageKn: 'ದಯವಿಟ್ಟು ಕೆಲಸಗಾರರನ್ನು ಆಯ್ಕೆಮಾಡಿ.',
+            candidates: (matchedWorkers.length > 0 ? matchedWorkers : workers.results).map((w) => ({
+              id: w.id,
+              label: w.display_name,
+              sublabel: w.trade_type,
+            })),
+          });
+        }
       }
     }
 
@@ -276,10 +341,11 @@ export function createPhase7VoiceRoutes(): Hono<AppEnv> {
     );
   });
 
-  // 2. Get single VoiceOS draft (tenant-scoped)
+  // 2. Get single VoiceOS draft (tenant + creator/owner + project scoped)
   router.get('/voice/drafts/:id', async (c) => {
     const db = requireDb(c.env?.DB);
     const active = c.get('activeMembership')!;
+    const user = c.get('user')!;
     const draftId = c.req.param('id');
 
     const row = await db
@@ -288,6 +354,10 @@ export function createPhase7VoiceRoutes(): Hono<AppEnv> {
       .first<VoiceDraftRow>();
     if (!row) {
       throw new ApiHttpError(404, 'VOICE_DRAFT_NOT_FOUND', 'Voice draft not found.');
+    }
+    assertDraftActorAccess(row, user.id, active.roleCode);
+    if (row.project_id) {
+      await verifyProjectAccess(db, active.tenantId, user.id, active.roleCode, row.project_id);
     }
 
     return c.json({
@@ -313,6 +383,7 @@ export function createPhase7VoiceRoutes(): Hono<AppEnv> {
     if (!existing) {
       throw new ApiHttpError(404, 'VOICE_DRAFT_NOT_FOUND', 'Voice draft not found.');
     }
+    assertDraftActorAccess(existing, user.id, active.roleCode);
     if (existing.status !== 'pending_confirmation' || existing.version !== body.expectedVersion) {
       throw new ApiHttpError(
         409,
@@ -321,15 +392,19 @@ export function createPhase7VoiceRoutes(): Hono<AppEnv> {
       );
     }
 
-    const nextProjectId = body.projectId ?? body.parsedIntent.projectId ?? existing.project_id;
+    const parsedIntent = voiceParsedIntentSchema.parse({
+      ...body.parsedIntent,
+      ...((body.projectId ?? body.parsedIntent.projectId ?? existing.project_id)
+        ? { projectId: body.projectId ?? body.parsedIntent.projectId ?? existing.project_id! }
+        : {}),
+    });
+    assertVoiceRolePermitted(active.roleCode, parsedIntent.intentType);
+
+    const nextProjectId = parsedIntent.projectId ?? null;
     if (nextProjectId) {
       await verifyProjectAccess(db, active.tenantId, user.id, active.roleCode, nextProjectId);
     }
 
-    const parsedIntent = voiceParsedIntentSchema.parse({
-      ...body.parsedIntent,
-      ...(nextProjectId ? { projectId: nextProjectId } : {}),
-    });
     const summary = buildVoiceConfirmationSummary(parsedIntent, []);
 
     const res = await db
@@ -344,7 +419,7 @@ export function createPhase7VoiceRoutes(): Hono<AppEnv> {
          WHERE id = ?5 AND tenant_id = ?6 AND status = 'pending_confirmation' AND version = ?7`,
       )
       .bind(
-        nextProjectId ?? null,
+        nextProjectId,
         JSON.stringify(parsedIntent),
         JSON.stringify(summary),
         nowIso,
@@ -389,6 +464,7 @@ export function createPhase7VoiceRoutes(): Hono<AppEnv> {
     if (!existing) {
       throw new ApiHttpError(404, 'VOICE_DRAFT_NOT_FOUND', 'Voice draft not found.');
     }
+    assertDraftActorAccess(existing, user.id, active.roleCode);
     if (existing.status === 'confirmed') {
       throw new ApiHttpError(
         409,
@@ -424,13 +500,31 @@ export function createPhase7VoiceRoutes(): Hono<AppEnv> {
     });
   });
 
-  // 5. Explicit Touch-Confirmed Execution of a VoiceOS Draft
+  // 5. Explicit Touch-Confirmed Execution of a VoiceOS Draft (all handlers explicit, atomic)
   router.post('/voice/drafts/:id/confirm', requireCsrf, async (c) => {
     const db = requireDb(c.env?.DB);
     const active = c.get('activeMembership')!;
     const user = c.get('user')!;
     const draftId = c.req.param('id');
     const body = await parseValidatedJson(c, voiceDraftConfirmSchema);
+
+    // Always verify draft + actor + role + project BEFORE returning cached idempotency
+    const existing = await db
+      .prepare(`SELECT * FROM voice_drafts WHERE id = ?1 AND tenant_id = ?2`)
+      .bind(draftId, active.tenantId)
+      .first<VoiceDraftRow>();
+    if (!existing) {
+      throw new ApiHttpError(404, 'VOICE_DRAFT_NOT_FOUND', 'Voice draft not found.');
+    }
+    assertDraftActorAccess(existing, user.id, active.roleCode);
+
+    const intent = voiceParsedIntentSchema.parse(JSON.parse(existing.parsed_intent_json));
+    assertVoiceRolePermitted(active.roleCode, intent.intentType);
+
+    const projectId = intent.projectId ?? existing.project_id;
+    if (projectId) {
+      await verifyProjectAccess(db, active.tenantId, user.id, active.roleCode, projectId);
+    }
 
     const idem = await resolveIdempotency({
       db,
@@ -445,13 +539,6 @@ export function createPhase7VoiceRoutes(): Hono<AppEnv> {
       return c.json(idem.cached.body, idem.cached.status as 200);
     }
 
-    const existing = await db
-      .prepare(`SELECT * FROM voice_drafts WHERE id = ?1 AND tenant_id = ?2`)
-      .bind(draftId, active.tenantId)
-      .first<VoiceDraftRow>();
-    if (!existing) {
-      throw new ApiHttpError(404, 'VOICE_DRAFT_NOT_FOUND', 'Voice draft not found.');
-    }
     if (existing.status !== 'pending_confirmation' || existing.version !== body.expectedVersion) {
       throw new ApiHttpError(
         409,
@@ -460,35 +547,27 @@ export function createPhase7VoiceRoutes(): Hono<AppEnv> {
       );
     }
 
-    const intent = voiceParsedIntentSchema.parse(JSON.parse(existing.parsed_intent_json));
-    if (
-      active.roleCode === 'supervisor_engineer' &&
-      SUPERVISOR_RESTRICTED_INTENTS.has(intent.intentType)
-    ) {
-      throw new ApiHttpError(
-        403,
-        'FORBIDDEN_ROLE',
-        'Supervisor role cannot confirm this financial action.',
-      );
-    }
-
-    const projectId = intent.projectId ?? existing.project_id;
-    if (projectId) {
-      await verifyProjectAccess(db, active.tenantId, user.id, active.roleCode, projectId);
+    const flags = JSON.parse(existing.ambiguity_flags_json) as VoiceAmbiguityFlag[];
+    const blockingFlags = flags.filter((f) => f.reasonCode !== 'number_correction_detected');
+    if (blockingFlags.length > 0) {
+      throw new ApiHttpError(422, 'UNRESOLVED_VOICE_AMBIGUITY', blockingFlags[0]!.messageEn, {
+        messageKn: blockingFlags[0]!.messageKn,
+      });
     }
 
     const nowIso = new Date().toISOString();
     const workDate = intent.workDate ?? nowIso.slice(0, 10);
     const extraStmts: D1PreparedStatement[] = [];
-    let executedEntityType = 'query';
-    let executedEntityId = draftId;
+    let executedEntityType: string;
+    let executedEntityId: string;
+    let readOnlyResult: Record<string, unknown> | undefined;
 
     if (intent.intentType === 'record_expense') {
       if (!projectId || !intent.amountPaise || intent.amountPaise <= 0) {
         throw new ApiHttpError(
           422,
           'INCOMPLETE_VOICE_DRAFT',
-          'Project and positive amount are required for expense.',
+          'Project and positive amount are required.',
         );
       }
       const expenseId = `exp_${crypto.randomUUID()}`;
@@ -522,7 +601,7 @@ export function createPhase7VoiceRoutes(): Hono<AppEnv> {
         throw new ApiHttpError(
           422,
           'INCOMPLETE_VOICE_DRAFT',
-          'Worker and positive amount are required for advance.',
+          'Worker and positive amount are required.',
         );
       }
       const worker = await db
@@ -578,7 +657,7 @@ export function createPhase7VoiceRoutes(): Hono<AppEnv> {
         throw new ApiHttpError(
           422,
           'INCOMPLETE_VOICE_DRAFT',
-          'Project and positive amount are required for customer payment.',
+          'Project and positive amount are required.',
         );
       }
       const paymentId = `pay_${crypto.randomUUID()}`;
@@ -604,6 +683,455 @@ export function createPhase7VoiceRoutes(): Hono<AppEnv> {
             user.id,
           ),
       );
+    } else if (intent.intentType === 'mark_attendance') {
+      if (!projectId || !intent.workerId) {
+        throw new ApiHttpError(
+          422,
+          'INCOMPLETE_VOICE_DRAFT',
+          'Project and worker are required for attendance.',
+        );
+      }
+      const worker = await db
+        .prepare(
+          `SELECT id, linked_user_id, daily_rate_paise FROM workers
+           WHERE id = ?1 AND tenant_id = ?2 AND status = 'active'`,
+        )
+        .bind(intent.workerId, active.tenantId)
+        .first<{ id: string; linked_user_id: string | null; daily_rate_paise: number }>();
+      if (!worker) {
+        throw new ApiHttpError(404, 'WORKER_NOT_FOUND', 'Active worker not found.');
+      }
+      const status = intent.attendanceStatus ?? 'present';
+      const shiftUnitsMilli = resolveShiftUnitsMilli(status);
+      const wageAccruedPaise = calculateWageAccrualPaise(worker.daily_rate_paise, shiftUnitsMilli);
+      const attId = `att_${crypto.randomUUID()}`;
+      const ledgerId = `wlg_${crypto.randomUUID()}`;
+      executedEntityType = 'attendance_log';
+      executedEntityId = attId;
+
+      extraStmts.push(
+        db
+          .prepare(
+            `INSERT INTO attendance_logs
+             (id, tenant_id, project_id, worker_id, worker_user_id, shift_slot,
+              work_date, attendance_status, shift_units_milli, daily_rate_snapshot_paise,
+              overtime_paise, night_allowance_paise, wage_accrued_paise, notes, source, recorded_by, created_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, 0, 0, ?11, ?12, 'voice_confirmed', ?13, ?14)`,
+          )
+          .bind(
+            attId,
+            active.tenantId,
+            projectId,
+            worker.id,
+            worker.linked_user_id,
+            intent.shiftSlot ?? 'morning',
+            workDate,
+            status,
+            shiftUnitsMilli,
+            worker.daily_rate_paise,
+            wageAccruedPaise,
+            `VoiceOS draft ${draftId}`,
+            user.id,
+            nowIso,
+          ),
+      );
+      if (wageAccruedPaise > 0) {
+        extraStmts.push(
+          db
+            .prepare(
+              `INSERT INTO wage_ledgers
+               (id, tenant_id, project_id, worker_id, worker_user_id, entry_type, amount_paise,
+                entry_date, notes, recorded_by, created_at)
+               VALUES (?1, ?2, ?3, ?4, ?5, 'accrual', ?6, ?7, ?8, ?9, ?10)`,
+            )
+            .bind(
+              ledgerId,
+              active.tenantId,
+              projectId,
+              worker.id,
+              worker.linked_user_id,
+              wageAccruedPaise,
+              workDate,
+              `VoiceOS attendance ${attId}`,
+              user.id,
+              nowIso,
+            ),
+        );
+      }
+    } else if (intent.intentType === 'request_leave') {
+      if (!intent.workerId) {
+        throw new ApiHttpError(
+          422,
+          'INCOMPLETE_VOICE_DRAFT',
+          'Worker is required for leave request.',
+        );
+      }
+      const worker = await db
+        .prepare(
+          `SELECT id, linked_user_id FROM workers WHERE id = ?1 AND tenant_id = ?2 AND status = 'active'`,
+        )
+        .bind(intent.workerId, active.tenantId)
+        .first<{ id: string; linked_user_id: string | null }>();
+      if (!worker) {
+        throw new ApiHttpError(404, 'WORKER_NOT_FOUND', 'Active worker not found.');
+      }
+      if (active.roleCode === 'worker_subcontractor' && worker.linked_user_id !== user.id) {
+        throw new ApiHttpError(
+          403,
+          'FORBIDDEN_ROLE',
+          'Workers may only request leave for themselves.',
+        );
+      }
+      const leaveId = `lvr_${crypto.randomUUID()}`;
+      executedEntityType = 'leave_request';
+      executedEntityId = leaveId;
+      const leaveKind = intent.leaveType === 'emergency' ? 'emergency_absence' : 'full_day';
+      const submittedMode =
+        active.roleCode === 'worker_subcontractor'
+          ? 'worker_self'
+          : active.roleCode === 'supervisor_engineer'
+            ? 'supervisor_on_behalf'
+            : 'contractor_on_behalf';
+      extraStmts.push(
+        db
+          .prepare(
+            `INSERT INTO leave_requests
+             (id, tenant_id, project_id, worker_id, linked_user_id, leave_kind, pay_mode,
+              start_date, end_date, start_at_utc, end_at_utc, reason, submitted_by_mode,
+              status, version, created_by, created_at, updated_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'unpaid', ?7, ?7, ?8, ?9, ?10, ?11, 'pending', 1, ?12, ?13, ?13)`,
+          )
+          .bind(
+            leaveId,
+            active.tenantId,
+            projectId ?? null,
+            worker.id,
+            worker.linked_user_id,
+            leaveKind,
+            workDate,
+            `${workDate}T00:00:00Z`,
+            `${workDate}T23:59:59Z`,
+            intent.normalizedTranscript.slice(0, 200),
+            submittedMode,
+            user.id,
+            nowIso,
+          ),
+      );
+    } else if (
+      intent.intentType === 'create_daily_site_report' ||
+      intent.intentType === 'post_client_update'
+    ) {
+      if (!projectId) {
+        throw new ApiHttpError(
+          422,
+          'INCOMPLETE_VOICE_DRAFT',
+          'Project is required for site update.',
+        );
+      }
+      const updateId = `pup_${crypto.randomUUID()}`;
+      executedEntityType = 'project_update';
+      executedEntityId = updateId;
+      extraStmts.push(
+        db
+          .prepare(
+            `INSERT INTO project_updates
+             (id, tenant_id, project_id, update_date, title, work_completed, current_activity,
+              status, created_by, created_at, updated_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?6, 'draft', ?7, ?8, ?8)`,
+          )
+          .bind(
+            updateId,
+            active.tenantId,
+            projectId,
+            workDate,
+            (intent.title ?? 'Site Progress Draft').slice(0, 100),
+            (intent.description ?? intent.normalizedTranscript).slice(0, 400),
+            user.id,
+            nowIso,
+          ),
+      );
+    } else if (intent.intentType === 'create_quotation_draft') {
+      if (!projectId) {
+        throw new ApiHttpError(
+          422,
+          'INCOMPLETE_VOICE_DRAFT',
+          'Project is required for quotation draft.',
+        );
+      }
+      const quoteId = `quo_${crypto.randomUUID()}`;
+      executedEntityType = 'quotation';
+      executedEntityId = quoteId;
+      const totalPaise = intent.amountPaise ?? 0;
+      extraStmts.push(
+        db
+          .prepare(
+            `INSERT INTO quotations
+             (id, tenant_id, project_id, quote_number, revision_number, status,
+              subtotal_paise, tax_paise, total_paise, notes, version, created_by, created_at, updated_at)
+             VALUES (?1, ?2, ?3, ?4, 1, 'draft', ?5, 0, ?5, ?6, 1, ?7, ?8, ?8)`,
+          )
+          .bind(
+            quoteId,
+            active.tenantId,
+            projectId,
+            `VQ-${workDate.replace(/-/g, '')}-${quoteId.slice(-4).toUpperCase()}`,
+            totalPaise,
+            intent.normalizedTranscript.slice(0, 240),
+            user.id,
+            nowIso,
+          ),
+      );
+    } else if (intent.intentType === 'create_scopelock_draft') {
+      if (!projectId) {
+        throw new ApiHttpError(
+          422,
+          'INCOMPLETE_VOICE_DRAFT',
+          'Project is required for ScopeLock draft.',
+        );
+      }
+      const contract = await db
+        .prepare(
+          `SELECT c.id AS contract_id, cv.id AS version_id
+           FROM contracts c
+           JOIN contract_versions cv ON cv.contract_id = c.id AND cv.tenant_id = c.tenant_id
+           WHERE c.tenant_id = ?1 AND c.project_id = ?2
+           ORDER BY cv.version_number DESC LIMIT 1`,
+        )
+        .bind(active.tenantId, projectId)
+        .first<{ contract_id: string; version_id: string }>();
+      if (!contract) {
+        throw new ApiHttpError(
+          422,
+          'CONTRACT_REQUIRED_FOR_SCOPELOCK',
+          'An active contract version is required before creating a ScopeLock change request.',
+        );
+      }
+      const crId = `cr_${crypto.randomUUID()}`;
+      executedEntityType = 'change_request';
+      executedEntityId = crId;
+      extraStmts.push(
+        db
+          .prepare(
+            `INSERT INTO change_requests
+             (id, tenant_id, project_id, contract_id, base_contract_version_id, cr_number,
+              change_type, title, description, state, version, created_by, created_at, updated_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, 'draft', 1, ?10, ?11, ?11)`,
+          )
+          .bind(
+            crId,
+            active.tenantId,
+            projectId,
+            contract.contract_id,
+            contract.version_id,
+            `CR-V-${crId.slice(-5).toUpperCase()}`,
+            intent.scopeRequestType === 'cancel_scope'
+              ? 'cancel_unstarted'
+              : intent.scopeRequestType === 'reduce_work'
+                ? 'modify_dimensions'
+                : intent.scopeRequestType === 'defect_rework'
+                  ? 'defect_rework'
+                  : 'add_work',
+            (intent.title ?? 'Voice ScopeLock Draft').slice(0, 120),
+            intent.normalizedTranscript.slice(0, 300),
+            user.id,
+            nowIso,
+          ),
+      );
+    } else if (intent.intentType === 'record_supplier_purchase') {
+      if (!projectId || !intent.amountPaise || intent.amountPaise <= 0) {
+        throw new ApiHttpError(
+          422,
+          'INCOMPLETE_VOICE_DRAFT',
+          'Project and positive amount are required.',
+        );
+      }
+      const supplier = await db
+        .prepare(
+          `SELECT id, version FROM suppliers WHERE tenant_id = ?1 AND status = 'active' ORDER BY display_name ASC LIMIT 1`,
+        )
+        .bind(active.tenantId)
+        .first<{ id: string; version: number }>();
+      if (!supplier) {
+        throw new ApiHttpError(
+          422,
+          'SUPPLIER_REQUIRED',
+          'Create a supplier first before recording supplier credit purchase.',
+        );
+      }
+      const purchaseId = `spu_${crypto.randomUUID()}`;
+      const nextSupVer = supplier.version + 1;
+      executedEntityType = 'supplier_purchase';
+      executedEntityId = purchaseId;
+      extraStmts.push(
+        db
+          .prepare(
+            `INSERT INTO supplier_version_locks (tenant_id, supplier_id, version_number, locked_at)
+             VALUES (?1, ?2, ?3, ?4)`,
+          )
+          .bind(active.tenantId, supplier.id, nextSupVer, nowIso),
+        db
+          .prepare(
+            `UPDATE suppliers SET version = ?1, updated_at = ?2 WHERE id = ?3 AND tenant_id = ?4`,
+          )
+          .bind(nextSupVer, nowIso, supplier.id, active.tenantId),
+        db
+          .prepare(
+            `INSERT INTO supplier_purchases
+             (id, tenant_id, project_id, supplier_id, purchase_date, total_amount_paise,
+              paid_at_purchase_paise, advance_applied_paise, credit_note_paise, status,
+              description, version, created_by, created_at, updated_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, 0, 0, 0, 'open', ?7, 1, ?8, ?9, ?9)`,
+          )
+          .bind(
+            purchaseId,
+            active.tenantId,
+            projectId,
+            supplier.id,
+            workDate,
+            intent.amountPaise,
+            intent.normalizedTranscript.slice(0, 200),
+            user.id,
+            nowIso,
+          ),
+      );
+    } else if (intent.intentType === 'record_supplier_payment') {
+      if (!intent.amountPaise || intent.amountPaise <= 0) {
+        throw new ApiHttpError(
+          422,
+          'INCOMPLETE_VOICE_DRAFT',
+          'Positive payment amount is required.',
+        );
+      }
+      const supplier = await db
+        .prepare(
+          `SELECT id, version FROM suppliers WHERE tenant_id = ?1 AND status = 'active' ORDER BY display_name ASC LIMIT 1`,
+        )
+        .bind(active.tenantId)
+        .first<{ id: string; version: number }>();
+      if (!supplier) {
+        throw new ApiHttpError(422, 'SUPPLIER_REQUIRED', 'No active supplier found.');
+      }
+      const purRows = await db
+        .prepare(
+          `SELECT id, purchase_date, total_amount_paise, paid_at_purchase_paise, advance_applied_paise, credit_note_paise
+           FROM supplier_purchases WHERE tenant_id = ?1 AND supplier_id = ?2 AND status IN ('open','partially_paid')`,
+        )
+        .bind(active.tenantId, supplier.id)
+        .all<{
+          id: string;
+          purchase_date: string;
+          total_amount_paise: number;
+          paid_at_purchase_paise: number;
+          advance_applied_paise: number;
+          credit_note_paise: number;
+        }>();
+      const allocs = await db
+        .prepare(
+          `SELECT a.purchase_id, a.allocated_paise FROM supplier_payment_allocations a
+           JOIN supplier_purchases p ON p.id = a.purchase_id AND p.tenant_id = a.tenant_id
+           WHERE a.tenant_id = ?1 AND p.supplier_id = ?2 AND a.allocation_type = 'cash_payment'`,
+        )
+        .bind(active.tenantId, supplier.id)
+        .all<{ purchase_id: string; allocated_paise: number }>();
+      const paidMap = new Map<string, number>();
+      for (const a of allocs.results) {
+        paidMap.set(a.purchase_id, (paidMap.get(a.purchase_id) ?? 0) + a.allocated_paise);
+      }
+      const fifo = allocateOldestOutstandingFirst(
+        purRows.results.map((p) => ({
+          purchaseId: p.id,
+          purchaseDate: p.purchase_date,
+          remainingPayablePaise: Math.max(
+            0,
+            p.total_amount_paise -
+              p.credit_note_paise -
+              p.paid_at_purchase_paise -
+              p.advance_applied_paise -
+              (paidMap.get(p.id) ?? 0),
+          ),
+        })),
+        intent.amountPaise,
+      );
+      if (fifo.unallocatedExcessPaise > 0) {
+        throw new ApiHttpError(
+          422,
+          'EXCESS_PAYMENT_REQUIRES_ADVANCE',
+          'Payment exceeds open supplier purchases. Use Supplier Ledger to record an explicit advance.',
+        );
+      }
+      const payId = `spy_${crypto.randomUUID()}`;
+      const nextVer = supplier.version + 1;
+      executedEntityType = 'supplier_payment';
+      executedEntityId = payId;
+      extraStmts.push(
+        db
+          .prepare(
+            `INSERT INTO supplier_version_locks (tenant_id, supplier_id, version_number, locked_at)
+             VALUES (?1, ?2, ?3, ?4)`,
+          )
+          .bind(active.tenantId, supplier.id, nextVer, nowIso),
+        db
+          .prepare(
+            `UPDATE suppliers SET version = ?1, updated_at = ?2 WHERE id = ?3 AND tenant_id = ?4`,
+          )
+          .bind(nextVer, nowIso, supplier.id, active.tenantId),
+        db
+          .prepare(
+            `INSERT INTO supplier_payments
+             (id, tenant_id, supplier_id, project_id, payment_date, payment_method,
+              amount_paise, payment_kind, status, notes, recorded_by, created_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 'purchase_settlement', 'confirmed', ?8, ?9, ?10)`,
+          )
+          .bind(
+            payId,
+            active.tenantId,
+            supplier.id,
+            projectId ?? null,
+            workDate,
+            intent.paymentMethod ?? 'cash',
+            intent.amountPaise,
+            `VoiceOS draft ${draftId}`,
+            user.id,
+            nowIso,
+          ),
+      );
+      for (const a of fifo.allocations) {
+        extraStmts.push(
+          db
+            .prepare(
+              `INSERT INTO supplier_payment_allocations
+               (id, tenant_id, payment_id, purchase_id, allocated_paise, allocation_type, created_at)
+               VALUES (?1, ?2, ?3, ?4, ?5, 'cash_payment', ?6)`,
+            )
+            .bind(
+              `spa_${crypto.randomUUID()}`,
+              active.tenantId,
+              payId,
+              a.purchaseId,
+              a.allocatedPaise,
+              nowIso,
+            ),
+        );
+      }
+    } else if (READ_ONLY_INTENTS.has(intent.intentType)) {
+      executedEntityType = 'read_only_query';
+      executedEntityId = draftId;
+      readOnlyResult = {
+        intentType: intent.intentType,
+        navigationTarget: intent.navigationTarget ?? null,
+      };
+    } else if (intent.intentType === 'request_urgent_worker_hire') {
+      throw new ApiHttpError(
+        501,
+        'DEFERRED_EXTERNAL_HIRING',
+        'External worker hiring is deferred until Worker Network privacy & verification gates are active. Only a local draft exists.',
+      );
+    } else {
+      throw new ApiHttpError(
+        422,
+        'UNSUPPORTED_VOICE_EXECUTION',
+        `Voice intent "${intent.intentType}" requires the dedicated screen and was not executed.`,
+      );
     }
 
     const responsePayload = {
@@ -615,6 +1143,7 @@ export function createPhase7VoiceRoutes(): Hono<AppEnv> {
         intentType: intent.intentType,
         executedEntityType,
         executedEntityId,
+        ...(readOnlyResult ? { readOnlyResult } : {}),
       },
     };
 
@@ -679,87 +1208,96 @@ export function createPhase7VoiceRoutes(): Hono<AppEnv> {
     return c.json(responsePayload, 200);
   });
 
-  // 6. Multi-Site Evening Business Briefing (live tenant-scoped read-only summary)
-  router.get('/voice/briefing/evening', async (c) => {
-    const db = requireDb(c.env?.DB);
-    const active = c.get('activeMembership')!;
-    const todayDate = c.req.query('date') ?? new Date().toISOString().slice(0, 10);
+  // 6. Multi-Site Evening Business Briefing (contractor/manager/supervisor/accountant)
+  router.get(
+    '/voice/briefing/evening',
+    requireTenantRole([
+      'contractor_owner',
+      'contractor_manager',
+      'supervisor_engineer',
+      'accountant',
+    ]),
+    async (c) => {
+      const db = requireDb(c.env?.DB);
+      const active = c.get('activeMembership')!;
+      const todayDate = c.req.query('date') ?? new Date().toISOString().slice(0, 10);
 
-    const [projRow, expRow, payRow, attRow, crRow] = await Promise.all([
-      db
-        .prepare(
-          `SELECT COUNT(*) AS cnt FROM projects WHERE tenant_id = ?1 AND status IN ('planning','active')`,
-        )
-        .bind(active.tenantId)
-        .first<{ cnt: number }>(),
-      db
-        .prepare(
-          `SELECT COALESCE(SUM(total_paise), 0) AS total_paise
+      const [projRow, expRow, payRow, attRow, crRow] = await Promise.all([
+        db
+          .prepare(
+            `SELECT COUNT(*) AS cnt FROM projects WHERE tenant_id = ?1 AND status IN ('planning','active')`,
+          )
+          .bind(active.tenantId)
+          .first<{ cnt: number }>(),
+        db
+          .prepare(
+            `SELECT COALESCE(SUM(total_paise), 0) AS total_paise
            FROM expenses
            WHERE tenant_id = ?1 AND expense_date = ?2 AND approval_status = 'confirmed'`,
-        )
-        .bind(active.tenantId, todayDate)
-        .first<{ total_paise: number }>(),
-      db
-        .prepare(
-          `SELECT COALESCE(SUM(amount_paise), 0) AS total_paise
+          )
+          .bind(active.tenantId, todayDate)
+          .first<{ total_paise: number }>(),
+        db
+          .prepare(
+            `SELECT COALESCE(SUM(amount_paise), 0) AS total_paise
            FROM payment_transactions
            WHERE tenant_id = ?1 AND substr(received_at, 1, 10) = ?2 AND direction = 'customer_payment' AND status = 'confirmed'`,
-        )
-        .bind(active.tenantId, todayDate)
-        .first<{ total_paise: number }>(),
-      db
-        .prepare(
-          `SELECT COUNT(*) AS cnt FROM attendance_logs
+          )
+          .bind(active.tenantId, todayDate)
+          .first<{ total_paise: number }>(),
+        db
+          .prepare(
+            `SELECT COUNT(*) AS cnt FROM attendance_logs
            WHERE tenant_id = ?1 AND work_date = ?2 AND attendance_status IN ('present','half_day')`,
-        )
-        .bind(active.tenantId, todayDate)
-        .first<{ cnt: number }>(),
-      db
-        .prepare(
-          `SELECT COUNT(*) AS cnt FROM change_requests
+          )
+          .bind(active.tenantId, todayDate)
+          .first<{ cnt: number }>(),
+        db
+          .prepare(
+            `SELECT COUNT(*) AS cnt FROM change_requests
            WHERE tenant_id = ?1 AND state IN ('submitted','under_review','clarification_requested','contractor_approved')`,
-        )
-        .bind(active.tenantId)
-        .first<{ cnt: number }>(),
-    ]);
+          )
+          .bind(active.tenantId)
+          .first<{ cnt: number }>(),
+      ]);
 
-    const activeProjectsCount = projRow?.cnt ?? 0;
-    const todayExpensePaise = expRow?.total_paise ?? 0;
-    const todayInflowPaise = payRow?.total_paise ?? 0;
-    const todayPresentCount = attRow?.cnt ?? 0;
-    const pendingChangeRequestsCount = crRow?.cnt ?? 0;
+      const activeProjectsCount = projRow?.cnt ?? 0;
+      const todayExpensePaise = expRow?.total_paise ?? 0;
+      const todayInflowPaise = payRow?.total_paise ?? 0;
+      const todayPresentCount = attRow?.cnt ?? 0;
+      const pendingChangeRequestsCount = crRow?.cnt ?? 0;
 
-    const expStr = formatInrFromPaise(todayExpensePaise);
-    const inStr = formatInrFromPaise(todayInflowPaise);
+      const expStr = formatInrFromPaise(todayExpensePaise);
+      const inStr = formatInrFromPaise(todayInflowPaise);
 
-    const spokenBriefingEn =
-      `Evening summary for ${todayDate}. You have ${activeProjectsCount} active projects, ` +
-      `${todayPresentCount} workers marked present today, ${expStr} in expenses, ` +
-      `${inStr} received from customers, and ${pendingChangeRequestsCount} pending change requests.`;
+      const spokenBriefingEn =
+        `Evening summary for ${todayDate}. You have ${activeProjectsCount} active projects, ` +
+        `${todayPresentCount} workers marked present today, ${expStr} in expenses, ` +
+        `${inStr} received from customers, and ${pendingChangeRequestsCount} pending change requests.`;
 
-    const spokenBriefingKn =
-      `${todayDate} ಸಂಜೆ ವರದಿ. ನಿಮ್ಮಲ್ಲಿ ${activeProjectsCount} ಸಕ್ರಿಯ ಪ್ರಾಜೆಕ್ಟ್‌ಗಳಿವೆ, ` +
-      `ಇಂದು ${todayPresentCount} ಕೆಲಸಗಾರರು ಹಾಜರಿದ್ದಾರೆ, ${expStr} ಖರ್ಚು, ` +
-      `${inStr} ಗ್ರಾಹಕರಿಂದ ಸ್ವೀಕೃತ ಹಣ, ಮತ್ತು ${pendingChangeRequestsCount} ಬಾಕಿ ಬದಲಾವಣೆ ವಿನಂತಿಗಳಿವೆ.`;
+      const spokenBriefingKn =
+        `${todayDate} ಸಂಜೆ ವರದಿ. ನಿಮ್ಮಲ್ಲಿ ${activeProjectsCount} ಸಕ್ರಿಯ ಪ್ರಾಜೆಕ್ಟ್‌ಗಳಿವೆ, ` +
+        `ಇಂದು ${todayPresentCount} ಕೆಲಸಗಾರರು ಹಾಜರಿದ್ದಾರೆ, ${expStr} ಖರ್ಚು, ` +
+        `${inStr} ಗ್ರಾಹಕರಿಂದ ಸ್ವೀಕೃತ ಹಣ, ಮತ್ತು ${pendingChangeRequestsCount} ಬಾಕಿ ಬದಲಾವಣೆ ವಿನಂತಿಗಳಿವೆ.`;
 
-    return c.json({
-      ok: true,
-      request_id: c.get('requestId'),
-      data: {
-        date: todayDate,
-        metrics: {
-          activeProjectsCount,
-          todayExpensePaise,
-          todayInflowPaise,
-          todayPresentCount,
-          pendingChangeRequestsCount,
+      return c.json({
+        ok: true,
+        request_id: c.get('requestId'),
+        data: {
+          date: todayDate,
+          metrics: {
+            activeProjectsCount,
+            todayExpensePaise,
+            todayInflowPaise,
+            todayPresentCount,
+            pendingChangeRequestsCount,
+          },
+          spokenBriefingEn,
+          spokenBriefingKn,
         },
-        spokenBriefingEn,
-        spokenBriefingKn,
-      },
-    });
-  });
+      });
+    },
+  );
 
   return router;
 }

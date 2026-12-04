@@ -461,5 +461,158 @@ describe('Phase 7 Addendum: Supplier Credit Ledger, Saturday Accounts & Role Mis
     expect(satJson.data.statement.totalConstructionCashOutflowPaise).toBe(2_500_000);
     expect(satJson.data.statement.totalPayablesPaise).toBe(1_000_000);
     expect(satJson.data.statement.ownerCapitalAndLoans.ownerContributionsPaise).toBe(500_000);
+
+    // 2. ProfitGuard Reconciliation for projectId: ₹35k incurred, ₹25k cash paid, ₹10k supplier payable
+    const pgRes = await api('GET', `/api/v1/projects/${projectId}/profitguard`, {
+      cookie: contractorCookie,
+    });
+    expect(pgRes.status).toBe(200);
+    const pgJson = await pgRes.json<{
+      data: {
+        supplierLedgerReconciliation: {
+          incurredMaterialCostPaise: number;
+          cashPaidPaise: number;
+          outstandingPayablePaise: number;
+        };
+      };
+    }>();
+    expect(pgJson.data.supplierLedgerReconciliation.incurredMaterialCostPaise).toBe(3_500_000);
+    expect(pgJson.data.supplierLedgerReconciliation.cashPaidPaise).toBe(2_500_000);
+    expect(pgJson.data.supplierLedgerReconciliation.outstandingPayablePaise).toBe(1_000_000);
+
+    // 3. Repeated purchaseId allocation attack (₹8k + ₹8k = ₹16k > ₹10k remaining) -> 422
+    const dupAllocAttack = await api('POST', '/api/v1/suppliers/payments', {
+      cookie: contractorCookie,
+      csrf: contractorCsrf,
+      body: {
+        supplierId: supAId,
+        paymentDate: '2026-12-04',
+        paymentMethod: 'cash',
+        amountPaise: 1_600_000,
+        paymentKind: 'purchase_settlement',
+        allocationMode: 'specific',
+        allocations: [
+          { purchaseId: pur1Id, allocatedPaise: 800_000 },
+          { purchaseId: pur1Id, allocatedPaise: 800_000 },
+        ],
+        expectedSupplierVersion: 3,
+        clientMutationId: `dup_alloc_${crypto.randomUUID()}`,
+      },
+    });
+    expect(dupAllocAttack.status).toBe(422);
+
+    // 4. Immutable Credit Note on pur1 (remaining ₹10k -> credit note ₹12k -> ₹10k liability reduction, ₹2k supplier credit, ₹0 cash refund)
+    const cnRes = await api('POST', `/api/v1/suppliers/purchases/${pur1Id}/credit-note`, {
+      cookie: contractorCookie,
+      csrf: contractorCsrf,
+      body: {
+        creditNotePaise: 1_200_000,
+        reason: 'Damaged cement bags returned',
+        noteDate: '2026-12-04',
+        expectedVersion: 1,
+        clientMutationId: `cn_${crypto.randomUUID()}`,
+      },
+    });
+    expect(cnRes.status).toBe(200);
+    const cnJson = await cnRes.json<{
+      data: {
+        liabilityReductionPaise: number;
+        supplierCreditAvailablePaise: number;
+        refundCashPaise: number;
+      };
+    }>();
+    expect(cnJson.data.liabilityReductionPaise).toBe(1_000_000);
+    expect(cnJson.data.supplierCreditAvailablePaise).toBe(200_000);
+    expect(cnJson.data.refundCashPaise).toBe(0);
+
+    // 5. Saturday Carry-Forward Balances: Previous week unpaid ₹20k (supB), current week ₹5k payment -> opening ₹20k, closing ₹15k
+    const purBRes = await api('POST', '/api/v1/suppliers/purchases', {
+      cookie: contractorCookie,
+      csrf: contractorCsrf,
+      body: {
+        projectId,
+        supplierId: supBId,
+        purchaseDate: '2026-11-26',
+        totalAmountPaise: 2_000_000,
+        paidAtPurchasePaise: 0,
+        description: 'Previous week steel',
+        clientMutationId: `purB_${crypto.randomUUID()}`,
+      },
+    });
+    expect(purBRes.status).toBe(201);
+
+    const payBRes = await api('POST', '/api/v1/suppliers/payments', {
+      cookie: contractorCookie,
+      csrf: contractorCsrf,
+      body: {
+        supplierId: supBId,
+        projectId,
+        paymentDate: '2026-12-02',
+        paymentMethod: 'upi',
+        amountPaise: 500_000,
+        paymentKind: 'purchase_settlement',
+        allocationMode: 'oldest_first',
+        expectedSupplierVersion: 2,
+        clientMutationId: `payB_${crypto.randomUUID()}`,
+      },
+    });
+    expect(payBRes.status).toBe(201);
+
+    const carryRes = await api(
+      'GET',
+      '/api/v1/accounts/saturday-summary?startDate=2026-11-29&endDate=2026-12-05',
+      { cookie: contractorCookie },
+    );
+    expect(carryRes.status).toBe(200);
+    const carryJson = await carryRes.json<{
+      data: {
+        statement: {
+          openingBalances: { supplierPayablePaise: number };
+          closingBalances: { supplierPayablePaise: number };
+        };
+      };
+    }>();
+    expect(carryJson.data.statement.openingBalances.supplierPayablePaise).toBe(2_000_000);
+    expect(carryJson.data.statement.closingBalances.supplierPayablePaise).toBe(1_500_000);
+
+    // 6. Actual Weekly Review Snapshot + Duplicate Prevention (409) + Retrieval
+    const rev1 = await api('POST', '/api/v1/accounts/saturday-reviews', {
+      cookie: contractorCookie,
+      csrf: contractorCsrf,
+      body: {
+        periodStartDate: '2026-11-29',
+        periodEndDate: '2026-12-05',
+        reviewDay: 'saturday',
+        clientMutationId: `rev1_${crypto.randomUUID()}`,
+      },
+    });
+    expect(rev1.status).toBe(201);
+
+    const revDup = await api('POST', '/api/v1/accounts/saturday-reviews', {
+      cookie: contractorCookie,
+      csrf: contractorCsrf,
+      body: {
+        periodStartDate: '2026-11-29',
+        periodEndDate: '2026-12-05',
+        reviewDay: 'saturday',
+        clientMutationId: `revdup_${crypto.randomUUID()}`,
+      },
+    });
+    expect(revDup.status).toBe(409);
+
+    const revList = await api('GET', '/api/v1/accounts/saturday-reviews', {
+      cookie: contractorCookie,
+    });
+    expect(revList.status).toBe(200);
+    const revListJson = await revList.json<{
+      data: {
+        reviews: Array<{
+          snapshot: { statement: { closingBalances: { supplierPayablePaise: number } } };
+        }>;
+      };
+    }>();
+    expect(
+      revListJson.data.reviews[0]?.snapshot.statement.closingBalances.supplierPayablePaise,
+    ).toBe(1_500_000);
   });
 });

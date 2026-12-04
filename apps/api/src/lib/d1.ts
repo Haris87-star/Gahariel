@@ -47,11 +47,23 @@ export async function executeAtomicBatch(
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
 
-    if (msg.includes('OPTIMISTIC_VERSION_CONFLICT') || msg.includes('entity_version_locks')) {
+    if (
+      msg.includes('OPTIMISTIC_VERSION_CONFLICT') ||
+      msg.includes('entity_version_locks') ||
+      msg.includes('VOICE_DRAFT_STATE_CONFLICT') ||
+      msg.includes('supplier_version_locks')
+    ) {
       throw new ApiHttpError(
         409,
         'VERSION_CONFLICT',
         'Record was modified concurrently. Refresh and retry.',
+      );
+    }
+    if (msg.includes('SUPPLIER_CREDIT_NOTE_IMMUTABLE') || msg.includes('WEEKLY_REVIEW_IMMUTABLE')) {
+      throw new ApiHttpError(
+        409,
+        'IMMUTABLE_RECORD',
+        'Approved financial records and weekly reviews are append-only.',
       );
     }
     if (msg.includes('CHALLENGE_UNAVAILABLE_OR_EXPIRED')) {
