@@ -62,6 +62,8 @@ const ContractorPaymentsPage = lazy(() =>
 const ContractorLabourPage = lazy(() => import('./routes/app/ContractorLabourPage.js'));
 const ContractorScopeLockPage = lazy(() => import('./routes/app/ContractorScopeLockPage.js'));
 const ContractorProfitGuardPage = lazy(() => import('./routes/app/ContractorProfitGuardPage.js'));
+const ProjectIntelligencePage = lazy(() => import('./routes/app/ProjectIntelligencePage.js'));
+const BuildingPassportPage = lazy(() => import('./routes/app/BuildingPassportPage.js'));
 const ContractorLeadConnectPage = lazy(() => import('./routes/app/ContractorLeadConnectPage.js'));
 const NotificationsPage = lazy(() => import('./routes/app/NotificationsPage.js'));
 const SecuritySettingsPage = lazy(() => import('./routes/app/SecuritySettingsPage.js'));
@@ -209,6 +211,14 @@ export function AppRoutes() {
           <Route
             path="/app/contractor/projects/:projectId/profitguard"
             element={<ContractorProfitGuardPage />}
+          />
+          <Route
+            path="/app/contractor/projects/:projectId/intelligence"
+            element={<ProjectIntelligencePage />}
+          />
+          <Route
+            path="/app/contractor/projects/:projectId/passport"
+            element={<BuildingPassportPage />}
           />
           <Route path="/app/contractor/leads" element={<ContractorLeadConnectPage />} />
           <Route path="/app/customer" element={<CustomerWorkspacePage />} />

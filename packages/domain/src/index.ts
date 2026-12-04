@@ -115,3 +115,31 @@ export {
   type SaturdayStatementInput,
   type SaturdayStatementResult,
 } from './phase7-supplier-saturday.js';
+
+export {
+  MAX_PROJECT_TASKS,
+  MAX_PROJECT_DEPENDENCIES,
+  ALLOWED_TASK_TRANSITIONS,
+  assertLegalTaskTransition,
+  wouldCreateDependencyCycle,
+  topologicalSortTasks,
+  computeTaskReadiness,
+  calculateCompatibleTaskProgressBps,
+  type DagTaskNode,
+  type DagEdge,
+  type TaskInspectionRecord,
+  type TaskOverrideRecord,
+  type ReadinessState,
+  type TaskBlockerReason,
+  type TaskReadinessResult,
+} from './phase8.js';
+
+export {
+  MEDIA_MAX_BYTES,
+  validateMediaMagicBytes,
+  stripJpegExifMetadata,
+  stripPngMetadataChunks,
+  runDisabledDeferredReceiptOcr,
+  type SupportedMediaMime,
+  type ReceiptOcrExtractionDraft,
+} from './phase8-media.js';

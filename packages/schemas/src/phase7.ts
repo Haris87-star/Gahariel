@@ -39,6 +39,12 @@ export const voiceIntentTypeSchema = z.enum([
   'query_supplier_balance',
   'query_saturday_accounts',
   'request_urgent_worker_hire',
+  'query_task_readiness',
+  'query_task_blockers',
+  'report_task_completed',
+  'create_hidden_work_draft',
+  'query_inspection_status',
+  'query_building_passport',
   'unknown_or_clarify',
 ]);
 export type VoiceIntentType = z.infer<typeof voiceIntentTypeSchema>;
@@ -125,6 +131,17 @@ export const voiceParsedIntentSchema = z.object({
     .optional(),
   title: z.string().max(200).optional(),
   description: z.string().max(600).optional(),
+  taskId: z.string().max(120).optional(),
+  taskTitleHint: z.string().max(160).optional(),
+  hiddenWorkCategory: z
+    .enum([
+      'concealed_plumbing',
+      'concealed_electrical',
+      'reinforcement_steel',
+      'waterproofing',
+      'other',
+    ])
+    .optional(),
   quotationItems: z
     .array(
       z.object({

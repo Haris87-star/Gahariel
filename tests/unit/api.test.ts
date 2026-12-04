@@ -53,7 +53,7 @@ describe('Nirmaan Nexus Hono Worker API', () => {
       data: { phase: string; runtime: string; version: string };
     }>();
     expect(body.ok).toBe(true);
-    expect(body.data.phase).toBe('phase-7');
+    expect(body.data.phase).toBe('phase-8');
     expect(body.data.runtime).toBe('cloudflare-workers');
     expect(body.data.version).toBe('0.2.0-phase2');
   });

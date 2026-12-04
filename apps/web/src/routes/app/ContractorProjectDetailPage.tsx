@@ -694,6 +694,22 @@ export default function ContractorProjectDetailPage() {
                   <span>{locale === 'kn' ? 'ಲಾಭ-ವೆಚ್ಚ (ProfitGuard)' : 'ProfitGuard Forecast'}</span>
                 </Link>
                 <Link
+                  to={`/app/contractor/projects/${project.id}/intelligence`}
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] border border-[rgba(198,164,119,0.4)] bg-[#101113] px-3.5 py-2 text-sm font-medium text-[#F1EDE6] hover:border-[#C6A477]"
+                >
+                  <GitBranch className="h-4 w-4 text-[#C6A477]" aria-hidden="true" />
+                  <span>
+                    {locale === 'kn' ? 'ಕೆಲಸದ ಸರಣಿ ಮತ್ತು ಅಡಗಿದ ಕೆಲಸ' : 'Site Intelligence & HiddenWorks'}
+                  </span>
+                </Link>
+                <Link
+                  to={`/app/contractor/projects/${project.id}/passport`}
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] border border-[rgba(198,164,119,0.4)] bg-[#101113] px-3.5 py-2 text-sm font-medium text-[#F1EDE6] hover:border-[#C6A477]"
+                >
+                  <CheckCircle2 className="h-4 w-4 text-[#C6A477]" aria-hidden="true" />
+                  <span>{locale === 'kn' ? 'ಕಟ್ಟಡ ಪಾಸ್‌ಪೋರ್ಟ್' : 'BuildingLife Passport'}</span>
+                </Link>
+                <Link
                   to={`/app/contractor/expenses?projectId=${project.id}`}
                   className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] border border-[rgba(198,164,119,0.4)] bg-[#101113] px-3.5 py-2 text-sm font-medium text-[#F1EDE6] hover:border-[#C6A477]"
                 >

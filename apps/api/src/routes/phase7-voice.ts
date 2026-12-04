@@ -82,6 +82,10 @@ const READ_ONLY_INTENTS = new Set([
   'navigate_workspace',
   'query_supplier_balance',
   'query_saturday_accounts',
+  'query_task_readiness',
+  'query_task_blockers',
+  'query_inspection_status',
+  'query_building_passport',
 ]);
 
 function assertVoiceRolePermitted(roleCode: string, intentType: string): void {
@@ -1323,6 +1327,101 @@ export function createPhase7VoiceRoutes(): Hono<AppEnv> {
             .bind(nextStatus, nowIso, a.purchaseId, active.tenantId),
         );
       }
+    } else if (intent.intentType === 'create_hidden_work_draft') {
+      const targetProjectId = intent.projectId ?? projectId;
+      if (!targetProjectId) {
+        throw new ApiHttpError(
+          422,
+          'PROJECT_REQUIRED',
+          'Please select a project before saving a HiddenWork draft.',
+        );
+      }
+      await verifyProjectAccess(db, active.tenantId, user.id, active.roleCode, targetProjectId);
+      const hwId = `hw_${crypto.randomUUID()}`;
+      executedEntityType = 'hidden_work';
+      executedEntityId = hwId;
+      extraStmts.push(
+        db
+          .prepare(
+            `INSERT INTO hidden_work_records (
+              id, tenant_id, project_id, category, zone_label,
+              notes, provenance_status, created_by, created_at
+            ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'contractor_recorded', ?7, ?8)`,
+          )
+          .bind(
+            hwId,
+            active.tenantId,
+            targetProjectId,
+            intent.hiddenWorkCategory ?? 'other',
+            intent.title ?? 'Voice Hidden Work Draft',
+            intent.description ?? null,
+            user.id,
+            nowIso,
+          ),
+      );
+    } else if (intent.intentType === 'report_task_completed') {
+      const targetProjectId = intent.projectId ?? projectId;
+      if (!targetProjectId) {
+        throw new ApiHttpError(
+          422,
+          'PROJECT_REQUIRED',
+          'Please select a project before completing a task.',
+        );
+      }
+      await verifyProjectAccess(db, active.tenantId, user.id, active.roleCode, targetProjectId);
+      const taskRow = intent.taskId
+        ? await db
+            .prepare(
+              `SELECT id, title, status, inspection_required, is_concealed_work, version
+               FROM work_tasks WHERE id = ?1 AND tenant_id = ?2 AND project_id = ?3`,
+            )
+            .bind(intent.taskId, active.tenantId, targetProjectId)
+            .first<{
+              id: string;
+              title: string;
+              status: string;
+              inspection_required: number;
+              is_concealed_work: number;
+              version: number;
+            }>()
+        : null;
+      if (!taskRow) {
+        throw new ApiHttpError(
+          422,
+          'TASK_SELECTION_REQUIRED',
+          'Please select the specific work task to mark completed.',
+        );
+      }
+      if (taskRow.inspection_required === 1 || taskRow.is_concealed_work === 1) {
+        const passedInsp = await db
+          .prepare(
+            `SELECT id FROM inspections
+             WHERE tenant_id = ?1 AND project_id = ?2 AND task_id = ?3
+               AND outcome = 'passed' AND is_superseded = 0
+             LIMIT 1`,
+          )
+          .bind(active.tenantId, targetProjectId, taskRow.id)
+          .first<{ id: string }>();
+        if (!passedInsp) {
+          throw new ApiHttpError(
+            422,
+            'INSPECTION_REQUIRED_FOR_COMPLETION',
+            'This task requires a passed inspection before completion.',
+          );
+        }
+      }
+      executedEntityType = 'work_task';
+      executedEntityId = taskRow.id;
+      extraStmts.push(
+        db
+          .prepare(
+            `UPDATE work_tasks
+             SET status = 'completed', actual_completed_at = ?1,
+                 version = version + 1, updated_at = ?2
+             WHERE id = ?3 AND tenant_id = ?4 AND version = ?5`,
+          )
+          .bind(nowIso, nowIso, taskRow.id, active.tenantId, taskRow.version),
+      );
     } else if (READ_ONLY_INTENTS.has(intent.intentType)) {
       executedEntityType = 'read_only_query';
       executedEntityId = draftId;

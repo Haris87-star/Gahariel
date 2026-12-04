@@ -500,6 +500,66 @@ export function parseVoiceUtterance(input: {
     hasMatch(
       low,
       normalizedTranscript,
+      /\b(?:what work can start|ready tasks?|can start today|next task)\b/,
+      ['ಯಾವ ಕೆಲಸ ಶುರು', 'ಶುರು ಮಾಡಬಹುದು'],
+    )
+  ) {
+    intentType = 'query_task_readiness';
+    confidenceBps = 9100;
+  } else if (
+    hasMatch(
+      low,
+      normalizedTranscript,
+      /\b(?:what is blocked|blocked tasks?|why blocked|task blockers?)\b/,
+      ['ಯಾವ ಕೆಲಸ ತಡೆಯಾಗಿದೆ', 'ತಡೆಯಾದ ಕೆಲಸ'],
+    )
+  ) {
+    intentType = 'query_task_blockers';
+    confidenceBps = 9100;
+  } else if (
+    hasMatch(
+      low,
+      normalizedTranscript,
+      /\b(?:hidden work|concealed|waterproofing|conduit|plumbing line|rebar)\b/,
+      ['ಅಡಗಿದ ಕೆಲಸ', 'ಕನ್ಸೀಲ್ಡ್', 'ವಾಟರ್‌ಪ್ರೂಫಿಂಗ್'],
+    )
+  ) {
+    intentType = 'create_hidden_work_draft';
+    confidenceBps = 9000;
+  } else if (
+    hasMatch(
+      low,
+      normalizedTranscript,
+      /\b(?:task completed|work completed|mark task done|work finished)\b/,
+      ['ಕೆಲಸ ಮುಗಿದಿದೆ', 'ಕೆಲಸ ಪೂರ್ಣ'],
+    )
+  ) {
+    intentType = 'report_task_completed';
+    confidenceBps = 9000;
+  } else if (
+    hasMatch(
+      low,
+      normalizedTranscript,
+      /\b(?:inspection status|check inspection|pending inspection)\b/,
+      ['ತಪಾಸಣೆ ಸ್ಥಿತಿ', 'ತಪಾಸಣೆ ಬಾಕಿ'],
+    )
+  ) {
+    intentType = 'query_inspection_status';
+    confidenceBps = 9000;
+  } else if (
+    hasMatch(
+      low,
+      normalizedTranscript,
+      /\b(?:building passport|handover passport|warranty status)\b/,
+      ['ಕಟ್ಟಡ ಪಾಸ್‌ಪೋರ್ಟ್', 'ಹಸ್ತಾಂತರ'],
+    )
+  ) {
+    intentType = 'query_building_passport';
+    confidenceBps = 9000;
+  } else if (
+    hasMatch(
+      low,
+      normalizedTranscript,
       /\b(?:hire workers?|urgent workers?|need masons?|need helpers?)\b/,
       ['ಕೆಲಸಗಾರರು ಬೇಕು', 'ತುರ್ತು ಕೆಲಸಗಾರರು'],
     )
@@ -746,6 +806,20 @@ export function parseVoiceUtterance(input: {
   } else if (intentType === 'create_daily_site_report' || intentType === 'post_client_update') {
     parsedIntent.title = normalizedTranscript.slice(0, 100);
     parsedIntent.description = normalizedTranscript.slice(0, 500);
+  } else if (intentType === 'create_hidden_work_draft') {
+    parsedIntent.title = normalizedTranscript.slice(0, 120);
+    parsedIntent.description = normalizedTranscript.slice(0, 500);
+    parsedIntent.hiddenWorkCategory = /\b(?:conduit|electrical|ವಿದ್ಯುತ್)\b/.test(low)
+      ? 'concealed_electrical'
+      : /\b(?:plumbing|pipe|ಪೈಪ್)\b/.test(low)
+        ? 'concealed_plumbing'
+        : /\b(?:waterproof|ವಾಟರ್‌ಪ್ರೂಫಿಂಗ್)\b/.test(low)
+          ? 'waterproofing'
+          : /\b(?:rebar|steel|ಕಬ್ಬಿಣ)\b/.test(low)
+            ? 'reinforcement_steel'
+            : 'other';
+  } else if (intentType === 'report_task_completed') {
+    parsedIntent.taskTitleHint = normalizedTranscript.slice(0, 140);
   }
 
   return {
@@ -768,6 +842,10 @@ export function buildVoiceConfirmationSummary(
     intent.intentType !== 'navigate_workspace' &&
     intent.intentType !== 'query_supplier_balance' &&
     intent.intentType !== 'query_saturday_accounts' &&
+    intent.intentType !== 'query_task_readiness' &&
+    intent.intentType !== 'query_task_blockers' &&
+    intent.intentType !== 'query_inspection_status' &&
+    intent.intentType !== 'query_building_passport' &&
     intent.intentType !== 'unknown_or_clarify' &&
     !(intent.intentType === 'material_stock_action' && intent.materialAction === 'check_stock');
 
@@ -855,6 +933,12 @@ export function buildVoiceConfirmationSummary(
     query_supplier_balance: { en: 'Supplier Balance Summary', kn: 'ಸಪ್ಲೈಯರ್ ಬಾಕಿ ವಿವರ' },
     query_saturday_accounts: { en: 'Saturday Weekly Accounts', kn: 'ಶನಿವಾರ ವಾರದ ಲೆಕ್ಕ' },
     request_urgent_worker_hire: { en: 'Draft Urgent Worker Request', kn: 'ತುರ್ತು ಕೆಲಸಗಾರರ ವಿನಂತಿ' },
+    query_task_readiness: { en: 'Ready Tasks Summary', kn: 'ಶುರು ಮಾಡಬಹುದಾದ ಕೆಲಸಗಳು' },
+    query_task_blockers: { en: 'Blocked Tasks & Reasons', kn: 'ತಡೆಯಾದ ಕೆಲಸಗಳು' },
+    report_task_completed: { en: 'Mark Task Completed', kn: 'ಕೆಲಸ ಪೂರ್ಣಗೊಂಡಿದೆ ಎಂದು ದಾಖಲಿಸಿ' },
+    create_hidden_work_draft: { en: 'Save Hidden Work Draft', kn: 'ಅಡಗಿದ ಕೆಲಸದ ಕರಡು ಉಳಿಸಿ' },
+    query_inspection_status: { en: 'Inspection Status', kn: 'ತಪಾಸಣೆ ಸ್ಥಿತಿ' },
+    query_building_passport: { en: 'Building Passport Summary', kn: 'ಕಟ್ಟಡ ಪಾಸ್‌ಪೋರ್ಟ್ ಸಾರಾಂಶ' },
     unknown_or_clarify: { en: 'Needs Clarification', kn: 'ಸ್ಪಷ್ಟನೆ ಅಗತ್ಯವಿದೆ' },
   };
 

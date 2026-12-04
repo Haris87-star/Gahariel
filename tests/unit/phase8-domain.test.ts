@@ -1,0 +1,181 @@
+import { describe, expect, it } from 'vitest';
+import {
+  assertLegalTaskTransition,
+  calculateCompatibleTaskProgressBps,
+  computeTaskReadiness,
+  DomainRuleError,
+  runDisabledDeferredReceiptOcr,
+  stripJpegExifMetadata,
+  stripPngMetadataChunks,
+  topologicalSortTasks,
+  validateMediaMagicBytes,
+  wouldCreateDependencyCycle,
+  type DagEdge,
+  type DagTaskNode,
+  type TaskInspectionRecord,
+} from '@nirmaan/domain';
+
+describe('Phase 8 Domain — DAG Dependency Intelligence & Readiness', () => {
+  const mkTask = (
+    id: string,
+    status: DagTaskNode['status'] = 'pending',
+    opts?: Partial<DagTaskNode>,
+  ): DagTaskNode => ({
+    id,
+    projectId: 'proj_1',
+    title: `Task ${id}`,
+    titleKn: `ಕೆಲಸ ${id}`,
+    status,
+    isConcealedWork: false,
+    inspectionRequired: false,
+    ...opts,
+  });
+
+  const mkEdge = (
+    id: string,
+    pred: string,
+    succ: string,
+    dependencyType: DagEdge['dependencyType'] = 'FS',
+  ): DagEdge => ({
+    id,
+    projectId: 'proj_1',
+    predecessorTaskId: pred,
+    successorTaskId: succ,
+    dependencyType,
+    requiresInspectionPass: false,
+  });
+
+  it('enforces legal task transitions and rejects illegal jumps', () => {
+    expect(() => assertLegalTaskTransition('pending', 'in_progress')).not.toThrow();
+    expect(() => assertLegalTaskTransition('in_progress', 'completed')).not.toThrow();
+    expect(() => assertLegalTaskTransition('pending', 'completed')).toThrow(DomainRuleError);
+    expect(() => assertLegalTaskTransition('cancelled', 'completed')).toThrow(DomainRuleError);
+  });
+
+  it('detects direct, indirect, and diamond-safe DAG edges', () => {
+    const edges = [mkEdge('e1', 'A', 'B'), mkEdge('e2', 'B', 'C'), mkEdge('e3', 'A', 'D')];
+    expect(wouldCreateDependencyCycle(edges, 'A', 'A')).toBe(true);
+    expect(wouldCreateDependencyCycle(edges, 'C', 'A')).toBe(true);
+    expect(wouldCreateDependencyCycle(edges, 'B', 'A')).toBe(true);
+    expect(wouldCreateDependencyCycle(edges, 'D', 'C')).toBe(false); // valid diamond
+  });
+
+  it('computes topological sort and rejects cycles', () => {
+    const tasks = [mkTask('C'), mkTask('A'), mkTask('B')];
+    const edges = [mkEdge('e1', 'A', 'B'), mkEdge('e2', 'B', 'C')];
+    expect(topologicalSortTasks(tasks, edges)).toEqual(['A', 'B', 'C']);
+
+    const cyclicEdges = [...edges, mkEdge('e3', 'C', 'A')];
+    expect(() => topologicalSortTasks(tasks, cyclicEdges)).toThrow(DomainRuleError);
+  });
+
+  it('evaluates FS, SS, FF readiness and concealed-work inspection locks', () => {
+    const tA = mkTask('A', 'in_progress', { isConcealedWork: true, inspectionRequired: true });
+    const tB = mkTask('B', 'pending');
+    const tC = mkTask('C', 'pending');
+    const tD = mkTask('D', 'in_progress');
+    const byId = new Map([
+      ['A', tA],
+      ['B', tB],
+      ['C', tC],
+      ['D', tD],
+    ]);
+    const edges = [mkEdge('e1', 'A', 'B', 'FS'), mkEdge('e2', 'D', 'C', 'SS')];
+    const inspections = new Map<string, TaskInspectionRecord[]>([
+      ['A', [{ id: 'i1', taskId: 'A', outcome: 'failed', isSuperseded: false }]],
+    ]);
+
+    const resA = computeTaskReadiness(tA, byId, edges, inspections, []);
+    expect(resA.readiness).toBe('failed_inspection');
+    expect(resA.canComplete).toBe(false);
+
+    const resB = computeTaskReadiness(tB, byId, edges, inspections, []);
+    expect(resB.readiness).toBe('failed_inspection');
+    expect(resB.canStart).toBe(false);
+
+    const resC = computeTaskReadiness(tC, byId, edges, inspections, []);
+    expect(resC.readiness).toBe('ready_to_start');
+    expect(resC.canStart).toBe(true);
+
+    // Override unlocks B
+    const resBOverride = computeTaskReadiness(tB, byId, edges, inspections, [
+      { id: 'ovr1', taskId: 'B', dependencyId: null, revokedAt: null },
+    ]);
+    expect(resBOverride.readiness).toBe('authorized_override');
+    expect(resBOverride.canStart).toBe(true);
+  });
+
+  it('calculates compatible progress in integer bps and returns null for zero planned qty', () => {
+    expect(calculateCompatibleTaskProgressBps(0, 500)).toBeNull();
+    expect(calculateCompatibleTaskProgressBps(10_000, 2_500)).toBe(2500);
+    expect(calculateCompatibleTaskProgressBps(10_000, 15_000)).toBe(10_000);
+  });
+
+  it('validates 10,000 randomized DAG additions maintain acyclicity', () => {
+    let seed = 1337;
+    const rand = () => {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+
+    const nodeIds = ['N0', 'N1', 'N2', 'N3', 'N4', 'N5', 'N6', 'N7'];
+    const tasks = nodeIds.map((id) => mkTask(id));
+    const edges: DagEdge[] = [];
+
+    for (let i = 0; i < 10_000; i += 1) {
+      if (i % 50 === 0) edges.length = 0;
+      const u = nodeIds[Math.floor(rand() * nodeIds.length)]!;
+      const v = nodeIds[Math.floor(rand() * nodeIds.length)]!;
+      if (!wouldCreateDependencyCycle(edges, u, v)) {
+        edges.push(mkEdge(`e_${i}`, u, v));
+      }
+    }
+    expect(() => topologicalSortTasks(tasks, edges)).not.toThrow();
+  });
+});
+
+describe('Phase 8 Media Hygiene & Deferred OCR Boundary', () => {
+  it('accepts valid magic bytes and rejects SVG/HTML/XML disguises', () => {
+    const validJpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10]);
+    expect(() => validateMediaMagicBytes(validJpeg, 'image/jpeg')).not.toThrow();
+
+    const svgBytes = new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg"></svg>');
+    expect(() => validateMediaMagicBytes(svgBytes, 'image/jpeg')).toThrow(DomainRuleError);
+
+    const htmlBytes = new TextEncoder().encode('<!DOCTYPE html><html></html>');
+    expect(() => validateMediaMagicBytes(htmlBytes, 'image/png')).toThrow(DomainRuleError);
+  });
+
+  it('strips JPEG APP1 EXIF & COM metadata segments cleanly', () => {
+    // SOI + APP1(len=6: 00 06 + 4 bytes) + COM(len=4: 00 04 + 2 bytes) + SOS + data + EOI
+    const jpeg = new Uint8Array([
+      0xff, 0xd8, 0xff, 0xe1, 0x00, 0x06, 0x45, 0x78, 0x69, 0x66, 0xff, 0xfe, 0x00, 0x04, 0xaa,
+      0xbb, 0xff, 0xda, 0x11, 0x22, 0xff, 0xd9,
+    ]);
+    const res = stripJpegExifMetadata(jpeg);
+    expect(res.strippedSegments).toBe(2);
+    expect(Array.from(res.sanitized)).toEqual([0xff, 0xd8, 0xff, 0xda, 0x11, 0x22, 0xff, 0xd9]);
+  });
+
+  it('strips PNG eXIf and tEXt metadata chunks while keeping IHDR and IEND', () => {
+    const sig = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+    // IHDR (len 0)
+    const ihdr = [0, 0, 0, 0, 0x49, 0x48, 0x44, 0x52, 0, 0, 0, 0];
+    // tEXt (len 2)
+    const textChunk = [0, 0, 0, 2, 0x74, 0x45, 0x58, 0x74, 0x41, 0x42, 0, 0, 0, 0];
+    // IEND (len 0)
+    const iend = [0, 0, 0, 0, 0x49, 0x45, 0x4e, 0x44, 0, 0, 0, 0];
+
+    const png = new Uint8Array([...sig, ...ihdr, ...textChunk, ...iend]);
+    const res = stripPngMetadataChunks(png);
+    expect(res.strippedChunks).toBe(1);
+    expect(res.sanitized.length).toBe(sig.length + ihdr.length + iend.length);
+  });
+
+  it('returns disabled_deferred unconfirmed draft for receipt OCR', () => {
+    const draft = runDisabledDeferredReceiptOcr();
+    expect(draft.adapterStatus).toBe('disabled_deferred');
+    expect(draft.confirmed).toBe(false);
+    expect(draft.warnings.length).toBeGreaterThan(0);
+  });
+});

@@ -19,6 +19,8 @@ import { createPhase6MaterialsRoutes } from './routes/phase6-materials.js';
 import { createPhase6WorkforceRoutes } from './routes/phase6-workforce.js';
 import { createPhase7SupplierSaturdayRoutes } from './routes/phase7-supplier-saturday.js';
 import { createPhase7VoiceRoutes } from './routes/phase7-voice.js';
+import { createPhase8IntelligenceRoutes } from './routes/phase8-intelligence.js';
+import { createPhase8PassportMediaRoutes } from './routes/phase8-passport-media.js';
 import { createWorkspaceRoutes } from './routes/workspaces.js';
 import { resolveStorageAdapter, StorageDeferredError } from './storage/adapter.js';
 import type { AppEnv } from './types.js';
@@ -134,8 +136,8 @@ export function createApp(): Hono<AppEnv> {
   app.get('/api/v1/version', (c) => {
     const payload = versionResponseDataSchema.parse({
       service: 'nirmaan-nexus-api',
-      version: c.env?.APP_VERSION ?? '0.7.0-phase7',
-      phase: 'phase-7',
+      version: c.env?.APP_VERSION ?? '0.8.0-phase8',
+      phase: 'phase-8',
       runtime: 'cloudflare-workers',
       environment: c.env?.APP_ENV ?? 'development',
     });
@@ -172,6 +174,8 @@ export function createApp(): Hono<AppEnv> {
   app.route('/api/v1', createPhase6MaterialsRoutes());
   app.route('/api/v1', createPhase7VoiceRoutes());
   app.route('/api/v1', createPhase7SupplierSaturdayRoutes());
+  app.route('/api/v1', createPhase8IntelligenceRoutes());
+  app.route('/api/v1', createPhase8PassportMediaRoutes());
   app.route('/api/v1/admin', createAdminRoutes());
 
   // 10. Unknown API routes MUST return JSON 404, never frontend HTML

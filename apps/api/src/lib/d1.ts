@@ -51,7 +51,9 @@ export async function executeAtomicBatch(
       msg.includes('OPTIMISTIC_VERSION_CONFLICT') ||
       msg.includes('entity_version_locks') ||
       msg.includes('VOICE_DRAFT_STATE_CONFLICT') ||
-      msg.includes('supplier_version_locks')
+      msg.includes('supplier_version_locks') ||
+      msg.includes('project_graph_version_locks') ||
+      msg.includes('PROJECT_GRAPH_VERSION_CONFLICT')
     ) {
       throw new ApiHttpError(
         409,
