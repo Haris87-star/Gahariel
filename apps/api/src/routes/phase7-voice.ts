@@ -23,8 +23,8 @@ import {
   verifyProjectAccess,
 } from '../lib/phase3-helpers.js';
 import {
-  executeGuardedTaskMutation,
   loadProjectGraphState,
+  prepareGuardedTaskMutationStatements,
   type WorkTaskRow,
 } from '../lib/phase8-service.js';
 import { parseValidatedJson } from '../lib/validation.js';
@@ -1409,8 +1409,8 @@ export function createPhase7VoiceRoutes(): Hono<AppEnv> {
         );
       }
 
-      // Shared guarded Phase 8 mutation service enforces legal transitions, readiness, inspections & locks
-      await executeGuardedTaskMutation(db, {
+      // Prepare guarded Phase 8 mutation statements into the single atomic voice confirmation batch
+      const prepared = await prepareGuardedTaskMutationStatements(db, {
         tenantId: active.tenantId,
         userId: user.id,
         roleCode: active.roleCode,
@@ -1419,6 +1419,7 @@ export function createPhase7VoiceRoutes(): Hono<AppEnv> {
         expectedVersion: taskRow.version,
         status: 'completed',
       });
+      extraStmts.push(...prepared.statements);
       executedEntityType = 'work_task';
       executedEntityId = taskRow.id;
     } else if (

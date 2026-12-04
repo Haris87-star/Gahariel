@@ -75,7 +75,7 @@ type PassportGrant = z.infer<typeof passportPayloadSchema>['grants'][number];
 
 export default function BuildingPassportPage() {
   const { projectId = '' } = useParams();
-  const { csrfToken } = useAuth();
+  const { csrfToken, user } = useAuth();
   const { locale } = usePreferences();
   const { pushToast } = useToast();
   const navItems = useContractorNavItems(locale);
@@ -294,6 +294,7 @@ export default function BuildingPassportPage() {
           expectedVersion: passport.version,
           handoverStatus: nextStatus,
           handoverChecklist: [{ item: 'HiddenWorks & Warranties Reviewed', checked: true }],
+          transferredToUserId: nextStatus === 'transferred' ? user?.id : undefined,
           confirmedByUser: true,
           clientMutationId: createMutationId(),
         },

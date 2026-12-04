@@ -47,6 +47,7 @@ export const workTaskCreateSchema = z.object({
   locationLabel: z.string().trim().max(160).optional(),
   isConcealedWork: z.boolean().default(false),
   inspectionRequired: z.boolean().default(false),
+  requiredInspectionTypes: z.array(z.string().trim().min(2).max(80)).max(10).default([]),
   plannedStartDate: isoDate.optional(),
   plannedEndDate: isoDate.optional(),
   plannedQtyMilli: z.number().int().min(0).max(MAX_MILLI).default(0),
@@ -173,6 +174,7 @@ export const passportGrantCreateSchema = z.object({
 export const passportHandoverPatchSchema = z.object({
   expectedVersion: z.number().int().min(1),
   handoverStatus: z.enum(['assembling', 'ready', 'transferred']),
+  transferredToUserId: z.string().trim().min(1).max(120).optional(),
   handoverChecklist: z
     .array(z.object({ item: z.string().min(1).max(160), checked: z.boolean() }))
     .max(20)

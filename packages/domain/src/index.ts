@@ -136,7 +136,9 @@ export {
 
 export {
   MEDIA_MAX_BYTES,
+  MAX_IMAGE_DIMENSION,
   validateMediaMagicBytes,
+  extractAndValidateImageDimensions,
   stripJpegExifMetadata,
   stripPngMetadataChunks,
   stripWebpMetadataChunks,

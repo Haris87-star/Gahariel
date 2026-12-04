@@ -174,6 +174,7 @@ export async function loadProjectGraphState(db: D1Database, tenantId: string, pr
       isSuperseded: i.is_superseded === 1,
     });
     inspectionsByTaskId.set(i.task_id, arr);
+    arr[arr.length - 1]!.inspectionType = i.inspection_type;
   }
 
   const overridesByTaskId = new Map<string, TaskOverrideRecord[]>();
@@ -219,7 +220,7 @@ export async function loadProjectGraphState(db: D1Database, tenantId: string, pr
   };
 }
 
-export async function executeGuardedTaskMutation(
+export async function prepareGuardedTaskMutationStatements(
   db: D1Database,
   params: {
     tenantId: string;
@@ -235,7 +236,12 @@ export async function executeGuardedTaskMutation(
     notes?: string;
     extraBatchStatements?: D1PreparedStatement[];
   },
-): Promise<{ status: TaskStatus; version: number; updatedAt: string }> {
+): Promise<{
+  statements: D1PreparedStatement[];
+  status: TaskStatus;
+  version: number;
+  updatedAt: string;
+}> {
   if (params.expectedVersion !== params.task.version) {
     throw new ApiHttpError(
       409,
@@ -301,7 +307,7 @@ export async function executeGuardedTaskMutation(
   const nowIso = new Date().toISOString();
   const actualCompletedAt = targetStatus === 'completed' ? nowIso : null;
 
-  const stmts: D1PreparedStatement[] = [
+  const statements: D1PreparedStatement[] = [
     db
       .prepare(
         `INSERT INTO task_version_locks (tenant_id, task_id, task_version, locked_at)
@@ -358,6 +364,19 @@ export async function executeGuardedTaskMutation(
     ...(params.extraBatchStatements ?? []),
   ];
 
-  await executeAtomicBatch(db, stmts);
-  return { status: targetStatus, version: params.expectedVersion + 1, updatedAt: nowIso };
+  return {
+    statements,
+    status: targetStatus,
+    version: params.expectedVersion + 1,
+    updatedAt: nowIso,
+  };
+}
+
+export async function executeGuardedTaskMutation(
+  db: D1Database,
+  params: Parameters<typeof prepareGuardedTaskMutationStatements>[1],
+): Promise<{ status: TaskStatus; version: number; updatedAt: string }> {
+  const prepared = await prepareGuardedTaskMutationStatements(db, params);
+  await executeAtomicBatch(db, prepared.statements);
+  return { status: prepared.status, version: prepared.version, updatedAt: prepared.updatedAt };
 }

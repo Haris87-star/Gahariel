@@ -454,6 +454,13 @@ describe('Phase 8 Construction Intelligence, HiddenWorks, BuildingLife & Media �
       },
     });
     expect(hwRes.status).toBe(201);
+    const hwId = (await hwRes.json<{ data: { id: string } }>()).data.id;
+
+    const meRes = await api('GET', '/api/v1/auth/me', { cookie: contractorACookie });
+    const contractorAUserId = (await meRes.json<{ data: { user: { id: string } } }>()).data.user.id;
+    const workerMeRes = await api('GET', '/api/v1/auth/me', { cookie: workerACookie });
+    const workerAUserId = (await workerMeRes.json<{ data: { user: { id: string } } }>()).data.user
+      .id;
 
     // 2. BuildingLife Passport + Entry (public + internal_only) + Warranty + Recipient-Bound Grant + Revocation + Handover
     const pspRes = await api('POST', `/api/v1/projects/${projectAId}/passport`, {
@@ -559,7 +566,37 @@ describe('Phase 8 Construction Intelligence, HiddenWorks, BuildingLife & Media �
     });
     expect(illegalHandover.status).toBe(422);
 
-    // Valid Assembling -> Ready -> Transferred
+    // Strict grantee_user_id precedence: email match MUST NOT bypass an explicit granteeUserId
+    const boundGrantRes = await api('POST', `/api/v1/passports/${passportId}/grants`, {
+      cookie: contractorACookie,
+      csrf: contractorACsrf,
+      body: {
+        granteeUserId: workerAUserId,
+        granteeEmail: 'owner-b-p8@example.com',
+        scope: 'read_only',
+        expiresInDays: 30,
+      },
+    });
+    expect(boundGrantRes.status).toBe(201);
+    const boundGrantData = (
+      await boundGrantRes.json<{ data: { id: string; grant_token: string } }>()
+    ).data;
+
+    const emailBypassAttempt = await api(
+      'GET',
+      `/api/v1/passport/grant/${boundGrantData.grant_token}`,
+      { cookie: contractorBCookie },
+    );
+    expect(emailBypassAttempt.status).toBe(403);
+
+    const exactUserGrantView = await api(
+      'GET',
+      `/api/v1/passport/grant/${boundGrantData.grant_token}`,
+      { cookie: workerACookie },
+    );
+    expect(exactUserGrantView.status).toBe(200);
+
+    // Valid Assembling -> Ready -> Transferred (requires transferredToUserId)
     const readyRes = await api('PATCH', `/api/v1/passports/${passportId}/handover`, {
       cookie: contractorACookie,
       csrf: contractorACsrf,
@@ -573,6 +610,23 @@ describe('Phase 8 Construction Intelligence, HiddenWorks, BuildingLife & Media �
     });
     expect(readyRes.status).toBe(200);
 
+    const missingRecipientHandover = await api(
+      'PATCH',
+      `/api/v1/passports/${passportId}/handover`,
+      {
+        cookie: contractorACookie,
+        csrf: contractorACsrf,
+        body: {
+          expectedVersion: 2,
+          handoverStatus: 'transferred',
+          handoverChecklist: [{ item: 'HiddenWorks Reviewed', checked: true }],
+          confirmedByUser: true,
+          clientMutationId: 'p8-handover-norecip-001',
+        },
+      },
+    );
+    expect(missingRecipientHandover.status).toBe(422);
+
     const handoverRes = await api('PATCH', `/api/v1/passports/${passportId}/handover`, {
       cookie: contractorACookie,
       csrf: contractorACsrf,
@@ -580,13 +634,28 @@ describe('Phase 8 Construction Intelligence, HiddenWorks, BuildingLife & Media �
         expectedVersion: 2,
         handoverStatus: 'transferred',
         handoverChecklist: [{ item: 'HiddenWorks Reviewed', checked: true }],
+        transferredToUserId: contractorAUserId,
         confirmedByUser: true,
         clientMutationId: 'p8-handover-001',
       },
     });
     expect(handoverRes.status).toBe(200);
 
-    // 3. Media Hygiene: reject SVG disguised as JPEG, accept valid JPEG with EXIF stripped
+    const repeatHandoverRes = await api('PATCH', `/api/v1/passports/${passportId}/handover`, {
+      cookie: contractorACookie,
+      csrf: contractorACsrf,
+      body: {
+        expectedVersion: 3,
+        handoverStatus: 'transferred',
+        handoverChecklist: [{ item: 'HiddenWorks Reviewed', checked: true }],
+        transferredToUserId: contractorAUserId,
+        confirmedByUser: true,
+        clientMutationId: 'p8-handover-repeat-001',
+      },
+    });
+    expect(repeatHandoverRes.status).toBe(422);
+
+    // 3. Media Hygiene: reject SVG, non-existent linkedEntityId, missing consent for external visibility, accept valid JPEG with SOF0
     const svgBase64 = btoa('<svg xmlns="http://www.w3.org/2000/svg"></svg>');
     const badMedia = await api('POST', '/api/v1/media/register', {
       cookie: contractorACookie,
@@ -594,7 +663,7 @@ describe('Phase 8 Construction Intelligence, HiddenWorks, BuildingLife & Media �
       body: {
         projectId: projectAId,
         linkedEntityType: 'hidden_work',
-        linkedEntityId: 'hw_1',
+        linkedEntityId: hwId,
         mimeType: 'image/jpeg',
         contentBase64: svgBase64,
       },
@@ -602,27 +671,67 @@ describe('Phase 8 Construction Intelligence, HiddenWorks, BuildingLife & Media �
     expect(badMedia.status).toBe(422);
 
     const jpegBytes = new Uint8Array([
-      0xff, 0xd8, 0xff, 0xe1, 0x00, 0x06, 0x45, 0x78, 0x69, 0x66, 0xff, 0xda, 0x11, 0xff, 0xd9,
+      0xff, 0xd8, 0xff, 0xe1, 0x00, 0x06, 0x45, 0x78, 0x69, 0x66, 0xff, 0xc0, 0x00, 0x0b, 0x08,
+      0x00, 0x10, 0x00, 0x20, 0x01, 0x01, 0x11, 0x00, 0xff, 0xda, 0x11, 0xff, 0xd9,
     ]);
     const jpegBase64 = btoa(String.fromCharCode(...jpegBytes));
+
+    const missingEntityMedia = await api('POST', '/api/v1/media/register', {
+      cookie: contractorACookie,
+      csrf: contractorACsrf,
+      body: {
+        projectId: projectAId,
+        linkedEntityType: 'hidden_work',
+        linkedEntityId: 'hw_nonexistent_999',
+        mimeType: 'image/jpeg',
+        contentBase64: jpegBase64,
+      },
+    });
+    expect(missingEntityMedia.status).toBe(404);
+
+    const missingConsentMedia = await api('POST', '/api/v1/media/register', {
+      cookie: contractorACookie,
+      csrf: contractorACsrf,
+      body: {
+        projectId: projectAId,
+        linkedEntityType: 'hidden_work',
+        linkedEntityId: hwId,
+        mimeType: 'image/jpeg',
+        visibility: 'customer_shared',
+        consentRecorded: false,
+        contentBase64: jpegBase64,
+      },
+    });
+    expect(missingConsentMedia.status).toBe(422);
+
     const goodMedia = await api('POST', '/api/v1/media/register', {
       cookie: contractorACookie,
       csrf: contractorACsrf,
       body: {
         projectId: projectAId,
         linkedEntityType: 'hidden_work',
-        linkedEntityId: 'hw_1',
+        linkedEntityId: hwId,
         mimeType: 'image/jpeg',
         contentBase64: jpegBase64,
       },
     });
     expect(goodMedia.status).toBe(201);
     const mediaJson = await goodMedia.json<{
-      data: { storage_mode: string; exif_stripped: boolean; verified_magic_bytes: boolean };
+      data: {
+        storage_mode: string;
+        storage_status: string;
+        device_file_status: string;
+        exif_stripped: boolean;
+        verified_magic_bytes: boolean;
+        dimensions: { width: number; height: number } | null;
+      };
     }>();
     expect(mediaJson.data.storage_mode).toBe('deferred');
+    expect(mediaJson.data.storage_status).toBe('deferred_on_device');
+    expect(mediaJson.data.device_file_status).toBe('unverified_client_manifest');
     expect(mediaJson.data.exif_stripped).toBe(true);
     expect(mediaJson.data.verified_magic_bytes).toBe(true);
+    expect(mediaJson.data.dimensions).toEqual({ width: 32, height: 16 });
 
     // 4. OCR Draft-Only Boundary
     const ocrRes = await api('POST', '/api/v1/ocr/receipt-draft', {
@@ -673,5 +782,184 @@ describe('Phase 8 Construction Intelligence, HiddenWorks, BuildingLife & Media �
     expect(voiceConfirm.status).toBe(200);
     const vcJson = await voiceConfirm.json<{ data: { executedEntityType: string } }>();
     expect(vcJson.data.executedEntityType).toBe('hidden_work');
+  });
+
+  it('enforces single-batch VoiceOS atomicity on concurrent report_task_completed confirm vs edit and confirm vs discard', async () => {
+    const db = proxy.env.DB;
+    const tRes = await api('POST', `/api/v1/projects/${projectAId}/tasks`, {
+      cookie: contractorACookie,
+      csrf: contractorACsrf,
+      body: {
+        title: 'Plumbing Rough-In',
+        titleKn: 'ಪ್ಲಂಬಿಂಗ್ ರಫ್-ಇನ್',
+        tradeType: 'plumbing',
+        isConcealedWork: false,
+        inspectionRequired: false,
+      },
+    });
+    expect(tRes.status).toBe(201);
+    const taskId = (await tRes.json<{ data: { id: string } }>()).data.id;
+
+    const startRes = await api('PATCH', `/api/v1/tasks/${taskId}`, {
+      cookie: contractorACookie,
+      csrf: contractorACsrf,
+      body: { expectedVersion: 1, status: 'in_progress' },
+    });
+    expect(startRes.status).toBe(200);
+
+    // Scenario A: concurrent confirm vs edit on same draft version
+    const interpA = await api('POST', '/api/v1/voice/interpret', {
+      cookie: contractorACookie,
+      csrf: contractorACsrf,
+      body: {
+        locale: 'en-IN',
+        inputMode: 'manual_text',
+        transcriptText: 'Plumbing Rough-In task completed',
+        projectId: projectAId,
+      },
+    });
+    expect(interpA.status).toBe(201);
+    const draftA = (
+      await interpA.json<{
+        data: { draft: { id: string; parsedIntent: Record<string, unknown> } };
+      }>()
+    ).data.draft;
+
+    const bindA = await api('PATCH', `/api/v1/voice/drafts/${draftA.id}`, {
+      cookie: contractorACookie,
+      csrf: contractorACsrf,
+      body: {
+        expectedVersion: 1,
+        parsedIntent: { ...draftA.parsedIntent, taskId },
+      },
+    });
+    expect(bindA.status).toBe(200);
+
+    const [confirmARes, editARes] = await Promise.all([
+      api('POST', `/api/v1/voice/drafts/${draftA.id}/confirm`, {
+        cookie: contractorACookie,
+        csrf: contractorACsrf,
+        body: {
+          expectedVersion: 2,
+          confirmedByUser: true,
+          clientMutationId: 'p8-conc-confirm-a',
+        },
+      }),
+      api('PATCH', `/api/v1/voice/drafts/${draftA.id}`, {
+        cookie: contractorACookie,
+        csrf: contractorACsrf,
+        body: {
+          expectedVersion: 2,
+          parsedIntent: {
+            ...draftA.parsedIntent,
+            taskId,
+            taskTitleHint: 'Plumbing Rough-In edited',
+          },
+        },
+      }),
+    ]);
+
+    const statusesA = [confirmARes.status, editARes.status].sort();
+    expect(statusesA).toEqual([200, 409]);
+
+    const taskAfterA = await db
+      .prepare(`SELECT status, version FROM work_tasks WHERE id = ?`)
+      .bind(taskId)
+      .first<{ status: string; version: number }>();
+    const draftRowA = await db
+      .prepare(`SELECT status, version FROM voice_drafts WHERE id = ?`)
+      .bind(draftA.id)
+      .first<{ status: string; version: number }>();
+
+    if (confirmARes.status === 200) {
+      expect(taskAfterA?.status).toBe('completed');
+      expect(draftRowA?.status).toBe('confirmed');
+      // Reset task back to in_progress for Scenario B
+      await db
+        .prepare(`UPDATE work_tasks SET status = 'in_progress', version = version + 1 WHERE id = ?`)
+        .bind(taskId)
+        .run();
+    } else {
+      // Edit won -> confirm aborted -> task MUST remain in_progress (never partially completed!)
+      expect(taskAfterA?.status).toBe('in_progress');
+      expect(taskAfterA?.version).toBe(2);
+      expect(draftRowA?.status).toBe('pending_confirmation');
+      expect(draftRowA?.version).toBe(3);
+    }
+
+    // Scenario B: concurrent confirm vs discard on a fresh draft
+    const interpB = await api('POST', '/api/v1/voice/interpret', {
+      cookie: contractorACookie,
+      csrf: contractorACsrf,
+      body: {
+        locale: 'en-IN',
+        inputMode: 'manual_text',
+        transcriptText: 'Plumbing Rough-In task completed',
+        projectId: projectAId,
+      },
+    });
+    expect(interpB.status).toBe(201);
+    const draftB = (
+      await interpB.json<{
+        data: { draft: { id: string; parsedIntent: Record<string, unknown> } };
+      }>()
+    ).data.draft;
+
+    const bindB = await api('PATCH', `/api/v1/voice/drafts/${draftB.id}`, {
+      cookie: contractorACookie,
+      csrf: contractorACsrf,
+      body: {
+        expectedVersion: 1,
+        parsedIntent: { ...draftB.parsedIntent, taskId },
+      },
+    });
+    expect(bindB.status).toBe(200);
+
+    const graphBeforeB = await db
+      .prepare(`SELECT COALESCE(graph_version, 1) AS graph_version FROM projects WHERE id = ?`)
+      .bind(projectAId)
+      .first<{ graph_version: number }>();
+
+    const [confirmBRes, discardBRes] = await Promise.all([
+      api('POST', `/api/v1/voice/drafts/${draftB.id}/confirm`, {
+        cookie: contractorACookie,
+        csrf: contractorACsrf,
+        body: {
+          expectedVersion: 2,
+          confirmedByUser: true,
+          clientMutationId: 'p8-conc-confirm-b',
+        },
+      }),
+      api('DELETE', `/api/v1/voice/drafts/${draftB.id}`, {
+        cookie: contractorACookie,
+        csrf: contractorACsrf,
+      }),
+    ]);
+
+    const statusesB = [confirmBRes.status, discardBRes.status].sort();
+    expect(statusesB).toEqual([200, 409]);
+
+    const taskAfterB = await db
+      .prepare(`SELECT status FROM work_tasks WHERE id = ?`)
+      .bind(taskId)
+      .first<{ status: string }>();
+    const draftRowB = await db
+      .prepare(`SELECT status FROM voice_drafts WHERE id = ?`)
+      .bind(draftB.id)
+      .first<{ status: string }>();
+    const graphAfterB = await db
+      .prepare(`SELECT COALESCE(graph_version, 1) AS graph_version FROM projects WHERE id = ?`)
+      .bind(projectAId)
+      .first<{ graph_version: number }>();
+
+    if (discardBRes.status === 200) {
+      expect(draftRowB?.status).toBe('discarded');
+      expect(taskAfterB?.status).toBe('in_progress');
+      expect(graphAfterB?.graph_version).toBe(graphBeforeB?.graph_version);
+    } else {
+      expect(draftRowB?.status).toBe('confirmed');
+      expect(taskAfterB?.status).toBe('completed');
+      expect(graphAfterB?.graph_version).toBe((graphBeforeB?.graph_version ?? 0) + 1);
+    }
   });
 });

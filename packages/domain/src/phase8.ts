@@ -12,6 +12,7 @@ export interface DagTaskNode {
   status: TaskStatus;
   isConcealedWork: boolean;
   inspectionRequired: boolean;
+  requiredInspectionTypes?: readonly string[];
   plannedStartDate?: string | null;
   plannedEndDate?: string | null;
 }
@@ -28,6 +29,7 @@ export interface DagEdge {
 export interface TaskInspectionRecord {
   id: string;
   taskId: string;
+  inspectionType?: string;
   outcome: InspectionOutcome;
   isSuperseded: boolean;
 }
@@ -331,14 +333,27 @@ export function computeTaskReadiness(
     }
   }
 
-  // Own task inspection gate before completion (all active required inspections must pass)
+  // Own task inspection gate before completion (all active/required inspection categories must pass)
   if (task.isConcealedWork || task.inspectionRequired) {
     const ownActive = (inspectionsByTaskId.get(task.id) ?? []).filter((i) => !i.isSuperseded);
+    const requiredTypes = new Set<string>(task.requiredInspectionTypes ?? []);
+    for (const i of ownActive) {
+      if (i.inspectionType) requiredTypes.add(i.inspectionType);
+    }
+
     const hasFailed = ownActive.some((i) => i.outcome === 'failed');
     const hasConditional = ownActive.some((i) => i.outcome === 'conditional');
-    const hasPassed = ownActive.some((i) => i.outcome === 'passed');
+    const missingCategory =
+      requiredTypes.size > 0
+        ? Array.from(requiredTypes).some(
+            (cat) =>
+              !ownActive.some(
+                (i) => (i.inspectionType ?? 'general') === cat && i.outcome === 'passed',
+              ),
+          )
+        : !ownActive.some((i) => i.outcome === 'passed');
 
-    if (hasFailed || hasConditional || !hasPassed) {
+    if (hasFailed || hasConditional || missingCategory) {
       hasCompleteBlocker = true;
       blockers.push({
         code: hasFailed

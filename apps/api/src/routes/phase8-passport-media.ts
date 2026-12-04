@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 import {
+  extractAndValidateImageDimensions,
   MEDIA_MAX_BYTES,
   runDisabledDeferredReceiptOcr,
   stripJpegExifMetadata,
@@ -54,6 +55,136 @@ interface PassportRow {
   transferred_by: string | null;
   created_at: string;
   updated_at: string;
+}
+
+async function verifyLinkedMediaEntityExists(
+  db: D1Database,
+  tenantId: string,
+  projectId: string | null,
+  linkedEntityType: string,
+  linkedEntityId: string,
+): Promise<boolean> {
+  switch (linkedEntityType) {
+    case 'hidden_work': {
+      const row = projectId
+        ? await db
+            .prepare(
+              `SELECT id FROM hidden_work_records WHERE id = ? AND tenant_id = ? AND project_id = ?`,
+            )
+            .bind(linkedEntityId, tenantId, projectId)
+            .first<{ id: string }>()
+        : await db
+            .prepare(`SELECT id FROM hidden_work_records WHERE id = ? AND tenant_id = ?`)
+            .bind(linkedEntityId, tenantId)
+            .first<{ id: string }>();
+      return Boolean(row);
+    }
+    case 'inspection': {
+      const row = projectId
+        ? await db
+            .prepare(`SELECT id FROM inspections WHERE id = ? AND tenant_id = ? AND project_id = ?`)
+            .bind(linkedEntityId, tenantId, projectId)
+            .first<{ id: string }>()
+        : await db
+            .prepare(`SELECT id FROM inspections WHERE id = ? AND tenant_id = ?`)
+            .bind(linkedEntityId, tenantId)
+            .first<{ id: string }>();
+      return Boolean(row);
+    }
+    case 'passport_entry': {
+      const row = projectId
+        ? await db
+            .prepare(
+              `SELECT pe.id FROM passport_entries pe
+               INNER JOIN building_passports bp ON bp.id = pe.passport_id AND bp.tenant_id = pe.tenant_id
+               WHERE pe.id = ? AND pe.tenant_id = ? AND bp.project_id = ?`,
+            )
+            .bind(linkedEntityId, tenantId, projectId)
+            .first<{ id: string }>()
+        : await db
+            .prepare(`SELECT id FROM passport_entries WHERE id = ? AND tenant_id = ?`)
+            .bind(linkedEntityId, tenantId)
+            .first<{ id: string }>();
+      return Boolean(row);
+    }
+    case 'warranty': {
+      const row = projectId
+        ? await db
+            .prepare(
+              `SELECT pw.id FROM passport_warranties pw
+               INNER JOIN building_passports bp ON bp.id = pw.passport_id AND bp.tenant_id = pw.tenant_id
+               WHERE pw.id = ? AND pw.tenant_id = ? AND bp.project_id = ?`,
+            )
+            .bind(linkedEntityId, tenantId, projectId)
+            .first<{ id: string }>()
+        : await db
+            .prepare(`SELECT id FROM passport_warranties WHERE id = ? AND tenant_id = ?`)
+            .bind(linkedEntityId, tenantId)
+            .first<{ id: string }>();
+      return Boolean(row);
+    }
+    case 'site_progress': {
+      const row = projectId
+        ? await db
+            .prepare(
+              `SELECT id FROM project_updates WHERE id = ? AND tenant_id = ? AND project_id = ?`,
+            )
+            .bind(linkedEntityId, tenantId, projectId)
+            .first<{ id: string }>()
+        : await db
+            .prepare(`SELECT id FROM project_updates WHERE id = ? AND tenant_id = ?`)
+            .bind(linkedEntityId, tenantId)
+            .first<{ id: string }>();
+      return Boolean(row);
+    }
+    case 'worker_profile': {
+      const row = await db
+        .prepare(`SELECT id FROM worker_profiles WHERE id = ? AND tenant_id = ?`)
+        .bind(linkedEntityId, tenantId)
+        .first<{ id: string }>();
+      return Boolean(row);
+    }
+    case 'supplier_challan': {
+      const row = projectId
+        ? await db
+            .prepare(
+              `SELECT id FROM supplier_purchases WHERE id = ? AND tenant_id = ? AND (project_id = ? OR project_id IS NULL)`,
+            )
+            .bind(linkedEntityId, tenantId, projectId)
+            .first<{ id: string }>()
+        : await db
+            .prepare(`SELECT id FROM supplier_purchases WHERE id = ? AND tenant_id = ?`)
+            .bind(linkedEntityId, tenantId)
+            .first<{ id: string }>();
+      return Boolean(row);
+    }
+    case 'receipt_ocr': {
+      const ocrRow = projectId
+        ? await db
+            .prepare(
+              `SELECT id FROM ocr_drafts WHERE id = ? AND tenant_id = ? AND (project_id = ? OR project_id IS NULL)`,
+            )
+            .bind(linkedEntityId, tenantId, projectId)
+            .first<{ id: string }>()
+        : await db
+            .prepare(`SELECT id FROM ocr_drafts WHERE id = ? AND tenant_id = ?`)
+            .bind(linkedEntityId, tenantId)
+            .first<{ id: string }>();
+      if (ocrRow) return true;
+      const expRow = projectId
+        ? await db
+            .prepare(`SELECT id FROM expenses WHERE id = ? AND tenant_id = ? AND project_id = ?`)
+            .bind(linkedEntityId, tenantId, projectId)
+            .first<{ id: string }>()
+        : await db
+            .prepare(`SELECT id FROM expenses WHERE id = ? AND tenant_id = ?`)
+            .bind(linkedEntityId, tenantId)
+            .first<{ id: string }>();
+      return Boolean(expRow);
+    }
+    default:
+      return false;
+  }
 }
 
 function decodeBase64BytesSafe(base64: string): Uint8Array {
@@ -827,15 +958,44 @@ export function createPhase8PassportMediaRoutes(): Hono<AppEnv> {
         );
       }
 
-      if (
-        (passport.handover_status === 'assembling' && body.handoverStatus === 'transferred') ||
-        (passport.handover_status === 'transferred' && body.handoverStatus !== 'transferred')
-      ) {
+      if (passport.handover_status === 'transferred') {
+        throw new ApiHttpError(
+          422,
+          'PASSPORT_ALREADY_TRANSFERRED',
+          'This Building Passport has already been transferred and cannot be modified or re-transferred.',
+        );
+      }
+
+      if (passport.handover_status === 'assembling' && body.handoverStatus === 'transferred') {
         throw new ApiHttpError(
           422,
           'INVALID_HANDOVER_TRANSITION',
           `Cannot transition passport directly from ${passport.handover_status} to ${body.handoverStatus}. Follow Assembling -> Ready -> Transferred.`,
         );
+      }
+
+      if (body.handoverStatus === 'transferred') {
+        if (!body.transferredToUserId) {
+          throw new ApiHttpError(
+            422,
+            'HANDOVER_RECIPIENT_REQUIRED',
+            'An authorized recipient user ID (transferredToUserId) is required to complete passport handover.',
+          );
+        }
+        const recipientMember = await db
+          .prepare(
+            `SELECT user_id FROM tenant_memberships
+             WHERE tenant_id = ? AND user_id = ? AND status = 'active'`,
+          )
+          .bind(active.tenantId, body.transferredToUserId)
+          .first<{ user_id: string }>();
+        if (!recipientMember) {
+          throw new ApiHttpError(
+            422,
+            'HANDOVER_RECIPIENT_NOT_AUTHORIZED',
+            'Specified handover recipient is not an active member of this workspace.',
+          );
+        }
       }
 
       if (body.handoverStatus === 'ready' || body.handoverStatus === 'transferred') {
@@ -860,6 +1020,8 @@ export function createPhase8PassportMediaRoutes(): Hono<AppEnv> {
           id: passportId,
           handover_status: body.handoverStatus,
           transferred_at: transferredAt,
+          transferred_to_user_id:
+            body.handoverStatus === 'transferred' ? body.transferredToUserId : null,
           version: passport.version + 1,
           legal_title_disclaimer:
             'Digital construction record handover only; not a legal property title transfer.',
@@ -981,13 +1143,13 @@ export function createPhase8PassportMediaRoutes(): Hono<AppEnv> {
       );
     }
 
-    const userIdMatches = Boolean(grant.grantee_user_id && user.id === grant.grantee_user_id);
-    const emailMatches = Boolean(
-      grant.grantee_email &&
-      user.email &&
-      user.email.toLowerCase() === grant.grantee_email.toLowerCase(),
-    );
-    if (!userIdMatches && !emailMatches) {
+    let recipientMatches = false;
+    if (grant.grantee_user_id) {
+      recipientMatches = user.id === grant.grantee_user_id;
+    } else if (grant.grantee_email && user.email) {
+      recipientMatches = user.email.toLowerCase() === grant.grantee_email.toLowerCase();
+    }
+    if (!recipientMatches) {
       throw new ApiHttpError(
         403,
         'PASSPORT_GRANT_RECIPIENT_MISMATCH',
@@ -1135,6 +1297,32 @@ export function createPhase8PassportMediaRoutes(): Hono<AppEnv> {
         await verifyProjectAccess(db, active.tenantId, user.id, active.roleCode, body.projectId);
       }
 
+      if (
+        body.visibility !== 'tenant_internal' &&
+        (!body.consentRecorded || !body.consentPurpose)
+      ) {
+        throw new ApiHttpError(
+          422,
+          'MEDIA_CONSENT_REQUIRED',
+          'Explicit consent and consent purpose are required for customer or external media visibility.',
+        );
+      }
+
+      const linkedExists = await verifyLinkedMediaEntityExists(
+        db,
+        active.tenantId,
+        body.projectId ?? null,
+        body.linkedEntityType,
+        body.linkedEntityId,
+      );
+      if (!linkedExists) {
+        throw new ApiHttpError(
+          404,
+          'LINKED_ENTITY_NOT_FOUND',
+          'Linked target record does not exist in this tenant/project scope.',
+        );
+      }
+
       if (!body.contentBase64) {
         throw new ApiHttpError(
           422,
@@ -1159,6 +1347,7 @@ export function createPhase8PassportMediaRoutes(): Hono<AppEnv> {
         strippedMetadata = true;
       }
 
+      const dimensions = extractAndValidateImageDimensions(sanitizedBytes, body.mimeType);
       const byteLength = sanitizedBytes.byteLength;
       const contentSha256 = await sha256BytesHex(sanitizedBytes);
 
@@ -1223,9 +1412,11 @@ export function createPhase8PassportMediaRoutes(): Hono<AppEnv> {
             id: mediaId,
             storage_mode: storage.mode,
             storage_status: storageStatus,
+            device_file_status: 'unverified_client_manifest',
             storage_key: storageKey,
             sha256: contentSha256,
             size_bytes: byteLength,
+            dimensions,
             verified_magic_bytes: true,
             exif_stripped: strippedMetadata,
             created_at: nowIso,

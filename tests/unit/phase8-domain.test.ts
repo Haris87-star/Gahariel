@@ -4,6 +4,7 @@ import {
   calculateCompatibleTaskProgressBps,
   computeTaskReadiness,
   DomainRuleError,
+  extractAndValidateImageDimensions,
   runDisabledDeferredReceiptOcr,
   stripJpegExifMetadata,
   stripPngMetadataChunks,
@@ -150,6 +151,100 @@ describe('Phase 8 Domain — DAG Dependency Intelligence & Readiness', () => {
     }
     expect(() => topologicalSortTasks(tasks, edges)).not.toThrow();
   });
+
+  it('requires every requiredInspectionTypes category to pass independently', () => {
+    const task = mkTask('T_MULTI', 'in_progress', {
+      inspectionRequired: true,
+      requiredInspectionTypes: ['structural', 'electrical'],
+    });
+    const byId = new Map([['T_MULTI', task]]);
+
+    // Only structural passed -> electrical still pending -> cannot complete
+    const partialPass = computeTaskReadiness(
+      task,
+      byId,
+      [],
+      new Map([
+        [
+          'T_MULTI',
+          [
+            {
+              id: 'i1',
+              taskId: 'T_MULTI',
+              inspectionType: 'structural',
+              outcome: 'passed',
+              isSuperseded: false,
+            },
+          ],
+        ],
+      ]),
+      [],
+    );
+    expect(partialPass.canComplete).toBe(false);
+    expect(partialPass.readiness).toBe('waiting_for_inspection');
+
+    // Structural passed + electrical failed -> failed_inspection
+    const oneFail = computeTaskReadiness(
+      task,
+      byId,
+      [],
+      new Map([
+        [
+          'T_MULTI',
+          [
+            {
+              id: 'i1',
+              taskId: 'T_MULTI',
+              inspectionType: 'structural',
+              outcome: 'passed',
+              isSuperseded: false,
+            },
+            {
+              id: 'i2',
+              taskId: 'T_MULTI',
+              inspectionType: 'electrical',
+              outcome: 'failed',
+              isSuperseded: false,
+            },
+          ],
+        ],
+      ]),
+      [],
+    );
+    expect(oneFail.canComplete).toBe(false);
+    expect(oneFail.readiness).toBe('failed_inspection');
+
+    // Both categories passed -> ready to complete
+    const allPassed = computeTaskReadiness(
+      task,
+      byId,
+      [],
+      new Map([
+        [
+          'T_MULTI',
+          [
+            {
+              id: 'i1',
+              taskId: 'T_MULTI',
+              inspectionType: 'structural',
+              outcome: 'passed',
+              isSuperseded: false,
+            },
+            {
+              id: 'i2',
+              taskId: 'T_MULTI',
+              inspectionType: 'electrical',
+              outcome: 'passed',
+              isSuperseded: false,
+            },
+          ],
+        ],
+      ]),
+      [],
+    );
+    expect(allPassed.canComplete).toBe(true);
+    expect(allPassed.readiness).toBe('ready_to_continue');
+  });
 });
 
 describe('Phase 8 Media Hygiene & Deferred OCR Boundary', () => {
@@ -206,5 +301,43 @@ describe('Phase 8 Media Hygiene & Deferred OCR Boundary', () => {
     expect(draft.adapterStatus).toBe('disabled_deferred');
     expect(draft.confirmed).toBe(false);
     expect(draft.warnings.length).toBeGreaterThan(0);
+  });
+
+  it('extracts and validates PNG, JPEG, and WebP dimensions and rejects invalid sizes', () => {
+    // Valid 320x240 PNG IHDR
+    const png = new Uint8Array([
+      0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44,
+      0x52, 0x00, 0x00, 0x01, 0x40, 0x00, 0x00, 0x00, 0xf0, 0x08, 0x02, 0x00, 0x00, 0x00,
+    ]);
+    expect(extractAndValidateImageDimensions(png, 'image/png')).toEqual({
+      width: 320,
+      height: 240,
+    });
+
+    // Zero-width PNG rejected
+    const zeroPng = new Uint8Array(png);
+    zeroPng[18] = 0;
+    zeroPng[19] = 0;
+    expect(() => extractAndValidateImageDimensions(zeroPng, 'image/png')).toThrow(DomainRuleError);
+
+    // Valid 640x480 JPEG SOF0
+    const jpeg = new Uint8Array([
+      0xff, 0xd8, 0xff, 0xc0, 0x00, 0x0b, 0x08, 0x01, 0xe0, 0x02, 0x80, 0x01, 0x01, 0x11, 0x00,
+      0xff, 0xd9,
+    ]);
+    expect(extractAndValidateImageDimensions(jpeg, 'image/jpeg')).toEqual({
+      width: 640,
+      height: 480,
+    });
+
+    // Valid 800x600 WebP VP8X
+    const webp = new Uint8Array([
+      0x52, 0x49, 0x46, 0x46, 22, 0, 0, 0, 0x57, 0x45, 0x42, 0x50, 0x56, 0x50, 0x38, 0x58, 10, 0, 0,
+      0, 0, 0, 0, 0, 0x1f, 0x03, 0x00, 0x57, 0x02, 0x00,
+    ]);
+    expect(extractAndValidateImageDimensions(webp, 'image/webp')).toEqual({
+      width: 800,
+      height: 600,
+    });
   });
 });
