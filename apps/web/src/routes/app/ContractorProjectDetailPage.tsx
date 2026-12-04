@@ -35,6 +35,7 @@ import {
   CONSTRUCTION_CATEGORIES,
   createMutationId,
   labelFromCatalog,
+  parseDecimalToMilli,
   parsePercentToBps,
   parseRupeesToPaise,
   todayIsoIst,
@@ -133,6 +134,13 @@ const projectUpdatesListSchema = z.object({
       currentActivity: z.string(),
       upcomingWork: z.string().nullable(),
       internalPrivateNotes: z.string().nullable().optional(),
+      plannedWorkQtyMilli: z.number().nullable().optional(),
+      reportedCompletedQtyMilli: z.number().nullable().optional(),
+      remainingWorkQtyMilli: z.number().nullable().optional(),
+      qtyUnit: z.string().nullable().optional(),
+      materialShortageNote: z.string().nullable().optional(),
+      equipmentIssueNote: z.string().nullable().optional(),
+      progressClaimKind: z.string().optional(),
       status: z.string(),
       version: z.number(),
     }),
@@ -221,6 +229,14 @@ export default function ContractorProjectDetailPage() {
   const [updOngoing, setUpdOngoing] = useState('');
   const [updUpcoming, setUpdUpcoming] = useState('');
   const [updPrivateNote, setUpdPrivateNote] = useState('');
+  const [updPlannedQty, setUpdPlannedQty] = useState('');
+  const [updCompletedQty, setUpdCompletedQty] = useState('');
+  const [updQtyUnit, setUpdQtyUnit] = useState('sqft');
+  const [updShortageNote, setUpdShortageNote] = useState('');
+  const [updEquipmentNote, setUpdEquipmentNote] = useState('');
+  const [updClaimKind, setUpdClaimKind] = useState<'contractor_reported' | 'supervisor_verified'>(
+    'contractor_reported',
+  );
   const [prTitle, setPrTitle] = useState('');
   const [prAmountRupees, setPrAmountRupees] = useState('');
   const [prDueDate, setPrDueDate] = useState('');
@@ -311,6 +327,21 @@ export default function ContractorProjectDetailPage() {
     if (!projectId) return;
     setSaving(true);
     try {
+      const plannedMilli = updPlannedQty.trim() ? parseDecimalToMilli(updPlannedQty) : null;
+      const completedMilli = updCompletedQty.trim() ? parseDecimalToMilli(updCompletedQty) : null;
+      if (
+        (updPlannedQty.trim() && (plannedMilli === null || plannedMilli < 0)) ||
+        (updCompletedQty.trim() && (completedMilli === null || completedMilli < 0))
+      ) {
+        pushToast({
+          title: 'Enter valid non-negative planned or completed work quantities',
+          titleKn: 'ಸರಿಯಾದ ಯೋಜಿತ ಅಥವಾ ಪೂರ್ಣಗೊಂಡ ಕೆಲಸದ ಪ್ರಮಾಣ ನಮೂದಿಸಿ',
+          tone: 'critical',
+        });
+        setSaving(false);
+        return;
+      }
+
       await apiRequest(
         `/api/v1/projects/${projectId}/updates`,
         z.object({ update: z.object({ id: z.string() }) }),
@@ -324,6 +355,12 @@ export default function ContractorProjectDetailPage() {
             currentActivity: updOngoing.trim(),
             ...(updUpcoming.trim() ? { upcomingWork: updUpcoming.trim() } : {}),
             ...(updPrivateNote.trim() ? { internalPrivateNotes: updPrivateNote.trim() } : {}),
+            ...(plannedMilli !== null ? { plannedWorkQtyMilli: plannedMilli } : {}),
+            ...(completedMilli !== null ? { reportedCompletedQtyMilli: completedMilli } : {}),
+            ...(updQtyUnit.trim() ? { qtyUnit: updQtyUnit.trim() } : {}),
+            ...(updShortageNote.trim() ? { materialShortageNote: updShortageNote.trim() } : {}),
+            ...(updEquipmentNote.trim() ? { equipmentIssueNote: updEquipmentNote.trim() } : {}),
+            progressClaimKind: updClaimKind,
             publishImmediately,
             clientMutationId: createMutationId(),
           },
@@ -334,6 +371,10 @@ export default function ContractorProjectDetailPage() {
       setUpdOngoing('');
       setUpdUpcoming('');
       setUpdPrivateNote('');
+      setUpdPlannedQty('');
+      setUpdCompletedQty('');
+      setUpdShortageNote('');
+      setUpdEquipmentNote('');
       pushToast({
         title: publishImmediately ? 'Progress update published to homeowner' : 'Update draft saved',
         titleKn: publishImmediately
@@ -900,6 +941,66 @@ export default function ContractorProjectDetailPage() {
                   value={updPrivateNote}
                   onChange={(e) => setUpdPrivateNote(e.target.value)}
                 />
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
+                  <InputField
+                    label={locale === 'kn' ? 'ಯೋಜಿತ ಪ್ರಮಾಣ (ಐಚ್ಛಿಕ)' : 'Planned Work Qty'}
+                    inputMode="decimal"
+                    placeholder="100"
+                    value={updPlannedQty}
+                    onChange={(e) => setUpdPlannedQty(e.target.value)}
+                  />
+                  <InputField
+                    label={locale === 'kn' ? 'ಮುಗಿದ ಪ್ರಮಾಣ (ಐಚ್ಛಿಕ)' : 'Completed Work Qty'}
+                    inputMode="decimal"
+                    placeholder="65"
+                    value={updCompletedQty}
+                    onChange={(e) => setUpdCompletedQty(e.target.value)}
+                  />
+                  <InputField
+                    label={locale === 'kn' ? 'ಘಟಕ' : 'Unit'}
+                    value={updQtyUnit}
+                    onChange={(e) => setUpdQtyUnit(e.target.value)}
+                  />
+                  <SelectField
+                    label={locale === 'kn' ? 'ಪ್ರಗತಿ ದೃಢೀಕರಣ' : 'Verification Type'}
+                    value={updClaimKind}
+                    onChange={(e) =>
+                      setUpdClaimKind(
+                        e.target.value === 'supervisor_verified'
+                          ? 'supervisor_verified'
+                          : 'contractor_reported',
+                      )
+                    }
+                    options={[
+                      {
+                        value: 'contractor_reported',
+                        label: locale === 'kn' ? 'ಗುತ್ತಿಗೆದಾರರ ವರದಿ' : 'Contractor-Reported',
+                      },
+                      {
+                        value: 'supervisor_verified',
+                        label: locale === 'kn' ? 'ಎಂಜಿನಿಯರ್ ದೃಢೀಕರಿಸಿದ್ದು' : 'Supervisor-Verified',
+                      },
+                    ]}
+                  />
+                </div>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <InputField
+                    label={
+                      locale === 'kn' ? 'ಸಾಮಗ್ರಿ ಕೊರತೆ (ಇದ್ದರೆ)' : 'Material Shortage Alert (optional)'
+                    }
+                    value={updShortageNote}
+                    onChange={(e) => setUpdShortageNote(e.target.value)}
+                  />
+                  <InputField
+                    label={
+                      locale === 'kn'
+                        ? 'ಯಂತ್ರೋಪಕರಣ ಸಮಸ್ಯೆ (ಇದ್ದರೆ)'
+                        : 'Equipment / Tool Issue (optional)'
+                    }
+                    value={updEquipmentNote}
+                    onChange={(e) => setUpdEquipmentNote(e.target.value)}
+                  />
+                </div>
                 <div className="flex flex-wrap gap-2">
                   <Button
                     type="button"
@@ -925,6 +1026,35 @@ export default function ContractorProjectDetailPage() {
                           {u.title} ({formatIndiaDate(u.updateDate, locale)})
                         </p>
                         <p className="text-sm text-[#b9babd]">{u.workCompleted}</p>
+                        {typeof u.plannedWorkQtyMilli === 'number' ||
+                        typeof u.reportedCompletedQtyMilli === 'number' ? (
+                          <p className="mt-1 text-xs text-[#C6A477] tabular-nums">
+                            {locale === 'kn' ? 'ಪ್ರಮಾಣ:' : 'Work qty:'}{' '}
+                            {typeof u.reportedCompletedQtyMilli === 'number'
+                              ? (u.reportedCompletedQtyMilli / 1000).toFixed(1)
+                              : '—'}{' '}
+                            /{' '}
+                            {typeof u.plannedWorkQtyMilli === 'number'
+                              ? (u.plannedWorkQtyMilli / 1000).toFixed(1)
+                              : '—'}{' '}
+                            {u.qtyUnit ?? ''}
+                            {typeof u.remainingWorkQtyMilli === 'number'
+                              ? ` · ${locale === 'kn' ? 'ಬಾಕಿ:' : 'Remaining:'} ${(u.remainingWorkQtyMilli / 1000).toFixed(1)} ${u.qtyUnit ?? ''}`
+                              : ''}
+                          </p>
+                        ) : null}
+                        {u.materialShortageNote ? (
+                          <p className="mt-1 text-xs text-[#C68B3C]">
+                            {locale === 'kn' ? 'ಸಾಮಗ್ರಿ ಕೊರತೆ:' : 'Material shortage:'}{' '}
+                            {u.materialShortageNote}
+                          </p>
+                        ) : null}
+                        {u.equipmentIssueNote ? (
+                          <p className="mt-1 text-xs text-[#C68B3C]">
+                            {locale === 'kn' ? 'ಯಂತ್ರ ಸಮಸ್ಯೆ:' : 'Equipment issue:'}{' '}
+                            {u.equipmentIssueNote}
+                          </p>
+                        ) : null}
                         {u.internalPrivateNotes ? (
                           <p className="mt-1 text-xs text-[#C68B3C]">
                             Internal only: {u.internalPrivateNotes}

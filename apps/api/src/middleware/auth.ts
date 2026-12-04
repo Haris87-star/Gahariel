@@ -165,6 +165,7 @@ export const attachOptionalSession: MiddlewareHandler<AppEnv> = async (c, next) 
 };
 
 export const requireAuth: MiddlewareHandler<AppEnv> = async (c, next) => {
+  c.header('Cache-Control', 'no-store, private');
   requireDb(c.env?.DB);
   const user = c.get('user');
   const session = c.get('session');

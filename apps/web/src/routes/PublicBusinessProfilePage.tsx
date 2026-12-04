@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router';
-import { CheckCircle2, Copy, Mail, MapPin, Phone, Share2, ShieldCheck } from 'lucide-react';
+import { CheckCircle2, Copy, Mail, MapPin, Phone, QrCode, Share2, ShieldCheck } from 'lucide-react';
 import {
   Button,
   EmptyState,
@@ -14,7 +14,9 @@ import {
   useToast,
 } from '@nirmaan/ui';
 import { z } from 'zod';
+import { ProfileQrCard } from '../components/ProfileQrCard.js';
 import { localizeApiError, localizeApiErrorToast } from '../i18n/errorMessages.js';
+import { humanizeStatus } from '../i18n/statusLabels.js';
 import { apiRequest } from '../lib/apiClient.js';
 import { buildManualWhatsAppShareUrl, buildShareOriginUrl } from '../lib/shareLinks.js';
 import { usePreferences } from '../state/PreferencesContext.js';
@@ -32,14 +34,30 @@ const publicProfileResponseSchema = z.object({
     whatsappNumber: z.string().nullable(),
     languages: z.array(z.string()),
     operatingHours: z.string().nullable(),
+    mediaUploadsEnabled: z.boolean().optional(),
     portfolioItems: z.array(
       z.object({
+        id: z.string().optional(),
         title: z.string(),
         category: z.string(),
         city: z.string(),
         summary: z.string(),
+        completionYear: z.string().nullable().optional(),
+        projectStatus: z.string().optional(),
+        originType: z.string().optional(),
+        verificationLabel: z.string().optional(),
       }),
     ),
+    testimonials: z
+      .array(
+        z.object({
+          id: z.string().optional(),
+          clientName: z.string(),
+          city: z.string().nullable().optional(),
+          quote: z.string(),
+        }),
+      )
+      .optional(),
     city: z.string(),
     state: z.string(),
   }),
@@ -69,6 +87,7 @@ export default function PublicBusinessProfilePage() {
   const [consentGranted, setConsentGranted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [showQr, setShowQr] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -230,7 +249,25 @@ export default function PublicBusinessProfilePage() {
                 >
                   {locale === 'kn' ? 'ಲಿಂಕ್ ನಕಲಿಸಿ' : 'Copy Link'}
                 </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="md"
+                  onClick={() => setShowQr((prev) => !prev)}
+                  leftIcon={<QrCode className="h-4 w-4" aria-hidden="true" />}
+                >
+                  {locale === 'kn' ? 'QR ಕೋಡ್' : 'Profile QR'}
+                </Button>
               </div>
+              {showQr ? (
+                <div className="pt-2">
+                  <ProfileQrCard
+                    url={buildShareOriginUrl(`/b/${profile.slug}`)}
+                    businessName={profile.businessDisplayName}
+                    locale={locale}
+                  />
+                </div>
+              ) : null}
             </section>
 
             <section className="grid grid-cols-1 gap-6 md:grid-cols-2">
@@ -277,15 +314,46 @@ export default function PublicBusinessProfilePage() {
                   {locale === 'kn' ? 'ಪ್ರಕಟಿತ ಕೆಲಸದ ಉದಾಹರಣೆಗಳು' : 'Selected Work Examples'}
                 </h2>
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                  {profile.portfolioItems.map((item) => (
-                    <SurfaceCard key={item.title}>
-                      <p className="text-xs font-semibold text-[#C6A477] uppercase">
-                        {item.category} · {item.city}
-                      </p>
+                  {profile.portfolioItems.map((item, idx) => (
+                    <SurfaceCard key={item.id ?? `${item.title}-${idx}`}>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="text-xs font-semibold text-[#C6A477] uppercase">
+                          {item.category} · {item.city}
+                          {item.completionYear ? ` · ${item.completionYear}` : ''}
+                        </p>
+                        <StatusIndicator
+                          tone={
+                            item.verificationLabel === 'nirmaan_recorded' ? 'verified' : 'neutral'
+                          }
+                          label={
+                            humanizeStatus(item.verificationLabel ?? 'contractor_reported', locale)
+                              .label
+                          }
+                        />
+                      </div>
                       <h3 className="mt-1 font-editorial text-xl font-semibold text-[#F1EDE6]">
                         {item.title}
                       </h3>
                       <p className="mt-2 text-sm text-[#b9babd]">{item.summary}</p>
+                    </SurfaceCard>
+                  ))}
+                </div>
+              </section>
+            ) : null}
+
+            {(profile.testimonials?.length ?? 0) > 0 ? (
+              <section className="space-y-4">
+                <h2 className="font-editorial text-2xl font-semibold text-[#F1EDE6]">
+                  {locale === 'kn' ? 'ಗ್ರಾಹಕರ ಅಭಿಪ್ರಾಯಗಳು' : 'Client Testimonials'}
+                </h2>
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                  {profile.testimonials!.map((tm, idx) => (
+                    <SurfaceCard key={tm.id ?? `${tm.clientName}-${idx}`}>
+                      <p className="text-sm leading-relaxed text-[#F1EDE6]">“{tm.quote}”</p>
+                      <p className="mt-2 text-xs font-semibold text-[#C6A477]">
+                        — {tm.clientName}
+                        {tm.city ? `, ${tm.city}` : ''}
+                      </p>
                     </SurfaceCard>
                   ))}
                 </div>

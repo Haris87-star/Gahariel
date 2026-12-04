@@ -14,6 +14,7 @@ import {
   assertStageInvoiceAllocationWithinContract,
   buildCustomerFinancialSummary,
   calculateStageInvoiceTotal,
+  computeDailySiteWorkQuantities,
   type PaymentRecordInput,
   type StageInvoiceInput,
 } from '@nirmaan/domain';
@@ -312,6 +313,8 @@ export function createPhase5ClientConnectRoutes(): Hono<AppEnv> {
           .prepare(
             `SELECT id, update_date, title, work_completed, current_activity, upcoming_work,
                     delays_or_issues, decisions_required, customer_notes, milestone_ids_json,
+                    planned_work_qty_milli, reported_completed_qty_milli, remaining_work_qty_milli,
+                    qty_unit, material_shortage_note, equipment_issue_note, progress_claim_kind,
                     status, published_at, supersedes_update_id
              FROM project_updates
              WHERE tenant_id = ?1 AND project_id = ?2 AND status IN ('published','corrected')
@@ -594,6 +597,13 @@ export function createPhase5ClientConnectRoutes(): Hono<AppEnv> {
             milestoneIds: JSON.parse(
               typeof row.milestone_ids_json === 'string' ? row.milestone_ids_json : '[]',
             ) as string[],
+            plannedWorkQtyMilli: (row.planned_work_qty_milli as number | null) ?? null,
+            reportedCompletedQtyMilli: (row.reported_completed_qty_milli as number | null) ?? null,
+            remainingWorkQtyMilli: (row.remaining_work_qty_milli as number | null) ?? null,
+            qtyUnit: (row.qty_unit as string | null) ?? null,
+            materialShortageNote: (row.material_shortage_note as string | null) ?? null,
+            equipmentIssueNote: (row.equipment_issue_note as string | null) ?? null,
+            progressClaimKind: (row.progress_claim_kind as string | null) ?? 'contractor_reported',
             status: row.status,
             publishedAt: row.published_at,
           })),
@@ -1530,13 +1540,19 @@ export function createPhase5ClientConnectRoutes(): Hono<AppEnv> {
       const sql = isCustomer
         ? `SELECT id, project_id, update_date, title, work_completed, current_activity,
                   upcoming_work, delays_or_issues, decisions_required, customer_notes,
-                  milestone_ids_json, status, published_at, version, created_at, updated_at
+                  milestone_ids_json, planned_work_qty_milli, reported_completed_qty_milli,
+                  remaining_work_qty_milli, qty_unit, material_shortage_note,
+                  equipment_issue_note, progress_claim_kind,
+                  status, published_at, version, created_at, updated_at
            FROM project_updates
            WHERE tenant_id = ?1 AND project_id = ?2 AND status IN ('published','corrected')
            ORDER BY update_date DESC, created_at DESC`
         : `SELECT id, project_id, update_date, title, work_completed, current_activity,
                   upcoming_work, delays_or_issues, decisions_required, customer_notes,
-                  internal_private_notes, milestone_ids_json, status, published_at, withdrawn_reason,
+                  internal_private_notes, milestone_ids_json, planned_work_qty_milli,
+                  reported_completed_qty_milli, remaining_work_qty_milli, qty_unit,
+                  material_shortage_note, equipment_issue_note, progress_claim_kind,
+                  status, published_at, withdrawn_reason,
                   version, created_at, updated_at
            FROM project_updates
            WHERE tenant_id = ?1 AND project_id = ?2
@@ -1561,6 +1577,13 @@ export function createPhase5ClientConnectRoutes(): Hono<AppEnv> {
           milestoneIds: JSON.parse(
             typeof u.milestone_ids_json === 'string' ? u.milestone_ids_json : '[]',
           ) as string[],
+          plannedWorkQtyMilli: (u.planned_work_qty_milli as number | null) ?? null,
+          reportedCompletedQtyMilli: (u.reported_completed_qty_milli as number | null) ?? null,
+          remainingWorkQtyMilli: (u.remaining_work_qty_milli as number | null) ?? null,
+          qtyUnit: (u.qty_unit as string | null) ?? null,
+          materialShortageNote: (u.material_shortage_note as string | null) ?? null,
+          equipmentIssueNote: (u.equipment_issue_note as string | null) ?? null,
+          progressClaimKind: (u.progress_claim_kind as string | null) ?? 'contractor_reported',
           status: String(u.status),
           publishedAt: (u.published_at as string | null) ?? null,
           version: Number(u.version),
@@ -1612,6 +1635,10 @@ export function createPhase5ClientConnectRoutes(): Hono<AppEnv> {
       const status = body.publishImmediately ? 'published' : 'draft';
       const publishedBy = body.publishImmediately ? user.id : null;
       const publishedAt = body.publishImmediately ? nowIso : null;
+      const qtySummary = computeDailySiteWorkQuantities({
+        plannedWorkQtyMilli: body.plannedWorkQtyMilli ?? null,
+        reportedCompletedQtyMilli: body.reportedCompletedQtyMilli ?? null,
+      });
 
       const responsePayload = {
         ok: true as const,
@@ -1622,6 +1649,11 @@ export function createPhase5ClientConnectRoutes(): Hono<AppEnv> {
             projectId,
             updateDate: body.updateDate,
             title: body.title,
+            plannedWorkQtyMilli: qtySummary.plannedWorkQtyMilli,
+            reportedCompletedQtyMilli: qtySummary.reportedCompletedQtyMilli,
+            remainingWorkQtyMilli: qtySummary.remainingWorkQtyMilli,
+            qtyUnit: body.qtyUnit ?? null,
+            progressClaimKind: body.progressClaimKind,
             status,
             publishedAt,
             version: 1,
@@ -1635,9 +1667,11 @@ export function createPhase5ClientConnectRoutes(): Hono<AppEnv> {
             `INSERT INTO project_updates
              (id, tenant_id, project_id, update_date, title, work_completed, current_activity,
               upcoming_work, delays_or_issues, decisions_required, customer_notes,
-              internal_private_notes, milestone_ids_json, status, published_by, published_at,
-              version, created_by, created_at, updated_at)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, 1, ?17, ?18, ?18)`,
+              internal_private_notes, milestone_ids_json, planned_work_qty_milli,
+              reported_completed_qty_milli, remaining_work_qty_milli, qty_unit,
+              material_shortage_note, equipment_issue_note, progress_claim_kind,
+              status, published_by, published_at, version, created_by, created_at, updated_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22, ?23, 1, ?24, ?25, ?25)`,
           )
           .bind(
             updateId,
@@ -1653,6 +1687,13 @@ export function createPhase5ClientConnectRoutes(): Hono<AppEnv> {
             body.customerNotes ?? null,
             body.internalPrivateNotes ?? null,
             JSON.stringify(body.milestoneIds),
+            qtySummary.plannedWorkQtyMilli,
+            qtySummary.reportedCompletedQtyMilli,
+            qtySummary.remainingWorkQtyMilli,
+            body.qtyUnit ?? null,
+            body.materialShortageNote ?? null,
+            body.equipmentIssueNote ?? null,
+            body.progressClaimKind,
             status,
             publishedBy,
             publishedAt,
@@ -2928,6 +2969,151 @@ export function createPhase5ClientConnectRoutes(): Hono<AppEnv> {
         body: new ArrayBuffer(0),
       });
       return c.json({ ok: false });
+    },
+  );
+
+  // --- 10. Consolidated Multi-Site Evening Remote Monitoring Summary ---
+  routes.get(
+    '/contractor/monitoring/daily-summary',
+    requireAuth,
+    requireTenantRole([
+      'contractor_owner',
+      'contractor_manager',
+      'supervisor_engineer',
+      'accountant',
+    ]),
+    async (c) => {
+      const db = requireDb(c.env?.DB);
+      const user = c.get('user')!;
+      const active = c.get('activeMembership')!;
+      const targetDate = c.req.query('date')?.trim() || todayIstDate();
+
+      const projectsSql = isTenantWideRole(active.roleCode)
+        ? `SELECT id, code, name, name_kn, status, city FROM projects
+           WHERE tenant_id = ?1 AND archived_at IS NULL AND status IN ('planning','active')
+           ORDER BY updated_at DESC`
+        : `SELECT p.id, p.code, p.name, p.name_kn, p.status, p.city FROM projects p
+           JOIN project_memberships pm ON pm.tenant_id = p.tenant_id AND pm.project_id = p.id
+           WHERE p.tenant_id = ?1 AND pm.user_id = ?2 AND pm.status = 'active'
+             AND p.archived_at IS NULL AND p.status IN ('planning','active')
+           ORDER BY p.updated_at DESC`;
+
+      const [projRes, updRes, attRes] = await Promise.all([
+        isTenantWideRole(active.roleCode)
+          ? db.prepare(projectsSql).bind(active.tenantId).all<{
+              id: string;
+              code: string;
+              name: string;
+              name_kn: string | null;
+              status: string;
+              city: string;
+            }>()
+          : db.prepare(projectsSql).bind(active.tenantId, user.id).all<{
+              id: string;
+              code: string;
+              name: string;
+              name_kn: string | null;
+              status: string;
+              city: string;
+            }>(),
+        db
+          .prepare(
+            `SELECT id, project_id, title, work_completed, delays_or_issues,
+                    material_shortage_note, equipment_issue_note, progress_claim_kind,
+                    planned_work_qty_milli, reported_completed_qty_milli, remaining_work_qty_milli, qty_unit, status
+             FROM project_updates
+             WHERE tenant_id = ?1 AND update_date = ?2 AND status <> 'withdrawn'
+             ORDER BY updated_at DESC`,
+          )
+          .bind(active.tenantId, targetDate)
+          .all<{
+            id: string;
+            project_id: string;
+            title: string;
+            work_completed: string;
+            delays_or_issues: string | null;
+            material_shortage_note: string | null;
+            equipment_issue_note: string | null;
+            progress_claim_kind: string;
+            planned_work_qty_milli: number | null;
+            reported_completed_qty_milli: number | null;
+            remaining_work_qty_milli: number | null;
+            qty_unit: string | null;
+            status: string;
+          }>(),
+        db
+          .prepare(
+            `SELECT project_id, COUNT(*) AS workers_present
+             FROM attendance_logs
+             WHERE tenant_id = ?1 AND work_date = ?2 AND shift_units_milli > 0
+             GROUP BY project_id`,
+          )
+          .bind(active.tenantId, targetDate)
+          .all<{ project_id: string; workers_present: number }>(),
+      ]);
+
+      const attByProj = new Map(
+        (attRes.results ?? []).map((a) => [a.project_id, Number(a.workers_present)]),
+      );
+      const updByProj = new Map<string, NonNullable<typeof updRes.results>>();
+      for (const u of updRes.results ?? []) {
+        const list = updByProj.get(u.project_id) ?? [];
+        list.push(u);
+        updByProj.set(u.project_id, list);
+      }
+
+      const sites = (projRes.results ?? []).map((p) => {
+        const siteUpdates = updByProj.get(p.id) ?? [];
+        const latest = siteUpdates[0] ?? null;
+        return {
+          projectId: p.id,
+          code: p.code,
+          name: p.name,
+          nameKn: p.name_kn,
+          city: p.city,
+          status: p.status,
+          hasReportToday: siteUpdates.length > 0,
+          reportsCountToday: siteUpdates.length,
+          workersPresentToday: attByProj.get(p.id) ?? 0,
+          hasMaterialShortage: siteUpdates.some((u) => Boolean(u.material_shortage_note?.trim())),
+          hasEquipmentIssue: siteUpdates.some((u) => Boolean(u.equipment_issue_note?.trim())),
+          hasDelayFlag: siteUpdates.some((u) => Boolean(u.delays_or_issues?.trim())),
+          latestUpdate: latest
+            ? {
+                id: latest.id,
+                title: latest.title,
+                workCompleted: latest.work_completed,
+                delaysOrIssues: latest.delays_or_issues,
+                materialShortageNote: latest.material_shortage_note,
+                equipmentIssueNote: latest.equipment_issue_note,
+                progressClaimKind: latest.progress_claim_kind,
+                plannedWorkQtyMilli: latest.planned_work_qty_milli,
+                reportedCompletedQtyMilli: latest.reported_completed_qty_milli,
+                remainingWorkQtyMilli: latest.remaining_work_qty_milli,
+                qtyUnit: latest.qty_unit,
+                status: latest.status,
+              }
+            : null,
+        };
+      });
+
+      const missingReportsCount = sites.filter((s) => !s.hasReportToday).length;
+      const reportedSitesCount = sites.length - missingReportsCount;
+
+      return c.json({
+        ok: true,
+        request_id: c.get('requestId'),
+        data: {
+          date: targetDate,
+          totalActiveSites: sites.length,
+          reportedSitesCount,
+          missingReportsCount,
+          sitesWithIssuesCount: sites.filter(
+            (s) => s.hasMaterialShortage || s.hasEquipmentIssue || s.hasDelayFlag,
+          ).length,
+          sites,
+        },
+      });
     },
   );
 

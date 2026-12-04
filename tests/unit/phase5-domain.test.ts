@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
+  assertCompetitiveBidTransition,
   assertStageInvoiceAllocationWithinContract,
   buildCustomerFinancialSummary,
+  calculateCompetitiveBidEconomics,
   calculateLeadConnectMetrics,
   calculateStageInvoiceTotal,
+  computeDailySiteWorkQuantities,
   DomainRuleError,
   normalizePublicBusinessSlug,
 } from '@nirmaan/domain';
@@ -166,5 +169,118 @@ describe('Phase 5 ClientConnect & LeadConnect Domain Engine', () => {
     expect(() => normalizePublicBusinessSlug('admin')).toThrow(DomainRuleError);
     expect(() => normalizePublicBusinessSlug('about')).toThrow(DomainRuleError);
     expect(() => normalizePublicBusinessSlug('a')).toThrow(DomainRuleError);
+  });
+
+  it('computes competitive bid break-even, contingency margins, below-cost warnings, and bid FSM rules', () => {
+    const profitableBid = calculateCompetitiveBidEconomics({
+      items: [
+        {
+          quantityMilli: 1_000_000,
+          unitRatePaise: 50_000,
+          estimatedCostRatePaise: 38_000,
+          taxBps: 1800,
+        },
+      ],
+      contingencyPaise: 2_000_000, // ₹20,000
+      discountPaise: 0,
+      taxMode: 'exclusive_flat',
+      flatTaxBps: 1800,
+    });
+    expect(profitableBid.subtotalPaise).toBe(50_000_000);
+    expect(profitableBid.taxPaise).toBe(9_000_000);
+    expect(profitableBid.totalPaise).toBe(59_000_000);
+    expect(profitableBid.breakEvenPaise).toBe(40_000_000); // 380k + 20k contingency
+    expect(profitableBid.estimatedMarginPaise).toBe(10_000_000);
+    expect(profitableBid.estimatedMarginBps).toBe(2000);
+    expect(profitableBid.isBelowCost).toBe(false);
+
+    const belowCostBid = calculateCompetitiveBidEconomics({
+      items: [
+        {
+          quantityMilli: 1_000_000,
+          unitRatePaise: 30_000,
+          estimatedCostRatePaise: 32_000,
+          taxBps: 0,
+        },
+      ],
+      contingencyPaise: 500_000,
+      discountPaise: 0,
+      taxMode: 'none',
+      flatTaxBps: 0,
+    });
+    expect(belowCostBid.isBelowCost).toBe(true);
+    expect(belowCostBid.estimatedMarginPaise).toBe(-2_500_000);
+    expect(belowCostBid.estimatedMarginBps).toBeLessThan(0);
+
+    const zeroSubtotalBid = calculateCompetitiveBidEconomics({
+      items: [
+        {
+          quantityMilli: 1_000_000,
+          unitRatePaise: 0,
+          estimatedCostRatePaise: 0,
+          taxBps: 0,
+        },
+      ],
+      taxMode: 'none',
+      flatTaxBps: 0,
+    });
+    expect(zeroSubtotalBid.estimatedMarginBps).toBe(0);
+
+    expect(() =>
+      calculateCompetitiveBidEconomics({
+        items: [],
+        contingencyPaise: -1,
+        taxMode: 'none',
+        flatTaxBps: 0,
+      }),
+    ).toThrow(DomainRuleError);
+
+    expect(() => assertCompetitiveBidTransition('draft', 'submitted')).toThrow(DomainRuleError);
+    expect(() => assertCompetitiveBidTransition('draft', 'prepared')).not.toThrow();
+    expect(() => assertCompetitiveBidTransition('prepared', 'submitted')).not.toThrow();
+    expect(() => assertCompetitiveBidTransition('submitted', 'won')).not.toThrow();
+    expect(() => assertCompetitiveBidTransition('won', 'draft')).toThrow(DomainRuleError);
+  });
+
+  it('computes non-negative daily monitoring quantities without fabricating missing baselines', () => {
+    expect(
+      computeDailySiteWorkQuantities({
+        plannedWorkQtyMilli: 100_000,
+        reportedCompletedQtyMilli: 65_000,
+      }),
+    ).toEqual({
+      plannedWorkQtyMilli: 100_000,
+      reportedCompletedQtyMilli: 65_000,
+      remainingWorkQtyMilli: 35_000,
+      overReported: false,
+    });
+    expect(
+      computeDailySiteWorkQuantities({
+        plannedWorkQtyMilli: 100_000,
+        reportedCompletedQtyMilli: 120_000,
+      }),
+    ).toEqual({
+      plannedWorkQtyMilli: 100_000,
+      reportedCompletedQtyMilli: 120_000,
+      remainingWorkQtyMilli: 0,
+      overReported: true,
+    });
+    expect(
+      computeDailySiteWorkQuantities({
+        plannedWorkQtyMilli: null,
+        reportedCompletedQtyMilli: 10_000,
+      }),
+    ).toEqual({
+      plannedWorkQtyMilli: null,
+      reportedCompletedQtyMilli: 10_000,
+      remainingWorkQtyMilli: null,
+      overReported: false,
+    });
+    expect(() => computeDailySiteWorkQuantities({ plannedWorkQtyMilli: -1 })).toThrow(
+      DomainRuleError,
+    );
+    expect(() => computeDailySiteWorkQuantities({ reportedCompletedQtyMilli: -1 })).toThrow(
+      DomainRuleError,
+    );
   });
 });

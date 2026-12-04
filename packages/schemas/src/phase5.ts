@@ -56,6 +56,8 @@ export const quotationConvertContractSchema = z.object({
 // --- 2. Daily Construction Progress Updates (ClientConnect) ---
 export const projectUpdateStatusSchema = z.enum(['draft', 'published', 'corrected', 'withdrawn']);
 
+export const progressClaimKindSchema = z.enum(['contractor_reported', 'supervisor_verified']);
+
 export const projectUpdateCreateSchema = z.object({
   updateDate: isoDateSchema,
   title: z.string().trim().min(3).max(160),
@@ -67,6 +69,12 @@ export const projectUpdateCreateSchema = z.object({
   customerNotes: z.string().trim().max(1500).optional(),
   internalPrivateNotes: z.string().trim().max(1500).optional(),
   milestoneIds: z.array(z.string().min(4).max(64)).max(20).default([]),
+  plannedWorkQtyMilli: z.number().int().min(0).max(MAX_ABS_PAISE).nullable().optional(),
+  reportedCompletedQtyMilli: z.number().int().min(0).max(MAX_ABS_PAISE).nullable().optional(),
+  qtyUnit: z.string().trim().min(1).max(24).nullable().optional(),
+  materialShortageNote: z.string().trim().max(600).nullable().optional(),
+  equipmentIssueNote: z.string().trim().max(600).nullable().optional(),
+  progressClaimKind: progressClaimKindSchema.default('contractor_reported'),
   publishImmediately: z.boolean().default(false),
   clientMutationId: z.string().min(8).max(80).optional(),
 });
@@ -168,10 +176,31 @@ export const publicProfileSlugSchema = z
   .refine((slug) => !RESERVED_PUBLIC_SLUGS.has(slug), 'This URL slug is reserved by the platform.');
 
 export const publicProfilePortfolioItemSchema = z.object({
+  id: z.string().trim().min(2).max(64).optional(),
   title: z.string().trim().min(2).max(120),
   category: z.string().trim().min(2).max(60),
   city: z.string().trim().min(2).max(80),
   summary: z.string().trim().min(4).max(400),
+  completionYear: z.string().trim().max(12).optional(),
+  projectStatus: z.enum(['completed', 'ongoing']).default('completed'),
+  originType: z
+    .enum(['pre_nirmaan_contractor_reported', 'nirmaan_project'])
+    .default('pre_nirmaan_contractor_reported'),
+  linkedProjectId: z.string().trim().max(64).nullable().optional(),
+  verificationLabel: z
+    .enum(['contractor_reported', 'nirmaan_recorded'])
+    .default('contractor_reported'),
+  customerPublishConsent: z.boolean().default(true),
+  isVisible: z.boolean().default(true),
+});
+
+export const publicProfileTestimonialSchema = z.object({
+  id: z.string().trim().min(2).max(64).optional(),
+  clientName: z.string().trim().min(2).max(80),
+  city: z.string().trim().min(2).max(80),
+  quote: z.string().trim().min(5).max(320),
+  projectLabel: z.string().trim().max(120).optional(),
+  consentConfirmed: z.literal(true),
 });
 
 export const publicProfileUpsertSchema = z.object({
@@ -186,7 +215,8 @@ export const publicProfileUpsertSchema = z.object({
   whatsappNumber: phoneSchema.nullable().optional(),
   languages: z.array(localeEnumSchema).min(1).max(2).default(['kn', 'en']),
   operatingHours: z.string().trim().max(120).nullable().optional(),
-  portfolioItems: z.array(publicProfilePortfolioItemSchema).max(6).default([]),
+  portfolioItems: z.array(publicProfilePortfolioItemSchema).max(12).default([]),
+  testimonials: z.array(publicProfileTestimonialSchema).max(6).default([]),
   expectedVersion: z.number().int().min(1).optional(),
 });
 
@@ -292,4 +322,130 @@ export const customerFinancialSummaryDtoSchema = z.object({
   proposedScopeLockCreditsPaise: z.number(),
   stageRequestsIssuedTotalPaise: z.number(),
   stageRequestsRemainingDuePaise: z.number(),
+});
+
+// --- 8. Document Studio Reusable Branded Templates (Declarative Only — Zero HTML/JS) ---
+export const documentTemplateDocTypeSchema = z.enum([
+  'all',
+  'quotation',
+  'competitive_bid',
+  'agreement',
+  'payment_request',
+]);
+
+export const documentTemplatePresetSchema = z.enum([
+  'imperial_noir_paper',
+  'classic_ledger',
+  'minimal_bilingual',
+]);
+
+export const documentTemplateFontPairSchema = z.enum(['editorial_serif', 'clean_sans']);
+
+export const documentTemplateCreateSchema = z.object({
+  name: z.string().trim().min(2).max(100),
+  docType: documentTemplateDocTypeSchema.default('all'),
+  presetKey: documentTemplatePresetSchema.default('imperial_noir_paper'),
+  accentHex: z
+    .string()
+    .trim()
+    .regex(/^#[0-9A-Fa-f]{6}$/, 'Provide a 6-digit hex colour such as #6E522B.')
+    .default('#6E522B'),
+  fontPair: documentTemplateFontPairSchema.default('editorial_serif'),
+  businessDisplayName: z.string().trim().min(2).max(140).nullable().optional(),
+  headerTaglineEn: z.string().trim().max(180).nullable().optional(),
+  headerTaglineKn: z.string().trim().max(180).nullable().optional(),
+  gstinLabel: z.string().trim().max(40).nullable().optional(),
+  registrationNo: z.string().trim().max(60).nullable().optional(),
+  contactLine: z.string().trim().max(180).nullable().optional(),
+  numberPrefix: z.string().trim().max(24).nullable().optional(),
+  footerTermsEn: z.string().trim().max(1200).nullable().optional(),
+  footerTermsKn: z.string().trim().max(1200).nullable().optional(),
+  paymentTermsText: z.string().trim().max(800).nullable().optional(),
+  showSignatureBlock: z.boolean().default(true),
+  isDefault: z.boolean().default(false),
+});
+
+export const documentTemplatePatchSchema = documentTemplateCreateSchema.partial().extend({
+  expectedVersion: z.number().int().min(1),
+});
+
+// --- 9. Standalone Competitive Quotations, BOQ Bids & Tender Preparation ---
+export const competitiveBidTypeSchema = z.enum([
+  'labour_only',
+  'material_inclusive',
+  'item_rate',
+  'lump_sum',
+  'budgetary_estimate',
+  'boq_tender',
+]);
+
+export const competitiveBidLifecycleSchema = z.enum([
+  'draft',
+  'prepared',
+  'submitted',
+  'shortlisted',
+  'negotiation',
+  'won',
+  'unsuccessful',
+  'withdrawn',
+  'expired',
+]);
+
+export const competitiveQuoteLineItemSchema = z.object({
+  category: z.string().trim().min(2).max(48).default('civil'),
+  description: z.string().trim().min(2).max(240),
+  descriptionKn: z.string().trim().max(240).optional(),
+  unit: z.string().trim().min(1).max(24).default('sqft'),
+  quantityMilli: z.number().int().min(1).max(MAX_ABS_PAISE),
+  unitRatePaise: nonNegPaiseInt,
+  estimatedCostRatePaise: nonNegPaiseInt.default(0),
+  taxBps: bpsInt.default(0),
+});
+
+export const competitiveQuoteCreateSchema = z.object({
+  leadId: z.string().min(4).max(64).optional(),
+  customerId: z.string().min(4).max(64).optional(),
+  templateId: z.string().min(4).max(64).optional(),
+  opportunityTitle: z.string().trim().min(3).max(160),
+  prospectName: z.string().trim().min(2).max(140),
+  prospectContact: z.string().trim().max(120).optional(),
+  siteLocation: z.string().trim().max(180).optional(),
+  externalTenderRef: z.string().trim().max(100).optional(),
+  bidType: competitiveBidTypeSchema.default('item_rate'),
+  documentLanguage: localeEnumSchema.default('en'),
+  submissionDeadline: isoDateSchema.optional(),
+  validUntil: isoDateSchema.optional(),
+  workDescription: z.string().trim().min(3).max(2000),
+  contingencyPaise: nonNegPaiseInt.default(0),
+  discountPaise: nonNegPaiseInt.default(0),
+  taxMode: z.enum(['none', 'exclusive_flat', 'exclusive_itemized']).default('none'),
+  taxBps: bpsInt.default(0),
+  termsExclusions: z.string().trim().max(2000).optional(),
+  notes: z.string().trim().max(1500).optional(),
+  items: z.array(competitiveQuoteLineItemSchema).min(1).max(60),
+  clientMutationId: z.string().min(8).max(80).optional(),
+});
+
+export const competitiveQuotePatchSchema = competitiveQuoteCreateSchema
+  .omit({ leadId: true, clientMutationId: true })
+  .partial()
+  .extend({
+    expectedVersion: z.number().int().min(1),
+  });
+
+export const competitiveBidTransitionSchema = z.object({
+  targetStatus: competitiveBidLifecycleSchema,
+  expectedVersion: z.number().int().min(1),
+  outcomeReason: z.string().trim().max(600).optional(),
+  clientMutationId: z.string().min(8).max(80).optional(),
+});
+
+export const competitiveBidWinConvertSchema = z.object({
+  expectedVersion: z.number().int().min(1),
+  projectName: z.string().trim().min(2).max(140),
+  projectCode: z.string().trim().min(2).max(32).optional(),
+  siteAddress: z.string().trim().min(2).max(200),
+  city: z.string().trim().min(2).max(80).default('Bengaluru'),
+  createCustomerIfMissing: z.boolean().default(true),
+  clientMutationId: z.string().min(8).max(80),
 });

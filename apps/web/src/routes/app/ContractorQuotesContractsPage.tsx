@@ -41,6 +41,11 @@ import { useAuth } from '../../state/AuthContext.js';
 import { usePreferences } from '../../state/PreferencesContext.js';
 import { AuthenticatedShell } from './AppShellGuards.js';
 import { ContractorSubNav, useContractorNavItems } from './ContractorNav.js';
+import {
+  ContractorStudioBidsPanel,
+  templatesListSchema,
+  type DocumentTemplateItem,
+} from './ContractorStudioBidsPanel.js';
 
 const projectsMiniSchema = z.object({
   projects: z.array(
@@ -244,6 +249,8 @@ export function ContractorQuotesPage() {
   const [quotes, setQuotes] = useState<z.infer<typeof quoteSummaryRowSchema>[]>([]);
   const [projects, setProjects] = useState<z.infer<typeof projectsMiniSchema>['projects']>([]);
   const [customers, setCustomers] = useState<z.infer<typeof customersMiniSchema>['customers']>([]);
+  const [templates, setTemplates] = useState<DocumentTemplateItem[]>([]);
+  const [selectedTemplateId, setSelectedTemplateId] = useState('');
   const [detail, setDetail] = useState<z.infer<typeof quoteDetailSchema> | null>(null);
 
   // Builder state
@@ -277,18 +284,22 @@ export function ContractorQuotesPage() {
   async function loadList() {
     try {
       const pid = searchParams.get('projectId');
-      const [qRes, pRes, cRes] = await Promise.all([
+      const [qRes, pRes, cRes, tRes] = await Promise.all([
         apiRequest(
           `/api/v1/quotations${pid ? `?projectId=${pid}` : ''}`,
           z.object({ quotations: z.array(quoteSummaryRowSchema) }),
         ),
         apiRequest('/api/v1/projects', projectsMiniSchema),
         apiRequest('/api/v1/customers', customersMiniSchema),
+        apiRequest('/api/v1/document-templates', templatesListSchema).catch(() => ({
+          data: { presets: [], templates: [] },
+        })),
       ]);
       setError(null);
       setQuotes(qRes.data.quotations);
       setProjects(pRes.data.projects);
       setCustomers(cRes.data.customers);
+      setTemplates(tRes.data.templates);
       if (!selectedProjectId && pRes.data.projects[0]) {
         setSelectedProjectId(pRes.data.projects[0].id);
         setSelectedCustomerId(pRes.data.projects[0].customerId ?? '');
@@ -406,6 +417,7 @@ export function ContractorQuotesPage() {
             discountPaise: discPaise,
             taxMode,
             taxBps: flatTaxBps,
+            ...(selectedTemplateId ? { templateId: selectedTemplateId } : {}),
             termsExclusions: termsExclusions.trim(),
           },
         },
@@ -1060,6 +1072,18 @@ export function ContractorQuotesPage() {
               />
             ) : null}
 
+            {templates.length > 0 ? (
+              <SelectField
+                label={locale === 'kn' ? 'ದಾಖಲೆ ಸ್ಟುಡಿಯೋ ಟೆಂಪ್ಲೇಟ್' : 'Document Studio Template'}
+                value={selectedTemplateId}
+                onChange={(e) => setSelectedTemplateId(e.target.value)}
+                options={[
+                  { value: '', label: locale === 'kn' ? 'ಡೀಫಾಲ್ಟ್ ವಿನ್ಯಾಸ' : 'Auto / Default' },
+                  ...templates.map((tpl) => ({ value: tpl.id, label: tpl.name })),
+                ]}
+              />
+            ) : null}
+
             <InputField
               label={locale === 'kn' ? 'ಷರತ್ತು ಮತ್ತು ವಿನಾಯಿತಿಗಳು' : 'Terms & Exclusions'}
               value={termsExclusions}
@@ -1075,6 +1099,14 @@ export function ContractorQuotesPage() {
             </Button>
           </form>
         </SurfaceCard>
+
+        <ContractorStudioBidsPanel
+          locale={locale}
+          csrfToken={csrfToken}
+          templates={templates}
+          onTemplatesUpdated={setTemplates}
+          onBidConverted={loadList}
+        />
       </div>
     </AuthenticatedShell>
   );

@@ -196,6 +196,11 @@ const customerProjectDossierSchema = z.object({
       delaysOrIssues: z.string().nullable(),
       decisionsRequired: z.string().nullable(),
       customerNotes: z.string().nullable(),
+      plannedWorkQtyMilli: z.number().nullable().optional(),
+      reportedCompletedQtyMilli: z.number().nullable().optional(),
+      remainingWorkQtyMilli: z.number().nullable().optional(),
+      qtyUnit: z.string().nullable().optional(),
+      progressClaimKind: z.string().optional(),
       status: z.string(),
       publishedAt: z.string().nullable(),
     }),
@@ -1098,15 +1103,44 @@ export function CustomerProjectDetailPage() {
                         <p className="text-xs font-semibold text-[#C6A477] uppercase">
                           {formatIndiaDate(u.updateDate, locale)}
                         </p>
-                        <StatusIndicator
-                          tone="verified"
-                          label={humanizeStatus(u.status, locale).label}
-                        />
+                        <div className="flex flex-wrap items-center gap-2">
+                          {u.progressClaimKind ? (
+                            <StatusIndicator
+                              tone={
+                                u.progressClaimKind === 'supervisor_verified'
+                                  ? 'verified'
+                                  : 'neutral'
+                              }
+                              label={humanizeStatus(u.progressClaimKind, locale).label}
+                            />
+                          ) : null}
+                          <StatusIndicator
+                            tone="verified"
+                            label={humanizeStatus(u.status, locale).label}
+                          />
+                        </div>
                       </div>
                       <h3 className="mt-1 font-editorial text-xl font-semibold text-[#F1EDE6]">
                         {u.title}
                       </h3>
                       <p className="mt-2 text-sm text-[#F1EDE6]">{u.workCompleted}</p>
+                      {typeof u.plannedWorkQtyMilli === 'number' ||
+                      typeof u.reportedCompletedQtyMilli === 'number' ? (
+                        <p className="mt-1 text-xs text-[#C6A477] tabular-nums">
+                          {locale === 'kn' ? 'ಪ್ರಮಾಣ:' : 'Work qty:'}{' '}
+                          {typeof u.reportedCompletedQtyMilli === 'number'
+                            ? (u.reportedCompletedQtyMilli / 1000).toFixed(1)
+                            : '—'}{' '}
+                          /{' '}
+                          {typeof u.plannedWorkQtyMilli === 'number'
+                            ? (u.plannedWorkQtyMilli / 1000).toFixed(1)
+                            : '—'}{' '}
+                          {u.qtyUnit ?? ''}
+                          {typeof u.remainingWorkQtyMilli === 'number'
+                            ? ` · ${locale === 'kn' ? 'ಬಾಕಿ:' : 'Remaining:'} ${(u.remainingWorkQtyMilli / 1000).toFixed(1)} ${u.qtyUnit ?? ''}`
+                            : ''}
+                        </p>
+                      ) : null}
                       <p className="mt-1 text-sm text-[#b9babd]">
                         {locale === 'kn' ? 'ಪ್ರಸ್ತುತ ಕೆಲಸ: ' : 'Ongoing: '}
                         {u.currentActivity}

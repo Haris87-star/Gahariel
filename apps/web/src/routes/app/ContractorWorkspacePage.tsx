@@ -185,6 +185,37 @@ const invitationsListResponseSchema = z.object({
   invitations: z.array(invitationRowSchema),
 });
 
+const dailyMonitoringSummarySchema = z.object({
+  date: z.string(),
+  totalActiveSites: z.number(),
+  reportedSitesCount: z.number(),
+  missingReportsCount: z.number(),
+  sitesWithIssuesCount: z.number(),
+  sites: z.array(
+    z.object({
+      projectId: z.string(),
+      code: z.string(),
+      name: z.string(),
+      city: z.string(),
+      hasReportToday: z.boolean(),
+      workersPresentToday: z.number(),
+      hasMaterialShortage: z.boolean(),
+      hasEquipmentIssue: z.boolean(),
+      hasDelayFlag: z.boolean(),
+      latestUpdate: z
+        .object({
+          title: z.string(),
+          progressClaimKind: z.string(),
+          plannedWorkQtyMilli: z.number().nullable(),
+          reportedCompletedQtyMilli: z.number().nullable(),
+          remainingWorkQtyMilli: z.number().nullable(),
+          qtyUnit: z.string().nullable(),
+        })
+        .nullable(),
+    }),
+  ),
+});
+
 const createInvitationResponseSchema = z.object({
   id: z.string(),
   roleCode: z.string(),
@@ -217,6 +248,9 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
   const [customers, setCustomers] = useState<z.infer<typeof customersMiniSchema>['customers']>([]);
   const [workers, setWorkers] = useState<z.infer<typeof workersMiniSchema>['workers']>([]);
   const [invitations, setInvitations] = useState<z.infer<typeof invitationRowSchema>[]>([]);
+  const [dailyMonitoring, setDailyMonitoring] = useState<z.infer<
+    typeof dailyMonitoringSummarySchema
+  > | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [siteFilter, setSiteFilter] = useState('');
 
@@ -257,7 +291,7 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
 
   async function refreshWorkspaceData() {
     try {
-      const [projRes, invRes, dashRes, custRes, wrkRes] = await Promise.all([
+      const [projRes, invRes, dashRes, custRes, wrkRes, monRes] = await Promise.all([
         apiRequest('/api/v1/projects', projectsListResponseSchema),
         apiRequest('/api/v1/tenants/invitations', invitationsListResponseSchema),
         apiRequest('/api/v1/contractor/dashboard', dashboardResponseSchema).catch(() => null),
@@ -267,6 +301,10 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
         apiRequest('/api/v1/workers', workersMiniSchema).catch(() => ({
           data: { workers: [] },
         })),
+        apiRequest(
+          '/api/v1/contractor/monitoring/daily-summary',
+          dailyMonitoringSummarySchema,
+        ).catch(() => null),
       ]);
       setLoadError(null);
       setProjects(projRes.data.projects);
@@ -274,6 +312,7 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
       if (dashRes) setDashboard(dashRes.data);
       setCustomers(custRes.data.customers);
       setWorkers(wrkRes.data.workers);
+      if (monRes) setDailyMonitoring(monRes.data);
     } catch (err) {
       setLoadError(
         localizeApiError(
@@ -838,6 +877,92 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
                 </div>
               </details>
             </section>
+
+            {dailyMonitoring && dailyMonitoring.totalActiveSites > 0 ? (
+              <details className="rounded-[8px] border border-[rgba(198,164,119,0.28)] bg-[#141518] p-5">
+                <summary className="flex cursor-pointer flex-wrap items-center justify-between gap-2 font-editorial text-xl font-semibold text-[#F1EDE6]">
+                  <span>
+                    {locale === 'kn'
+                      ? `ದೈನಂದಿನ ಸೈಟ್ ಮೇಲ್ವಿಚಾರಣೆ (${dailyMonitoring.reportedSitesCount}/${dailyMonitoring.totalActiveSites} ವರದಿಗಳು)`
+                      : `Remote Daily Monitoring (${dailyMonitoring.reportedSitesCount}/${dailyMonitoring.totalActiveSites} Reported)`}
+                  </span>
+                  {dailyMonitoring.missingReportsCount > 0 ? (
+                    <StatusIndicator
+                      tone="attention"
+                      label={
+                        locale === 'kn'
+                          ? `${dailyMonitoring.missingReportsCount} ಸೈಟ್ ವರದಿ ಬಾಕಿ`
+                          : `${dailyMonitoring.missingReportsCount} missing report`
+                      }
+                    />
+                  ) : (
+                    <StatusIndicator
+                      tone="verified"
+                      label={locale === 'kn' ? 'ಎಲ್ಲಾ ವರದಿ ಬಂದಿವೆ' : 'All sites reported'}
+                    />
+                  )}
+                </summary>
+                <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
+                  {dailyMonitoring.sites.map((site) => (
+                    <SurfaceCard key={site.projectId}>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <Link
+                          to={`/app/contractor/projects/${site.projectId}`}
+                          className="font-semibold text-[#C6A477] hover:underline"
+                        >
+                          {site.name} ({site.code})
+                        </Link>
+                        <StatusIndicator
+                          tone={site.hasReportToday ? 'verified' : 'attention'}
+                          label={
+                            site.hasReportToday
+                              ? locale === 'kn'
+                                ? 'ಇಂದಿನ ವರದಿ ಇದೆ'
+                                : 'Reported today'
+                              : locale === 'kn'
+                                ? 'ವರದಿ ಇಲ್ಲ'
+                                : 'No report today'
+                          }
+                        />
+                      </div>
+                      <p className="mt-1 text-xs text-[#929395]">
+                        {site.city} · {locale === 'kn' ? 'ಇಂದಿನ ಕೆಲಸಗಾರರು:' : 'Crew present:'}{' '}
+                        {site.workersPresentToday}
+                      </p>
+                      {site.latestUpdate ? (
+                        <div className="mt-2 space-y-1 text-xs text-[#d4d2cc]">
+                          <p className="font-medium text-[#F1EDE6]">{site.latestUpdate.title}</p>
+                          {typeof site.latestUpdate.plannedWorkQtyMilli === 'number' ? (
+                            <p className="tabular-nums text-[#C6A477]">
+                              {(site.latestUpdate.reportedCompletedQtyMilli ?? 0) / 1000} /{' '}
+                              {site.latestUpdate.plannedWorkQtyMilli / 1000}{' '}
+                              {site.latestUpdate.qtyUnit ?? ''} ·{' '}
+                              {locale === 'kn' ? 'ಬಾಕಿ:' : 'Remaining:'}{' '}
+                              {(site.latestUpdate.remainingWorkQtyMilli ?? 0) / 1000}{' '}
+                              {site.latestUpdate.qtyUnit ?? ''}
+                            </p>
+                          ) : null}
+                        </div>
+                      ) : null}
+                      {site.hasMaterialShortage || site.hasEquipmentIssue ? (
+                        <p className="mt-1 text-xs font-semibold text-[#C68B3C]">
+                          {site.hasMaterialShortage
+                            ? locale === 'kn'
+                              ? 'ಸಾಮಗ್ರಿ ಕೊರತೆ ವರದಿಯಾಗಿದೆ · '
+                              : 'Material shortage reported · '
+                            : ''}
+                          {site.hasEquipmentIssue
+                            ? locale === 'kn'
+                              ? 'ಯಂತ್ರೋಪಕರಣ ಸಮಸ್ಯೆ'
+                              : 'Equipment issue'
+                            : ''}
+                        </p>
+                      ) : null}
+                    </SurfaceCard>
+                  ))}
+                </div>
+              </details>
+            ) : null}
 
             {/* Recent Activity Feeds (Progressive Disclosure) */}
             {dashboard ? (

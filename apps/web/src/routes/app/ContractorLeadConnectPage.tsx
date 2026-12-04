@@ -1,6 +1,17 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
-import { CheckCircle2, Copy, ExternalLink, Globe, Megaphone, Share2, UserPlus } from 'lucide-react';
+import {
+  CheckCircle2,
+  Copy,
+  ExternalLink,
+  Globe,
+  Megaphone,
+  Plus,
+  QrCode,
+  Share2,
+  Trash2,
+  UserPlus,
+} from 'lucide-react';
 import {
   Button,
   EmptyState,
@@ -12,6 +23,7 @@ import {
   useToast,
 } from '@nirmaan/ui';
 import { z } from 'zod';
+import { ProfileQrCard } from '../../components/ProfileQrCard.js';
 import { localizeApiError, localizeApiErrorToast } from '../../i18n/errorMessages.js';
 import { humanizeStatus } from '../../i18n/statusLabels.js';
 import { apiRequest } from '../../lib/apiClient.js';
@@ -22,8 +34,31 @@ import { usePreferences } from '../../state/PreferencesContext.js';
 import { AuthenticatedShell } from './AppShellGuards.js';
 import { ContractorSubNav, useContractorNavItems } from './ContractorNav.js';
 
+const portfolioItemUiSchema = z.object({
+  id: z.string().optional(),
+  title: z.string(),
+  category: z.string(),
+  city: z.string(),
+  summary: z.string(),
+  completionYear: z.string().nullable().optional(),
+  projectStatus: z.enum(['completed', 'ongoing']).optional(),
+  originType: z.enum(['pre_nirmaan_contractor_reported', 'nirmaan_project']).optional(),
+  verificationLabel: z.enum(['contractor_reported', 'nirmaan_recorded']).optional(),
+  customerPublishConsent: z.boolean().optional(),
+  isVisible: z.boolean().optional(),
+});
+
+const testimonialUiSchema = z.object({
+  id: z.string().optional(),
+  clientName: z.string(),
+  city: z.string().nullable().optional(),
+  quote: z.string(),
+  consentConfirmed: z.boolean(),
+});
+
 const profileGetSchema = z.object({
   publicProfilesEnabled: z.boolean(),
+  mediaUploadsEnabled: z.boolean().optional(),
   tenant: z
     .object({
       name: z.string(),
@@ -47,14 +82,8 @@ const profileGetSchema = z.object({
       whatsappNumber: z.string().nullable(),
       languages: z.array(z.string()),
       operatingHours: z.string().nullable(),
-      portfolioItems: z.array(
-        z.object({
-          title: z.string(),
-          category: z.string(),
-          city: z.string(),
-          summary: z.string(),
-        }),
-      ),
+      portfolioItems: z.array(portfolioItemUiSchema),
+      testimonials: z.array(testimonialUiSchema).optional(),
       version: z.number(),
     })
     .nullable(),
@@ -118,8 +147,25 @@ export default function ContractorLeadConnectPage() {
   const [areasCsv, setAreasCsv] = useState('Bengaluru');
   const [publicPhone, setPublicPhone] = useState('');
   const [publicEmail, setPublicEmail] = useState('');
-  const [portfolioTitle, setPortfolioTitle] = useState('');
-  const [portfolioSummary, setPortfolioSummary] = useState('');
+  const [portfolioItems, setPortfolioItems] = useState<
+    Array<z.infer<typeof portfolioItemUiSchema>>
+  >([]);
+  const [newPfTitle, setNewPfTitle] = useState('');
+  const [newPfCategory, setNewPfCategory] = useState('Residential');
+  const [newPfCity, setNewPfCity] = useState('Bengaluru');
+  const [newPfYear, setNewPfYear] = useState('2025');
+  const [newPfStatus, setNewPfStatus] = useState<'completed' | 'ongoing'>('completed');
+  const [newPfOrigin, setNewPfOrigin] = useState<
+    'pre_nirmaan_contractor_reported' | 'nirmaan_project'
+  >('pre_nirmaan_contractor_reported');
+  const [newPfConsent, setNewPfConsent] = useState(true);
+  const [newPfSummary, setNewPfSummary] = useState('');
+  const [testimonials, setTestimonials] = useState<Array<z.infer<typeof testimonialUiSchema>>>([]);
+  const [newTmName, setNewTmName] = useState('');
+  const [newTmCity, setNewTmCity] = useState('Bengaluru');
+  const [newTmQuote, setNewTmQuote] = useState('');
+  const [newTmConsent, setNewTmConsent] = useState(false);
+  const [showQrModal, setShowQrModal] = useState(false);
   const [savingProfile, setSavingProfile] = useState(false);
   const [profileEditorOpen, setProfileEditorOpen] = useState(false);
   const [profileInitDone, setProfileInitDone] = useState(false);
@@ -159,10 +205,8 @@ export default function ContractorLeadConnectPage() {
         setAreasCsv(p.serviceAreas.join(', '));
         setPublicPhone(p.publicPhone ?? '');
         setPublicEmail(p.publicEmail ?? '');
-        if (p.portfolioItems[0]) {
-          setPortfolioTitle(p.portfolioItems[0].title);
-          setPortfolioSummary(p.portfolioItems[0].summary);
-        }
+        setPortfolioItems(p.portfolioItems);
+        setTestimonials(p.testimonials ?? []);
       } else if (ten) {
         setSlug(ten.slug);
         setDisplayName(ten.name);
@@ -199,17 +243,33 @@ export default function ContractorLeadConnectPage() {
         .split(',')
         .map((s) => s.trim())
         .filter((s) => s.length >= 2);
-      const portfolioItems =
-        portfolioTitle.trim() && portfolioSummary.trim()
-          ? [
-              {
-                title: portfolioTitle.trim(),
-                category: services[0] ?? 'Civil Construction',
-                city: serviceAreas[0] ?? 'Bengaluru',
-                summary: portfolioSummary.trim(),
-              },
-            ]
-          : [];
+      const nextPortfolio = [...portfolioItems];
+      if (newPfTitle.trim().length >= 3 && newPfSummary.trim().length >= 5) {
+        nextPortfolio.push({
+          id: `pf_${createMutationId().slice(0, 8)}`,
+          title: newPfTitle.trim(),
+          category: newPfCategory.trim() || services[0] || 'Residential',
+          city: newPfCity.trim() || serviceAreas[0] || 'Bengaluru',
+          summary: newPfSummary.trim(),
+          completionYear: newPfYear.trim() || null,
+          projectStatus: newPfStatus,
+          originType: newPfOrigin,
+          verificationLabel:
+            newPfOrigin === 'nirmaan_project' ? 'nirmaan_recorded' : 'contractor_reported',
+          customerPublishConsent: newPfConsent,
+          isVisible: true,
+        });
+      }
+      const nextTestimonials = [...testimonials];
+      if (newTmName.trim().length >= 2 && newTmQuote.trim().length >= 5 && newTmConsent) {
+        nextTestimonials.push({
+          id: `tm_${createMutationId().slice(0, 8)}`,
+          clientName: newTmName.trim(),
+          city: newTmCity.trim() || null,
+          quote: newTmQuote.trim(),
+          consentConfirmed: true,
+        });
+      }
 
       await apiRequest(
         '/api/v1/contractor/public-profile',
@@ -231,11 +291,17 @@ export default function ContractorLeadConnectPage() {
             serviceAreas: serviceAreas.length > 0 ? serviceAreas : ['Bengaluru'],
             publicPhone: publicPhone.trim() || null,
             publicEmail: publicEmail.trim() || null,
-            portfolioItems,
+            portfolioItems: nextPortfolio,
+            testimonials: nextTestimonials,
             ...(profileData?.profile ? { expectedVersion: profileData.profile.version } : {}),
           },
         },
       );
+      setNewPfTitle('');
+      setNewPfSummary('');
+      setNewTmName('');
+      setNewTmQuote('');
+      setNewTmConsent(false);
       pushToast({
         title: 'Public business draft saved',
         titleKn: 'ವ್ಯಾಪಾರ ಪುಟದ ಕರಡು ಉಳಿಸಲಾಗಿದೆ',
@@ -408,9 +474,40 @@ export default function ContractorLeadConnectPage() {
               >
                 {locale === 'kn' ? 'ನಕಲಿಸಿ' : 'Copy'}
               </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                size="md"
+                onClick={() => setShowQrModal((prev) => !prev)}
+                leftIcon={<QrCode className="h-4 w-4" aria-hidden="true" />}
+              >
+                {locale === 'kn' ? 'QR ಕೋಡ್' : 'QR Code'}
+              </Button>
             </div>
           ) : null}
         </div>
+
+        {showQrModal && profileData?.profile?.isPublished && publicUrlPath ? (
+          <SurfaceCard>
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="space-y-1">
+                <h2 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
+                  {locale === 'kn' ? 'ನಿಮ್ಮ ವ್ಯಾಪಾರ ಪುಟದ QR ಕೋಡ್' : 'Shareable Business Profile QR'}
+                </h2>
+                <p className="text-sm text-[#b9babd]">
+                  {locale === 'kn'
+                    ? 'ಹೊಸ ಗ್ರಾಹಕರು ತಮ್ಮ ಫೋನ್ ಕ್ಯಾಮೆರಾದಿಂದ ಸ್ಕ್ಯಾನ್ ಮಾಡಿ ನಿಮ್ಮ ಪೋರ್ಟ್‌ಫೋಲಿಯೋ ನೋಡಬಹುದು.'
+                    : 'Clients can scan this directly from your phone or WhatsApp screenshot to view published work and send enquiries.'}
+                </p>
+              </div>
+              <ProfileQrCard
+                url={buildShareOriginUrl(publicUrlPath)}
+                businessName={profileData.profile.businessDisplayName}
+                locale={locale}
+              />
+            </div>
+          </SurfaceCard>
+        ) : null}
 
         {loading ? (
           <LoadingState label={t.statusPage.loadingLabel} />
@@ -722,21 +819,277 @@ export default function ContractorLeadConnectPage() {
                   />
                 </div>
 
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div className="space-y-4 rounded-[8px] border border-[rgba(198,164,119,0.28)] bg-[#101113] p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="font-editorial text-lg font-semibold text-[#F1EDE6]">
+                      {locale === 'kn'
+                        ? `ಪೋರ್ಟ್‌ಫೋಲಿಯೋ ಕೆಲಸಗಳು (${portfolioItems.length})`
+                        : `Portfolio Showcase Entries (${portfolioItems.length})`}
+                    </h3>
+                    <span className="text-xs text-[#929395]">
+                      {locale === 'kn'
+                        ? 'ಫೋಟೋ ಅಪ್‌ಲೋಡ್ ಪ್ರಸ್ತುತ ನಿಷ್ಕ್ರಿಯ (ಸುರಕ್ಷಿತ ಸ್ಟೋರೇಜ್ ಬಾಕಿ)'
+                        : 'Photo uploads deferred until secure storage + EXIF removal active'}
+                    </span>
+                  </div>
+
+                  {portfolioItems.length > 0 ? (
+                    <ul className="space-y-2">
+                      {portfolioItems.map((item, idx) => (
+                        <li
+                          key={item.id ?? `${item.title}-${idx}`}
+                          className="flex flex-wrap items-center justify-between gap-3 rounded-[6px] border border-[rgba(241,237,230,0.12)] bg-[#17181B] p-3"
+                        >
+                          <div className="min-w-0 flex-1">
+                            <p className="font-semibold text-[#F1EDE6]">
+                              {item.title}{' '}
+                              {item.completionYear ? (
+                                <span className="text-xs text-[#C6A477]">
+                                  ({item.completionYear})
+                                </span>
+                              ) : null}
+                            </p>
+                            <p className="text-xs text-[#929395]">
+                              {item.category} · {item.city} ·{' '}
+                              {humanizeStatus(item.projectStatus ?? 'completed', locale).label} ·{' '}
+                              {
+                                humanizeStatus(
+                                  item.verificationLabel ?? 'contractor_reported',
+                                  locale,
+                                ).label
+                              }
+                            </p>
+                            <p className="mt-1 text-xs text-[#d4d2cc]">{item.summary}</p>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <label className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 text-xs text-[#F1EDE6]">
+                              <input
+                                type="checkbox"
+                                checked={item.customerPublishConsent !== false}
+                                onChange={(e) =>
+                                  setPortfolioItems((prev) =>
+                                    prev.map((row, rIdx) =>
+                                      rIdx === idx
+                                        ? { ...row, customerPublishConsent: e.target.checked }
+                                        : row,
+                                    ),
+                                  )
+                                }
+                              />
+                              <span>{locale === 'kn' ? 'ಒಪ್ಪಿಗೆ' : 'Consent'}</span>
+                            </label>
+                            <label className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 text-xs text-[#F1EDE6]">
+                              <input
+                                type="checkbox"
+                                checked={item.isVisible !== false}
+                                onChange={(e) =>
+                                  setPortfolioItems((prev) =>
+                                    prev.map((row, rIdx) =>
+                                      rIdx === idx ? { ...row, isVisible: e.target.checked } : row,
+                                    ),
+                                  )
+                                }
+                              />
+                              <span>{locale === 'kn' ? 'ತೋರಿಸು' : 'Show'}</span>
+                            </label>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="md"
+                              onClick={() =>
+                                setPortfolioItems((prev) => prev.filter((_, rIdx) => rIdx !== idx))
+                              }
+                              aria-label="Remove portfolio item"
+                            >
+                              <Trash2 className="h-4 w-4 text-[#C68B3C]" aria-hidden="true" />
+                            </Button>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
+
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                    <InputField
+                      label={locale === 'kn' ? 'ಹೊಸ ಕೆಲಸದ ಶೀರ್ಷಿಕೆ' : 'Add Work Example Title'}
+                      value={newPfTitle}
+                      onChange={(e) => setNewPfTitle(e.target.value)}
+                      placeholder={locale === 'kn' ? 'ಬಸವನಗುಡಿ ಮನೆ ನಿರ್ಮಾಣ' : 'Basavanagudi Villa G+2'}
+                    />
+                    <InputField
+                      label={locale === 'kn' ? 'ವರ್ಗ' : 'Category'}
+                      value={newPfCategory}
+                      onChange={(e) => setNewPfCategory(e.target.value)}
+                    />
+                    <InputField
+                      label={locale === 'kn' ? 'ನಗರ / ಪ್ರದೇಶ' : 'City / Area'}
+                      value={newPfCity}
+                      onChange={(e) => setNewPfCity(e.target.value)}
+                    />
+                    <SelectField
+                      label={locale === 'kn' ? 'ಕೆಲಸದ ಸ್ಥಿತಿ' : 'Project Status'}
+                      value={newPfStatus}
+                      onChange={(e) =>
+                        setNewPfStatus(e.target.value === 'ongoing' ? 'ongoing' : 'completed')
+                      }
+                      options={[
+                        { value: 'completed', label: locale === 'kn' ? 'ಪೂರ್ಣಗೊಂಡಿದೆ' : 'Completed' },
+                        { value: 'ongoing', label: locale === 'kn' ? 'ನಡೆಯುತ್ತಿದೆ' : 'Ongoing' },
+                      ]}
+                    />
+                    <SelectField
+                      label={locale === 'kn' ? 'ಮೂಲ ಮತ್ತು ದೃಢೀಕರಣ' : 'Record Origin'}
+                      value={newPfOrigin}
+                      onChange={(e) =>
+                        setNewPfOrigin(
+                          e.target.value === 'nirmaan_project'
+                            ? 'nirmaan_project'
+                            : 'pre_nirmaan_contractor_reported',
+                        )
+                      }
+                      options={[
+                        {
+                          value: 'pre_nirmaan_contractor_reported',
+                          label:
+                            locale === 'kn'
+                              ? 'ಹಿಂದಿನ ಕೆಲಸ (ಗುತ್ತಿಗೆದಾರರ ವರದಿ)'
+                              : 'Pre-Nirmaan (Contractor-Reported)',
+                        },
+                        {
+                          value: 'nirmaan_project',
+                          label:
+                            locale === 'kn' ? 'ನಿರ್ಮಾಣ್ ಸೈಟ್ (ದಾಖಲಿತ)' : 'Nirmaan Project (Recorded)',
+                        },
+                      ]}
+                    />
+                    <InputField
+                      label={locale === 'kn' ? 'ಪೂರ್ಣ ವರ್ಷ' : 'Completion Year'}
+                      value={newPfYear}
+                      onChange={(e) => setNewPfYear(e.target.value)}
+                    />
+                  </div>
                   <InputField
                     label={
-                      locale === 'kn' ? 'ಕೆಲಸದ ಉದಾಹರಣೆ ಶೀರ್ಷಿಕೆ (ಐಚ್ಛಿಕ)' : 'Work Example Title (optional)'
+                      locale === 'kn'
+                        ? 'ಕೆಲಸದ ಸಾರಾಂಶ (ಖಾಸಗಿ ವಿಳಾಸ ಬೇಡ)'
+                        : 'Public Summary (no client address)'
                     }
-                    value={portfolioTitle}
-                    onChange={(e) => setPortfolioTitle(e.target.value)}
+                    value={newPfSummary}
+                    onChange={(e) => setNewPfSummary(e.target.value)}
                   />
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <label className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 text-sm text-[#F1EDE6]">
+                      <input
+                        type="checkbox"
+                        checked={newPfConsent}
+                        onChange={(e) => setNewPfConsent(e.target.checked)}
+                      />
+                      <span>
+                        {locale === 'kn'
+                          ? 'ಮನೆ ಮಾಲೀಕರ ಸಮ್ಮತಿ ಪಡೆದಿದ್ದೇನೆ (ಪ್ರಕಟಿಸಲು)'
+                          : 'Homeowner publish consent confirmed'}
+                      </span>
+                    </label>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="md"
+                      leftIcon={<Plus className="h-4 w-4" aria-hidden="true" />}
+                      onClick={() => {
+                        if (newPfTitle.trim().length < 3 || newPfSummary.trim().length < 5) {
+                          pushToast({
+                            title: 'Enter work title & summary',
+                            titleKn: 'ಕೆಲಸದ ಶೀರ್ಷಿಕೆ ಮತ್ತು ವಿವರ ನಮೂದಿಸಿ',
+                            tone: 'attention',
+                          });
+                          return;
+                        }
+                        setPortfolioItems((prev) => [
+                          ...prev,
+                          {
+                            id: `pf_${createMutationId().slice(0, 8)}`,
+                            title: newPfTitle.trim(),
+                            category: newPfCategory.trim() || 'Residential',
+                            city: newPfCity.trim() || 'Bengaluru',
+                            summary: newPfSummary.trim(),
+                            completionYear: newPfYear.trim() || null,
+                            projectStatus: newPfStatus,
+                            originType: newPfOrigin,
+                            verificationLabel:
+                              newPfOrigin === 'nirmaan_project'
+                                ? 'nirmaan_recorded'
+                                : 'contractor_reported',
+                            customerPublishConsent: newPfConsent,
+                            isVisible: true,
+                          },
+                        ]);
+                        setNewPfTitle('');
+                        setNewPfSummary('');
+                      }}
+                    >
+                      {locale === 'kn' ? 'ಪಟ್ಟಿಗೆ ಸೇರಿಸಿ' : 'Add Work Item'}
+                    </Button>
+                  </div>
+                </div>
+
+                {/* Consented Client Testimonials */}
+                <div className="space-y-3 rounded-[8px] border border-[rgba(198,164,119,0.22)] bg-[#101113] p-4">
+                  <h3 className="font-editorial text-lg font-semibold text-[#F1EDE6]">
+                    {locale === 'kn'
+                      ? `ಸಮ್ಮತಿಸಿದ ಗ್ರಾಹಕರ ಅಭಿಪ್ರಾಯಗಳು (${testimonials.length})`
+                      : `Consented Client Testimonials (${testimonials.length})`}
+                  </h3>
+                  {testimonials.map((tm, idx) => (
+                    <div
+                      key={tm.id ?? `${tm.clientName}-${idx}`}
+                      className="flex items-center justify-between gap-2 rounded-[6px] border border-[rgba(241,237,230,0.1)] bg-[#17181B] px-3 py-2 text-sm"
+                    >
+                      <p className="text-[#d4d2cc]">
+                        “{tm.quote}” — <strong className="text-[#F1EDE6]">{tm.clientName}</strong>
+                        {tm.city ? ` (${tm.city})` : ''}
+                      </p>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="md"
+                        onClick={() =>
+                          setTestimonials((prev) => prev.filter((_, rIdx) => rIdx !== idx))
+                        }
+                        aria-label="Remove testimonial"
+                      >
+                        <Trash2 className="h-4 w-4 text-[#C68B3C]" aria-hidden="true" />
+                      </Button>
+                    </div>
+                  ))}
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <InputField
+                      label={locale === 'kn' ? 'ಗ್ರಾಹಕರ ಹೆಸರು' : 'Client Name (Consented)'}
+                      value={newTmName}
+                      onChange={(e) => setNewTmName(e.target.value)}
+                    />
+                    <InputField
+                      label={locale === 'kn' ? 'ನಗರ' : 'City'}
+                      value={newTmCity}
+                      onChange={(e) => setNewTmCity(e.target.value)}
+                    />
+                  </div>
                   <InputField
-                    label={
-                      locale === 'kn' ? 'ಕೆಲಸದ ಉದಾಹರಣೆ ವಿವರ (ಐಚ್ಛಿಕ)' : 'Work Example Summary (optional)'
-                    }
-                    value={portfolioSummary}
-                    onChange={(e) => setPortfolioSummary(e.target.value)}
+                    label={locale === 'kn' ? 'ಗ್ರಾಹಕರ ಮಾತು' : 'Approved Testimonial Quote'}
+                    value={newTmQuote}
+                    onChange={(e) => setNewTmQuote(e.target.value)}
                   />
+                  <label className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 text-sm text-[#F1EDE6]">
+                    <input
+                      type="checkbox"
+                      checked={newTmConsent}
+                      onChange={(e) => setNewTmConsent(e.target.checked)}
+                    />
+                    <span>
+                      {locale === 'kn'
+                        ? 'ಈ ಅಭಿಪ್ರಾಯವನ್ನು ಪ್ರಕಟಿಸಲು ಗ್ರಾಹಕರ ಸ್ಪಷ್ಟ ಅನುಮತಿ ಇದೆ'
+                        : 'Explicit customer permission granted to display this quote'}
+                    </span>
+                  </label>
                 </div>
 
                 <div className="flex flex-wrap gap-3">

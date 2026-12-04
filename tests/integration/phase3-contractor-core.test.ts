@@ -207,6 +207,7 @@ describe('Phase 3 Contractor Business Core — Multi-Tenant Security, Immutabili
     await applySqlFile(db, path.resolve('db/migrations/0003_phase3_contractor_core.sql'));
     await applySqlFile(db, path.resolve('db/migrations/0004_phase4_scopelock_profitguard.sql'));
     await applySqlFile(db, path.resolve('db/migrations/0005_phase5_clientconnect_leadconnect.sql'));
+    await applySqlFile(db, path.resolve('db/migrations/0006_phase5_extensions.sql'));
 
     env = {
       DB: db,

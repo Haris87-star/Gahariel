@@ -263,6 +263,7 @@ describe('Phase 5 ClientConnect & LeadConnect — Real D1 Scenarios A-N & Securi
     await applySqlFile(db, path.resolve('db/migrations/0003_phase3_contractor_core.sql'));
     await applySqlFile(db, path.resolve('db/migrations/0004_phase4_scopelock_profitguard.sql'));
     await applySqlFile(db, path.resolve('db/migrations/0005_phase5_clientconnect_leadconnect.sql'));
+    await applySqlFile(db, path.resolve('db/migrations/0006_phase5_extensions.sql'));
 
     env = {
       DB: db,
@@ -886,5 +887,360 @@ describe('Phase 5 ClientConnect & LeadConnect — Real D1 Scenarios A-N & Securi
       cookie: customerACookie,
     });
     expect(postRevoke.status).toBe(403);
+  });
+
+  it('Scenarios O, P, Q, R: Document Studio templates, Competitive Bids + Won conversion, Portfolio Showcase consent & Remote Monitoring evening summary', async () => {
+    // Protected routes enforce Cache-Control: no-store, private even on 401
+    const unauthLeads = await api('GET', '/api/v1/leads');
+    expect(unauthLeads.status).toBe(401);
+    expect(unauthLeads.headers.get('cache-control')).toBe('no-store, private');
+
+    // Scenario O: Create reusable branded template & set default
+    const tplRes = await api('POST', '/api/v1/document-templates', {
+      cookie: contractorACookie,
+      csrf: contractorACsrf,
+      body: {
+        name: 'Kaveri Architectural Letterhead',
+        docType: 'competitive_bid',
+        presetKey: 'imperial_noir_paper',
+        accentHex: '#6E522B',
+        fontPair: 'editorial_serif',
+        businessDisplayName: 'Kaveri Builders Pvt Ltd',
+        headerTaglineEn: 'Turnkey Structural Contracting',
+        footerTermsEn: 'Visual signature block is non-binding without authenticated acceptance.',
+        isDefault: true,
+      },
+    });
+    expect(tplRes.status).toBe(201);
+    const tplId = (await tplRes.json<{ data: { template: { id: string } } }>()).data.template.id;
+
+    // Customer cannot read competitive bids or create document templates
+    const custBidDeny = await api('GET', '/api/v1/competitive-quotes', { cookie: customerACookie });
+    expect(custBidDeny.status).toBe(403);
+
+    // Scenario P: Standalone Below-Cost Competitive Bid Warning -> Prepared -> Submitted Immutability -> Unsuccessful Zero Liabilities
+    const lossBidRes = await api('POST', '/api/v1/competitive-quotes', {
+      cookie: contractorACookie,
+      csrf: contractorACsrf,
+      body: {
+        templateId: tplId,
+        opportunityTitle: 'Indiranagar School Wing Tender',
+        prospectName: 'Vidyashilp Trust',
+        bidType: 'boq_tender',
+        workDescription: 'Classrooms RCC & Plastering BOQ',
+        contingencyPaise: 500_000,
+        taxMode: 'none',
+        items: [
+          {
+            category: 'civil',
+            description: 'RCC Superstructure BOQ',
+            unit: 'sqft',
+            quantityMilli: 1_000_000,
+            unitRatePaise: 30_000, // ₹3,00,000
+            estimatedCostRatePaise: 32_000, // ₹3,20,000 internal cost + ₹5,000 contingency = below cost!
+          },
+        ],
+      },
+    });
+    expect(lossBidRes.status).toBe(201);
+    const lossBidJson = await lossBidRes.json<{
+      data: { competitiveQuote: { id: string; isBelowCost: boolean; breakEvenPaise: number } };
+    }>();
+    expect(lossBidJson.data.competitiveQuote.isBelowCost).toBe(true);
+    expect(lossBidJson.data.competitiveQuote.breakEvenPaise).toBe(32_500_000);
+
+    // Move draft -> prepared -> submitted -> unsuccessful (creates zero projects/contracts)
+    await api(
+      'POST',
+      `/api/v1/competitive-quotes/${lossBidJson.data.competitiveQuote.id}/transition`,
+      {
+        cookie: contractorACookie,
+        csrf: contractorACsrf,
+        body: { targetStatus: 'prepared', expectedVersion: 1 },
+      },
+    );
+    const subLoss = await api(
+      'POST',
+      `/api/v1/competitive-quotes/${lossBidJson.data.competitiveQuote.id}/transition`,
+      {
+        cookie: contractorACookie,
+        csrf: contractorACsrf,
+        body: { targetStatus: 'submitted', expectedVersion: 2 },
+      },
+    );
+    expect(subLoss.status).toBe(200);
+
+    // Editing submitted template does NOT alter frozen template snapshot inside submitted bid!
+    const tplEdit = await api('PATCH', `/api/v1/document-templates/${tplId}`, {
+      cookie: contractorACookie,
+      csrf: contractorACsrf,
+      body: { expectedVersion: 1, businessDisplayName: 'Kaveri Rebranded Studio' },
+    });
+    expect(tplEdit.status).toBe(200);
+    const submittedBidCheck = await api(
+      'GET',
+      `/api/v1/competitive-quotes/${lossBidJson.data.competitiveQuote.id}`,
+      { cookie: contractorACookie },
+    );
+    const submittedBidJson = await submittedBidCheck.json<{
+      data: { competitiveQuote: { templateSnapshot: { businessDisplayName: string } } };
+    }>();
+    expect(submittedBidJson.data.competitiveQuote.templateSnapshot.businessDisplayName).toBe(
+      'Kaveri Builders Pvt Ltd',
+    );
+
+    // Submitted bid cannot be edited via PATCH
+    const mutSubmitted = await api(
+      'PATCH',
+      `/api/v1/competitive-quotes/${lossBidJson.data.competitiveQuote.id}`,
+      {
+        cookie: contractorACookie,
+        csrf: contractorACsrf,
+        body: { expectedVersion: 3, opportunityTitle: 'Tampered Title' },
+      },
+    );
+    expect(mutSubmitted.status).toBe(409);
+
+    const unsucRes = await api(
+      'POST',
+      `/api/v1/competitive-quotes/${lossBidJson.data.competitiveQuote.id}/transition`,
+      {
+        cookie: contractorACookie,
+        csrf: contractorACsrf,
+        body: {
+          targetStatus: 'unsuccessful',
+          expectedVersion: 3,
+          outcomeReason: 'Lowest bidder selected',
+        },
+      },
+    );
+    expect(unsucRes.status).toBe(200);
+    const convUnsuc = await api(
+      'POST',
+      `/api/v1/competitive-quotes/${lossBidJson.data.competitiveQuote.id}/convert-to-project`,
+      {
+        cookie: contractorACookie,
+        csrf: contractorACsrf,
+        body: {
+          expectedVersion: 4,
+          projectName: 'Should Not Convert',
+          siteAddress: 'Indiranagar',
+          clientMutationId: 'mut_bad_conv_1',
+        },
+      },
+    );
+    expect(convUnsuc.status).toBe(409);
+
+    // Create Profitable Revised Bid -> Prepared -> Submitted -> Won -> Idempotent Convert to Project + Quotation
+    const revRes = await api(
+      'POST',
+      `/api/v1/competitive-quotes/${lossBidJson.data.competitiveQuote.id}/revise`,
+      { cookie: contractorACookie, csrf: contractorACsrf, body: {} },
+    );
+    expect(revRes.status).toBe(201);
+    const revBidId = (await revRes.json<{ data: { bidId: string } }>()).data.bidId;
+
+    await api('PATCH', `/api/v1/competitive-quotes/${revBidId}`, {
+      cookie: contractorACookie,
+      csrf: contractorACsrf,
+      body: {
+        expectedVersion: 1,
+        items: [
+          {
+            category: 'civil',
+            description: 'RCC Superstructure BOQ',
+            unit: 'sqft',
+            quantityMilli: 1_000_000,
+            unitRatePaise: 42_000, // ₹4,20,000 profitable!
+            estimatedCostRatePaise: 32_000,
+            taxBps: 0,
+          },
+        ],
+      },
+    });
+    await api('POST', `/api/v1/competitive-quotes/${revBidId}/transition`, {
+      cookie: contractorACookie,
+      csrf: contractorACsrf,
+      body: { targetStatus: 'prepared', expectedVersion: 2 },
+    });
+    await api('POST', `/api/v1/competitive-quotes/${revBidId}/transition`, {
+      cookie: contractorACookie,
+      csrf: contractorACsrf,
+      body: { targetStatus: 'submitted', expectedVersion: 3 },
+    });
+    await api('POST', `/api/v1/competitive-quotes/${revBidId}/transition`, {
+      cookie: contractorACookie,
+      csrf: contractorACsrf,
+      body: { targetStatus: 'won', expectedVersion: 4 },
+    });
+
+    const convWon1 = await api(
+      'POST',
+      `/api/v1/competitive-quotes/${revBidId}/convert-to-project`,
+      {
+        cookie: contractorACookie,
+        csrf: contractorACsrf,
+        body: {
+          expectedVersion: 5,
+          projectName: 'Vidyashilp Annex Won',
+          siteAddress: '100 Feet Road, Indiranagar',
+          city: 'Bengaluru',
+          createCustomerIfMissing: true,
+          clientMutationId: 'mut_won_conv_1',
+        },
+      },
+    );
+    expect(convWon1.status).toBe(200);
+    const convJ1 = await convWon1.json<{
+      data: { projectId: string; quotationId: string; alreadyConverted: boolean };
+    }>();
+    expect(convJ1.data.alreadyConverted).toBe(false);
+    expect(convJ1.data.projectId).toMatch(/^prj_/);
+
+    const convWonReplay = await api(
+      'POST',
+      `/api/v1/competitive-quotes/${revBidId}/convert-to-project`,
+      {
+        cookie: contractorACookie,
+        csrf: contractorACsrf,
+        body: {
+          expectedVersion: 5,
+          projectName: 'Vidyashilp Annex Won',
+          siteAddress: '100 Feet Road, Indiranagar',
+          city: 'Bengaluru',
+          createCustomerIfMissing: true,
+          clientMutationId: 'mut_won_conv_1',
+        },
+      },
+    );
+    expect(convWonReplay.status).toBe(200);
+    expect((await convWonReplay.json<{ data: { projectId: string } }>()).data.projectId).toBe(
+      convJ1.data.projectId,
+    );
+
+    // Scenario Q: Portfolio Showcase with completed/ongoing/pre-Nirmaan + privacy consent gate
+    const getProfQ = await api('GET', '/api/v1/contractor/public-profile', {
+      cookie: contractorACookie,
+    });
+    expect(getProfQ.status).toBe(200);
+    const profQJson = await getProfQ.json<{ data: { profile: { version: number } } }>();
+    const putProfRes = await api('PUT', '/api/v1/contractor/public-profile', {
+      cookie: contractorACookie,
+      csrf: contractorACsrf,
+      body: {
+        slug: 'kaveri-builders',
+        businessDisplayName: 'Kaveri Builders',
+        descriptionEn: 'Turnkey home and RCC construction in Bengaluru.',
+        services: ['Residential Construction'],
+        serviceAreas: ['Bengaluru'],
+        portfolioItems: [
+          {
+            id: 'pf_pub',
+            title: 'Basavanagudi Villa (2023)',
+            category: 'Residential',
+            city: 'Bengaluru',
+            summary: 'Completed pre-Nirmaan G+2 stone-clad home.',
+            completionYear: '2023',
+            projectStatus: 'completed',
+            originType: 'pre_nirmaan_contractor_reported',
+            verificationLabel: 'contractor_reported',
+            customerPublishConsent: true,
+            isVisible: true,
+          },
+          {
+            id: 'pf_priv',
+            title: 'Confidential Unconsented Home',
+            category: 'Residential',
+            city: 'Mysuru',
+            summary: 'Must never appear publicly without homeowner consent.',
+            projectStatus: 'ongoing',
+            originType: 'nirmaan_project',
+            verificationLabel: 'nirmaan_recorded',
+            customerPublishConsent: false,
+            isVisible: true,
+          },
+        ],
+        testimonials: [
+          {
+            id: 'tm_1',
+            clientName: 'Prakash Shetty',
+            city: 'Bengaluru',
+            quote: 'Clear weekly site updates and honest steel estimates.',
+            consentConfirmed: true,
+          },
+        ],
+        expectedVersion: profQJson.data.profile.version,
+      },
+    });
+    expect(putProfRes.status).toBe(200);
+    const pubProfileQRes = await api('POST', '/api/v1/contractor/public-profile/publish', {
+      cookie: contractorACookie,
+      csrf: contractorACsrf,
+      body: {},
+    });
+    expect(pubProfileQRes.status).toBe(200);
+    const pubShowcase = await api('GET', '/api/v1/public/tenants/kaveri-builders');
+    expect(pubShowcase.status).toBe(200);
+    const pubShowcaseJson = await pubShowcase.json<{
+      data: {
+        profile: {
+          portfolioItems: Array<{ title: string }>;
+          testimonials: Array<{ clientName: string }>;
+          mediaUploadsEnabled: boolean;
+        };
+      };
+    }>();
+    expect(pubShowcaseJson.data.profile.mediaUploadsEnabled).toBe(false);
+    expect(pubShowcaseJson.data.profile.portfolioItems.map((i) => i.title)).toEqual([
+      'Basavanagudi Villa (2023)',
+    ]);
+    expect(pubShowcaseJson.data.profile.testimonials[0]?.clientName).toBe('Prakash Shetty');
+
+    // Scenario R: Remote Monitoring Daily Multi-Site Summary (Planned/Completed/Remaining + Missing Report Flag)
+    await api('POST', `/api/v1/projects/${projectAId}/updates`, {
+      cookie: contractorACookie,
+      csrf: contractorACsrf,
+      body: {
+        updateDate: '2026-12-04',
+        title: 'Plastering Batch Monitoring',
+        workCompleted: 'Completed 65 sqft external wall plastering.',
+        currentActivity: 'Scaffolding inspection on West elevation.',
+        plannedWorkQtyMilli: 100_000,
+        reportedCompletedQtyMilli: 65_000,
+        qtyUnit: 'sqft',
+        materialShortageNote: 'M-Sand 1 load pending for evening batch',
+        progressClaimKind: 'supervisor_verified',
+        publishImmediately: true,
+      },
+    });
+
+    const summaryRes = await api(
+      'GET',
+      '/api/v1/contractor/monitoring/daily-summary?date=2026-12-04',
+      { cookie: contractorACookie },
+    );
+    expect(summaryRes.status).toBe(200);
+    const summaryJson = await summaryRes.json<{
+      data: {
+        totalActiveSites: number;
+        reportedSitesCount: number;
+        missingReportsCount: number;
+        sitesWithIssuesCount: number;
+        sites: Array<{
+          projectId: string;
+          hasReportToday: boolean;
+          hasMaterialShortage: boolean;
+          latestUpdate: { remainingWorkQtyMilli: number | null; progressClaimKind: string } | null;
+        }>;
+      };
+    }>();
+    expect(summaryJson.data.reportedSitesCount).toBe(1);
+    expect(summaryJson.data.missingReportsCount).toBeGreaterThanOrEqual(1);
+    expect(summaryJson.data.sitesWithIssuesCount).toBe(1);
+    const siteA = summaryJson.data.sites.find((s) => s.projectId === projectAId);
+    expect(siteA?.hasReportToday).toBe(true);
+    expect(siteA?.hasMaterialShortage).toBe(true);
+    expect(siteA?.latestUpdate?.remainingWorkQtyMilli).toBe(35_000);
+    expect(siteA?.latestUpdate?.progressClaimKind).toBe('supervisor_verified');
   });
 });

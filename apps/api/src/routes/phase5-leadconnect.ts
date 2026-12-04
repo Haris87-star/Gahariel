@@ -160,7 +160,7 @@ export function createPhase5LeadConnectRoutes(): Hono<AppEnv> {
         `SELECT p.slug, p.business_display_name, p.description_en, p.description_kn,
                 p.services_json, p.service_areas_json, p.public_phone, p.public_email,
                 p.whatsapp_number, p.languages_json, p.operating_hours, p.portfolio_items_json,
-                p.updated_at, t.city, t.state, t.status AS tenant_status
+                p.testimonials_json, p.updated_at, t.city, t.state, t.status AS tenant_status
          FROM tenant_public_profiles p
          JOIN tenants t ON t.id = p.tenant_id
          WHERE p.slug = ?1 AND p.is_published = 1 AND t.status = 'active'`,
@@ -179,6 +179,7 @@ export function createPhase5LeadConnectRoutes(): Hono<AppEnv> {
         languages_json: string;
         operating_hours: string | null;
         portfolio_items_json: string;
+        testimonials_json?: string;
         updated_at: string;
         city: string;
         state: string;
@@ -192,6 +193,14 @@ export function createPhase5LeadConnectRoutes(): Hono<AppEnv> {
         { messageKn: 'ವ್ಯಾಪಾರ ಪುಟ ಕಂಡುಬಂದಿಲ್ಲ ಅಥವಾ ಇನ್ನೂ ಪ್ರಕಟಿಸಿಲ್ಲ.' },
       );
     }
+
+    const rawPortfolio = JSON.parse(profile.portfolio_items_json || '[]') as Array<
+      Record<string, unknown>
+    >;
+    const publishedPortfolio = rawPortfolio.filter(
+      (item) => item.isVisible !== false && item.customerPublishConsent !== false,
+    );
+    const publishedTestimonials = JSON.parse(profile.testimonials_json || '[]') as unknown[];
 
     return c.json({
       ok: true,
@@ -209,7 +218,9 @@ export function createPhase5LeadConnectRoutes(): Hono<AppEnv> {
           whatsappNumber: profile.whatsapp_number,
           languages: JSON.parse(profile.languages_json || '["kn","en"]') as string[],
           operatingHours: profile.operating_hours,
-          portfolioItems: JSON.parse(profile.portfolio_items_json || '[]') as unknown[],
+          portfolioItems: publishedPortfolio,
+          testimonials: publishedTestimonials,
+          mediaUploadsEnabled: c.env?.STORAGE_MODE !== 'deferred',
           city: profile.city,
           state: profile.state,
           updatedAt: profile.updated_at,
@@ -345,6 +356,7 @@ export function createPhase5LeadConnectRoutes(): Hono<AppEnv> {
             languages_json: string;
             operating_hours: string | null;
             portfolio_items_json: string;
+            testimonials_json?: string;
             version: number;
             updated_at: string;
           }>(),
@@ -376,6 +388,7 @@ export function createPhase5LeadConnectRoutes(): Hono<AppEnv> {
                 languages: JSON.parse(profile.languages_json || '["kn","en"]') as string[],
                 operatingHours: profile.operating_hours,
                 portfolioItems: JSON.parse(profile.portfolio_items_json || '[]') as unknown[],
+                testimonials: JSON.parse(profile.testimonials_json || '[]') as unknown[],
                 version: profile.version,
                 updatedAt: profile.updated_at,
               }
@@ -427,8 +440,8 @@ export function createPhase5LeadConnectRoutes(): Hono<AppEnv> {
               `INSERT INTO tenant_public_profiles
                (id, tenant_id, slug, is_published, business_display_name, description_en, description_kn,
                 services_json, service_areas_json, public_phone, public_email, whatsapp_number,
-                languages_json, operating_hours, portfolio_items_json, version, updated_by, created_at, updated_at)
-               VALUES (?1, ?2, ?3, 0, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, 1, ?15, ?16, ?16)`,
+                languages_json, operating_hours, portfolio_items_json, testimonials_json, version, updated_by, created_at, updated_at)
+               VALUES (?1, ?2, ?3, 0, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, 1, ?16, ?17, ?17)`,
             )
             .bind(
               profileId,
@@ -445,6 +458,7 @@ export function createPhase5LeadConnectRoutes(): Hono<AppEnv> {
               JSON.stringify(body.languages),
               body.operatingHours ?? null,
               JSON.stringify(body.portfolioItems),
+              JSON.stringify(body.testimonials),
               user.id,
               nowIso,
             ),
@@ -478,8 +492,8 @@ export function createPhase5LeadConnectRoutes(): Hono<AppEnv> {
              SET slug = ?1, business_display_name = ?2, description_en = ?3, description_kn = ?4,
                  services_json = ?5, service_areas_json = ?6, public_phone = ?7, public_email = ?8,
                  whatsapp_number = ?9, languages_json = ?10, operating_hours = ?11,
-                 portfolio_items_json = ?12, version = ?13, updated_by = ?14, updated_at = ?15
-             WHERE id = ?16 AND tenant_id = ?17 AND version = ?18`,
+                 portfolio_items_json = ?12, testimonials_json = ?13, version = ?14, updated_by = ?15, updated_at = ?16
+             WHERE id = ?17 AND tenant_id = ?18 AND version = ?19`,
           )
           .bind(
             cleanSlug,
@@ -494,6 +508,7 @@ export function createPhase5LeadConnectRoutes(): Hono<AppEnv> {
             JSON.stringify(body.languages),
             body.operatingHours ?? null,
             JSON.stringify(body.portfolioItems),
+            JSON.stringify(body.testimonials),
             nextVersion,
             user.id,
             nowIso,

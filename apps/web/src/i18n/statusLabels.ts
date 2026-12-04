@@ -247,6 +247,46 @@ const STATUS_LABELS: Record<string, { en: HumanStatus; kn: HumanStatus }> = {
     en: { label: 'Marked as spam', tone: 'critical' },
     kn: { label: 'ಸ್ಪ್ಯಾಮ್ ಗುರುತು', tone: 'critical' },
   },
+  prepared: {
+    en: { label: 'Prepared for review', tone: 'bronze' },
+    kn: { label: 'ಸಿದ್ಧಪಡಿಸಲಾಗಿದೆ', tone: 'bronze' },
+  },
+  shortlisted: {
+    en: { label: 'Shortlisted', tone: 'bronze' },
+    kn: { label: 'ಆಯ್ಕೆಪಟ್ಟಿಯಲ್ಲಿದೆ', tone: 'bronze' },
+  },
+  negotiation: {
+    en: { label: 'In negotiation', tone: 'attention' },
+    kn: { label: 'ಮಾತುಕತೆ ಹಂತದಲ್ಲಿದೆ', tone: 'attention' },
+  },
+  won: {
+    en: { label: 'Bid won', tone: 'verified' },
+    kn: { label: 'ಬಿಡ್ ಗೆದ್ದಿದೆ', tone: 'verified' },
+  },
+  unsuccessful: {
+    en: { label: 'Unsuccessful', tone: 'neutral' },
+    kn: { label: 'ಆಯ್ಕೆಯಾಗಲಿಲ್ಲ', tone: 'neutral' },
+  },
+  expired: {
+    en: { label: 'Expired', tone: 'neutral' },
+    kn: { label: 'ಅವಧಿ ಮುಗಿದಿದೆ', tone: 'neutral' },
+  },
+  contractor_reported: {
+    en: { label: 'Contractor-reported', tone: 'neutral' },
+    kn: { label: 'ಗುತ್ತಿಗೆದಾರರು ವರದಿ ಮಾಡಿದ್ದು', tone: 'neutral' },
+  },
+  supervisor_verified: {
+    en: { label: 'Supervisor-verified', tone: 'verified' },
+    kn: { label: 'ಎಂಜಿನಿಯರ್ ದೃಢೀಕರಿಸಿದ್ದು', tone: 'verified' },
+  },
+  nirmaan_recorded: {
+    en: { label: 'Recorded on Nirmaan Nexus', tone: 'verified' },
+    kn: { label: 'ನಿರ್ಮಾಣ್ ನೆಕ್ಸಸ್‌ನಲ್ಲಿ ದಾಖಲಾಗಿದೆ', tone: 'verified' },
+  },
+  ongoing: {
+    en: { label: 'Ongoing site work', tone: 'bronze' },
+    kn: { label: 'ನಡೆಯುತ್ತಿರುವ ಕೆಲಸ', tone: 'bronze' },
+  },
 };
 
 export function humanizeStatus(rawStatus: string, locale: Locale): HumanStatus {

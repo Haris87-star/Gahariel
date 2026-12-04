@@ -1,6 +1,13 @@
 import { RESERVED_PUBLIC_SLUGS } from '@nirmaan/schemas';
 import { assertSafePaise, mulDivHalfUp } from './money.js';
-import { DomainRuleError, summarizeProjectPayments, type PaymentRecordInput } from './phase3.js';
+import {
+  calculateQuotationTotals,
+  DomainRuleError,
+  summarizeProjectPayments,
+  type CalculatedQuotationLine,
+  type PaymentRecordInput,
+  type QuotationLineInput,
+} from './phase3.js';
 
 export interface StageInvoiceInput {
   id: string;
@@ -314,4 +321,159 @@ export function normalizePublicBusinessSlug(raw: string): string {
     throw new DomainRuleError('RESERVED_PUBLIC_SLUG', 'This public URL slug is reserved.');
   }
   return normalized;
+}
+
+export type CompetitiveBidLifecycleStatus =
+  | 'draft'
+  | 'prepared'
+  | 'submitted'
+  | 'shortlisted'
+  | 'negotiation'
+  | 'won'
+  | 'unsuccessful'
+  | 'withdrawn'
+  | 'expired';
+
+export interface CompetitiveBidEconomicsInput {
+  items: readonly QuotationLineInput[];
+  contingencyPaise?: number;
+  discountPaise?: number;
+  taxMode: 'none' | 'exclusive_flat' | 'exclusive_itemized';
+  flatTaxBps: number;
+}
+
+export interface CompetitiveBidEconomicsResult {
+  lines: CalculatedQuotationLine[];
+  subtotalPaise: number;
+  taxPaise: number;
+  totalPaise: number;
+  estimatedInternalCostPaise: number;
+  contingencyPaise: number;
+  breakEvenPaise: number;
+  estimatedMarginPaise: number;
+  estimatedMarginBps: number;
+  isBelowCost: boolean;
+}
+
+/**
+ * Deterministic ProfitGuard-aligned pre-contract economics for standalone competitive bids.
+ * Uses integer paise only; never fabricates competitor rates or win probabilities.
+ */
+export function calculateCompetitiveBidEconomics(
+  input: CompetitiveBidEconomicsInput,
+): CompetitiveBidEconomicsResult {
+  const contingencyPaise = assertSafePaise(input.contingencyPaise ?? 0, 'contingency_paise');
+  if (contingencyPaise < 0) {
+    throw new DomainRuleError('NEGATIVE_CONTINGENCY', 'Contingency allowance cannot be negative.');
+  }
+
+  const qt = calculateQuotationTotals({
+    items: input.items,
+    labourChargesPaise: 0,
+    materialChargesPaise: 0,
+    subcontractChargesPaise: 0,
+    discountPaise: input.discountPaise ?? 0,
+    taxMode: input.taxMode,
+    taxBps: input.flatTaxBps,
+  });
+
+  const breakEvenPaise = assertSafePaise(
+    qt.estimatedInternalCostPaise + contingencyPaise,
+    'bid_break_even_paise',
+  );
+  const estimatedMarginPaise = assertSafePaise(
+    qt.subtotalPaise - breakEvenPaise,
+    'bid_margin_paise',
+  );
+  const estimatedMarginBps =
+    qt.subtotalPaise > 0
+      ? mulDivHalfUp(Math.abs(estimatedMarginPaise), 10_000, qt.subtotalPaise) *
+        (estimatedMarginPaise < 0 ? -1 : 1)
+      : 0;
+  const isBelowCost = qt.subtotalPaise < breakEvenPaise;
+
+  return {
+    lines: qt.lines,
+    subtotalPaise: qt.subtotalPaise,
+    taxPaise: qt.taxPaise,
+    totalPaise: qt.totalPaise,
+    estimatedInternalCostPaise: qt.estimatedInternalCostPaise,
+    contingencyPaise,
+    breakEvenPaise,
+    estimatedMarginPaise,
+    estimatedMarginBps,
+    isBelowCost,
+  };
+}
+
+export const ALLOWED_COMPETITIVE_BID_TRANSITIONS: Record<
+  CompetitiveBidLifecycleStatus,
+  readonly CompetitiveBidLifecycleStatus[]
+> = {
+  draft: ['prepared', 'withdrawn', 'expired'],
+  prepared: ['draft', 'submitted', 'withdrawn', 'expired'],
+  submitted: ['shortlisted', 'negotiation', 'won', 'unsuccessful', 'withdrawn', 'expired'],
+  shortlisted: ['negotiation', 'won', 'unsuccessful', 'withdrawn', 'expired'],
+  negotiation: ['won', 'unsuccessful', 'withdrawn', 'expired'],
+  won: [],
+  unsuccessful: [],
+  withdrawn: [],
+  expired: [],
+};
+
+/**
+ * Validates allowed state transitions across the 9-state competitive bidding pipeline.
+ */
+export function assertCompetitiveBidTransition(
+  current: CompetitiveBidLifecycleStatus,
+  target: CompetitiveBidLifecycleStatus,
+): void {
+  const allowed = ALLOWED_COMPETITIVE_BID_TRANSITIONS[current] ?? [];
+  if (!allowed.includes(target)) {
+    throw new DomainRuleError(
+      'INVALID_BID_TRANSITION',
+      `Competitive bid cannot move from ${current} to ${target}.`,
+    );
+  }
+}
+
+export interface DailySiteWorkQuantitiesResult {
+  plannedWorkQtyMilli: number | null;
+  reportedCompletedQtyMilli: number | null;
+  remainingWorkQtyMilli: number | null;
+  overReported: boolean;
+}
+
+/**
+ * Computes non-negative remaining daily site work quantity without fabricating completion metrics.
+ */
+export function computeDailySiteWorkQuantities(params: {
+  plannedWorkQtyMilli?: number | null;
+  reportedCompletedQtyMilli?: number | null;
+}): DailySiteWorkQuantitiesResult {
+  const planned = params.plannedWorkQtyMilli ?? null;
+  const completed = params.reportedCompletedQtyMilli ?? null;
+  if (planned !== null && planned < 0) {
+    throw new DomainRuleError('NEGATIVE_PLANNED_QTY', 'Planned work quantity cannot be negative.');
+  }
+  if (completed !== null && completed < 0) {
+    throw new DomainRuleError(
+      'NEGATIVE_COMPLETED_QTY',
+      'Reported completed quantity cannot be negative.',
+    );
+  }
+  if (planned === null || completed === null) {
+    return {
+      plannedWorkQtyMilli: planned,
+      reportedCompletedQtyMilli: completed,
+      remainingWorkQtyMilli: planned,
+      overReported: false,
+    };
+  }
+  return {
+    plannedWorkQtyMilli: planned,
+    reportedCompletedQtyMilli: completed,
+    remainingWorkQtyMilli: Math.max(0, planned - completed),
+    overReported: completed > planned,
+  };
 }

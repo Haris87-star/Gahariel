@@ -147,6 +147,12 @@ test.describe('Phase 5 ClientConnect, LeadConnect, Simplicity-First UX & Vision 
     await contractorPage
       .getByLabel(/Service Areas \(comma-separated\)/i)
       .fill('Bengaluru South, Mysuru');
+    await contractorPage.getByLabel(/Add Work Example Title/i).fill('Jayanagar Heritage Home');
+    await contractorPage
+      .getByLabel(/Public Summary/i)
+      .fill('Completed pre-Nirmaan G+2 stone masonry villa.');
+    await contractorPage.getByRole('button', { name: /Add Work Item/i }).click();
+    await expect(contractorPage.getByText('Jayanagar Heritage Home')).toBeVisible();
     await contractorPage.getByRole('button', { name: /Save Business Profile Draft/i }).click();
     await expect(contractorPage.getByText(/Unpublished Draft/i)).toBeVisible();
 
@@ -160,19 +166,27 @@ test.describe('Phase 5 ClientConnect, LeadConnect, Simplicity-First UX & Vision 
       anonPage.getByText(/unavailable|not currently published|not found/i),
     ).toBeVisible();
 
-    // Now Publish from Contractor LeadConnect console
+    // Now Publish from Contractor LeadConnect console & verify QR Code toggle
     await contractorPage.getByRole('button', { name: /Publish Business Profile/i }).click();
     await expect(contractorPage.getByText(/^Published$/i).first()).toBeVisible();
+    await contractorPage.getByRole('button', { name: /QR Code/i }).click();
+    await expect(
+      contractorPage.getByRole('img', { name: /QR code for Kaveri Builders/i }),
+    ).toBeVisible();
     await contractorPage.screenshot({
       path: path.join(SCREENSHOT_DIR, '04-contractor-leadconnect-desktop.png'),
       fullPage: true,
     });
 
-    // 5. Public Business Profile (/b/:slug) — Verify No Fake Ratings/Testimonials + Submit Public Enquiry
+    // 5. Public Business Profile (/b/:slug) — Verify Portfolio + No Fake Ratings + QR + Submit Enquiry
     await anonPage.goto(`/b/${businessSlug}`);
     await anonPage.evaluate(() => document.fonts.ready);
     await anonPage.getByRole('button', { name: 'EN', exact: true }).click();
     await expect(anonPage.getByRole('heading', { name: 'Kaveri Builders & Civil' })).toBeVisible();
+    await expect(anonPage.getByText('Jayanagar Heritage Home')).toBeVisible();
+    await expect(anonPage.getByText(/Contractor-reported/i)).toBeVisible();
+    await anonPage.getByRole('button', { name: /Profile QR/i }).click();
+    await expect(anonPage.getByRole('img', { name: /QR code for Kaveri Builders/i })).toBeVisible();
     const publicText = await anonPage.locator('main').innerText();
     expect(publicText).not.toMatch(/4\.9\/5|500\+|100% satisfaction|testimonial/i);
 
@@ -312,8 +326,12 @@ test.describe('Phase 5 ClientConnect, LeadConnect, Simplicity-First UX & Vision 
     await contractorPage
       .getByLabel(/Private Internal Site Notes/i)
       .fill('SECRET_CONTRACTOR_NOTE_DO_NOT_LEAK');
+    await contractorPage.getByLabel(/Planned Work Qty/i).fill('100');
+    await contractorPage.getByLabel(/Completed Work Qty/i).fill('65');
+    await contractorPage.getByLabel(/Material Shortage Alert/i).fill('20mm aggregate low');
     await contractorPage.getByRole('button', { name: /Publish to Homeowner/i }).click();
     await expect(contractorPage.getByText('Foundation & Plinth Completed')).toBeVisible();
+    await expect(contractorPage.getByText(/Remaining:\s*35\.0/i)).toBeVisible();
 
     // Expand Stage Payment Requests & issue ₹1,00,000 request
     await contractorPage.locator('summary', { hasText: /Stage Payment Requests/i }).click();
@@ -413,6 +431,41 @@ test.describe('Phase 5 ClientConnect, LeadConnect, Simplicity-First UX & Vision 
     await expect(
       custPage.getByText(/unable to load|denied|ಪ್ರವೇಶ|ಸಾಧ್ಯವಾಗಲಿಲ್ಲ|ಅನುಮತಿ/i).first(),
     ).toBeVisible();
+
+    // 14. Verify Remote Monitoring Evening Summary + Document Studio Templates + Standalone Below-Cost Bid on /app/contractor & /app/contractor/quotes
+    await contractorPage.goto('/app/contractor');
+    const monSummary = contractorPage.locator('summary', { hasText: /Remote Daily Monitoring/i });
+    await expect(monSummary).toBeVisible();
+    await monSummary.click();
+    await expect(contractorPage.getByText(/Reported today/i).first()).toBeVisible();
+
+    await contractorPage.goto('/app/contractor/quotes');
+    const studioDetails = contractorPage.locator('details', {
+      hasText: /Document Studio Reusable Templates/i,
+    });
+    await studioDetails.locator('summary').click();
+    await studioDetails.getByLabel(/Header Business Name/i).fill('Kaveri Builders Letterhead');
+    await studioDetails.getByRole('button', { name: /Save Document Template/i }).click();
+    await expect(studioDetails.getByText('Kaveri Builders Letterhead').first()).toBeVisible();
+
+    const bidDetails = contractorPage.locator('details', {
+      hasText: /Competitive Quotes & Standalone Tenders/i,
+    });
+    await bidDetails.locator('summary').click();
+    await bidDetails.getByLabel(/Bid Title/i).fill('Whitefield Commercial Compound');
+    await bidDetails.getByLabel(/Prospect \/ Client Name/i).fill('Meenakshi Logistics');
+    await bidDetails.getByLabel(/Tender Scope Summary/i).fill('Precast boundary compound wall.');
+    await bidDetails.getByLabel(/^Bid Qty$/i).fill('100');
+    await bidDetails.getByLabel(/Bid Unit Rate \(₹\)/i).fill('150');
+    await bidDetails.getByLabel(/Est\. Cost \(₹\)/i).fill('200');
+    await bidDetails.getByRole('button', { name: /Save Standalone Bid Draft/i }).click();
+    await expect(
+      bidDetails.getByText(/Private ProfitGuard Warning: Below-Cost Bid Detected/i),
+    ).toBeVisible();
+    await bidDetails.getByRole('button', { name: /Mark Prepared/i }).click();
+    await expect(bidDetails.getByRole('button', { name: /Submit & Lock Bid/i })).toBeVisible();
+    await bidDetails.getByRole('button', { name: /Submit & Lock Bid/i }).click();
+    await expect(bidDetails.getByRole('button', { name: /Mark Won/i })).toBeVisible();
 
     await custCtx.close();
     await contractorCtx.close();

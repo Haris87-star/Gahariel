@@ -25,6 +25,7 @@ import {
 import { PreferencesProvider } from '../../apps/web/src/state/PreferencesContext.js';
 import { AuthProvider } from '../../apps/web/src/state/AuthContext.js';
 import { humanizeRole, humanizeStatus } from '../../apps/web/src/i18n/statusLabels.js';
+import { buildQrMatrix } from '../../apps/web/src/lib/qrSvg.js';
 import PublicLandingPage from '../../apps/web/src/routes/PublicLandingPage.js';
 import ContractorShell from '../../apps/web/src/routes/shells/ContractorShell.js';
 import * as devMode from '../../apps/web/src/config/devMode.js';
@@ -207,5 +208,19 @@ describe('Design System Primitives, Routing, i18n, and Production Preview Bounda
     expect(humanizeStatus('contractor_approved', 'kn').label).toBe('ಮನೆ ಮಾಲೀಕರ ಒಪ್ಪಿಗೆಗೆ ಬಾಕಿ');
     expect(humanizeRole('customer', 'en')).toBe('Homeowner');
     expect(humanizeRole('customer', 'kn')).toBe('ಮನೆ ಮಾಲೀಕ');
+  });
+
+  it('builds valid square QR matrices with standard finder patterns for public profile URLs', () => {
+    const qr = buildQrMatrix(
+      'https://nirmaan-nexus-staging.nirmaan-api.workers.dev/b/kaveri-builders',
+    );
+    expect(qr.size).toBeGreaterThanOrEqual(21);
+    expect(qr.modules).toHaveLength(qr.size);
+    expect(qr.modules[0]).toHaveLength(qr.size);
+    // Top-left, top-right, bottom-left 7x7 finder outer corners & center must be dark
+    expect(qr.modules[0]![0]).toBe(true);
+    expect(qr.modules[3]![3]).toBe(true);
+    expect(qr.modules[0]![qr.size - 1]).toBe(true);
+    expect(qr.modules[qr.size - 1]![0]).toBe(true);
   });
 });

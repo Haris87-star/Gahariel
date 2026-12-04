@@ -261,6 +261,7 @@ describe('Phase 2 D1 Migrations, Concurrency Triggers, WebAuthn Auth & Multi-Ten
     await applySqlFile(db, path.resolve('db/migrations/0003_phase3_contractor_core.sql'));
     await applySqlFile(db, path.resolve('db/migrations/0004_phase4_scopelock_profitguard.sql'));
     await applySqlFile(db, path.resolve('db/migrations/0005_phase5_clientconnect_leadconnect.sql'));
+    await applySqlFile(db, path.resolve('db/migrations/0006_phase5_extensions.sql'));
 
     env = {
       DB: db,
@@ -319,13 +320,13 @@ describe('Phase 2 D1 Migrations, Concurrency Triggers, WebAuthn Auth & Multi-Ten
     return json.data.csrfToken;
   }
 
-  it('verifies all 60 application tables exist cleanly on migrated empty DB', async () => {
+  it('verifies all 63 application tables exist cleanly on migrated empty DB', async () => {
     const tables = await db
       .prepare(
         `SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%'`,
       )
       .all<{ name: string }>();
-    expect(tables.results.length).toBe(60);
+    expect(tables.results.length).toBe(63);
   });
 
   it('blocks duplicate/cross-tenant project membership FK via trigger and composite key', async () => {
