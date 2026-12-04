@@ -190,8 +190,8 @@ export const publicProfilePortfolioItemSchema = z.object({
   verificationLabel: z
     .enum(['contractor_reported', 'nirmaan_recorded'])
     .default('contractor_reported'),
-  customerPublishConsent: z.boolean().default(true),
-  isVisible: z.boolean().default(true),
+  customerPublishConsent: z.boolean().default(false),
+  isVisible: z.boolean().default(false),
 });
 
 export const publicProfileTestimonialSchema = z.object({

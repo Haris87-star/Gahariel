@@ -99,9 +99,14 @@ export function createPhase5ClientConnectRoutes(): Hono<AppEnv> {
       const unreadRes = await db
         .prepare(
           `SELECT id, project_id, event_key, title, title_kn, body, body_kn, entity_type, entity_id, params_json, read_at, created_at
-             FROM notifications
-             WHERE tenant_id = ?1 AND user_id = ?2
-             ORDER BY created_at DESC LIMIT 12`,
+             FROM notifications n
+             WHERE n.tenant_id = ?1 AND n.user_id = ?2
+               AND (n.project_id IS NULL OR EXISTS (
+                 SELECT 1 FROM project_memberships pm
+                 WHERE pm.tenant_id = n.tenant_id AND pm.project_id = n.project_id
+                   AND pm.user_id = n.user_id AND pm.status = 'active'
+               ))
+             ORDER BY n.created_at DESC LIMIT 12`,
         )
         .bind(active.tenantId, user.id)
         .all();
@@ -214,9 +219,14 @@ export function createPhase5ClientConnectRoutes(): Hono<AppEnv> {
         db
           .prepare(
             `SELECT id, project_id, event_key, title, title_kn, body, body_kn, entity_type, entity_id, params_json, read_at, created_at
-               FROM notifications
-               WHERE tenant_id = ?1 AND user_id = ?2
-               ORDER BY created_at DESC LIMIT 12`,
+               FROM notifications n
+               WHERE n.tenant_id = ?1 AND n.user_id = ?2
+                 AND (n.project_id IS NULL OR EXISTS (
+                   SELECT 1 FROM project_memberships pm
+                   WHERE pm.tenant_id = n.tenant_id AND pm.project_id = n.project_id
+                     AND pm.user_id = n.user_id AND pm.status = 'active'
+                 ))
+               ORDER BY n.created_at DESC LIMIT 12`,
           )
           .bind(active.tenantId, user.id)
           .all(),
@@ -725,20 +735,6 @@ export function createPhase5ClientConnectRoutes(): Hono<AppEnv> {
       const quoteId = c.req.param('quoteId');
       const body = await parseValidatedJson(c, customerQuotationDecisionSchema);
 
-      const endpoint = `/api/v1/quotations/${quoteId}/customer-decision`;
-      const idem = await resolveIdempotency({
-        db,
-        tenantId: active.tenantId,
-        userId: user.id,
-        endpoint,
-        clientMutationId: body.clientMutationId,
-        headerKey: c.req.header('idempotency-key'),
-        payload: body,
-      });
-      if (idem.cached) {
-        return c.json(idem.cached.body, idem.cached.status as 200);
-      }
-
       const quote = await db
         .prepare(`SELECT * FROM quotations WHERE id = ?1 AND tenant_id = ?2`)
         .bind(quoteId, active.tenantId)
@@ -761,6 +757,20 @@ export function createPhase5ClientConnectRoutes(): Hono<AppEnv> {
         throw new ApiHttpError(404, 'QUOTATION_NOT_FOUND', 'Quotation not found.');
       }
       await verifyProjectAccess(db, active.tenantId, user.id, active.roleCode, quote.project_id);
+
+      const endpoint = `/api/v1/quotations/${quoteId}/customer-decision`;
+      const idem = await resolveIdempotency({
+        db,
+        tenantId: active.tenantId,
+        userId: user.id,
+        endpoint,
+        clientMutationId: body.clientMutationId,
+        headerKey: c.req.header('idempotency-key'),
+        payload: body,
+      });
+      if (idem.cached) {
+        return c.json(idem.cached.body, idem.cached.status as 200);
+      }
 
       if (quote.version !== body.expectedVersion) {
         throw new ApiHttpError(
@@ -989,20 +999,6 @@ export function createPhase5ClientConnectRoutes(): Hono<AppEnv> {
       const quoteId = c.req.param('quoteId');
       const body = await parseValidatedJson(c, quotationConvertContractSchema);
 
-      const endpoint = `/api/v1/quotations/${quoteId}/convert-to-contract`;
-      const idem = await resolveIdempotency({
-        db,
-        tenantId: active.tenantId,
-        userId: user.id,
-        endpoint,
-        clientMutationId: body.clientMutationId,
-        headerKey: c.req.header('idempotency-key'),
-        payload: body,
-      });
-      if (idem.cached) {
-        return c.json(idem.cached.body, idem.cached.status as 201);
-      }
-
       const quote = await db
         .prepare(`SELECT * FROM quotations WHERE id = ?1 AND tenant_id = ?2`)
         .bind(quoteId, active.tenantId)
@@ -1027,6 +1023,20 @@ export function createPhase5ClientConnectRoutes(): Hono<AppEnv> {
         throw new ApiHttpError(404, 'QUOTATION_NOT_FOUND', 'Quotation not found.');
       }
       await verifyProjectAccess(db, active.tenantId, user.id, active.roleCode, quote.project_id);
+
+      const endpoint = `/api/v1/quotations/${quoteId}/convert-to-contract`;
+      const idem = await resolveIdempotency({
+        db,
+        tenantId: active.tenantId,
+        userId: user.id,
+        endpoint,
+        clientMutationId: body.clientMutationId,
+        headerKey: c.req.header('idempotency-key'),
+        payload: body,
+      });
+      if (idem.cached) {
+        return c.json(idem.cached.body, idem.cached.status as 201);
+      }
 
       if (quote.status !== 'customer_approved') {
         throw new ApiHttpError(
@@ -1093,10 +1103,22 @@ export function createPhase5ClientConnectRoutes(): Hono<AppEnv> {
       const contractNumber = `CT-${year}-${String((countRow?.cnt ?? 0) + 1).padStart(3, '0')}`;
       const contractId = `ctr_${crypto.randomUUID()}`;
       const nowIso = new Date().toISOString();
+      let hasActiveApprovingCustomer = false;
+      if (quote.approved_by_user_id && quote.approved_at && quote.approved_by_user_id !== user.id) {
+        const activeApprover = await db
+          .prepare(
+            `SELECT id FROM project_memberships
+             WHERE tenant_id = ?1 AND project_id = ?2 AND user_id = ?3
+               AND project_role = 'customer' AND status = 'active'`,
+          )
+          .bind(active.tenantId, quote.project_id, quote.approved_by_user_id)
+          .first<{ id: string }>();
+        hasActiveApprovingCustomer = Boolean(activeApprover);
+      }
       const canFinalizeDirectly =
         body.finalizeImmediately &&
         (active.roleCode === 'contractor_owner' || active.roleCode === 'contractor_manager') &&
-        Boolean(quote.approved_by_user_id);
+        hasActiveApprovingCustomer;
 
       const title =
         body.title ?? `Agreement for ${quote.quote_number} (Rev ${quote.revision_number})`;
@@ -1207,7 +1229,7 @@ export function createPhase5ClientConnectRoutes(): Hono<AppEnv> {
         }),
       ];
 
-      if (canFinalizeDirectly && versionId && quote.approved_by_user_id) {
+      if (canFinalizeDirectly && versionId && quote.approved_by_user_id && quote.approved_at) {
         batch.push(
           db
             .prepare(
@@ -1231,7 +1253,7 @@ export function createPhase5ClientConnectRoutes(): Hono<AppEnv> {
               user.id,
               nowIso,
               quote.approved_by_user_id,
-              quote.approved_at ?? nowIso,
+              quote.approved_at,
               contentSha256,
             ),
         );
@@ -1350,33 +1372,94 @@ export function createPhase5ClientConnectRoutes(): Hono<AppEnv> {
             'Your contractor must countersign and activate the agreement draft first.',
           );
         }
-        let customerApproverId = user.id;
-        let customerApprovedAt = nowIso;
-        let items: unknown[] = [];
-        if (contract.source_quotation_id) {
-          const [qRow, qItems] = await Promise.all([
-            db
-              .prepare(
-                `SELECT approved_by_user_id, approved_at FROM quotations WHERE id = ?1 AND tenant_id = ?2`,
-              )
-              .bind(contract.source_quotation_id, active.tenantId)
-              .first<{ approved_by_user_id: string | null; approved_at: string | null }>(),
-            db
-              .prepare(
-                `SELECT sort_order, category, description, description_kn, unit,
-                        quantity_milli, unit_rate_paise, tax_bps, line_subtotal_paise,
-                        line_tax_paise, line_total_paise
-                 FROM quotation_items WHERE tenant_id = ?1 AND quotation_id = ?2 ORDER BY sort_order ASC`,
-              )
-              .bind(active.tenantId, contract.source_quotation_id)
-              .all(),
-          ]);
-          if (qRow?.approved_by_user_id) {
-            customerApproverId = qRow.approved_by_user_id;
-            customerApprovedAt = qRow.approved_at ?? nowIso;
-          }
-          items = qItems.results ?? [];
+        if (!contract.source_quotation_id) {
+          throw new ApiHttpError(
+            409,
+            'CUSTOMER_ACCEPTANCE_REQUIRED',
+            'In-app agreement activation requires a customer-approved source quotation or direct homeowner acceptance.',
+          );
         }
+
+        const [qRow, qItems] = await Promise.all([
+          db
+            .prepare(
+              `SELECT project_id, status, total_paise, terms_exclusions, payment_schedule_json,
+                      accepted_snapshot_sha256, approved_by_user_id, approved_at
+               FROM quotations WHERE id = ?1 AND tenant_id = ?2`,
+            )
+            .bind(contract.source_quotation_id, active.tenantId)
+            .first<{
+              project_id: string;
+              status: string;
+              total_paise: number;
+              terms_exclusions: string | null;
+              payment_schedule_json: string;
+              accepted_snapshot_sha256: string | null;
+              approved_by_user_id: string | null;
+              approved_at: string | null;
+            }>(),
+          db
+            .prepare(
+              `SELECT sort_order, category, description, description_kn, unit,
+                      quantity_milli, unit_rate_paise, tax_bps, line_subtotal_paise,
+                      line_tax_paise, line_total_paise
+               FROM quotation_items WHERE tenant_id = ?1 AND quotation_id = ?2 ORDER BY sort_order ASC`,
+            )
+            .bind(active.tenantId, contract.source_quotation_id)
+            .all(),
+        ]);
+
+        if (
+          !qRow ||
+          qRow.project_id !== contract.project_id ||
+          qRow.status !== 'customer_approved' ||
+          !qRow.approved_by_user_id ||
+          !qRow.approved_at ||
+          !qRow.accepted_snapshot_sha256
+        ) {
+          throw new ApiHttpError(
+            409,
+            'CUSTOMER_ACCEPTANCE_REQUIRED',
+            'Genuine homeowner approval on the source quotation is required before activating SmartContract v1.',
+          );
+        }
+        if (qRow.approved_by_user_id === user.id) {
+          throw new ApiHttpError(
+            403,
+            'CUSTOMER_IMPERSONATION_FORBIDDEN',
+            'Contractor accounts cannot stand in for homeowner approval.',
+          );
+        }
+        const activeCustomerApprover = await db
+          .prepare(
+            `SELECT id FROM project_memberships
+             WHERE tenant_id = ?1 AND project_id = ?2 AND user_id = ?3
+               AND project_role = 'customer' AND status = 'active'`,
+          )
+          .bind(active.tenantId, contract.project_id, qRow.approved_by_user_id)
+          .first<{ id: string }>();
+        if (!activeCustomerApprover) {
+          throw new ApiHttpError(
+            403,
+            'CUSTOMER_ACCESS_REVOKED',
+            'Approving customer no longer holds active access to this project; fresh approval is required.',
+          );
+        }
+        if (
+          contract.agreed_amount_paise !== qRow.total_paise ||
+          (contract.payment_schedule_json || '[]') !== (qRow.payment_schedule_json || '[]') ||
+          (contract.exclusions ?? null) !== (qRow.terms_exclusions ?? null)
+        ) {
+          throw new ApiHttpError(
+            409,
+            'CONTRACT_TERMS_MISMATCH_REQUIRES_CUSTOMER_APPROVAL',
+            'Agreement terms or amount differ from the accepted quotation; fresh homeowner approval is required.',
+          );
+        }
+
+        const customerApproverId = qRow.approved_by_user_id;
+        const customerApprovedAt = qRow.approved_at;
+        const items = qItems.results ?? [];
 
         const versionId = `ctv_${crypto.randomUUID()}`;
         nextCurrentVersionId = versionId;
@@ -2189,7 +2272,7 @@ export function createPhase5ClientConnectRoutes(): Hono<AppEnv> {
         .prepare(
           `SELECT id, current_version_id, agreed_amount_paise, contract_stage
            FROM contracts
-           WHERE tenant_id = ?1 AND project_id = ?2 AND contract_stage IN ('issued','accepted_in_app','externally_agreed')
+           WHERE tenant_id = ?1 AND project_id = ?2 AND contract_stage IN ('accepted_in_app','externally_agreed')
            ORDER BY updated_at DESC LIMIT 1`,
         )
         .bind(active.tenantId, projectId)
@@ -2200,13 +2283,37 @@ export function createPhase5ClientConnectRoutes(): Hono<AppEnv> {
           contract_stage: string;
         }>();
 
-      const resolvedContractVersionId = body.contractVersionId ?? contractRow?.current_version_id;
-      if (!resolvedContractVersionId) {
+      if (!contractRow || !contractRow.current_version_id) {
         throw new ApiHttpError(
           409,
-          'CONTRACT_VERSION_REQUIRED',
-          'Issue or finalize SmartContract v1 before creating stage payment requests.',
+          'CONTRACT_ACCEPTANCE_REQUIRED',
+          'An accepted SmartContract v1 is required before issuing stage payment requests.',
         );
+      }
+
+      if (body.contractVersionId && body.contractVersionId !== contractRow.current_version_id) {
+        throw new ApiHttpError(
+          409,
+          'CONTRACT_VERSION_INVALID',
+          'Supplied contractVersionId is missing, superseded, or belongs to another project.',
+        );
+      }
+      const resolvedContractVersionId = contractRow.current_version_id;
+
+      if (body.milestoneId) {
+        const msRow = await db
+          .prepare(
+            `SELECT id FROM project_milestones WHERE id = ?1 AND tenant_id = ?2 AND project_id = ?3`,
+          )
+          .bind(body.milestoneId, active.tenantId, projectId)
+          .first<{ id: string }>();
+        if (!msRow) {
+          throw new ApiHttpError(
+            404,
+            'MILESTONE_NOT_FOUND',
+            'Referenced milestone was not found in this project.',
+          );
+        }
       }
 
       const existingSumRow = await db
@@ -2814,29 +2921,47 @@ export function createPhase5ClientConnectRoutes(): Hono<AppEnv> {
       });
     }
 
-    const rows = await db
-      .prepare(
-        `SELECT id, project_id, event_key, title, title_kn, body, body_kn, entity_type, entity_id,
-                params_json, read_at, created_at
-         FROM notifications
-         WHERE tenant_id = ?1 AND user_id = ?2
-         ORDER BY created_at DESC LIMIT 40`,
-      )
-      .bind(tenantScope, user.id)
-      .all<{
-        id: string;
-        project_id: string | null;
-        event_key: string | null;
-        title: string;
-        title_kn: string | null;
-        body: string;
-        body_kn: string | null;
-        entity_type: string | null;
-        entity_id: string | null;
-        params_json: string | null;
-        read_at: string | null;
-        created_at: string;
-      }>();
+    const activeAccessFilter = isTenantWideRole(active.roleCode)
+      ? ''
+      : `AND (n.project_id IS NULL OR EXISTS (
+           SELECT 1 FROM project_memberships pm
+           WHERE pm.tenant_id = n.tenant_id AND pm.project_id = n.project_id
+             AND pm.user_id = n.user_id AND pm.status = 'active'
+         ))`;
+
+    const [rows, unreadCountRow] = await Promise.all([
+      db
+        .prepare(
+          `SELECT n.id, n.project_id, n.event_key, n.title, n.title_kn, n.body, n.body_kn,
+                  n.entity_type, n.entity_id, n.params_json, n.read_at, n.created_at
+           FROM notifications n
+           WHERE n.tenant_id = ?1 AND n.user_id = ?2 ${activeAccessFilter}
+           ORDER BY n.created_at DESC LIMIT 40`,
+        )
+        .bind(tenantScope, user.id)
+        .all<{
+          id: string;
+          project_id: string | null;
+          event_key: string | null;
+          title: string;
+          title_kn: string | null;
+          body: string;
+          body_kn: string | null;
+          entity_type: string | null;
+          entity_id: string | null;
+          params_json: string | null;
+          read_at: string | null;
+          created_at: string;
+        }>(),
+      db
+        .prepare(
+          `SELECT COUNT(*) AS cnt
+           FROM notifications n
+           WHERE n.tenant_id = ?1 AND n.user_id = ?2 AND n.read_at IS NULL ${activeAccessFilter}`,
+        )
+        .bind(tenantScope, user.id)
+        .first<{ cnt: number }>(),
+    ]);
 
     const list = (rows.results ?? []).map((n) => ({
       id: n.id,
@@ -2858,7 +2983,7 @@ export function createPhase5ClientConnectRoutes(): Hono<AppEnv> {
       request_id: c.get('requestId'),
       data: {
         notifications: list,
-        unreadCount: list.filter((n) => n.readAt === null).length,
+        unreadCount: Number(unreadCountRow?.cnt ?? 0),
       },
     });
   });
@@ -2872,11 +2997,18 @@ export function createPhase5ClientConnectRoutes(): Hono<AppEnv> {
     }
     const notifId = c.req.param('id');
     const nowIso = new Date().toISOString();
+    const accessGuard = isTenantWideRole(active.roleCode)
+      ? ''
+      : `AND (project_id IS NULL OR EXISTS (
+           SELECT 1 FROM project_memberships pm
+           WHERE pm.tenant_id = notifications.tenant_id AND pm.project_id = notifications.project_id
+             AND pm.user_id = notifications.user_id AND pm.status = 'active'
+         ))`;
 
     const res = await db
       .prepare(
         `UPDATE notifications SET read_at = COALESCE(read_at, ?1)
-         WHERE id = ?2 AND tenant_id = ?3 AND user_id = ?4`,
+         WHERE id = ?2 AND tenant_id = ?3 AND user_id = ?4 ${accessGuard}`,
       )
       .bind(nowIso, notifId, active.tenantId, user.id)
       .run();
@@ -2896,10 +3028,18 @@ export function createPhase5ClientConnectRoutes(): Hono<AppEnv> {
       throw new ApiHttpError(403, 'NO_ACTIVE_WORKSPACE', 'Select a workspace first.');
     }
     const nowIso = new Date().toISOString();
+    const accessGuard = isTenantWideRole(active.roleCode)
+      ? ''
+      : `AND (project_id IS NULL OR EXISTS (
+           SELECT 1 FROM project_memberships pm
+           WHERE pm.tenant_id = notifications.tenant_id AND pm.project_id = notifications.project_id
+             AND pm.user_id = notifications.user_id AND pm.status = 'active'
+         ))`;
 
     await db
       .prepare(
-        `UPDATE notifications SET read_at = ?1 WHERE tenant_id = ?2 AND user_id = ?3 AND read_at IS NULL`,
+        `UPDATE notifications SET read_at = ?1
+         WHERE tenant_id = ?2 AND user_id = ?3 AND read_at IS NULL ${accessGuard}`,
       )
       .bind(nowIso, active.tenantId, user.id)
       .run();

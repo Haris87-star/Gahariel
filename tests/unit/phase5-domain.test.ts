@@ -77,7 +77,7 @@ describe('Phase 5 ClientConnect & LeadConnect Domain Engine', () => {
         newInvoiceTotalPaise: 15_000_000,
         varianceOverrideNote: 'Pending ScopeLock extra floor slab',
       }),
-    ).not.toThrow();
+    ).toThrow(DomainRuleError);
 
     const invTotals = calculateStageInvoiceTotal(10_000_000, 1800);
     expect(invTotals).toEqual({

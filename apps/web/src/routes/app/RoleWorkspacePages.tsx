@@ -7,7 +7,6 @@ import {
   HardHat,
   Home,
   IndianRupee,
-  Mic,
   Package,
   ShieldCheck,
   Wallet,
@@ -31,6 +30,11 @@ import { CHANGE_TYPES } from './ContractorScopeLockPage.js';
 import { useAuth } from '../../state/AuthContext.js';
 import { usePreferences } from '../../state/PreferencesContext.js';
 import { AuthenticatedShell } from './AppShellGuards.js';
+import {
+  SupplierWorkspaceContent,
+  SupervisorWorkspaceContent,
+  WorkerWorkspaceContent,
+} from './Phase6RoleWorkspaces.js';
 
 const projectSchema = z.object({
   id: z.string(),
@@ -425,9 +429,8 @@ export function CustomerWorkspacePage() {
 }
 
 export function WorkerWorkspacePage() {
-  const { activeMembership } = useAuth();
+  const { activeMembership, csrfToken } = useAuth();
   const { locale, t } = usePreferences();
-  const { loading, projects, error } = useAssignedProjects(locale);
 
   return (
     <AuthenticatedShell
@@ -447,81 +450,22 @@ export function WorkerWorkspacePage() {
             {activeMembership?.tenantName ?? ''}
           </p>
           <h1 className="mt-1 font-editorial text-3xl font-semibold text-[#F1EDE6]">
-            {locale === 'kn' ? 'ಇಂದಿನ ಕೆಲಸ ಮತ್ತು ಹಾಜರಾತಿ' : 'Assigned Site & Wages'}
+            {locale === 'kn' ? 'ಇಂದಿನ ಕೆಲಸ, ಶಿಫ್ಟ್ ಮತ್ತು ಕೂಲಿ' : 'My Shifts, Leave & Wages'}
           </h1>
         </div>
 
-        {/* Large Mobile-First Operational Focus Tiles */}
-        <div className="grid grid-cols-2 gap-3">
-          <div className="flex min-h-[80px] items-center gap-3 rounded-[8px] border border-[rgba(198,164,119,0.28)] bg-[#17181B] p-4">
-            <Mic className="h-6 w-6 shrink-0 text-[#C6A477]" aria-hidden="true" />
-            <span className="text-sm font-semibold text-[#F1EDE6]">
-              {locale === 'kn' ? 'ಸೂಚನೆ ಕೇಳಿ' : 'Spoken instructions'}
-            </span>
-          </div>
-          <div className="flex min-h-[80px] items-center gap-3 rounded-[8px] border border-[rgba(198,164,119,0.28)] bg-[#17181B] p-4">
-            <IndianRupee className="h-6 w-6 shrink-0 text-[#C6A477]" aria-hidden="true" />
-            <span className="text-sm font-semibold text-[#F1EDE6]">
-              {locale === 'kn' ? 'ನನ್ನ ಕೂಲಿ' : 'My wage balance'}
-            </span>
-          </div>
-          <div className="flex min-h-[80px] items-center gap-3 rounded-[8px] border border-[rgba(198,164,119,0.28)] bg-[#17181B] p-4">
-            <Package className="h-6 w-6 shrink-0 text-[#C6A477]" aria-hidden="true" />
-            <span className="text-sm font-semibold text-[#F1EDE6]">
-              {locale === 'kn' ? 'ಸಾಮಗ್ರಿ ಕೇಳಿ' : 'Material request'}
-            </span>
-          </div>
-          <div className="flex min-h-[80px] items-center gap-3 rounded-[8px] border border-[rgba(198,164,119,0.28)] bg-[#17181B] p-4">
-            <Camera className="h-6 w-6 shrink-0 text-[#C6A477]" aria-hidden="true" />
-            <span className="text-sm font-semibold text-[#F1EDE6]">
-              {locale === 'kn' ? 'ಕೆಲಸದ ಫೋಟೋ' : 'Photo updates'}
-            </span>
-          </div>
-        </div>
-
-        {loading ? (
-          <LoadingState label={t.statusPage.loadingLabel} />
-        ) : error ? (
-          <StatusIndicator tone="critical" label={error} />
-        ) : projects.length === 0 ? (
-          <EmptyState
-            title={locale === 'kn' ? 'ನಿಯೋಜಿತ ಸೈಟ್ ಇಲ್ಲ' : 'No assigned sites yet'}
-            description={
-              locale === 'kn'
-                ? 'ನಿಮ್ಮ ಮೇಲ್ವಿಚಾರಕರು ಸೈಟ್ ನಿಯೋಜಿಸಿದಾಗ ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತದೆ.'
-                : 'Assigned job sites will appear here once your contractor links your account.'
-            }
-          />
-        ) : (
-          <div className="grid grid-cols-1 gap-4">
-            {projects.map((p) => {
-              const s = humanizeStatus(p.status, locale);
-              return (
-                <div
-                  key={p.id}
-                  className="flex min-h-[88px] flex-wrap items-center justify-between gap-4 rounded-[8px] border border-[#C6A477] bg-[#17181B] p-5"
-                >
-                  <div>
-                    <h2 className="font-editorial text-2xl font-semibold text-[#F1EDE6]">
-                      {p.name}
-                    </h2>
-                    <p className="mt-1 text-base text-[#b9babd]">
-                      {p.siteAddress}, {p.city}
-                    </p>
-                  </div>
-                  <StatusIndicator tone={s.tone} label={s.label} />
-                </div>
-              );
-            })}
-          </div>
-        )}
+        <WorkerWorkspaceContent
+          locale={locale}
+          csrfToken={csrfToken}
+          loadingLabel={t.statusPage.loadingLabel}
+        />
       </div>
     </AuthenticatedShell>
   );
 }
 
 export function SupervisorWorkspacePage() {
-  const { activeMembership } = useAuth();
+  const { activeMembership, csrfToken } = useAuth();
   const { locale, t } = usePreferences();
   const { loading, projects, error } = useAssignedProjects(locale);
 
@@ -539,7 +483,7 @@ export function SupervisorWorkspacePage() {
     >
       <div className="space-y-6">
         <div className="border-b border-[rgba(198,164,119,0.22)] pb-5">
-          <p className="text-xs font-semibold tracking-widest text-[#C6A477] uppercase">
+          <p className="text-xs font-semibold tracking-wider text-[#C6A477] uppercase">
             {activeMembership?.tenantName ?? ''}
           </p>
           <h1 className="mt-1 font-editorial text-3xl font-semibold text-[#F1EDE6]">
@@ -552,33 +496,36 @@ export function SupervisorWorkspacePage() {
         ) : error ? (
           <StatusIndicator tone="critical" label={error} />
         ) : (
-          <DataTable
-            caption={locale === 'kn' ? 'ಮೇಲ್ವಿಚಾರಣಾ ಸೈಟ್‌ಗಳು' : 'Supervised Projects'}
-            rows={projects}
-            rowKey={(p) => p.id}
-            emptyLabel={locale === 'kn' ? 'ಯಾವುದೇ ನಿಯೋಜಿತ ಸೈಟ್ ಇಲ್ಲ' : 'No assigned sites'}
-            columns={[
-              {
-                key: 'code',
-                header: locale === 'kn' ? 'ಕೋಡ್' : 'Code',
-                render: (p) => <span className="font-mono">{p.code}</span>,
-              },
-              { key: 'name', header: locale === 'kn' ? 'ಸೈಟ್' : 'Site', render: (p) => p.name },
-              {
-                key: 'addr',
-                header: locale === 'kn' ? 'ಸ್ಥಳ' : 'Location',
-                render: (p) => `${p.siteAddress}, ${p.city}`,
-              },
-              {
-                key: 'status',
-                header: locale === 'kn' ? 'ಸ್ಥಿತಿ' : 'Status',
-                render: (p) => {
-                  const s = humanizeStatus(p.status, locale);
-                  return <StatusIndicator tone={s.tone} label={s.label} />;
+          <>
+            <DataTable
+              caption={locale === 'kn' ? 'ಮೇಲ್ವಿಚಾರಣಾ ಸೈಟ್‌ಗಳು' : 'Supervised Projects'}
+              rows={projects}
+              rowKey={(p) => p.id}
+              emptyLabel={locale === 'kn' ? 'ಯಾವುದೇ ನಿಯೋಜಿತ ಸೈಟ್ ಇಲ್ಲ' : 'No assigned sites'}
+              columns={[
+                {
+                  key: 'code',
+                  header: locale === 'kn' ? 'ಕೋಡ್' : 'Code',
+                  render: (p) => <span className="font-mono">{p.code}</span>,
                 },
-              },
-            ]}
-          />
+                { key: 'name', header: locale === 'kn' ? 'ಸೈಟ್' : 'Site', render: (p) => p.name },
+                {
+                  key: 'addr',
+                  header: locale === 'kn' ? 'ಸ್ಥಳ' : 'Location',
+                  render: (p) => `${p.siteAddress}, ${p.city}`,
+                },
+                {
+                  key: 'status',
+                  header: locale === 'kn' ? 'ಸ್ಥಿತಿ' : 'Status',
+                  render: (p) => {
+                    const s = humanizeStatus(p.status, locale);
+                    return <StatusIndicator tone={s.tone} label={s.label} />;
+                  },
+                },
+              ]}
+            />
+            <SupervisorWorkspaceContent locale={locale} csrfToken={csrfToken} projects={projects} />
+          </>
         )}
       </div>
     </AuthenticatedShell>
@@ -586,9 +533,8 @@ export function SupervisorWorkspacePage() {
 }
 
 export function SupplierWorkspacePage() {
-  const { activeMembership } = useAuth();
+  const { activeMembership, csrfToken } = useAuth();
   const { locale, t } = usePreferences();
-  const { loading, projects, error } = useAssignedProjects(locale);
 
   return (
     <AuthenticatedShell
@@ -596,7 +542,7 @@ export function SupplierWorkspacePage() {
       navItems={[
         {
           to: '/app/supplier',
-          label: locale === 'kn' ? 'ವಿತರಣಾ ತಾಣಗಳು' : 'Delivery Sites',
+          label: locale === 'kn' ? 'ಖರೀದಿ ಆದೇಶಗಳು' : 'Purchase Orders',
           icon: <Package className="h-5 w-5" aria-hidden="true" />,
           end: true,
         },
@@ -604,7 +550,7 @@ export function SupplierWorkspacePage() {
     >
       <div className="space-y-6">
         <div className="border-b border-[rgba(198,164,119,0.22)] pb-5">
-          <p className="text-xs font-semibold tracking-widest text-[#C6A477] uppercase">
+          <p className="text-xs font-semibold tracking-wider text-[#C6A477] uppercase">
             {activeMembership?.tenantName ?? ''}
           </p>
           <h1 className="mt-1 font-editorial text-3xl font-semibold text-[#F1EDE6]">
@@ -612,36 +558,11 @@ export function SupplierWorkspacePage() {
           </h1>
         </div>
 
-        {loading ? (
-          <LoadingState label={t.statusPage.loadingLabel} />
-        ) : error ? (
-          <StatusIndicator tone="critical" label={error} />
-        ) : (
-          <DataTable
-            caption={locale === 'kn' ? 'ವಿತರಣಾ ತಾಣಗಳು' : 'Delivery Destinations'}
-            rows={projects}
-            rowKey={(p) => p.id}
-            emptyLabel={
-              locale === 'kn' ? 'ನಿಯೋಜಿತ ವಿತರಣಾ ತಾಣಗಳಿಲ್ಲ' : 'No assigned delivery destinations'
-            }
-            columns={[
-              { key: 'name', header: locale === 'kn' ? 'ಸೈಟ್' : 'Site', render: (p) => p.name },
-              {
-                key: 'addr',
-                header: locale === 'kn' ? 'ವಿತರಣಾ ವಿಳಾಸ' : 'Delivery Address',
-                render: (p) => `${p.siteAddress}, ${p.city}`,
-              },
-              {
-                key: 'status',
-                header: locale === 'kn' ? 'ಸೈಟ್ ಸ್ಥಿತಿ' : 'Site Status',
-                render: (p) => {
-                  const s = humanizeStatus(p.status, locale);
-                  return <StatusIndicator tone={s.tone} label={s.label} />;
-                },
-              },
-            ]}
-          />
-        )}
+        <SupplierWorkspaceContent
+          locale={locale}
+          csrfToken={csrfToken}
+          loadingLabel={t.statusPage.loadingLabel}
+        />
       </div>
     </AuthenticatedShell>
   );

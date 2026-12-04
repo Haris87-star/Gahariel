@@ -14,7 +14,7 @@ run_worker_first = ["/api/*"]
 
 [vars]
 APP_ENV = "development"
-APP_VERSION = "0.5.1-phase5"
+APP_VERSION = "0.6.0-phase6"
 STORAGE_MODE = "deferred"
 PUBLIC_PROFILES_ENABLED = "true"
 ALLOWED_ORIGIN = "http://localhost:5173"
@@ -32,11 +32,11 @@ migrations_dir = "../../db/migrations"
 [env.staging]
 name = "nirmaan-nexus-staging"
 workers_dev = true
-assets = { directory = "../web/dist", binding = "ASSETS", not_found_handling = "single-page-application", run_worker_first = ["/api/*"] }
+assets = { directory = "../web/dist", binding = "ASSETS", not_found_handling = "single-page-application", run_worker_first = ["/api/*", "/", "/about", "/login", "/register", "/invite/*", "/b/*", "/app/*", "/system-status"] }
 
 [env.staging.vars]
 APP_ENV = "staging"
-APP_VERSION = "0.5.1-phase5"
+APP_VERSION = "0.6.0-phase6"
 STORAGE_MODE = "deferred"
 PUBLIC_PROFILES_ENABLED = "true"
 ALLOWED_ORIGIN = "https://nirmaan-nexus-staging.nirmaan-api.workers.dev"

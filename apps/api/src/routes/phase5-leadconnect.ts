@@ -198,9 +198,12 @@ export function createPhase5LeadConnectRoutes(): Hono<AppEnv> {
       Record<string, unknown>
     >;
     const publishedPortfolio = rawPortfolio.filter(
-      (item) => item.isVisible !== false && item.customerPublishConsent !== false,
+      (item) => item.isVisible === true && item.customerPublishConsent === true,
     );
-    const publishedTestimonials = JSON.parse(profile.testimonials_json || '[]') as unknown[];
+    const rawTestimonials = JSON.parse(profile.testimonials_json || '[]') as Array<
+      Record<string, unknown>
+    >;
+    const publishedTestimonials = rawTestimonials.filter((tm) => tm.consentConfirmed === true);
 
     return c.json({
       ok: true,

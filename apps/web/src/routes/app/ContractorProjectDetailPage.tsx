@@ -30,6 +30,7 @@ import {
 import { z } from 'zod';
 import { formatIndiaDate } from '@nirmaan/domain';
 import { localizeApiError, localizeApiErrorToast } from '../../i18n/errorMessages.js';
+import { Phase6MaterialPulsePanel } from './Phase6MaterialPulsePanel.js';
 import { apiRequest } from '../../lib/apiClient.js';
 import {
   CONSTRUCTION_CATEGORIES,
@@ -1181,6 +1182,13 @@ export default function ContractorProjectDetailPage() {
                 </div>
               </div>
             </details>
+
+            {/* MaterialPulse Site Stock, Requests, POs & Inter-Site Transfers */}
+            <Phase6MaterialPulsePanel
+              projectId={project.id}
+              locale={locale}
+              csrfToken={csrfToken}
+            />
 
             {/* Lifecycle & Safe Archive / Delete Controls */}
             <SurfaceCard>

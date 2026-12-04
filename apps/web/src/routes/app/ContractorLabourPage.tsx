@@ -30,6 +30,7 @@ import { useAuth } from '../../state/AuthContext.js';
 import { usePreferences } from '../../state/PreferencesContext.js';
 import { AuthenticatedShell } from './AppShellGuards.js';
 import { ContractorSubNav, useContractorNavItems } from './ContractorNav.js';
+import { Phase6WorkforcePanels } from './Phase6WorkforcePanels.js';
 
 const projectsMiniSchema = z.object({
   projects: z.array(z.object({ id: z.string(), code: z.string(), name: z.string() })),
@@ -128,6 +129,9 @@ export default function ContractorLabourPage() {
   const [payNotes, setPayNotes] = useState('');
 
   const [saving, setSaving] = useState(false);
+  const [activeTab, setActiveTab] = useState<'attendance' | 'shifts_leaves' | 'settlements'>(
+    'attendance',
+  );
 
   async function loadLabour() {
     try {
@@ -395,351 +399,407 @@ export default function ContractorLabourPage() {
           <StatusIndicator tone="critical" label={error} />
         ) : (
           <>
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-              {/* Attendance Card */}
-              <SurfaceCard elevated>
-                <h2 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
-                  {locale === 'kn' ? 'ದೈನಂದಿನ ಹಾಜರಾತಿ ಗುರುತಿಸಿ' : 'Mark Site Attendance'}
-                </h2>
-                <form
-                  onSubmit={(e) => void handleMarkAttendance(e)}
-                  className="mt-4 space-y-3"
-                  noValidate
-                >
-                  <SelectField
-                    label={locale === 'kn' ? 'ಸೈಟ್' : 'Site'}
-                    value={attProjectId}
-                    onChange={(e) => setAttProjectId(e.target.value)}
-                    options={projects.map((p) => ({ value: p.id, label: `${p.name} (${p.code})` }))}
-                    required
-                  />
-                  <SelectField
-                    label={locale === 'kn' ? 'ಕಾರ್ಮಿಕ' : 'Worker'}
-                    value={attWorkerId}
-                    onChange={(e) => setAttWorkerId(e.target.value)}
-                    options={workers.map((w) => ({
-                      value: w.id,
-                      label: `${w.displayName} (${labelFromCatalog(WORKER_TRADES, w.tradeType, locale)})`,
-                    }))}
-                    required
-                  />
-                  <div className="grid grid-cols-2 gap-3">
-                    <InputField
-                      label={locale === 'kn' ? 'ಕೆಲಸದ ದಿನಾಂಕ' : 'Work Date'}
-                      type="date"
-                      value={attDate}
-                      onChange={(e) => setAttDate(e.target.value)}
-                      required
-                    />
-                    <SelectField
-                      label={locale === 'kn' ? 'ಹಾಜರಾತಿ ಸ್ಥಿತಿ' : 'Attendance Status'}
-                      value={attStatus}
-                      onChange={(e) =>
-                        setAttStatus(e.target.value as 'present' | 'half_day' | 'absent')
-                      }
-                      options={[
-                        { value: 'present', label: humanizeStatus('present', locale).label },
-                        { value: 'half_day', label: humanizeStatus('half_day', locale).label },
-                        { value: 'absent', label: humanizeStatus('absent', locale).label },
-                      ]}
-                    />
-                  </div>
-                  <Button
-                    type="submit"
-                    loading={saving}
-                    leftIcon={<HardHat className="h-4 w-4" aria-hidden="true" />}
-                  >
-                    {locale === 'kn' ? 'ಹಾಜರಾತಿ ದಾಖಲಿಸಿ' : 'Record Attendance'}
-                  </Button>
-                </form>
-              </SurfaceCard>
+            <div className="flex flex-wrap gap-2 border-b border-[rgba(198,164,119,0.18)] pb-3">
+              <Button
+                type="button"
+                size="md"
+                variant={activeTab === 'attendance' ? 'primary' : 'secondary'}
+                onClick={() => setActiveTab('attendance')}
+              >
+                {locale === 'kn' ? 'ಹಾಜರಾತಿ ಮತ್ತು ಕೂಲಿ' : 'Attendance & Wages'}
+              </Button>
+              <Button
+                type="button"
+                size="md"
+                variant={activeTab === 'shifts_leaves' ? 'primary' : 'secondary'}
+                onClick={() => setActiveTab('shifts_leaves')}
+              >
+                {locale === 'kn' ? 'ಶಿಫ್ಟ್ ಮತ್ತು ರಜೆ' : 'Shifts & Leaves'}
+              </Button>
+              <Button
+                type="button"
+                size="md"
+                variant={activeTab === 'settlements' ? 'primary' : 'secondary'}
+                onClick={() => setActiveTab('settlements')}
+              >
+                {locale === 'kn' ? 'ಶನಿವಾರ ವಾರದ ತೀರ್ಮಾನ' : 'Saturday Settlement'}
+              </Button>
+            </div>
 
-              {/* Wage Payout / Advance Card */}
-              <SurfaceCard elevated>
-                <h2 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
-                  {locale === 'kn' ? 'ಕೂಲಿ ಪಾವತಿ / ಮುಂಗಡ' : 'Record Wage Payout or Advance'}
-                </h2>
-                <form
-                  onSubmit={(e) => void handleWagePayment(e)}
-                  className="mt-4 space-y-3"
-                  noValidate
-                >
-                  <SelectField
-                    label={locale === 'kn' ? 'ಕಾರ್ಮಿಕ' : 'Worker'}
-                    value={payWorkerId}
-                    onChange={(e) => setPayWorkerId(e.target.value)}
-                    options={workers.map((w) => ({ value: w.id, label: w.displayName }))}
-                    required
-                  />
-                  <div className="grid grid-cols-2 gap-3">
-                    <SelectField
-                      label={locale === 'kn' ? 'ನಮೂದು ವಿಧ' : 'Entry Type'}
-                      value={payType}
-                      onChange={(e) => setPayType(e.target.value as 'advance' | 'payout')}
-                      options={[
-                        { value: 'payout', label: locale === 'kn' ? 'ಕೂಲಿ ಪಾವತಿ' : 'Wage payout' },
+            {activeTab !== 'attendance' ? (
+              <Phase6WorkforcePanels
+                locale={locale}
+                csrfToken={csrfToken}
+                projects={projects}
+                workers={workers}
+                mode={activeTab}
+                onRefreshParent={loadLabour}
+              />
+            ) : (
+              <>
+                <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                  {/* Attendance Card */}
+                  <SurfaceCard elevated>
+                    <h2 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
+                      {locale === 'kn' ? 'ದೈನಂದಿನ ಹಾಜರಾತಿ ಗುರುತಿಸಿ' : 'Mark Site Attendance'}
+                    </h2>
+                    <form
+                      onSubmit={(e) => void handleMarkAttendance(e)}
+                      className="mt-4 space-y-3"
+                      noValidate
+                    >
+                      <SelectField
+                        label={locale === 'kn' ? 'ಸೈಟ್' : 'Site'}
+                        value={attProjectId}
+                        onChange={(e) => setAttProjectId(e.target.value)}
+                        options={projects.map((p) => ({
+                          value: p.id,
+                          label: `${p.name} (${p.code})`,
+                        }))}
+                        required
+                      />
+                      <SelectField
+                        label={locale === 'kn' ? 'ಕಾರ್ಮಿಕ' : 'Worker'}
+                        value={attWorkerId}
+                        onChange={(e) => setAttWorkerId(e.target.value)}
+                        options={workers.map((w) => ({
+                          value: w.id,
+                          label: `${w.displayName} (${labelFromCatalog(WORKER_TRADES, w.tradeType, locale)})`,
+                        }))}
+                        required
+                      />
+                      <div className="grid grid-cols-2 gap-3">
+                        <InputField
+                          label={locale === 'kn' ? 'ಕೆಲಸದ ದಿನಾಂಕ' : 'Work Date'}
+                          type="date"
+                          value={attDate}
+                          onChange={(e) => setAttDate(e.target.value)}
+                          required
+                        />
+                        <SelectField
+                          label={locale === 'kn' ? 'ಹಾಜರಾತಿ ಸ್ಥಿತಿ' : 'Attendance Status'}
+                          value={attStatus}
+                          onChange={(e) =>
+                            setAttStatus(e.target.value as 'present' | 'half_day' | 'absent')
+                          }
+                          options={[
+                            { value: 'present', label: humanizeStatus('present', locale).label },
+                            { value: 'half_day', label: humanizeStatus('half_day', locale).label },
+                            { value: 'absent', label: humanizeStatus('absent', locale).label },
+                          ]}
+                        />
+                      </div>
+                      <Button
+                        type="submit"
+                        loading={saving}
+                        leftIcon={<HardHat className="h-4 w-4" aria-hidden="true" />}
+                      >
+                        {locale === 'kn' ? 'ಹಾಜರಾತಿ ದಾಖಲಿಸಿ' : 'Record Attendance'}
+                      </Button>
+                    </form>
+                  </SurfaceCard>
+
+                  {/* Wage Payout / Advance Card */}
+                  <SurfaceCard elevated>
+                    <h2 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
+                      {locale === 'kn' ? 'ಕೂಲಿ ಪಾವತಿ / ಮುಂಗಡ' : 'Record Wage Payout or Advance'}
+                    </h2>
+                    <form
+                      onSubmit={(e) => void handleWagePayment(e)}
+                      className="mt-4 space-y-3"
+                      noValidate
+                    >
+                      <SelectField
+                        label={locale === 'kn' ? 'ಕಾರ್ಮಿಕ' : 'Worker'}
+                        value={payWorkerId}
+                        onChange={(e) => setPayWorkerId(e.target.value)}
+                        options={workers.map((w) => ({ value: w.id, label: w.displayName }))}
+                        required
+                      />
+                      <div className="grid grid-cols-2 gap-3">
+                        <SelectField
+                          label={locale === 'kn' ? 'ನಮೂದು ವಿಧ' : 'Entry Type'}
+                          value={payType}
+                          onChange={(e) => setPayType(e.target.value as 'advance' | 'payout')}
+                          options={[
+                            {
+                              value: 'payout',
+                              label: locale === 'kn' ? 'ಕೂಲಿ ಪಾವತಿ' : 'Wage payout',
+                            },
+                            {
+                              value: 'advance',
+                              label: locale === 'kn' ? 'ಕಾರ್ಮಿಕರ ಮುಂಗಡ' : 'Worker advance',
+                            },
+                          ]}
+                        />
+                        <SelectField
+                          label={locale === 'kn' ? 'ವಿಧಾನ' : 'Method'}
+                          value={payMethod}
+                          onChange={(e) =>
+                            setPayMethod(
+                              e.target.value as 'cash' | 'upi' | 'bank_transfer' | 'cheque',
+                            )
+                          }
+                          options={PAYMENT_METHODS.map((m) => ({
+                            value: m.value,
+                            label: m[locale],
+                          }))}
+                        />
+                      </div>
+                      <div className="grid grid-cols-2 gap-3">
+                        <InputField
+                          label={locale === 'kn' ? 'ಮೊತ್ತ (₹)' : 'Amount (₹)'}
+                          inputMode="decimal"
+                          placeholder="1800"
+                          value={payRupees}
+                          onChange={(e) => setPayRupees(e.target.value)}
+                          required
+                        />
+                        <InputField
+                          label={locale === 'kn' ? 'ಪಾವತಿ ದಿನಾಂಕ' : 'Payment Date'}
+                          type="date"
+                          value={payDate}
+                          onChange={(e) => setPayDate(e.target.value)}
+                          required
+                        />
+                      </div>
+                      <InputField
+                        label={locale === 'kn' ? 'ಟಿಪ್ಪಣಿ (ಐಚ್ಛಿಕ)' : 'Notes (optional)'}
+                        value={payNotes}
+                        onChange={(e) => setPayNotes(e.target.value)}
+                      />
+                      <Button
+                        type="submit"
+                        loading={saving}
+                        leftIcon={<IndianRupee className="h-4 w-4" aria-hidden="true" />}
+                      >
+                        {locale === 'kn' ? 'ಕೂಲಿ ಪಾವತಿ ಉಳಿಸಿ' : 'Record Wage Entry'}
+                      </Button>
+                    </form>
+                  </SurfaceCard>
+                </div>
+
+                {/* Worker Directory Table & Create Form */}
+                <section className="space-y-4">
+                  <h2 className="font-editorial text-2xl font-semibold text-[#F1EDE6]">
+                    {locale === 'kn'
+                      ? `ಕಾರ್ಮಿಕರ ಪಟ್ಟಿ (${workers.length})`
+                      : `Worker Roster (${workers.length})`}
+                  </h2>
+                  {workers.length === 0 ? (
+                    <EmptyState
+                      title={locale === 'kn' ? 'ಪಟ್ಟಿಯಲ್ಲಿ ಕಾರ್ಮಿಕರಿಲ್ಲ' : 'No workers in directory'}
+                      description={
+                        locale === 'kn'
+                          ? 'ಮೇಸ್ತ್ರಿ, ಸಹಾಯಕರು ಅಥವಾ ಕೆಲಸಗಾರರನ್ನು ಕೆಳಗೆ ಸೇರಿಸಿ (ಲಾಗಿನ್ ಅಗತ್ಯವಿಲ್ಲ).'
+                          : 'Add masons, helpers, carpenters, or trade crew below (no login required).'
+                      }
+                    />
+                  ) : (
+                    <DataTable
+                      caption={locale === 'kn' ? 'ಕಾರ್ಮಿಕರ ಪಟ್ಟಿ' : 'Worker Directory'}
+                      rows={workers}
+                      rowKey={(r) => r.id}
+                      emptyLabel={locale === 'kn' ? 'ಕಾರ್ಮಿಕರಿಲ್ಲ' : 'No workers'}
+                      columns={[
                         {
-                          value: 'advance',
-                          label: locale === 'kn' ? 'ಕಾರ್ಮಿಕರ ಮುಂಗಡ' : 'Worker advance',
+                          key: 'name',
+                          header: locale === 'kn' ? 'ಕಾರ್ಮಿಕ' : 'Worker',
+                          render: (r) => (
+                            <div>
+                              <p className="font-semibold text-[#F1EDE6]">{r.displayName}</p>
+                              <p className="text-xs text-[#929395]">
+                                {labelFromCatalog(WORKER_TRADES, r.tradeType, locale)}
+                                {r.assignedProjectName ? ` · ${r.assignedProjectName}` : ''}
+                              </p>
+                            </div>
+                          ),
+                        },
+                        {
+                          key: 'rate',
+                          header: locale === 'kn' ? 'ದಿನದ ಕೂಲಿ' : 'Daily Rate',
+                          align: 'right',
+                          render: (r) => <MoneyAmount paise={r.dailyRatePaise} />,
+                        },
+                        {
+                          key: 'earned',
+                          header: locale === 'kn' ? 'ಗಳಿಸಿದ್ದು' : 'Earned',
+                          align: 'right',
+                          render: (r) => <MoneyAmount paise={r.wageSummary.wagesEarnedPaise} />,
+                        },
+                        {
+                          key: 'paid',
+                          header: locale === 'kn' ? 'ಪಾವತಿ + ಮುಂಗಡ' : 'Paid + Adv.',
+                          align: 'right',
+                          render: (r) => <MoneyAmount paise={r.wageSummary.wagesPaidTotalPaise} />,
+                        },
+                        {
+                          key: 'due',
+                          header: locale === 'kn' ? 'ಬಾಕಿ / ಮುಂಗಡ' : 'Due / Adv. Credit',
+                          align: 'right',
+                          render: (r) => (
+                            <div className="space-y-0.5 text-right">
+                              <MoneyAmount paise={r.wageSummary.outstandingWagesPaise} />
+                              {r.wageSummary.advanceCreditBalancePaise > 0 ? (
+                                <p className="text-[11px] text-[#f0b65a]">
+                                  {locale === 'kn' ? 'ಮುಂಗಡ ಬಾಕಿ:' : 'Adv:'}{' '}
+                                  <MoneyAmount paise={r.wageSummary.advanceCreditBalancePaise} />
+                                </p>
+                              ) : null}
+                            </div>
+                          ),
                         },
                       ]}
                     />
-                    <SelectField
-                      label={locale === 'kn' ? 'ವಿಧಾನ' : 'Method'}
-                      value={payMethod}
-                      onChange={(e) =>
-                        setPayMethod(e.target.value as 'cash' | 'upi' | 'bank_transfer' | 'cheque')
-                      }
-                      options={PAYMENT_METHODS.map((m) => ({ value: m.value, label: m[locale] }))}
-                    />
-                  </div>
-                  <div className="grid grid-cols-2 gap-3">
-                    <InputField
-                      label={locale === 'kn' ? 'ಮೊತ್ತ (₹)' : 'Amount (₹)'}
-                      inputMode="decimal"
-                      placeholder="1800"
-                      value={payRupees}
-                      onChange={(e) => setPayRupees(e.target.value)}
-                      required
-                    />
-                    <InputField
-                      label={locale === 'kn' ? 'ಪಾವತಿ ದಿನಾಂಕ' : 'Payment Date'}
-                      type="date"
-                      value={payDate}
-                      onChange={(e) => setPayDate(e.target.value)}
-                      required
-                    />
-                  </div>
-                  <InputField
-                    label={locale === 'kn' ? 'ಟಿಪ್ಪಣಿ (ಐಚ್ಛಿಕ)' : 'Notes (optional)'}
-                    value={payNotes}
-                    onChange={(e) => setPayNotes(e.target.value)}
-                  />
-                  <Button
-                    type="submit"
-                    loading={saving}
-                    leftIcon={<IndianRupee className="h-4 w-4" aria-hidden="true" />}
-                  >
-                    {locale === 'kn' ? 'ಕೂಲಿ ಪಾವತಿ ಉಳಿಸಿ' : 'Record Wage Entry'}
-                  </Button>
-                </form>
-              </SurfaceCard>
-            </div>
+                  )}
 
-            {/* Worker Directory Table & Create Form */}
-            <section className="space-y-4">
-              <h2 className="font-editorial text-2xl font-semibold text-[#F1EDE6]">
-                {locale === 'kn'
-                  ? `ಕಾರ್ಮಿಕರ ಪಟ್ಟಿ (${workers.length})`
-                  : `Worker Roster (${workers.length})`}
-              </h2>
-              {workers.length === 0 ? (
-                <EmptyState
-                  title={locale === 'kn' ? 'ಪಟ್ಟಿಯಲ್ಲಿ ಕಾರ್ಮಿಕರಿಲ್ಲ' : 'No workers in directory'}
-                  description={
-                    locale === 'kn'
-                      ? 'ಮೇಸ್ತ್ರಿ, ಸಹಾಯಕರು ಅಥವಾ ಕೆಲಸಗಾರರನ್ನು ಕೆಳಗೆ ಸೇರಿಸಿ (ಲಾಗಿನ್ ಅಗತ್ಯವಿಲ್ಲ).'
-                      : 'Add masons, helpers, carpenters, or trade crew below (no login required).'
-                  }
-                />
-              ) : (
-                <DataTable
-                  caption={locale === 'kn' ? 'ಕಾರ್ಮಿಕರ ಪಟ್ಟಿ' : 'Worker Directory'}
-                  rows={workers}
-                  rowKey={(r) => r.id}
-                  emptyLabel={locale === 'kn' ? 'ಕಾರ್ಮಿಕರಿಲ್ಲ' : 'No workers'}
-                  columns={[
-                    {
-                      key: 'name',
-                      header: locale === 'kn' ? 'ಕಾರ್ಮಿಕ' : 'Worker',
-                      render: (r) => (
-                        <div>
-                          <p className="font-semibold text-[#F1EDE6]">{r.displayName}</p>
-                          <p className="text-xs text-[#929395]">
-                            {labelFromCatalog(WORKER_TRADES, r.tradeType, locale)}
-                            {r.assignedProjectName ? ` · ${r.assignedProjectName}` : ''}
-                          </p>
-                        </div>
-                      ),
-                    },
-                    {
-                      key: 'rate',
-                      header: locale === 'kn' ? 'ದಿನದ ಕೂಲಿ' : 'Daily Rate',
-                      align: 'right',
-                      render: (r) => <MoneyAmount paise={r.dailyRatePaise} />,
-                    },
-                    {
-                      key: 'earned',
-                      header: locale === 'kn' ? 'ಗಳಿಸಿದ್ದು' : 'Earned',
-                      align: 'right',
-                      render: (r) => <MoneyAmount paise={r.wageSummary.wagesEarnedPaise} />,
-                    },
-                    {
-                      key: 'paid',
-                      header: locale === 'kn' ? 'ಪಾವತಿ + ಮುಂಗಡ' : 'Paid + Adv.',
-                      align: 'right',
-                      render: (r) => <MoneyAmount paise={r.wageSummary.wagesPaidTotalPaise} />,
-                    },
-                    {
-                      key: 'due',
-                      header: locale === 'kn' ? 'ಬಾಕಿ / ಮುಂಗಡ' : 'Due / Adv. Credit',
-                      align: 'right',
-                      render: (r) => (
-                        <div className="space-y-0.5 text-right">
-                          <MoneyAmount paise={r.wageSummary.outstandingWagesPaise} />
-                          {r.wageSummary.advanceCreditBalancePaise > 0 ? (
-                            <p className="text-[11px] text-[#f0b65a]">
-                              {locale === 'kn' ? 'ಮುಂಗಡ ಬಾಕಿ:' : 'Adv:'}{' '}
-                              <MoneyAmount paise={r.wageSummary.advanceCreditBalancePaise} />
-                            </p>
-                          ) : null}
-                        </div>
-                      ),
-                    },
-                  ]}
-                />
-              )}
-
-              <SurfaceCard>
-                <h3 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
-                  {locale === 'kn' ? 'ಹೊಸ ಕಾರ್ಮಿಕರನ್ನು ಸೇರಿಸಿ' : 'Add Worker to Directory'}
-                </h3>
-                <form
-                  onSubmit={(e) => void handleAddWorker(e)}
-                  className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-5"
-                  noValidate
-                >
-                  <InputField
-                    label={locale === 'kn' ? 'ಕಾರ್ಮಿಕರ ಹೆಸರು' : 'Worker Name'}
-                    placeholder={locale === 'kn' ? 'ಮಂಜುನಾಥ್ ಕೆ' : 'Manjunath K'}
-                    value={wName}
-                    onChange={(e) => setWName(e.target.value)}
-                    required
-                  />
-                  <SelectField
-                    label={locale === 'kn' ? 'ಕೆಲಸ / ಕೌಶಲ್ಯ' : 'Trade / Skill'}
-                    value={wTrade}
-                    onChange={(e) => setWTrade(e.target.value)}
-                    options={WORKER_TRADES.map((tr) => ({ value: tr.value, label: tr[locale] }))}
-                  />
-                  <InputField
-                    label={locale === 'kn' ? 'ದಿನದ ಕೂಲಿ (₹)' : 'Daily Wage (₹)'}
-                    inputMode="decimal"
-                    value={wDailyRupees}
-                    onChange={(e) => setWDailyRupees(e.target.value)}
-                    required
-                  />
-                  <SelectField
-                    label={locale === 'kn' ? 'ಪ್ರಮುಖ ಸೈಟ್' : 'Default Site'}
-                    value={wProjectId}
-                    onChange={(e) => setWProjectId(e.target.value)}
-                    options={[
-                      {
-                        value: '',
-                        label: locale === 'kn' ? 'ಯಾವುದೇ ಸೈಟ್' : 'Unassigned / Any',
-                      },
-                      ...projects.map((p) => ({ value: p.id, label: p.name })),
-                    ]}
-                  />
-                  <div className="flex items-end">
-                    <Button
-                      type="submit"
-                      loading={saving}
-                      className="w-full"
-                      leftIcon={<UserPlus className="h-4 w-4" aria-hidden="true" />}
+                  <SurfaceCard>
+                    <h3 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
+                      {locale === 'kn' ? 'ಹೊಸ ಕಾರ್ಮಿಕರನ್ನು ಸೇರಿಸಿ' : 'Add Worker to Directory'}
+                    </h3>
+                    <form
+                      onSubmit={(e) => void handleAddWorker(e)}
+                      className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-5"
+                      noValidate
                     >
-                      {locale === 'kn' ? 'ಕಾರ್ಮಿಕರನ್ನು ಸೇರಿಸಿ' : 'Add Worker'}
-                    </Button>
-                  </div>
-                </form>
-              </SurfaceCard>
-            </section>
+                      <InputField
+                        label={locale === 'kn' ? 'ಕಾರ್ಮಿಕರ ಹೆಸರು' : 'Worker Name'}
+                        placeholder={locale === 'kn' ? 'ಮಂಜುನಾಥ್ ಕೆ' : 'Manjunath K'}
+                        value={wName}
+                        onChange={(e) => setWName(e.target.value)}
+                        required
+                      />
+                      <SelectField
+                        label={locale === 'kn' ? 'ಕೆಲಸ / ಕೌಶಲ್ಯ' : 'Trade / Skill'}
+                        value={wTrade}
+                        onChange={(e) => setWTrade(e.target.value)}
+                        options={WORKER_TRADES.map((tr) => ({
+                          value: tr.value,
+                          label: tr[locale],
+                        }))}
+                      />
+                      <InputField
+                        label={locale === 'kn' ? 'ದಿನದ ಕೂಲಿ (₹)' : 'Daily Wage (₹)'}
+                        inputMode="decimal"
+                        value={wDailyRupees}
+                        onChange={(e) => setWDailyRupees(e.target.value)}
+                        required
+                      />
+                      <SelectField
+                        label={locale === 'kn' ? 'ಪ್ರಮುಖ ಸೈಟ್' : 'Default Site'}
+                        value={wProjectId}
+                        onChange={(e) => setWProjectId(e.target.value)}
+                        options={[
+                          {
+                            value: '',
+                            label: locale === 'kn' ? 'ಯಾವುದೇ ಸೈಟ್' : 'Unassigned / Any',
+                          },
+                          ...projects.map((p) => ({ value: p.id, label: p.name })),
+                        ]}
+                      />
+                      <div className="flex items-end">
+                        <Button
+                          type="submit"
+                          loading={saving}
+                          className="w-full"
+                          leftIcon={<UserPlus className="h-4 w-4" aria-hidden="true" />}
+                        >
+                          {locale === 'kn' ? 'ಕಾರ್ಮಿಕರನ್ನು ಸೇರಿಸಿ' : 'Add Worker'}
+                        </Button>
+                      </div>
+                    </form>
+                  </SurfaceCard>
+                </section>
 
-            {/* Recent Attendance Logs with Corrections */}
-            <section className="space-y-3">
-              <h2 className="font-editorial text-2xl font-semibold text-[#F1EDE6]">
-                {locale === 'kn' ? 'ಇತ್ತೀಚಿನ ಹಾಜರಾತಿ ದಾಖಲೆಗಳು' : 'Recent Attendance Logs'}
-              </h2>
-              {attendance.length === 0 ? (
-                <EmptyState
-                  title={locale === 'kn' ? 'ಇನ್ನೂ ಹಾಜರಾತಿ ದಾಖಲೆಗಳಿಲ್ಲ' : 'No attendance logs yet'}
-                  description={
-                    locale === 'kn'
-                      ? 'ದಾಖಲಿಸಿದ ದೈನಂದಿನ ಹಾಜರಾತಿ ಮತ್ತು ಗಳಿಸಿದ ಕೂಲಿ ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತದೆ.'
-                      : 'Recorded daily attendance and accrued wages appear here.'
-                  }
-                />
-              ) : (
-                <DataTable
-                  caption={locale === 'kn' ? 'ಹಾಜರಾತಿ ದಾಖಲೆಗಳು' : 'Attendance Logs'}
-                  rows={attendance}
-                  rowKey={(r) => r.id}
-                  emptyLabel={locale === 'kn' ? 'ದಾಖಲೆಗಳಿಲ್ಲ' : 'No logs'}
-                  columns={[
-                    {
-                      key: 'date',
-                      header: locale === 'kn' ? 'ದಿನಾಂಕ' : 'Date',
-                      render: (r) => (
-                        <span className="font-mono text-xs">
-                          {formatIndiaDate(r.workDate, locale)}
-                        </span>
-                      ),
-                    },
-                    {
-                      key: 'worker',
-                      header: locale === 'kn' ? 'ಕಾರ್ಮಿಕ ಮತ್ತು ಸೈಟ್' : 'Worker & Site',
-                      render: (r) => (
-                        <div>
-                          <p className="font-medium text-[#F1EDE6]">{r.workerName}</p>
-                          <p className="text-xs text-[#929395]">{r.projectName}</p>
-                        </div>
-                      ),
-                    },
-                    {
-                      key: 'wage',
-                      header: locale === 'kn' ? 'ಗಳಿಸಿದ ಕೂಲಿ' : 'Accrued Wage',
-                      align: 'right',
-                      render: (r) => <MoneyAmount paise={r.wageAccruedPaise} />,
-                    },
-                    {
-                      key: 'status',
-                      header: locale === 'kn' ? 'ಸ್ಥಿತಿ' : 'Status',
-                      render: (r) => {
-                        const st = humanizeStatus(r.attendanceStatus, locale);
-                        return <StatusIndicator tone={st.tone} label={st.label} />;
-                      },
-                    },
-                    {
-                      key: 'correct',
-                      header: locale === 'kn' ? 'ತಿದ್ದುಪಡಿ' : 'Correct',
-                      render: (r) => (
-                        <div className="flex flex-wrap gap-1.5">
-                          {r.attendanceStatus !== 'half_day' ? (
-                            <Button
-                              size="md"
-                              variant="ghost"
-                              leftIcon={<RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />}
-                              onClick={() => void handleCorrectAttendance(r.id, 'half_day')}
-                            >
-                              {locale === 'kn' ? 'ಅರ್ಧ ದಿನ' : 'Half Day'}
-                            </Button>
-                          ) : null}
-                          {r.attendanceStatus !== 'present' ? (
-                            <Button
-                              size="md"
-                              variant="ghost"
-                              onClick={() => void handleCorrectAttendance(r.id, 'present')}
-                            >
-                              {locale === 'kn' ? 'ಪೂರ್ಣ ದಿನ' : 'Full Day'}
-                            </Button>
-                          ) : null}
-                        </div>
-                      ),
-                    },
-                  ]}
-                />
-              )}
-            </section>
+                {/* Recent Attendance Logs with Corrections */}
+                <section className="space-y-3">
+                  <h2 className="font-editorial text-2xl font-semibold text-[#F1EDE6]">
+                    {locale === 'kn' ? 'ಇತ್ತೀಚಿನ ಹಾಜರಾತಿ ದಾಖಲೆಗಳು' : 'Recent Attendance Logs'}
+                  </h2>
+                  {attendance.length === 0 ? (
+                    <EmptyState
+                      title={locale === 'kn' ? 'ಇನ್ನೂ ಹಾಜರಾತಿ ದಾಖಲೆಗಳಿಲ್ಲ' : 'No attendance logs yet'}
+                      description={
+                        locale === 'kn'
+                          ? 'ದಾಖಲಿಸಿದ ದೈನಂದಿನ ಹಾಜರಾತಿ ಮತ್ತು ಗಳಿಸಿದ ಕೂಲಿ ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತದೆ.'
+                          : 'Recorded daily attendance and accrued wages appear here.'
+                      }
+                    />
+                  ) : (
+                    <DataTable
+                      caption={locale === 'kn' ? 'ಹಾಜರಾತಿ ದಾಖಲೆಗಳು' : 'Attendance Logs'}
+                      rows={attendance}
+                      rowKey={(r) => r.id}
+                      emptyLabel={locale === 'kn' ? 'ದಾಖಲೆಗಳಿಲ್ಲ' : 'No logs'}
+                      columns={[
+                        {
+                          key: 'date',
+                          header: locale === 'kn' ? 'ದಿನಾಂಕ' : 'Date',
+                          render: (r) => (
+                            <span className="font-mono text-xs">
+                              {formatIndiaDate(r.workDate, locale)}
+                            </span>
+                          ),
+                        },
+                        {
+                          key: 'worker',
+                          header: locale === 'kn' ? 'ಕಾರ್ಮಿಕ ಮತ್ತು ಸೈಟ್' : 'Worker & Site',
+                          render: (r) => (
+                            <div>
+                              <p className="font-medium text-[#F1EDE6]">{r.workerName}</p>
+                              <p className="text-xs text-[#929395]">{r.projectName}</p>
+                            </div>
+                          ),
+                        },
+                        {
+                          key: 'wage',
+                          header: locale === 'kn' ? 'ಗಳಿಸಿದ ಕೂಲಿ' : 'Accrued Wage',
+                          align: 'right',
+                          render: (r) => <MoneyAmount paise={r.wageAccruedPaise} />,
+                        },
+                        {
+                          key: 'status',
+                          header: locale === 'kn' ? 'ಸ್ಥಿತಿ' : 'Status',
+                          render: (r) => {
+                            const st = humanizeStatus(r.attendanceStatus, locale);
+                            return <StatusIndicator tone={st.tone} label={st.label} />;
+                          },
+                        },
+                        {
+                          key: 'correct',
+                          header: locale === 'kn' ? 'ತಿದ್ದುಪಡಿ' : 'Correct',
+                          render: (r) => (
+                            <div className="flex flex-wrap gap-1.5">
+                              {r.attendanceStatus !== 'half_day' ? (
+                                <Button
+                                  size="md"
+                                  variant="ghost"
+                                  leftIcon={
+                                    <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                                  }
+                                  onClick={() => void handleCorrectAttendance(r.id, 'half_day')}
+                                >
+                                  {locale === 'kn' ? 'ಅರ್ಧ ದಿನ' : 'Half Day'}
+                                </Button>
+                              ) : null}
+                              {r.attendanceStatus !== 'present' ? (
+                                <Button
+                                  size="md"
+                                  variant="ghost"
+                                  onClick={() => void handleCorrectAttendance(r.id, 'present')}
+                                >
+                                  {locale === 'kn' ? 'ಪೂರ್ಣ ದಿನ' : 'Full Day'}
+                                </Button>
+                              ) : null}
+                            </div>
+                          ),
+                        },
+                      ]}
+                    />
+                  )}
+                </section>
+              </>
+            )}
           </>
         )}
       </div>

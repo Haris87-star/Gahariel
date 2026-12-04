@@ -264,6 +264,7 @@ describe('Phase 5 ClientConnect & LeadConnect — Real D1 Scenarios A-N & Securi
     await applySqlFile(db, path.resolve('db/migrations/0004_phase4_scopelock_profitguard.sql'));
     await applySqlFile(db, path.resolve('db/migrations/0005_phase5_clientconnect_leadconnect.sql'));
     await applySqlFile(db, path.resolve('db/migrations/0006_phase5_extensions.sql'));
+    await applySqlFile(db, path.resolve('db/migrations/0007_phase6_workforce_materialpulse.sql'));
 
     env = {
       DB: db,
@@ -1242,5 +1243,134 @@ describe('Phase 5 ClientConnect & LeadConnect — Real D1 Scenarios A-N & Securi
     expect(siteA?.hasMaterialShortage).toBe(true);
     expect(siteA?.latestUpdate?.remainingWorkQtyMilli).toBe(35_000);
     expect(siteA?.latestUpdate?.progressClaimKind).toBe('supervisor_verified');
+  });
+
+  it('Scenario S: Security Addendum negative regressions (approval provenance, atomic stage cap, revoked notifications, headers, consent)', async () => {
+    // 1. Cache-Control: no-store, private on unauthenticated 401 for /leads and /admin/founder-profile
+    const leads401 = await api('GET', '/api/v1/leads');
+    expect(leads401.status).toBe(401);
+    expect(leads401.headers.get('cache-control')).toBe('no-store, private');
+    const admin401 = await api('GET', '/api/v1/admin/founder-profile');
+    expect(admin401.status).toBe(401);
+    expect(admin401.headers.get('cache-control')).toBe('no-store, private');
+
+    // 2. Contractor cannot impersonate customer acceptance on an issued contract without customer-approved quote
+    const draftCtr = await api('POST', `/api/v1/projects/${projectAId}/contracts`, {
+      cookie: contractorACookie,
+      csrf: contractorACsrf,
+      body: {
+        title: 'Unapproved Draft Agreement',
+        scopeSummary: 'Compound wall & gate.',
+        materialResponsibility: 'Contractor supplies blocks.',
+        labourResponsibility: 'Contractor supplies masons.',
+        agreedAmountPaise: 10_000_000,
+        termsText: 'Standard payment terms.',
+      },
+    });
+    expect(draftCtr.status).toBe(201);
+    const draftCtrId = (await draftCtr.json<{ data: { contract: { id: string } } }>()).data.contract
+      .id;
+    await api('POST', `/api/v1/contracts/${draftCtrId}/finalize`, {
+      cookie: contractorACookie,
+      csrf: contractorACsrf,
+      body: { action: 'issue', expectedVersion: 1 },
+    });
+    // Reset current_version_id null simulation or test customer-less approve-v1
+    const fakeApprove = await api('POST', `/api/v1/contracts/${draftCtrId}/approve-v1`, {
+      cookie: contractorACookie,
+      csrf: contractorACsrf,
+      body: {},
+    });
+    expect(fakeApprove.status).toBe(403);
+
+    // 3. Portfolio showcase item missing explicit consent/visibility defaults false and is excluded publicly
+    const profNow = await (
+      await api('GET', '/api/v1/contractor/public-profile', { cookie: contractorACookie })
+    ).json<{ data: { profile: { version: number } } }>();
+    const putNoConsent = await api('PUT', '/api/v1/contractor/public-profile', {
+      cookie: contractorACookie,
+      csrf: contractorACsrf,
+      body: {
+        slug: 'kaveri-builders',
+        businessDisplayName: 'Kaveri Builders',
+        descriptionEn: 'Turnkey home and RCC construction in Bengaluru.',
+        services: ['Residential Construction'],
+        serviceAreas: ['Bengaluru'],
+        portfolioItems: [
+          {
+            id: 'pf_omitted',
+            title: 'Omitted Consent Villa',
+            category: 'Residential',
+            city: 'Bengaluru',
+            summary: 'Omitted consent and visibility must default to hidden.',
+          },
+        ],
+        expectedVersion: profNow.data.profile.version,
+      },
+    });
+    expect(putNoConsent.status).toBe(200);
+    const pubAfter = await (
+      await api('GET', '/api/v1/public/tenants/kaveri-builders')
+    ).json<{ data: { profile: { portfolioItems: Array<{ title: string }> } } }>();
+    expect(pubAfter.data.profile.portfolioItems).toHaveLength(0);
+
+    // 4. Invalid contractVersionId & milestoneId rejected on stage payment requests
+    const badVerReq = await api('POST', `/api/v1/projects/${projectAId}/payment-requests`, {
+      cookie: contractorACookie,
+      csrf: contractorACsrf,
+      body: {
+        title: 'Bad Contract Ref',
+        contractVersionId: 'ctv_nonexistent',
+        amountPaise: 5_000_000,
+        issueImmediately: true,
+        clientMutationId: `bad_ver_${crypto.randomUUID()}`,
+      },
+    });
+    expect(badVerReq.status).toBe(409);
+
+    const badMsReq = await api('POST', `/api/v1/projects/${projectAId}/payment-requests`, {
+      cookie: contractorACookie,
+      csrf: contractorACsrf,
+      body: {
+        title: 'Bad Milestone Ref',
+        milestoneId: 'ms_foreign_project',
+        amountPaise: 5_000_000,
+        issueImmediately: true,
+        clientMutationId: `bad_ms_${crypto.randomUUID()}`,
+      },
+    });
+    expect(badMsReq.status).toBe(404);
+
+    // 5. Concurrent stage payment requests exceeding agreed contract cannot both succeed
+    const [conc1, conc2] = await Promise.all([
+      api('POST', `/api/v1/projects/${projectAId}/payment-requests`, {
+        cookie: contractorACookie,
+        csrf: contractorACsrf,
+        body: {
+          title: 'Concurrent Stage A',
+          amountPaise: 40_000_000,
+          issueImmediately: true,
+          clientMutationId: `conc_a_${crypto.randomUUID()}`,
+        },
+      }),
+      api('POST', `/api/v1/projects/${projectAId}/payment-requests`, {
+        cookie: contractorACookie,
+        csrf: contractorACsrf,
+        body: {
+          title: 'Concurrent Stage B',
+          amountPaise: 40_000_000,
+          issueImmediately: true,
+          clientMutationId: `conc_b_${crypto.randomUUID()}`,
+        },
+      }),
+    ]);
+    const okCount = [conc1.status, conc2.status].filter((s) => s === 201).length;
+    expect(okCount).toBeLessThanOrEqual(1);
+
+    // 6. Revoked customer cannot see project-scoped notifications in /notifications or /customer/overview
+    const custNotifs = await (
+      await api('GET', '/api/v1/notifications', { cookie: customerACookie })
+    ).json<{ data: { notifications: Array<{ projectId: string | null }> } }>();
+    expect(custNotifs.data.notifications.some((n) => n.projectId === projectAId)).toBe(false);
   });
 });

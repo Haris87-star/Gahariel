@@ -287,6 +287,94 @@ const STATUS_LABELS: Record<string, { en: HumanStatus; kn: HumanStatus }> = {
     en: { label: 'Ongoing site work', tone: 'bronze' },
     kn: { label: 'ನಡೆಯುತ್ತಿರುವ ಕೆಲಸ', tone: 'bronze' },
   },
+  scheduled: {
+    en: { label: 'Scheduled', tone: 'bronze' },
+    kn: { label: 'ನಿಗದಿಯಾಗಿದೆ', tone: 'bronze' },
+  },
+  transferred: {
+    en: { label: 'Transferred', tone: 'neutral' },
+    kn: { label: 'ಬೇರೆ ಸೈಟ್‌ಗೆ ವರ್ಗಾವಣೆ', tone: 'neutral' },
+  },
+  replaced: {
+    en: { label: 'Replaced', tone: 'neutral' },
+    kn: { label: 'ಬದಲಿಸಲಾಗಿದೆ', tone: 'neutral' },
+  },
+  awaiting: {
+    en: { label: 'Awaiting worker confirmation', tone: 'bronze' },
+    kn: { label: 'ಕಾರ್ಮಿಕರ ದೃಢೀಕರಣಕ್ಕೆ ಬಾಕಿ', tone: 'bronze' },
+  },
+  acknowledged: {
+    en: { label: 'Confirmed by worker', tone: 'verified' },
+    kn: { label: 'ಕಾರ್ಮಿಕರು ಒಪ್ಪಿದ್ದಾರೆ', tone: 'verified' },
+  },
+  declined: {
+    en: { label: 'Declined by worker', tone: 'critical' },
+    kn: { label: 'ಕಾರ್ಮಿಕರು ನಿರಾಕರಿಸಿದ್ದಾರೆ', tone: 'critical' },
+  },
+  not_applicable: {
+    en: { label: 'Direct crew', tone: 'neutral' },
+    kn: { label: 'ನೇರ ತಂಡ', tone: 'neutral' },
+  },
+  unpaid: {
+    en: { label: 'Unpaid leave', tone: 'neutral' },
+    kn: { label: 'ವೇತನ ರಹಿತ ರಜೆ', tone: 'neutral' },
+  },
+  paid_configured: {
+    en: { label: 'Paid (Configured)', tone: 'verified' },
+    kn: { label: 'ವೇತನ ಸಹಿತ (ನಿಗದಿತ)', tone: 'verified' },
+  },
+  supplier_reported: {
+    en: { label: 'Supplier dispatched', tone: 'attention' },
+    kn: { label: 'ಪೂರೈಕೆದಾರರಿಂದ ರವಾನೆ', tone: 'attention' },
+  },
+  in_transit: {
+    en: { label: 'In transit', tone: 'bronze' },
+    kn: { label: 'ಸಾಗಣೆಯಲ್ಲಿದೆ', tone: 'bronze' },
+  },
+  partially_delivered: {
+    en: { label: 'Partially received', tone: 'attention' },
+    kn: { label: 'ಭಾಗಶಃ ಸ್ವೀಕರಿಸಲಾಗಿದೆ', tone: 'attention' },
+  },
+  delivered: {
+    en: { label: 'Fully delivered', tone: 'verified' },
+    kn: { label: 'ಪೂರ್ಣವಾಗಿ ತಲುಪಿದೆ', tone: 'verified' },
+  },
+  verified_received: {
+    en: { label: 'Verified on site', tone: 'verified' },
+    kn: { label: 'ಸೈಟ್‌ನಲ್ಲಿ ದೃಢೀಕರಿಸಲಾಗಿದೆ', tone: 'verified' },
+  },
+  daily_wage: {
+    en: { label: 'Daily wage', tone: 'neutral' },
+    kn: { label: 'ದಿನಗೂಲಿ', tone: 'neutral' },
+  },
+  measured_piecework: {
+    en: { label: 'Piecework', tone: 'bronze' },
+    kn: { label: 'ಅಳತೆ ಕೆಲಸ', tone: 'bronze' },
+  },
+  trade_specialist: {
+    en: { label: 'Trade specialist', tone: 'bronze' },
+    kn: { label: 'ತಜ್ಞ ಕೆಲಸಗಾರ', tone: 'bronze' },
+  },
+  subcontractor: {
+    en: { label: 'Subcontractor', tone: 'bronze' },
+    kn: { label: 'ಉಪ-ಗುತ್ತಿಗೆದಾರ', tone: 'bronze' },
+  },
+  morning: {
+    en: { label: 'Morning shift', tone: 'bronze' },
+    kn: { label: 'ಬೆಳಗಿನ ಶಿಫ್ಟ್', tone: 'bronze' },
+  },
+  evening: {
+    en: { label: 'Evening shift', tone: 'bronze' },
+    kn: { label: 'ಸಂಜೆಯ ಶಿಫ್ಟ್', tone: 'bronze' },
+  },
+  night: {
+    en: { label: 'Night shift', tone: 'attention' },
+    kn: { label: 'ರಾತ್ರಿ ಶಿಫ್ಟ್', tone: 'attention' },
+  },
+  overnight: {
+    en: { label: 'Overnight shift', tone: 'attention' },
+    kn: { label: 'ಇಡೀ ರಾತ್ರಿ ಶಿಫ್ಟ್', tone: 'attention' },
+  },
 };
 
 export function humanizeStatus(rawStatus: string, locale: Locale): HumanStatus {

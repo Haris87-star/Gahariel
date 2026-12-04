@@ -119,6 +119,43 @@ export async function executeAtomicBatch(
         'ScopeLock transition history entries are strictly append-only.',
       );
     }
+    if (msg.includes('STAGE_ALLOCATION_EXCEEDS_CONTRACT')) {
+      throw new ApiHttpError(
+        409,
+        'STAGE_REQUEST_EXCEEDS_AGREED_CONTRACT',
+        'Combined stage payment requests exceed the current agreed contract value.',
+      );
+    }
+    if (msg.includes('SCHEDULE_CONFLICT')) {
+      throw new ApiHttpError(
+        409,
+        'SCHEDULE_CONFLICT',
+        'Worker is unavailable for the proposed time window or buffer.',
+        {
+          messageKn: 'ಈ ಸಮಯ ಅಥವಾ ವಿಶ್ರಾಂತಿ ಅವಧಿಯಲ್ಲಿ ಕಾರ್ಮಿಕರು ಲಭ್ಯವಿಲ್ಲ.',
+        },
+      );
+    }
+    if (msg.includes('LEAVE_CONFLICT')) {
+      throw new ApiHttpError(
+        409,
+        'LEAVE_CONFLICT',
+        'Worker has approved leave overlapping the proposed assignment window.',
+        {
+          messageKn: 'ಅನುಮೋದಿತ ರಜೆಯು ಈ ಶಿಫ್ಟ್ ಸಮಯದೊಂದಿಗೆ ಘರ್ಷಣೆಯಲ್ಲಿದೆ.',
+        },
+      );
+    }
+    if (msg.includes('NEGATIVE_MATERIAL_STOCK')) {
+      throw new ApiHttpError(
+        409,
+        'INSUFFICIENT_MATERIAL_STOCK',
+        'Requested stock issue or transfer exceeds available site stock.',
+        {
+          messageKn: 'ಸೈಟ್‌ನಲ್ಲಿರುವ ಲಭ್ಯ ಸಾಮಗ್ರಿಗಿಂತ ಹೆಚ್ಚಿನ ಪ್ರಮಾಣವನ್ನು ನೀಡಲು ಸಾಧ್ಯವಿಲ್ಲ.',
+        },
+      );
+    }
     if (msg.includes('QUOTATION_REVISION_IMMUTABLE')) {
       throw new ApiHttpError(
         409,

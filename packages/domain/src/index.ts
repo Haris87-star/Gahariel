@@ -79,3 +79,15 @@ export {
   type CompetitiveBidEconomicsResult,
   type DailySiteWorkQuantitiesResult,
 } from './phase5.js';
+
+export {
+  computeShiftWindow,
+  doBufferedIntervalsConflict,
+  calculateWeeklySettlementSnapshot,
+  calculateAttendanceCorrectionDelta,
+  applyMaterialMovementDelta,
+  validatePoDeliveryItem,
+  type ShiftWindowResult,
+  type WeeklySettlementCalcInput,
+  type WeeklySettlementCalcResult,
+} from './phase6.js';

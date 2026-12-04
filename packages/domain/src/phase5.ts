@@ -167,7 +167,7 @@ export function assertStageInvoiceAllocationWithinContract(params: {
   const next = assertSafePaise(params.newInvoiceTotalPaise, 'new_stage_request_paise');
   const combined = assertSafePaise(existing + next, 'combined_stage_requests_paise');
 
-  if (agreed > 0 && combined > agreed && !params.varianceOverrideNote?.trim()) {
+  if (agreed > 0 && combined > agreed) {
     throw new DomainRuleError(
       'STAGE_REQUEST_EXCEEDS_AGREED_CONTRACT',
       'Combined stage payment requests exceed the current agreed contract value.',
