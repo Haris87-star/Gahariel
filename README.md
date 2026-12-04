@@ -1,11 +1,11 @@
-# Nirmaan Nexus
+# Gahariel
 
-**The Art of Building Better**
+**Intelligence. Integrity. Infinity.** · **The Art of Building Better.** _(Growth with Harmony. Success with Integrity.)_
 
-Nirmaan Nexus is a multi-tenant, Kannada-first, voice-enabled Construction Operating System built for residential and commercial building contractors, their customers, site engineers, supervisors, workers, subcontractors, suppliers, and accountants.
+Gahariel (Kannada: **ಗಹಾರಿಯೆಲ್**, formerly codenamed Nirmaan Nexus; internal repository and Cloudflare infrastructure identifiers remain `nirmaan-nexus-*` for continuity) is a multi-tenant, Kannada-first, voice-enabled Construction Operating System built for residential and commercial building contractors, their customers, site engineers, supervisors, workers, subcontractors, suppliers, and accountants.
 
-> **Current Stage:** Phase 1 — Imperial Noir Design System & Runnable Engineering Foundation _(Complete & Verified locally)_.
-> Authentication, D1 database persistence, ScopeLock/ProfitGuard server workflows, and cloud deployment begin in Phase 2+.
+> **Current Stage:** Phase 8 — Dependency Intelligence, HiddenWorks, BuildingLife & Gahariel Brand Migration (`0.8.0-phase8`).
+> `STORAGE_MODE = 'deferred'`, `REGISTRATION_MODE = 'restricted'`, Kannada (`kn`) & English (`en`) only.
 
 ---
 

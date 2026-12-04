@@ -227,13 +227,24 @@ export function computeTaskReadiness(
   for (const edge of incomingEdges) {
     if (edge.successorTaskId !== task.id) continue;
     const pred = allTasksById.get(edge.predecessorTaskId);
-    if (!pred) continue;
+    if (!pred) {
+      hasStartBlocker = true;
+      hasCompleteBlocker = true;
+      blockers.push({
+        code: 'PREDECESSOR_NOT_COMPLETED',
+        relatedTaskId: edge.predecessorTaskId,
+        messageEn: `${task.title} is blocked because prerequisite record "${edge.predecessorTaskId}" is missing.`,
+        messageKn: `ಹಿಂದಿನ ಕೆಲಸದ ದಾಖಲೆ ಲಭ್ಯವಿಲ್ಲದ ಕಾರಣ "${task.titleKn ?? task.title}" ತಡೆಯಲ್ಪಟ್ಟಿದೆ.`,
+      });
+      continue;
+    }
 
     const overridden = hasTaskWideOverride || activeOverrideDepIds.has(edge.id);
 
-    if (pred.status === 'cancelled' && !overridden) {
+    if (pred.status === 'cancelled') {
       hasCancelledDep = true;
       hasStartBlocker = true;
+      hasCompleteBlocker = true;
       blockers.push({
         code: 'PREDECESSOR_CANCELLED',
         relatedTaskId: pred.id,
@@ -243,8 +254,11 @@ export function computeTaskReadiness(
       continue;
     }
 
-    if (!overridden) {
-      if (edge.dependencyType === 'FS' && pred.status !== 'completed') {
+    const isSafetyCriticalDep =
+      edge.requiresInspectionPass || pred.isConcealedWork || pred.inspectionRequired;
+
+    if (!overridden || isSafetyCriticalDep) {
+      if ((edge.dependencyType === 'FS' || isSafetyCriticalDep) && pred.status !== 'completed') {
         hasStartBlocker = true;
         hasCompleteBlocker = true;
         blockers.push({
@@ -277,35 +291,25 @@ export function computeTaskReadiness(
       }
     }
 
-    // Concealed-work / required inspection lock on predecessor
-    if (edge.requiresInspectionPass || pred.isConcealedWork || pred.inspectionRequired) {
+    // Concealed-work / required inspection lock on predecessor (NEVER bypassable by workflow override)
+    if (isSafetyCriticalDep) {
       const predInspections = (inspectionsByTaskId.get(pred.id) ?? []).filter(
         (ins) => !ins.isSuperseded,
       );
-      const latest = predInspections[0];
-      if (!latest) {
-        if (!overridden) {
-          hasStartBlocker = true;
-          hasCompleteBlocker = true;
-          blockers.push({
-            code: 'INSPECTION_PENDING',
-            relatedTaskId: pred.id,
-            messageEn: `${task.title} is blocked because "${pred.title}" inspection is pending.`,
-            messageKn: `"${pred.titleKn ?? pred.title}" ಪರಿಶೀಲನೆ ಬಾಕಿ ಇರುವುದರಿಂದ "${task.titleKn ?? task.title}" ತಡೆಯಲ್ಪಟ್ಟಿದೆ.`,
-          });
-        }
-      } else if (latest.outcome === 'failed') {
-        if (!overridden) {
-          hasStartBlocker = true;
-          hasCompleteBlocker = true;
-          blockers.push({
-            code: 'INSPECTION_FAILED',
-            relatedTaskId: pred.id,
-            messageEn: `${task.title} is blocked because "${pred.title}" failed inspection.`,
-            messageKn: `"${pred.titleKn ?? pred.title}" ಪರಿಶೀಲನೆ ವಿಫಲವಾದ್ದರಿಂದ "${task.titleKn ?? task.title}" ತಡೆಯಲ್ಪಟ್ಟಿದೆ.`,
-          });
-        }
-      } else if (latest.outcome === 'conditional' && !overridden) {
+      const hasFailed = predInspections.some((ins) => ins.outcome === 'failed');
+      const hasConditional = predInspections.some((ins) => ins.outcome === 'conditional');
+      const hasPassed = predInspections.some((ins) => ins.outcome === 'passed');
+
+      if (hasFailed) {
+        hasStartBlocker = true;
+        hasCompleteBlocker = true;
+        blockers.push({
+          code: 'INSPECTION_FAILED',
+          relatedTaskId: pred.id,
+          messageEn: `${task.title} is blocked because "${pred.title}" failed inspection.`,
+          messageKn: `"${pred.titleKn ?? pred.title}" ಪರಿಶೀಲನೆ ವಿಫಲವಾದ್ದರಿಂದ "${task.titleKn ?? task.title}" ತಡೆಯಲ್ಪಟ್ಟಿದೆ.`,
+        });
+      } else if (hasConditional) {
         hasStartBlocker = true;
         hasCompleteBlocker = true;
         blockers.push({
@@ -314,23 +318,34 @@ export function computeTaskReadiness(
           messageEn: `${task.title} is blocked because "${pred.title}" has a conditional inspection.`,
           messageKn: `"${pred.titleKn ?? pred.title}" ಷರತ್ತುಬದ್ಧ ಪರಿಶೀಲನೆಯಲ್ಲಿರುವುದರಿಂದ "${task.titleKn ?? task.title}" ತಡೆಯಲ್ಪಟ್ಟಿದೆ.`,
         });
+      } else if (!hasPassed) {
+        hasStartBlocker = true;
+        hasCompleteBlocker = true;
+        blockers.push({
+          code: 'INSPECTION_PENDING',
+          relatedTaskId: pred.id,
+          messageEn: `${task.title} is blocked because "${pred.title}" inspection is pending.`,
+          messageKn: `"${pred.titleKn ?? pred.title}" ಪರಿಶೀಲನೆ ಬಾಕಿ ಇರುವುದರಿಂದ "${task.titleKn ?? task.title}" ತಡೆಯಲ್ಪಟ್ಟಿದೆ.`,
+        });
       }
     }
   }
 
-  // Own task inspection gate before completion
+  // Own task inspection gate before completion (all active required inspections must pass)
   if (task.isConcealedWork || task.inspectionRequired) {
     const ownActive = (inspectionsByTaskId.get(task.id) ?? []).filter((i) => !i.isSuperseded);
-    const ownLatest = ownActive[0];
-    if (!ownLatest || ownLatest.outcome !== 'passed') {
+    const hasFailed = ownActive.some((i) => i.outcome === 'failed');
+    const hasConditional = ownActive.some((i) => i.outcome === 'conditional');
+    const hasPassed = ownActive.some((i) => i.outcome === 'passed');
+
+    if (hasFailed || hasConditional || !hasPassed) {
       hasCompleteBlocker = true;
       blockers.push({
-        code:
-          ownLatest?.outcome === 'failed'
-            ? 'INSPECTION_FAILED'
-            : ownLatest?.outcome === 'conditional'
-              ? 'INSPECTION_CONDITIONAL'
-              : 'INSPECTION_PENDING',
+        code: hasFailed
+          ? 'INSPECTION_FAILED'
+          : hasConditional
+            ? 'INSPECTION_CONDITIONAL'
+            : 'INSPECTION_PENDING',
         relatedTaskId: task.id,
         messageEn: `${task.title} requires a passed inspection before completion.`,
         messageKn: `"${task.titleKn ?? task.title}" ಪೂರ್ಣಗೊಳಿಸಲು ಅಂಗೀಕೃತ ಪರಿಶೀಲನೆ ಅಗತ್ಯವಿದೆ.`,

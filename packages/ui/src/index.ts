@@ -1,5 +1,10 @@
-export { NirmaanMonogram, NirmaanWordmark } from './brand/NirmaanLogo.js';
-export type { BrandVariant, MonogramProps, WordmarkProps } from './brand/NirmaanLogo.js';
+export {
+  GaharielMonogram,
+  GaharielWordmark,
+  NirmaanMonogram,
+  NirmaanWordmark,
+} from './brand/GaharielLogo.js';
+export type { BrandVariant, MonogramProps, WordmarkProps } from './brand/GaharielLogo.js';
 
 export { Button, IconButton } from './components/Button.js';
 export type {

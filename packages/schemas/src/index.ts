@@ -251,6 +251,7 @@ export const preferencesUpdateSchema = z.object({
   highContrastPref: z.boolean().optional(),
 });
 
+export * from './brand.js';
 export * from './phase3.js';
 export * from './phase4.js';
 export * from './phase5.js';

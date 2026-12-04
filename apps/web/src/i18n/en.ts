@@ -2,7 +2,7 @@ import type { TranslationDictionary } from './types.js';
 
 export const en: TranslationDictionary = {
   meta: {
-    brandName: 'Nirmaan Nexus',
+    brandName: 'Gahariel',
     tagline: 'The Art of Building Better',
     phaseBadge: 'Private Pilot Build · Bengaluru',
     skipToContent: 'Skip to main content',
@@ -110,7 +110,7 @@ export const en: TranslationDictionary = {
     faqTitle: 'Common Questions',
     faqs: [
       {
-        q: 'Why does Nirmaan Nexus prioritize Kannada and large visual controls?',
+        q: 'Why does Gahariel prioritize Kannada and large visual controls?',
         a: 'Our pilot partner is a Bengaluru contracting business whose founder relies on spoken Kannada rather than written forms. Clear iconography, local terms, and calm high-contrast layouts are core requirements from day one.',
       },
       {
@@ -122,7 +122,7 @@ export const en: TranslationDictionary = {
         a: 'Pages load quickly from bundled local fonts and layouts, and offline states clearly show when internet connectivity is required rather than pretending an approval or voice recognition has synced.',
       },
       {
-        q: 'Is Nirmaan Nexus open for public sign-up right now?',
+        q: 'Is Gahariel open for public sign-up right now?',
         a: 'We are currently onboarding through private pilot invitations and verified business access in Bengaluru while field ledgers and Kannada voice capture complete validation.',
       },
     ],

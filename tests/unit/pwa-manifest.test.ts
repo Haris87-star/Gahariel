@@ -18,8 +18,8 @@ describe('PWA Manifest & Service Worker integrity', () => {
       icons: Array<{ src: string; sizes: string; type: string }>;
     };
 
-    expect(manifest.name).toContain('Nirmaan Nexus');
-    expect(manifest.short_name).toBe('Nirmaan Nexus');
+    expect(manifest.name).toContain('Gahariel');
+    expect(manifest.short_name).toBe('Gahariel');
     expect(manifest.start_url).toBe('/');
     expect(manifest.display).toBe('standalone');
     expect(manifest.theme_color).toBe('#101113');

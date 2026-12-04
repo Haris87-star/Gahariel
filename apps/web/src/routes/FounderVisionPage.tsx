@@ -4,8 +4,8 @@ import { ArrowLeft, ExternalLink, GraduationCap, ShieldCheck } from 'lucide-reac
 import {
   LanguageSelector,
   LoadingState,
-  NirmaanMonogram,
-  NirmaanWordmark,
+  GaharielMonogram,
+  GaharielWordmark,
   SurfaceCard,
 } from '@nirmaan/ui';
 import { z } from 'zod';
@@ -121,7 +121,7 @@ export default function FounderVisionPage() {
                     />
                   ) : (
                     <div className="flex h-36 w-36 flex-col items-center justify-center rounded-full border border-[rgba(198,164,119,0.4)] bg-[#101113] p-4">
-                      <NirmaanMonogram size={48} variant="bronze" aria-hidden="true" />
+                      <GaharielMonogram size={48} variant="bronze" aria-hidden="true" />
                       <span className="mt-2 text-xs text-[#929395]">
                         {locale === 'kn' ? 'ಅನುಮೋದಿತ ಭಾವಚಿತ್ರ ಶೀಘ್ರದಲ್ಲಿ' : 'Photo awaiting approval'}
                       </span>
@@ -138,7 +138,7 @@ export default function FounderVisionPage() {
             <div className="space-y-6 md:col-span-8">
               <SurfaceCard>
                 <h2 className="font-editorial text-2xl font-semibold text-[#F1EDE6]">
-                  {locale === 'kn' ? 'ನಿರ್ಮಾಣ್ ನೆಕ್ಸಸ್ ಧ್ಯೇಯ' : 'Mission & Architectural Focus'}
+                  {locale === 'kn' ? 'ಗಹಾರಿಯೆಲ್ ಧ್ಯೇಯ' : 'Mission & Architectural Focus'}
                 </h2>
                 <p className="mt-3 text-base leading-relaxed text-[#d4d2cc]">
                   {locale === 'kn' ? data.missionKn : data.missionEn}
@@ -205,7 +205,7 @@ export default function FounderVisionPage() {
 
       <footer className="border-t border-[rgba(241,237,230,0.1)] py-8">
         <div className="mx-auto flex max-w-4xl items-center justify-between gap-4 px-4 sm:px-6">
-          <NirmaanWordmark compact />
+          <GaharielWordmark compact />
           <p className="text-xs text-[#929395]">
             {locale === 'kn' ? 'ಸ್ಥಾಪಕರು: ಹರೀಶ್ ಪಿ.' : 'Founded by Harish P.'}
           </p>

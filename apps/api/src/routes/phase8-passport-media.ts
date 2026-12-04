@@ -4,6 +4,7 @@ import {
   runDisabledDeferredReceiptOcr,
   stripJpegExifMetadata,
   stripPngMetadataChunks,
+  stripWebpMetadataChunks,
   validateMediaMagicBytes,
 } from '@nirmaan/domain';
 import {
@@ -17,7 +18,11 @@ import {
 } from '@nirmaan/schemas';
 import { sha256Hex } from '../lib/crypto.js';
 import { ApiHttpError, buildAuditInsert, executeAtomicBatch, requireDb } from '../lib/d1.js';
-import { verifyProjectAccess } from '../lib/phase3-helpers.js';
+import {
+  buildIdempotencyInsert,
+  resolveIdempotency,
+  verifyProjectAccess,
+} from '../lib/phase3-helpers.js';
 import { parseValidatedJson } from '../lib/validation.js';
 import { requireAuth, requireCsrf, requireTenantRole } from '../middleware/auth.js';
 import { resolveStorageAdapter } from '../storage/adapter.js';
@@ -51,20 +56,43 @@ interface PassportRow {
   updated_at: string;
 }
 
-function decodeBase64Bytes(base64: string): Uint8Array {
-  const clean = base64.replace(/^data:[^;]+;base64,/, '');
-  const binary = atob(clean);
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i += 1) {
-    bytes[i] = binary.charCodeAt(i);
+function decodeBase64BytesSafe(base64: string): Uint8Array {
+  const clean = base64.replace(/^data:[^;]+;base64,/, '').trim();
+  if (!clean || !/^[A-Za-z0-9+/]+={0,2}$/.test(clean) || clean.length % 4 !== 0) {
+    throw new ApiHttpError(422, 'INVALID_BASE64', 'Malformed base64 media payload.');
   }
-  return bytes;
+  try {
+    const binary = atob(clean);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i += 1) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    return bytes;
+  } catch {
+    throw new ApiHttpError(422, 'INVALID_BASE64', 'Malformed base64 media payload.');
+  }
+}
+
+async function sha256BytesHex(bytes: Uint8Array): Promise<string> {
+  const copy = new Uint8Array(bytes.byteLength);
+  copy.set(bytes);
+  const digest = await crypto.subtle.digest('SHA-256', copy.buffer);
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+function parseEntryDescription(detailsJson: string): string {
+  try {
+    const parsed = JSON.parse(detailsJson) as { description?: string };
+    return parsed.description ?? '';
+  } catch {
+    return '';
+  }
 }
 
 export function createPhase8PassportMediaRoutes(): Hono<AppEnv> {
   const router = new Hono<AppEnv>();
 
-  // 1. Get BuildingLife Passport for project
+  // 1. Get BuildingLife Passport for project (strict customer-safe visibility filtering)
   router.get(
     '/projects/:projectId/passport',
     requireAuth,
@@ -80,10 +108,10 @@ export function createPhase8PassportMediaRoutes(): Hono<AppEnv> {
       const passport = await db
         .prepare(
           `SELECT id, tenant_id, project_id, property_name, property_address, overview,
-                handover_status, handover_checklist_json, version, transferred_at,
-                transferred_by, created_at, updated_at
-         FROM building_passports
-         WHERE tenant_id = ? AND project_id = ?`,
+                  handover_status, handover_checklist_json, version, transferred_at,
+                  transferred_by, created_at, updated_at
+           FROM building_passports
+           WHERE tenant_id = ? AND project_id = ?`,
         )
         .bind(active.tenantId, projectId)
         .first<PassportRow>();
@@ -101,15 +129,17 @@ export function createPhase8PassportMediaRoutes(): Hono<AppEnv> {
         });
       }
 
+      const isCustomer = active.roleCode === 'customer';
       const [entriesRes, warrantiesRes, grantsRes] = await Promise.all([
         db
           .prepare(
             `SELECT id, entry_type, title, area_label, details_json, source_record_type,
-                  source_record_id, source_revision, provenance_label, visibility,
-                  media_asset_id, supersedes_entry_id, created_at
-           FROM passport_entries
-           WHERE tenant_id = ? AND passport_id = ?
-           ORDER BY created_at DESC`,
+                    source_record_id, source_revision, provenance_label, visibility,
+                    media_asset_id, supersedes_entry_id, created_at
+             FROM passport_entries
+             WHERE tenant_id = ? AND passport_id = ?
+               ${isCustomer ? "AND visibility != 'internal_only'" : ''}
+             ORDER BY created_at DESC`,
           )
           .bind(active.tenantId, passport.id)
           .all<{
@@ -130,42 +160,58 @@ export function createPhase8PassportMediaRoutes(): Hono<AppEnv> {
         db
           .prepare(
             `SELECT id, product_name, brand, model_no, installation_date, warranty_start_date,
-                  warranty_end_date, provider_name, provider_contact, warranty_source,
-                  conditions_text, maintenance_interval_days, last_maintenance_date, created_at
-           FROM passport_warranties
-           WHERE tenant_id = ? AND passport_id = ?
-           ORDER BY warranty_end_date ASC`,
+                    warranty_end_date, provider_name, provider_contact, warranty_source,
+                    conditions_text, maintenance_interval_days, last_maintenance_date, created_at
+             FROM passport_warranties
+             WHERE tenant_id = ? AND passport_id = ?
+             ORDER BY warranty_end_date ASC`,
           )
           .bind(active.tenantId, passport.id)
           .all(),
-        active.roleCode === 'customer'
+        isCustomer
           ? Promise.resolve({ results: [] })
           : db
               .prepare(
                 `SELECT id, grantee_email, grantee_user_id, scope, expires_at, revoked_at, created_at
-               FROM passport_access_grants
-               WHERE tenant_id = ? AND passport_id = ?
-               ORDER BY created_at DESC`,
+                 FROM passport_access_grants
+                 WHERE tenant_id = ? AND passport_id = ?
+                 ORDER BY created_at DESC`,
               )
               .bind(active.tenantId, passport.id)
               .all(),
       ]);
 
+      const rawEntries = entriesRes.results ?? [];
+      const entries = isCustomer
+        ? rawEntries.map((e) => ({
+            id: e.id,
+            entry_type: e.entry_type,
+            title: e.title,
+            area_label: e.area_label,
+            description: parseEntryDescription(e.details_json),
+            provenance_label: e.provenance_label,
+            created_at: e.created_at,
+          }))
+        : rawEntries.map((e) => ({
+            ...e,
+            description: parseEntryDescription(e.details_json),
+          }));
+
       return c.json({
         ok: true,
         request_id: c.get('requestId'),
         data: {
-          passport,
-          entries: (entriesRes.results ?? []).map((e) => {
-            let description: string;
-            try {
-              const parsed = JSON.parse(e.details_json) as { description?: string };
-              description = parsed.description ?? '';
-            } catch {
-              description = e.details_json;
-            }
-            return { ...e, description };
-          }),
+          passport: isCustomer
+            ? {
+                id: passport.id,
+                property_name: passport.property_name,
+                property_address: passport.property_address,
+                overview: passport.overview,
+                handover_status: passport.handover_status,
+                transferred_at: passport.transferred_at,
+              }
+            : passport,
+          entries,
           warranties: warrantiesRes.results ?? [],
           grants: grantsRes.results ?? [],
         },
@@ -188,6 +234,20 @@ export function createPhase8PassportMediaRoutes(): Hono<AppEnv> {
       await verifyProjectAccess(db, active.tenantId, user.id, active.roleCode, projectId);
 
       const body = await parseValidatedJson(c, passportCreateSchema);
+      const endpoint = `/api/v1/projects/${projectId}/passport`;
+      const idem = await resolveIdempotency({
+        db,
+        tenantId: active.tenantId,
+        userId: user.id,
+        endpoint,
+        clientMutationId: body.clientMutationId,
+        headerKey: c.req.header('idempotency-key'),
+        payload: body,
+      });
+      if (idem.cached) {
+        return c.json(idem.cached.body, idem.cached.status as 201);
+      }
+
       const existing = await db
         .prepare(`SELECT id FROM building_passports WHERE tenant_id = ? AND project_id = ?`)
         .bind(active.tenantId, projectId)
@@ -202,8 +262,21 @@ export function createPhase8PassportMediaRoutes(): Hono<AppEnv> {
 
       const passportId = `psp_${crypto.randomUUID()}`;
       const nowIso = new Date().toISOString();
+      const responseBody = {
+        ok: true,
+        request_id: c.get('requestId'),
+        data: {
+          id: passportId,
+          project_id: projectId,
+          property_name: body.propertyName,
+          property_address: body.propertyAddress,
+          handover_status: 'assembling',
+          version: 1,
+          created_at: nowIso,
+        },
+      };
 
-      await executeAtomicBatch(db, [
+      const stmts: D1PreparedStatement[] = [
         db
           .prepare(
             `INSERT INTO building_passports (
@@ -232,28 +305,30 @@ export function createPhase8PassportMediaRoutes(): Hono<AppEnv> {
           details: { projectId, propertyName: body.propertyName },
           createdAt: nowIso,
         }),
-      ]);
+      ];
 
-      return c.json(
-        {
-          ok: true,
-          request_id: c.get('requestId'),
-          data: {
-            id: passportId,
-            project_id: projectId,
-            property_name: body.propertyName,
-            property_address: body.propertyAddress,
-            handover_status: 'assembling',
-            version: 1,
-            created_at: nowIso,
-          },
-        },
-        201,
-      );
+      if (idem.key && idem.requestSha256) {
+        stmts.unshift(
+          buildIdempotencyInsert({
+            db,
+            tenantId: active.tenantId,
+            userId: user.id,
+            key: idem.key,
+            endpoint,
+            requestSha256: idem.requestSha256,
+            responseStatus: 201,
+            responseBody,
+            nowIso,
+          }),
+        );
+      }
+
+      await executeAtomicBatch(db, stmts);
+      return c.json(responseBody, 201);
     },
   );
 
-  // 3. Add BuildingLife Passport entry
+  // 3. Add BuildingLife Passport entry (validates linked source & media against project)
   router.post(
     '/passports/:passportId/entries',
     requireAuth,
@@ -276,10 +351,76 @@ export function createPhase8PassportMediaRoutes(): Hono<AppEnv> {
       await verifyProjectAccess(db, active.tenantId, user.id, active.roleCode, passport.project_id);
 
       const body = await parseValidatedJson(c, passportEntryCreateSchema);
+      const endpoint = `/api/v1/passports/${passportId}/entries`;
+      const idem = await resolveIdempotency({
+        db,
+        tenantId: active.tenantId,
+        userId: user.id,
+        endpoint,
+        clientMutationId: body.clientMutationId,
+        headerKey: c.req.header('idempotency-key'),
+        payload: body,
+      });
+      if (idem.cached) {
+        return c.json(idem.cached.body, idem.cached.status as 201);
+      }
+
+      if (body.mediaAssetId) {
+        const medRow = await db
+          .prepare(`SELECT id FROM media_assets WHERE id = ? AND tenant_id = ? AND project_id = ?`)
+          .bind(body.mediaAssetId, active.tenantId, passport.project_id)
+          .first<{ id: string }>();
+        if (!medRow) {
+          throw new ApiHttpError(
+            422,
+            'INVALID_MEDIA_REF',
+            'Media asset does not belong to this project.',
+          );
+        }
+      }
+
+      if (body.sourceRecordType === 'hidden_work' && body.sourceRecordId) {
+        const hwRow = await db
+          .prepare(
+            `SELECT id FROM hidden_work_records WHERE id = ? AND tenant_id = ? AND project_id = ?`,
+          )
+          .bind(body.sourceRecordId, active.tenantId, passport.project_id)
+          .first<{ id: string }>();
+        if (!hwRow) {
+          throw new ApiHttpError(
+            422,
+            'INVALID_SOURCE_REF',
+            'HiddenWork record does not belong to this project.',
+          );
+        }
+      } else if (body.sourceRecordType === 'inspection' && body.sourceRecordId) {
+        const inspRow = await db
+          .prepare(`SELECT id FROM inspections WHERE id = ? AND tenant_id = ? AND project_id = ?`)
+          .bind(body.sourceRecordId, active.tenantId, passport.project_id)
+          .first<{ id: string }>();
+        if (!inspRow) {
+          throw new ApiHttpError(
+            422,
+            'INVALID_SOURCE_REF',
+            'Inspection record does not belong to this project.',
+          );
+        }
+      }
+
       const entryId = `pe_${crypto.randomUUID()}`;
       const nowIso = new Date().toISOString();
+      const responseBody = {
+        ok: true,
+        request_id: c.get('requestId'),
+        data: {
+          id: entryId,
+          passport_id: passportId,
+          entry_type: body.entryType,
+          title: body.title,
+        },
+      };
 
-      await executeAtomicBatch(db, [
+      const stmts: D1PreparedStatement[] = [
         db
           .prepare(
             `INSERT INTO passport_entries (
@@ -317,21 +458,26 @@ export function createPhase8PassportMediaRoutes(): Hono<AppEnv> {
           details: { passportId, entryType: body.entryType, title: body.title },
           createdAt: nowIso,
         }),
-      ]);
+      ];
 
-      return c.json(
-        {
-          ok: true,
-          request_id: c.get('requestId'),
-          data: {
-            id: entryId,
-            passport_id: passportId,
-            entry_type: body.entryType,
-            title: body.title,
-          },
-        },
-        201,
-      );
+      if (idem.key && idem.requestSha256) {
+        stmts.unshift(
+          buildIdempotencyInsert({
+            db,
+            tenantId: active.tenantId,
+            userId: user.id,
+            key: idem.key,
+            endpoint,
+            requestSha256: idem.requestSha256,
+            responseStatus: 201,
+            responseBody,
+            nowIso,
+          }),
+        );
+      }
+
+      await executeAtomicBatch(db, stmts);
+      return c.json(responseBody, 201);
     },
   );
 
@@ -358,10 +504,29 @@ export function createPhase8PassportMediaRoutes(): Hono<AppEnv> {
       await verifyProjectAccess(db, active.tenantId, user.id, active.roleCode, passport.project_id);
 
       const body = await parseValidatedJson(c, passportWarrantyCreateSchema);
+      const endpoint = `/api/v1/passports/${passportId}/warranties`;
+      const idem = await resolveIdempotency({
+        db,
+        tenantId: active.tenantId,
+        userId: user.id,
+        endpoint,
+        clientMutationId: body.clientMutationId,
+        headerKey: c.req.header('idempotency-key'),
+        payload: body,
+      });
+      if (idem.cached) {
+        return c.json(idem.cached.body, idem.cached.status as 201);
+      }
+
       const warId = `war_${crypto.randomUUID()}`;
       const nowIso = new Date().toISOString();
+      const responseBody = {
+        ok: true,
+        request_id: c.get('requestId'),
+        data: { id: warId, passport_id: passportId, product_name: body.productName },
+      };
 
-      await executeAtomicBatch(db, [
+      const stmts: D1PreparedStatement[] = [
         db
           .prepare(
             `INSERT INTO passport_warranties (
@@ -405,20 +570,30 @@ export function createPhase8PassportMediaRoutes(): Hono<AppEnv> {
           },
           createdAt: nowIso,
         }),
-      ]);
+      ];
 
-      return c.json(
-        {
-          ok: true,
-          request_id: c.get('requestId'),
-          data: { id: warId, passport_id: passportId, product_name: body.productName },
-        },
-        201,
-      );
+      if (idem.key && idem.requestSha256) {
+        stmts.unshift(
+          buildIdempotencyInsert({
+            db,
+            tenantId: active.tenantId,
+            userId: user.id,
+            key: idem.key,
+            endpoint,
+            requestSha256: idem.requestSha256,
+            responseStatus: 201,
+            responseBody,
+            nowIso,
+          }),
+        );
+      }
+
+      await executeAtomicBatch(db, stmts);
+      return c.json(responseBody, 201);
     },
   );
 
-  // 5. Issue time-boxed Passport Access Grant (stores SHA-256 hash only)
+  // 5. Issue recipient-bound Passport Access Grant (stores SHA-256 hash only)
   router.post(
     '/passports/:passportId/grants',
     requireAuth,
@@ -441,6 +616,28 @@ export function createPhase8PassportMediaRoutes(): Hono<AppEnv> {
       await verifyProjectAccess(db, active.tenantId, user.id, active.roleCode, passport.project_id);
 
       const body = await parseValidatedJson(c, passportGrantCreateSchema);
+      if (!body.granteeUserId && !body.granteeEmail) {
+        throw new ApiHttpError(
+          422,
+          'RECIPIENT_REQUIRED',
+          'A recipient user ID or email is required for passport access grants.',
+        );
+      }
+
+      const endpoint = `/api/v1/passports/${passportId}/grants`;
+      const idem = await resolveIdempotency({
+        db,
+        tenantId: active.tenantId,
+        userId: user.id,
+        endpoint,
+        clientMutationId: body.clientMutationId,
+        headerKey: c.req.header('idempotency-key'),
+        payload: body,
+      });
+      if (idem.cached) {
+        return c.json(idem.cached.body, idem.cached.status as 201);
+      }
+
       const rawBytes = new Uint8Array(24);
       crypto.getRandomValues(rawBytes);
       const rawToken = Array.from(rawBytes, (b) => b.toString(16).padStart(2, '0')).join('');
@@ -452,7 +649,22 @@ export function createPhase8PassportMediaRoutes(): Hono<AppEnv> {
         ? new Date(now.getTime() + body.expiresInDays * 24 * 60 * 60 * 1000).toISOString()
         : null;
 
-      await executeAtomicBatch(db, [
+      const responseBody = {
+        ok: true,
+        request_id: c.get('requestId'),
+        data: {
+          id: grantId,
+          passport_id: passportId,
+          grantee_email: body.granteeEmail ?? null,
+          grantee_user_id: body.granteeUserId ?? null,
+          scope: body.scope,
+          expires_at: expiresAt,
+          grant_token: rawToken,
+          auth_gated_path: `/app/contractor/projects/${passport.project_id}/passport`,
+        },
+      };
+
+      const stmts: D1PreparedStatement[] = [
         db
           .prepare(
             `INSERT INTO passport_access_grants (
@@ -464,7 +676,7 @@ export function createPhase8PassportMediaRoutes(): Hono<AppEnv> {
             grantId,
             active.tenantId,
             passportId,
-            body.granteeEmail ?? null,
+            body.granteeEmail?.toLowerCase() ?? null,
             body.granteeUserId ?? null,
             tokenHash,
             body.scope,
@@ -480,31 +692,33 @@ export function createPhase8PassportMediaRoutes(): Hono<AppEnv> {
           entityType: 'passport_access_grant',
           entityId: grantId,
           correlationId: c.get('requestId'),
-          details: { passportId, granteeEmail: body.granteeEmail ?? null, scope: body.scope },
+          details: { passportId, scope: body.scope },
           createdAt: nowIso,
         }),
-      ]);
+      ];
 
-      return c.json(
-        {
-          ok: true,
-          request_id: c.get('requestId'),
-          data: {
-            id: grantId,
-            passport_id: passportId,
-            grantee_email: body.granteeEmail ?? null,
-            scope: body.scope,
-            expires_at: expiresAt,
-            grant_token: rawToken,
-            auth_gated_path: `/app/passport/grant/${rawToken}`,
-          },
-        },
-        201,
-      );
+      if (idem.key && idem.requestSha256) {
+        stmts.unshift(
+          buildIdempotencyInsert({
+            db,
+            tenantId: active.tenantId,
+            userId: user.id,
+            key: idem.key,
+            endpoint,
+            requestSha256: idem.requestSha256,
+            responseStatus: 201,
+            responseBody,
+            nowIso,
+          }),
+        );
+      }
+
+      await executeAtomicBatch(db, stmts);
+      return c.json(responseBody, 201);
     },
   );
 
-  // 6. Revoke Passport Access Grant
+  // 6. Revoke Passport Access Grant (validates project-level authorization)
   router.delete(
     '/passport-grants/:grantId',
     requireAuth,
@@ -519,20 +733,22 @@ export function createPhase8PassportMediaRoutes(): Hono<AppEnv> {
 
       const grant = await db
         .prepare(
-          `SELECT id, passport_id, grantee_email, revoked_at
-           FROM passport_access_grants
-           WHERE id = ? AND tenant_id = ?`,
+          `SELECT g.id, g.passport_id, g.revoked_at, p.project_id
+           FROM passport_access_grants g
+           INNER JOIN building_passports p ON p.id = g.passport_id AND p.tenant_id = g.tenant_id
+           WHERE g.id = ? AND g.tenant_id = ?`,
         )
         .bind(grantId, active.tenantId)
         .first<{
           id: string;
           passport_id: string;
-          grantee_email: string | null;
           revoked_at: string | null;
+          project_id: string;
         }>();
       if (!grant) {
         throw new ApiHttpError(404, 'GRANT_NOT_FOUND', 'Passport access grant not found.');
       }
+      await verifyProjectAccess(db, active.tenantId, user.id, active.roleCode, grant.project_id);
 
       const nowIso = new Date().toISOString();
       await executeAtomicBatch(db, [
@@ -551,7 +767,7 @@ export function createPhase8PassportMediaRoutes(): Hono<AppEnv> {
           entityType: 'passport_access_grant',
           entityId: grantId,
           correlationId: c.get('requestId'),
-          details: { passportId: grant.passport_id, granteeEmail: grant.grantee_email },
+          details: { passportId: grant.passport_id },
           createdAt: nowIso,
         }),
       ]);
@@ -564,7 +780,7 @@ export function createPhase8PassportMediaRoutes(): Hono<AppEnv> {
     },
   );
 
-  // 7. Handover state transition (assembling -> ready -> transferred)
+  // 7. Atomic Handover transition (strict Assembling -> Ready -> Transferred + version lock + checklist)
   router.patch(
     '/passports/:passportId/handover',
     requireAuth,
@@ -589,6 +805,20 @@ export function createPhase8PassportMediaRoutes(): Hono<AppEnv> {
       await verifyProjectAccess(db, active.tenantId, user.id, active.roleCode, passport.project_id);
 
       const body = await parseValidatedJson(c, passportHandoverPatchSchema);
+      const endpoint = `/api/v1/passports/${passportId}/handover`;
+      const idem = await resolveIdempotency({
+        db,
+        tenantId: active.tenantId,
+        userId: user.id,
+        endpoint,
+        clientMutationId: body.clientMutationId,
+        headerKey: c.req.header('idempotency-key'),
+        payload: body,
+      });
+      if (idem.cached) {
+        return c.json(idem.cached.body, idem.cached.status as 200);
+      }
+
       if (body.expectedVersion !== passport.version) {
         throw new ApiHttpError(
           409,
@@ -597,10 +827,52 @@ export function createPhase8PassportMediaRoutes(): Hono<AppEnv> {
         );
       }
 
+      if (
+        (passport.handover_status === 'assembling' && body.handoverStatus === 'transferred') ||
+        (passport.handover_status === 'transferred' && body.handoverStatus !== 'transferred')
+      ) {
+        throw new ApiHttpError(
+          422,
+          'INVALID_HANDOVER_TRANSITION',
+          `Cannot transition passport directly from ${passport.handover_status} to ${body.handoverStatus}. Follow Assembling -> Ready -> Transferred.`,
+        );
+      }
+
+      if (body.handoverStatus === 'ready' || body.handoverStatus === 'transferred') {
+        if (
+          body.handoverChecklist.length === 0 ||
+          body.handoverChecklist.some((item) => !item.checked)
+        ) {
+          throw new ApiHttpError(
+            422,
+            'HANDOVER_CHECKLIST_INCOMPLETE',
+            'All handover checklist items must be completed and checked.',
+          );
+        }
+      }
+
       const nowIso = new Date().toISOString();
       const transferredAt = body.handoverStatus === 'transferred' ? nowIso : null;
+      const responseBody = {
+        ok: true,
+        request_id: c.get('requestId'),
+        data: {
+          id: passportId,
+          handover_status: body.handoverStatus,
+          transferred_at: transferredAt,
+          version: passport.version + 1,
+          legal_title_disclaimer:
+            'Digital construction record handover only; not a legal property title transfer.',
+        },
+      };
 
-      await executeAtomicBatch(db, [
+      const stmts: D1PreparedStatement[] = [
+        db
+          .prepare(
+            `INSERT INTO passport_version_locks (tenant_id, passport_id, passport_version, locked_at)
+             VALUES (?, ?, ?, ?)`,
+          )
+          .bind(active.tenantId, passportId, body.expectedVersion, nowIso),
         db
           .prepare(
             `UPDATE building_passports
@@ -633,35 +905,48 @@ export function createPhase8PassportMediaRoutes(): Hono<AppEnv> {
           details: { handoverStatus: body.handoverStatus },
           createdAt: nowIso,
         }),
-      ]);
+      ];
 
-      return c.json({
-        ok: true,
-        request_id: c.get('requestId'),
-        data: {
-          id: passportId,
-          handover_status: body.handoverStatus,
-          transferred_at: transferredAt,
-          version: passport.version + 1,
-        },
-      });
+      if (idem.key && idem.requestSha256) {
+        stmts.unshift(
+          buildIdempotencyInsert({
+            db,
+            tenantId: active.tenantId,
+            userId: user.id,
+            key: idem.key,
+            endpoint,
+            requestSha256: idem.requestSha256,
+            responseStatus: 200,
+            responseBody,
+            nowIso,
+          }),
+        );
+      }
+
+      await executeAtomicBatch(db, stmts);
+      return c.json(responseBody, 200);
     },
   );
 
-  // 8. Authenticated Passport Grant Token View (strictly strips financial/worker PII)
+  // 8. Recipient-Bound Authenticated Passport Grant Token View (never exposes internal-only entries or contractor PII)
   router.get('/passport/grant/:token', requireAuth, async (c) => {
     c.header('Cache-Control', 'no-store, private');
     const db = requireDb(c.env?.DB);
+    const user = c.get('user')!;
     const token = c.req.param('token');
     const tokenHash = await sha256Hex(token);
     const nowIso = new Date().toISOString();
 
     const grant = await db
       .prepare(
-        `SELECT g.id, g.tenant_id, g.passport_id, g.scope, g.expires_at, g.revoked_at,
-                p.property_name, p.property_address, p.handover_status, p.transferred_at
+        `SELECT g.id, g.tenant_id, g.passport_id, g.grantee_user_id, g.grantee_email,
+                g.scope, g.expires_at, g.revoked_at,
+                p.property_name, p.property_address, p.handover_status, p.transferred_at,
+                t.status AS tenant_status, pr.archived_at AS project_archived_at
          FROM passport_access_grants g
          INNER JOIN building_passports p ON p.id = g.passport_id AND p.tenant_id = g.tenant_id
+         INNER JOIN tenants t ON t.id = g.tenant_id
+         INNER JOIN projects pr ON pr.id = p.project_id AND pr.tenant_id = p.tenant_id
          WHERE g.access_token_hash = ?`,
       )
       .bind(tokenHash)
@@ -669,6 +954,8 @@ export function createPhase8PassportMediaRoutes(): Hono<AppEnv> {
         id: string;
         tenant_id: string;
         passport_id: string;
+        grantee_user_id: string | null;
+        grantee_email: string | null;
         scope: string;
         expires_at: string | null;
         revoked_at: string | null;
@@ -676,13 +963,35 @@ export function createPhase8PassportMediaRoutes(): Hono<AppEnv> {
         property_address: string;
         handover_status: string;
         transferred_at: string | null;
+        tenant_status: string;
+        project_archived_at: string | null;
       }>();
 
-    if (!grant || grant.revoked_at !== null || (grant.expires_at && grant.expires_at <= nowIso)) {
+    if (
+      !grant ||
+      grant.revoked_at !== null ||
+      grant.tenant_status !== 'active' ||
+      grant.project_archived_at !== null ||
+      (grant.expires_at && grant.expires_at <= nowIso)
+    ) {
       throw new ApiHttpError(
         403,
         'PASSPORT_GRANT_INVALID_OR_REVOKED',
         'Passport access grant is invalid, expired, or has been revoked.',
+      );
+    }
+
+    const userIdMatches = Boolean(grant.grantee_user_id && user.id === grant.grantee_user_id);
+    const emailMatches = Boolean(
+      grant.grantee_email &&
+      user.email &&
+      user.email.toLowerCase() === grant.grantee_email.toLowerCase(),
+    );
+    if (!userIdMatches && !emailMatches) {
+      throw new ApiHttpError(
+        403,
+        'PASSPORT_GRANT_RECIPIENT_MISMATCH',
+        'This passport access grant is bound to a different authorized recipient.',
       );
     }
 
@@ -726,16 +1035,15 @@ export function createPhase8PassportMediaRoutes(): Hono<AppEnv> {
         transferred_at: grant.transferred_at,
         scope: grant.scope,
         expires_at: grant.expires_at,
-        entries: (entriesRes.results ?? []).map((e) => {
-          let description: string;
-          try {
-            const parsed = JSON.parse(e.details_json) as { description?: string };
-            description = parsed.description ?? '';
-          } catch {
-            description = e.details_json;
-          }
-          return { ...e, description };
-        }),
+        entries: (entriesRes.results ?? []).map((e) => ({
+          id: e.id,
+          entry_type: e.entry_type,
+          title: e.title,
+          area_label: e.area_label,
+          description: parseEntryDescription(e.details_json),
+          provenance_label: e.provenance_label,
+          created_at: e.created_at,
+        })),
         warranties: warrantiesRes.results ?? [],
       },
     });
@@ -827,37 +1135,45 @@ export function createPhase8PassportMediaRoutes(): Hono<AppEnv> {
         await verifyProjectAccess(db, active.tenantId, user.id, active.roleCode, body.projectId);
       }
 
-      let strippedMetadata = false;
-      let verifiedMagicBytes = false;
-      let byteLength = 0;
-      let contentSha256 = await sha256Hex(
-        `${active.tenantId}:${body.linkedEntityId}:${Date.now()}`,
-      );
-
-      if (body.contentBase64) {
-        const rawBytes = decodeBase64Bytes(body.contentBase64);
-        byteLength = rawBytes.byteLength;
-        validateMediaMagicBytes(rawBytes, body.mimeType);
-        verifiedMagicBytes = true;
-        if (body.mimeType === 'image/jpeg') {
-          const res = stripJpegExifMetadata(rawBytes);
-          strippedMetadata = true;
-          contentSha256 = await sha256Hex(
-            Array.from(res.sanitized, (b) => b.toString(16).padStart(2, '0')).join(''),
-          );
-        } else if (body.mimeType === 'image/png') {
-          const res = stripPngMetadataChunks(rawBytes);
-          strippedMetadata = true;
-          contentSha256 = await sha256Hex(
-            Array.from(res.sanitized, (b) => b.toString(16).padStart(2, '0')).join(''),
-          );
-        }
+      if (!body.contentBase64) {
+        throw new ApiHttpError(
+          422,
+          'MEDIA_CONTENT_REQUIRED',
+          'Actual validated media bytes are required; substitute hashes are not permitted.',
+        );
       }
 
+      const rawBytes = decodeBase64BytesSafe(body.contentBase64);
+      validateMediaMagicBytes(rawBytes, body.mimeType);
+
+      let sanitizedBytes = rawBytes;
+      let strippedMetadata = false;
+      if (body.mimeType === 'image/jpeg') {
+        sanitizedBytes = stripJpegExifMetadata(rawBytes).sanitized;
+        strippedMetadata = true;
+      } else if (body.mimeType === 'image/png') {
+        sanitizedBytes = stripPngMetadataChunks(rawBytes).sanitized;
+        strippedMetadata = true;
+      } else if (body.mimeType === 'image/webp') {
+        sanitizedBytes = stripWebpMetadataChunks(rawBytes).sanitized;
+        strippedMetadata = true;
+      }
+
+      const byteLength = sanitizedBytes.byteLength;
+      const contentSha256 = await sha256BytesHex(sanitizedBytes);
+
       const storage = resolveStorageAdapter(c.env?.STORAGE_MODE);
+      if (storage.mode !== 'deferred') {
+        throw new ApiHttpError(
+          501,
+          'MEDIA_STORAGE_UNIMPLEMENTED',
+          'Cloud object storage adapter is not active.',
+        );
+      }
+
       const mediaId = `med_${crypto.randomUUID()}`;
       const nowIso = new Date().toISOString();
-      const storageStatus = storage.mode === 'deferred' ? 'deferred_on_device' : 'stored_cloud';
+      const storageStatus = 'deferred_on_device';
       const storageKey = `deferred://local-draft/${active.tenantId}/${mediaId}`;
 
       await executeAtomicBatch(db, [
@@ -867,13 +1183,12 @@ export function createPhase8PassportMediaRoutes(): Hono<AppEnv> {
               id, tenant_id, project_id, storage_driver, storage_object_key, mime_type,
               size_bytes, sha256, linked_entity_type, linked_entity_id, visibility,
               exif_stripped, consent_recorded, consent_purpose, created_by, created_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            ) VALUES (?, ?, ?, 'deferred', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           )
           .bind(
             mediaId,
             active.tenantId,
             body.projectId ?? null,
-            storage.mode === 'deferred' ? 'deferred' : 'r2',
             storageKey,
             body.mimeType,
             byteLength,
@@ -895,7 +1210,7 @@ export function createPhase8PassportMediaRoutes(): Hono<AppEnv> {
           entityType: 'media_asset',
           entityId: mediaId,
           correlationId: c.get('requestId'),
-          details: { mimeType: body.mimeType, storageStatus },
+          details: { mimeType: body.mimeType, storageStatus, byteLength },
           createdAt: nowIso,
         }),
       ]);
@@ -909,7 +1224,9 @@ export function createPhase8PassportMediaRoutes(): Hono<AppEnv> {
             storage_mode: storage.mode,
             storage_status: storageStatus,
             storage_key: storageKey,
-            verified_magic_bytes: verifiedMagicBytes,
+            sha256: contentSha256,
+            size_bytes: byteLength,
+            verified_magic_bytes: true,
             exif_stripped: strippedMetadata,
             created_at: nowIso,
           },

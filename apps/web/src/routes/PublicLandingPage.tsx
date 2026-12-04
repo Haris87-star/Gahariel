@@ -11,7 +11,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { ContrastToggle, LanguageSelector, NirmaanMonogram, NirmaanWordmark } from '@nirmaan/ui';
+import { ContrastToggle, LanguageSelector, GaharielMonogram, GaharielWordmark } from '@nirmaan/ui';
 import { isDevPreviewsEnabled } from '../config/devMode.js';
 import { useAuth } from '../state/AuthContext.js';
 import { usePreferences } from '../state/PreferencesContext.js';
@@ -189,7 +189,7 @@ export default function PublicLandingPage() {
       <header className="sticky top-0 z-30 border-b border-[rgba(198,164,119,0.2)] bg-[#101113] pt-[env(safe-area-inset-top)]">
         <div className="mx-auto flex min-h-[64px] max-w-7xl items-center justify-between gap-2 px-3 py-2 sm:px-6">
           <Link to="/" className="shrink-0 rounded-[4px]">
-            <NirmaanWordmark compact />
+            <GaharielWordmark compact />
           </Link>
 
           <nav
@@ -598,7 +598,7 @@ export default function PublicLandingPage() {
       <footer className="bg-[#101113] py-10">
         <div className="mx-auto flex max-w-7xl flex-col justify-between gap-6 px-4 sm:px-6 md:flex-row md:items-center">
           <div className="flex items-start gap-4">
-            <NirmaanMonogram size={40} variant="bronze" aria-hidden="true" />
+            <GaharielMonogram size={40} variant="bronze" aria-hidden="true" />
             <div>
               <p className="font-editorial text-xl font-semibold text-[#F1EDE6]">
                 {t.meta.brandName} — {t.meta.tagline}

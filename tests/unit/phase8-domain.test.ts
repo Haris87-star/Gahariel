@@ -7,6 +7,7 @@ import {
   runDisabledDeferredReceiptOcr,
   stripJpegExifMetadata,
   stripPngMetadataChunks,
+  stripWebpMetadataChunks,
   topologicalSortTasks,
   validateMediaMagicBytes,
   wouldCreateDependencyCycle,
@@ -97,12 +98,29 @@ describe('Phase 8 Domain — DAG Dependency Intelligence & Readiness', () => {
     expect(resC.readiness).toBe('ready_to_start');
     expect(resC.canStart).toBe(true);
 
-    // Override unlocks B
+    // Override CANNOT unlock safety-critical failed inspection on B
     const resBOverride = computeTaskReadiness(tB, byId, edges, inspections, [
       { id: 'ovr1', taskId: 'B', dependencyId: null, revokedAt: null },
     ]);
-    expect(resBOverride.readiness).toBe('authorized_override');
-    expect(resBOverride.canStart).toBe(true);
+    expect(resBOverride.readiness).toBe('failed_inspection');
+    expect(resBOverride.canStart).toBe(false);
+
+    // Override CAN unlock non-safety-critical FS dependency
+    const tE = mkTask('E', 'pending');
+    const tF = mkTask('F', 'pending');
+    const byIdEF = new Map([
+      ['E', tE],
+      ['F', tF],
+    ]);
+    const resFOverride = computeTaskReadiness(
+      tF,
+      byIdEF,
+      [mkEdge('eEF', 'E', 'F', 'FS')],
+      new Map(),
+      [{ id: 'ovrEF', taskId: 'F', dependencyId: null, revokedAt: null }],
+    );
+    expect(resFOverride.readiness).toBe('authorized_override');
+    expect(resFOverride.canStart).toBe(true);
   });
 
   it('calculates compatible progress in integer bps and returns null for zero planned qty', () => {
@@ -170,6 +188,17 @@ describe('Phase 8 Media Hygiene & Deferred OCR Boundary', () => {
     const res = stripPngMetadataChunks(png);
     expect(res.strippedChunks).toBe(1);
     expect(res.sanitized.length).toBe(sig.length + ihdr.length + iend.length);
+  });
+
+  it('strips WebP EXIF and XMP RIFF chunks while preserving VP8 payload', () => {
+    // RIFF header (12 bytes) + EXIF chunk (4 + 4 + 2 = 10) + VP8 chunk (4 + 4 + 2 = 10)
+    const riff = [0x52, 0x49, 0x46, 0x46, 24, 0, 0, 0, 0x57, 0x45, 0x42, 0x50];
+    const exif = [0x45, 0x58, 0x49, 0x46, 2, 0, 0, 0, 0xaa, 0xbb];
+    const vp8 = [0x56, 0x50, 0x38, 0x20, 2, 0, 0, 0, 0x11, 0x22];
+    const webp = new Uint8Array([...riff, ...exif, ...vp8]);
+    const res = stripWebpMetadataChunks(webp);
+    expect(res.strippedChunks).toBe(1);
+    expect(res.sanitized.length).toBe(12 + vp8.length);
   });
 
   it('returns disabled_deferred unconfirmed draft for receipt OCR', () => {

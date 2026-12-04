@@ -22,6 +22,11 @@ import {
   resolveIdempotency,
   verifyProjectAccess,
 } from '../lib/phase3-helpers.js';
+import {
+  executeGuardedTaskMutation,
+  loadProjectGraphState,
+  type WorkTaskRow,
+} from '../lib/phase8-service.js';
 import { parseValidatedJson } from '../lib/validation.js';
 import { requireAuth, requireCsrf, requireTenantRole } from '../middleware/auth.js';
 import type { AppEnv } from '../types.js';
@@ -1338,6 +1343,12 @@ export function createPhase7VoiceRoutes(): Hono<AppEnv> {
       }
       await verifyProjectAccess(db, active.tenantId, user.id, active.roleCode, targetProjectId);
       const hwId = `hw_${crypto.randomUUID()}`;
+      const hwProvenance =
+        active.roleCode === 'worker_subcontractor'
+          ? 'worker_reported'
+          : active.roleCode === 'supervisor_engineer'
+            ? 'supervisor_reported'
+            : 'contractor_recorded';
       executedEntityType = 'hidden_work';
       executedEntityId = hwId;
       extraStmts.push(
@@ -1346,7 +1357,7 @@ export function createPhase7VoiceRoutes(): Hono<AppEnv> {
             `INSERT INTO hidden_work_records (
               id, tenant_id, project_id, category, zone_label,
               notes, provenance_status, created_by, created_at
-            ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'contractor_recorded', ?7, ?8)`,
+            ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)`,
           )
           .bind(
             hwId,
@@ -1355,11 +1366,19 @@ export function createPhase7VoiceRoutes(): Hono<AppEnv> {
             intent.hiddenWorkCategory ?? 'other',
             intent.title ?? 'Voice Hidden Work Draft',
             intent.description ?? null,
+            hwProvenance,
             user.id,
             nowIso,
           ),
       );
     } else if (intent.intentType === 'report_task_completed') {
+      if (active.roleCode === 'worker_subcontractor') {
+        throw new ApiHttpError(
+          403,
+          'FORBIDDEN_ROLE',
+          'Workers may report progress but require contractor/supervisor verification to mark a task completed.',
+        );
+      }
       const targetProjectId = intent.projectId ?? projectId;
       if (!targetProjectId) {
         throw new ApiHttpError(
@@ -1372,18 +1391,15 @@ export function createPhase7VoiceRoutes(): Hono<AppEnv> {
       const taskRow = intent.taskId
         ? await db
             .prepare(
-              `SELECT id, title, status, inspection_required, is_concealed_work, version
+              `SELECT id, tenant_id, project_id, title, title_kn, nickname, nickname_kn,
+                      trade_type, location_label, status, is_concealed_work, inspection_required,
+                      planned_start_date, planned_end_date, actual_completed_at,
+                      planned_qty_milli, reported_qty_milli, verified_qty_milli, qty_unit,
+                      assigned_user_id, notes, version, created_at, updated_at
                FROM work_tasks WHERE id = ?1 AND tenant_id = ?2 AND project_id = ?3`,
             )
             .bind(intent.taskId, active.tenantId, targetProjectId)
-            .first<{
-              id: string;
-              title: string;
-              status: string;
-              inspection_required: number;
-              is_concealed_work: number;
-              version: number;
-            }>()
+            .first<WorkTaskRow>()
         : null;
       if (!taskRow) {
         throw new ApiHttpError(
@@ -1392,36 +1408,115 @@ export function createPhase7VoiceRoutes(): Hono<AppEnv> {
           'Please select the specific work task to mark completed.',
         );
       }
-      if (taskRow.inspection_required === 1 || taskRow.is_concealed_work === 1) {
-        const passedInsp = await db
-          .prepare(
-            `SELECT id FROM inspections
-             WHERE tenant_id = ?1 AND project_id = ?2 AND task_id = ?3
-               AND outcome = 'passed' AND is_superseded = 0
-             LIMIT 1`,
-          )
-          .bind(active.tenantId, targetProjectId, taskRow.id)
-          .first<{ id: string }>();
-        if (!passedInsp) {
-          throw new ApiHttpError(
-            422,
-            'INSPECTION_REQUIRED_FOR_COMPLETION',
-            'This task requires a passed inspection before completion.',
-          );
-        }
-      }
+
+      // Shared guarded Phase 8 mutation service enforces legal transitions, readiness, inspections & locks
+      await executeGuardedTaskMutation(db, {
+        tenantId: active.tenantId,
+        userId: user.id,
+        roleCode: active.roleCode,
+        requestId: c.get('requestId'),
+        task: taskRow,
+        expectedVersion: taskRow.version,
+        status: 'completed',
+      });
       executedEntityType = 'work_task';
       executedEntityId = taskRow.id;
-      extraStmts.push(
-        db
+    } else if (
+      intent.intentType === 'query_task_readiness' ||
+      intent.intentType === 'query_task_blockers' ||
+      intent.intentType === 'query_inspection_status' ||
+      intent.intentType === 'query_building_passport'
+    ) {
+      const targetProjectId = intent.projectId ?? projectId;
+      if (!targetProjectId) {
+        throw new ApiHttpError(
+          422,
+          'PROJECT_REQUIRED',
+          'Please select a project to query site intelligence.',
+        );
+      }
+      await verifyProjectAccess(db, active.tenantId, user.id, active.roleCode, targetProjectId);
+      executedEntityType = 'read_only_query';
+      executedEntityId = draftId;
+
+      if (
+        intent.intentType === 'query_task_readiness' ||
+        intent.intentType === 'query_task_blockers'
+      ) {
+        const state = await loadProjectGraphState(db, active.tenantId, targetProjectId);
+        const readyTasks = state.readiness
+          .filter((r) => r.canStart || r.readiness === 'ready_to_continue')
+          .map((r) => ({
+            taskId: r.taskId,
+            title: state.tasks.find((t) => t.id === r.taskId)?.title ?? r.taskId,
+            readiness: r.readiness,
+          }));
+        const blockedTasks = state.readiness
+          .filter((r) => !r.canStart && r.readiness !== 'completed' && r.readiness !== 'cancelled')
+          .map((r) => ({
+            taskId: r.taskId,
+            title: state.tasks.find((t) => t.id === r.taskId)?.title ?? r.taskId,
+            blockers: r.blockers,
+          }));
+        readOnlyResult = {
+          intentType: intent.intentType,
+          projectId: targetProjectId,
+          readyCount: readyTasks.length,
+          blockedCount: blockedTasks.length,
+          readyTasks,
+          blockedTasks,
+          summaryEn:
+            intent.intentType === 'query_task_readiness'
+              ? `${readyTasks.length} tasks can start right now.`
+              : `${blockedTasks.length} tasks are currently blocked.`,
+          summaryKn:
+            intent.intentType === 'query_task_readiness'
+              ? `ಈಗ ${readyTasks.length} ಕೆಲಸಗಳನ್ನು ಶುರು ಮಾಡಬಹುದು.`
+              : `ಪ್ರಸ್ತುತ ${blockedTasks.length} ಕೆಲಸಗಳು ತಡೆಯಾಗಿವೆ.`,
+        };
+      } else if (intent.intentType === 'query_inspection_status') {
+        const state = await loadProjectGraphState(db, active.tenantId, targetProjectId);
+        const activeInspections = state.inspections.filter((i) => i.is_superseded === 0);
+        readOnlyResult = {
+          intentType: intent.intentType,
+          projectId: targetProjectId,
+          inspectionCount: activeInspections.length,
+          passedCount: activeInspections.filter((i) => i.outcome === 'passed').length,
+          failedCount: activeInspections.filter((i) => i.outcome === 'failed').length,
+          inspections: activeInspections.map((i) => ({
+            id: i.id,
+            taskId: i.task_id,
+            inspectionType: i.inspection_type,
+            outcome: i.outcome,
+          })),
+        };
+      } else {
+        const passport = await db
           .prepare(
-            `UPDATE work_tasks
-             SET status = 'completed', actual_completed_at = ?1,
-                 version = version + 1, updated_at = ?2
-             WHERE id = ?3 AND tenant_id = ?4 AND version = ?5`,
+            `SELECT id, property_name, handover_status FROM building_passports
+             WHERE tenant_id = ?1 AND project_id = ?2`,
           )
-          .bind(nowIso, nowIso, taskRow.id, active.tenantId, taskRow.version),
-      );
+          .bind(active.tenantId, targetProjectId)
+          .first<{ id: string; property_name: string; handover_status: string }>();
+        const isCustomer = active.roleCode === 'customer';
+        const entryCount = passport
+          ? await db
+              .prepare(
+                `SELECT COUNT(*) AS cnt FROM passport_entries
+                 WHERE tenant_id = ?1 AND passport_id = ?2 ${isCustomer ? "AND visibility != 'internal_only'" : ''}`,
+              )
+              .bind(active.tenantId, passport.id)
+              .first<{ cnt: number }>()
+          : null;
+        readOnlyResult = {
+          intentType: intent.intentType,
+          projectId: targetProjectId,
+          hasPassport: Boolean(passport),
+          propertyName: passport?.property_name ?? null,
+          handoverStatus: passport?.handover_status ?? null,
+          visibleEntryCount: entryCount?.cnt ?? 0,
+        };
+      }
     } else if (READ_ONLY_INTENTS.has(intent.intentType)) {
       executedEntityType = 'read_only_query';
       executedEntityId = draftId;

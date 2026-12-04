@@ -953,12 +953,12 @@ export default function ContractorLeadConnectPage() {
                           label:
                             locale === 'kn'
                               ? 'ಹಿಂದಿನ ಕೆಲಸ (ಗುತ್ತಿಗೆದಾರರ ವರದಿ)'
-                              : 'Pre-Nirmaan (Contractor-Reported)',
+                              : 'Pre-Gahariel (Contractor-Reported)',
                         },
                         {
                           value: 'nirmaan_project',
                           label:
-                            locale === 'kn' ? 'ನಿರ್ಮಾಣ್ ಸೈಟ್ (ದಾಖಲಿತ)' : 'Nirmaan Project (Recorded)',
+                            locale === 'kn' ? 'ಗಹಾರಿಯೆಲ್ ಸೈಟ್ (ದಾಖಲಿತ)' : 'Gahariel Project (Recorded)',
                         },
                       ]}
                     />

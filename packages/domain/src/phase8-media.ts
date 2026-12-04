@@ -192,6 +192,54 @@ export function stripPngMetadataChunks(bytes: Uint8Array): {
 }
 
 /**
+ * Strips EXIF / XMP / ICCP RIFF chunks from WebP images while keeping VP8/VP8L/VP8X/ALPH/ANIM payloads.
+ */
+export function stripWebpMetadataChunks(bytes: Uint8Array): {
+  sanitized: Uint8Array;
+  strippedChunks: number;
+} {
+  validateMediaMagicBytes(bytes, 'image/webp');
+  const out: number[] = [];
+  // Keep 12-byte RIFF....WEBP header (size updated below)
+  for (let i = 0; i < 12; i++) out.push(bytes[i]!);
+
+  let offset = 12;
+  let strippedChunks = 0;
+  while (offset + 8 <= bytes.length) {
+    const fourcc = String.fromCharCode(
+      bytes[offset]!,
+      bytes[offset + 1]!,
+      bytes[offset + 2]!,
+      bytes[offset + 3]!,
+    );
+    const chunkSize =
+      bytes[offset + 4]! |
+      (bytes[offset + 5]! << 8) |
+      (bytes[offset + 6]! << 16) |
+      (bytes[offset + 7]! << 24);
+    const paddedSize = chunkSize + (chunkSize % 2);
+    const total = 8 + paddedSize;
+    if (chunkSize < 0 || offset + total > bytes.length) {
+      throw new DomainRuleError('MALFORMED_WEBP', 'Truncated WebP RIFF chunk.');
+    }
+    if (fourcc === 'EXIF' || fourcc === 'XMP ' || fourcc === 'ICCP') {
+      strippedChunks += 1;
+    } else {
+      for (let i = offset; i < offset + total; i++) out.push(bytes[i]!);
+    }
+    offset += total;
+  }
+
+  const riffSize = out.length - 8;
+  out[4] = riffSize & 0xff;
+  out[5] = (riffSize >> 8) & 0xff;
+  out[6] = (riffSize >> 16) & 0xff;
+  out[7] = (riffSize >> 24) & 0xff;
+
+  return { sanitized: new Uint8Array(out), strippedChunks };
+}
+
+/**
  * Draft-Only Receipt OCR Adapter Contract (disabled/deferred while zero-cost policy active).
  */
 export interface ReceiptOcrExtractionDraft {

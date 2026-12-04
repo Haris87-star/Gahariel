@@ -614,7 +614,7 @@ export function ContractorQuotesPage() {
                     <h1 className="mt-1 font-editorial text-3xl font-semibold text-[#101113]">
                       {detail.business?.legalName ||
                         detail.business?.name ||
-                        (locale === 'kn' ? 'ನಿರ್ಮಾಣ ನೆಕ್ಸಸ್ ಗುತ್ತಿಗೆದಾರ' : 'Nirmaan Nexus Contractor')}
+                        (locale === 'kn' ? 'ಗಹಾರಿಯೆಲ್ ಗುತ್ತಿಗೆದಾರ' : 'Gahariel Contractor')}
                     </h1>
                     <p className="text-sm text-[#242528]">
                       {detail.business?.city}, {detail.business?.state}

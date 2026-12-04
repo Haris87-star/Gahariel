@@ -455,7 +455,7 @@ describe('Phase 8 Construction Intelligence, HiddenWorks, BuildingLife & Media â
     });
     expect(hwRes.status).toBe(201);
 
-    // 2. BuildingLife Passport + Entry + Warranty + Grant + Revocation + Handover
+    // 2. BuildingLife Passport + Entry (public + internal_only) + Warranty + Recipient-Bound Grant + Revocation + Handover
     const pspRes = await api('POST', `/api/v1/projects/${projectAId}/passport`, {
       cookie: contractorACookie,
       csrf: contractorACsrf,
@@ -474,9 +474,22 @@ describe('Phase 8 Construction Intelligence, HiddenWorks, BuildingLife & Media â
         entryType: 'concealed_photo',
         title: 'North Wall Concealed Conduit',
         description: 'Documented before wall closure',
+        visibility: 'passport_authorized',
       },
     });
     expect(entryRes.status).toBe(201);
+
+    const internalEntryRes = await api('POST', `/api/v1/passports/${passportId}/entries`, {
+      cookie: contractorACookie,
+      csrf: contractorACsrf,
+      body: {
+        entryType: 'handover_doc',
+        title: 'Internal Margin Notes',
+        description: 'Private contractor cost note',
+        visibility: 'internal_only',
+      },
+    });
+    expect(internalEntryRes.status).toBe(201);
 
     const warRes = await api('POST', `/api/v1/passports/${passportId}/warranties`, {
       cookie: contractorACookie,
@@ -494,7 +507,7 @@ describe('Phase 8 Construction Intelligence, HiddenWorks, BuildingLife & Media â
       cookie: contractorACookie,
       csrf: contractorACsrf,
       body: {
-        granteeEmail: 'homeowner@example.com',
+        granteeEmail: 'owner-b-p8@example.com',
         scope: 'read_only',
         expiresInDays: 30,
       },
@@ -502,16 +515,23 @@ describe('Phase 8 Construction Intelligence, HiddenWorks, BuildingLife & Media â
     expect(grantRes.status).toBe(201);
     const grantData = (await grantRes.json<{ data: { id: string; grant_token: string } }>()).data;
 
-    // Authenticated grant token view succeeds and excludes contractor costs/wages
+    // Wrong recipient (workerA) is rejected (403)
+    const wrongRecipientView = await api('GET', `/api/v1/passport/grant/${grantData.grant_token}`, {
+      cookie: workerACookie,
+    });
+    expect(wrongRecipientView.status).toBe(403);
+
+    // Bound recipient succeeds and internal_only entry is filtered out
     const grantView = await api('GET', `/api/v1/passport/grant/${grantData.grant_token}`, {
       cookie: contractorBCookie,
     });
     expect(grantView.status).toBe(200);
     const viewJson = await grantView.json<{
-      data: { property_name: string; entries: unknown[]; warranties: unknown[] };
+      data: { property_name: string; entries: Array<{ title: string }>; warranties: unknown[] };
     }>();
     expect(viewJson.data.property_name).toBe('Sri Sai Krupa Residence');
     expect(viewJson.data.entries.length).toBe(1);
+    expect(viewJson.data.entries[0]?.title).toBe('North Wall Concealed Conduit');
     expect(viewJson.data.warranties.length).toBe(1);
 
     // Revoke grant -> subsequent access returns 403
@@ -525,12 +545,39 @@ describe('Phase 8 Construction Intelligence, HiddenWorks, BuildingLife & Media â
     });
     expect(revokedView.status).toBe(403);
 
-    // Handover transition
-    const handoverRes = await api('PATCH', `/api/v1/passports/${passportId}/handover`, {
+    // Direct Assembling -> Transferred is rejected (422)
+    const illegalHandover = await api('PATCH', `/api/v1/passports/${passportId}/handover`, {
       cookie: contractorACookie,
       csrf: contractorACsrf,
       body: {
         expectedVersion: 1,
+        handoverStatus: 'transferred',
+        handoverChecklist: [{ item: 'HiddenWorks Reviewed', checked: true }],
+        confirmedByUser: true,
+        clientMutationId: 'p8-handover-illegal-001',
+      },
+    });
+    expect(illegalHandover.status).toBe(422);
+
+    // Valid Assembling -> Ready -> Transferred
+    const readyRes = await api('PATCH', `/api/v1/passports/${passportId}/handover`, {
+      cookie: contractorACookie,
+      csrf: contractorACsrf,
+      body: {
+        expectedVersion: 1,
+        handoverStatus: 'ready',
+        handoverChecklist: [{ item: 'HiddenWorks Reviewed', checked: true }],
+        confirmedByUser: true,
+        clientMutationId: 'p8-handover-ready-001',
+      },
+    });
+    expect(readyRes.status).toBe(200);
+
+    const handoverRes = await api('PATCH', `/api/v1/passports/${passportId}/handover`, {
+      cookie: contractorACookie,
+      csrf: contractorACsrf,
+      body: {
+        expectedVersion: 2,
         handoverStatus: 'transferred',
         handoverChecklist: [{ item: 'HiddenWorks Reviewed', checked: true }],
         confirmedByUser: true,

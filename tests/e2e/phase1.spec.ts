@@ -26,7 +26,7 @@ test.describe('Nirmaan Nexus Phase 1 End-to-End, Accessibility & Visual Audit', 
     // 1. Desktop Landing Page (1440x900)
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/');
-    await expect(page).toHaveTitle(/Nirmaan Nexus/);
+    await expect(page).toHaveTitle(/Gahariel/);
     // Wait for local fonts to settle
     await page.evaluate(() => document.fonts.ready);
 

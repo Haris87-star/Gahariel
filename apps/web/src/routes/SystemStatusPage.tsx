@@ -12,7 +12,7 @@ import {
   ErrorState,
   LanguageSelector,
   LoadingState,
-  NirmaanWordmark,
+  GaharielWordmark,
   StatusIndicator,
   SurfaceCard,
 } from '@nirmaan/ui';
@@ -84,7 +84,7 @@ export default function SystemStatusPage() {
       <header className="border-b border-[rgba(198,164,119,0.22)] px-4 py-4 sm:px-6">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4">
           <Link to="/" className="rounded-[4px]">
-            <NirmaanWordmark compact />
+            <GaharielWordmark compact />
           </Link>
           <div className="flex flex-wrap items-center gap-2.5">
             <LanguageSelector

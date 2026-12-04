@@ -7,7 +7,7 @@ import {
   InputField,
   LanguageSelector,
   LoadingState,
-  NirmaanWordmark,
+  GaharielWordmark,
   SelectField,
   StatusIndicator,
   SurfaceCard,
@@ -176,7 +176,7 @@ export default function PublicBusinessProfilePage() {
       <header className="border-b border-[rgba(198,164,119,0.22)] bg-[#101113] pt-[env(safe-area-inset-top)]">
         <div className="mx-auto flex min-h-[64px] max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <Link to="/" className="shrink-0">
-            <NirmaanWordmark compact />
+            <GaharielWordmark compact />
           </Link>
           <LanguageSelector
             locale={locale}
@@ -223,7 +223,7 @@ export default function PublicBusinessProfilePage() {
                 ) : null}
                 <a
                   href={buildManualWhatsAppShareUrl(
-                    `${profile.businessDisplayName} — Nirmaan Nexus`,
+                    `${profile.businessDisplayName} — Gahariel`,
                     `/b/${profile.slug}`,
                   )}
                   target="_blank"
@@ -511,12 +511,10 @@ export default function PublicBusinessProfilePage() {
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 text-xs text-[#929395] sm:px-6">
           <span className="inline-flex items-center gap-1.5">
             <ShieldCheck className="h-4 w-4 text-[#C6A477]" aria-hidden="true" />
-            {locale === 'kn'
-              ? 'ನಿರ್ಮಾಣ್ ನೆಕ್ಸಸ್ ಲೀಡ್‌ಕನೆಕ್ಟ್ ವ್ಯಾಪಾರ ಪುಟ'
-              : 'Published via Nirmaan Nexus LeadConnect'}
+            {locale === 'kn' ? 'ಗಹಾರಿಯೆಲ್ ಲೀಡ್‌ಕನೆಕ್ಟ್ ವ್ಯಾಪಾರ ಪುಟ' : 'Published via Gahariel LeadConnect'}
           </span>
           <Link to="/about" className="text-[#C6A477] hover:underline">
-            {locale === 'kn' ? 'ಸ್ಥಾಪಕರ ಬಗ್ಗೆ' : 'About Nirmaan Nexus'}
+            {locale === 'kn' ? 'ಗಹಾರಿಯೆಲ್ ಬಗ್ಗೆ' : 'About Gahariel'}
           </Link>
         </div>
       </footer>

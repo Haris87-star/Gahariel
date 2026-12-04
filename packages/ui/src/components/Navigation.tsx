@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Menu, X } from 'lucide-react';
 import { NavLink } from 'react-router';
-import { NirmaanWordmark } from '../brand/NirmaanLogo.js';
+import { GaharielWordmark } from '../brand/GaharielLogo.js';
 
 export interface NavItem {
   to: string;
@@ -25,7 +25,7 @@ export function DesktopSidebar({
     <aside className="hidden lg:flex lg:w-68 lg:shrink-0 lg:flex-col lg:border-r lg:border-[rgba(198,164,119,0.18)] lg:bg-[#101113]">
       <div className="border-b border-[rgba(198,164,119,0.16)] px-6 py-5">
         <NavLink to="/" className="inline-block rounded-[4px]">
-          <NirmaanWordmark compact />
+          <GaharielWordmark compact />
         </NavLink>
         <p className="mt-2.5 text-xs font-semibold tracking-wider text-[#C6A477] uppercase">
           {roleLabel}
@@ -149,7 +149,7 @@ export function AppShell({
           <div className="flex min-h-[60px] items-center justify-between gap-2 px-3 py-2 sm:px-6">
             <div className="flex min-w-0 items-center gap-3">
               <NavLink to="/" className="shrink-0 rounded-[4px] lg:hidden">
-                <NirmaanWordmark compact />
+                <GaharielWordmark compact />
               </NavLink>
               <span className="hidden text-sm font-medium text-[#b9babd] lg:inline">
                 {roleLabel}

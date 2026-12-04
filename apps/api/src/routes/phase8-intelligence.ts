@@ -1,17 +1,8 @@
 import { Hono } from 'hono';
 import {
-  assertLegalTaskTransition,
-  calculateCompatibleTaskProgressBps,
-  computeTaskReadiness,
   MAX_PROJECT_DEPENDENCIES,
   MAX_PROJECT_TASKS,
-  topologicalSortTasks,
   wouldCreateDependencyCycle,
-  type DagEdge,
-  type DagTaskNode,
-  type TaskInspectionRecord,
-  type TaskOverrideRecord,
-  type TaskReadinessResult,
 } from '@nirmaan/domain';
 import {
   hiddenWorkCreateSchema,
@@ -28,6 +19,13 @@ import {
   resolveIdempotency,
   verifyProjectAccess,
 } from '../lib/phase3-helpers.js';
+import {
+  executeGuardedTaskMutation,
+  loadProjectGraphState,
+  type DependencyRow,
+  type InspectionRow,
+  type WorkTaskRow,
+} from '../lib/phase8-service.js';
 import { parseValidatedJson } from '../lib/validation.js';
 import { requireAuth, requireCsrf, requireTenantRole } from '../middleware/auth.js';
 import type { AppEnv } from '../types.js';
@@ -46,218 +44,7 @@ const PLANNING_WRITE_ROLES: TenantRole[] = [
   'supervisor_engineer',
 ];
 
-const OVERRIDE_AND_INSPECTION_ROLES: TenantRole[] = [
-  'contractor_owner',
-  'contractor_manager',
-  'supervisor_engineer',
-];
-
-interface WorkTaskRow {
-  id: string;
-  tenant_id: string;
-  project_id: string;
-  title: string;
-  title_kn: string | null;
-  nickname: string | null;
-  nickname_kn: string | null;
-  trade_type: string | null;
-  location_label: string | null;
-  status: 'pending' | 'in_progress' | 'awaiting_inspection' | 'blocked' | 'completed' | 'cancelled';
-  is_concealed_work: number;
-  inspection_required: number;
-  planned_start_date: string | null;
-  planned_end_date: string | null;
-  actual_start_date: string | null;
-  actual_end_date: string | null;
-  planned_qty_milli: number;
-  reported_qty_milli: number;
-  verified_qty_milli: number;
-  qty_unit: string | null;
-  notes: string | null;
-  version: number;
-  created_at: string;
-  updated_at: string;
-}
-
-interface DependencyRow {
-  id: string;
-  tenant_id: string;
-  project_id: string;
-  predecessor_task_id: string;
-  successor_task_id: string;
-  dependency_type: 'FS' | 'SS' | 'FF';
-  requires_inspection_pass: number;
-  created_at: string | null;
-}
-
-interface InspectionRow {
-  id: string;
-  tenant_id: string;
-  project_id: string;
-  task_id: string;
-  inspection_type: string;
-  outcome: 'passed' | 'failed' | 'conditional';
-  inspector_user_id: string;
-  qualification_note: string | null;
-  notes: string;
-  inspected_at: string | null;
-  supersedes_inspection_id: string | null;
-  is_superseded: number;
-  hidden_work_record_id: string | null;
-  media_asset_id: string | null;
-  created_at: string;
-}
-
-interface OverrideRow {
-  id: string;
-  tenant_id: string;
-  task_id: string;
-  dependency_id: string | null;
-  overridden_by_user_id: string;
-  overridden_by_role: string;
-  reason: string;
-  revoked_at: string | null;
-  created_at: string;
-}
-
-async function loadProjectGraphState(db: D1Database, tenantId: string, projectId: string) {
-  const [tasksRes, depsRes, inspRes, overridesRes, projectGraphRow] = await Promise.all([
-    db
-      .prepare(
-        `SELECT id, tenant_id, project_id, title, title_kn, nickname, nickname_kn,
-                trade_type, location_label, status, is_concealed_work, inspection_required,
-                planned_start_date, planned_end_date, actual_completed_at,
-                planned_qty_milli, reported_qty_milli, verified_qty_milli, qty_unit,
-                notes, version, created_at, updated_at
-         FROM work_tasks
-         WHERE tenant_id = ? AND project_id = ?
-         ORDER BY created_at ASC`,
-      )
-      .bind(tenantId, projectId)
-      .all<WorkTaskRow>(),
-    db
-      .prepare(
-        `SELECT id, tenant_id, project_id, predecessor_task_id, successor_task_id,
-                dependency_type, requires_inspection_pass, created_at
-         FROM task_dependencies
-         WHERE tenant_id = ? AND project_id = ?`,
-      )
-      .bind(tenantId, projectId)
-      .all<DependencyRow>(),
-    db
-      .prepare(
-        `SELECT id, tenant_id, project_id, task_id, inspection_type, outcome,
-                inspector_user_id, qualification_note, notes, inspected_at,
-                supersedes_inspection_id, is_superseded, hidden_work_record_id,
-                media_asset_id, created_at
-         FROM inspections
-         WHERE tenant_id = ? AND project_id = ?
-         ORDER BY created_at DESC`,
-      )
-      .bind(tenantId, projectId)
-      .all<InspectionRow>(),
-    db
-      .prepare(
-        `SELECT o.id, o.tenant_id, o.task_id, o.dependency_id, o.overridden_by_user_id,
-                o.overridden_by_role, o.reason, o.revoked_at, o.created_at
-         FROM task_overrides o
-         INNER JOIN work_tasks t ON t.id = o.task_id AND t.tenant_id = o.tenant_id
-         WHERE o.tenant_id = ? AND t.project_id = ?
-         ORDER BY o.created_at DESC`,
-      )
-      .bind(tenantId, projectId)
-      .all<OverrideRow>(),
-    db
-      .prepare(
-        `SELECT COALESCE(graph_version, 1) AS graph_version FROM projects WHERE id = ? AND tenant_id = ?`,
-      )
-      .bind(projectId, tenantId)
-      .first<{ graph_version: number }>(),
-  ]);
-
-  const tasks = tasksRes.results ?? [];
-  const dependencies = depsRes.results ?? [];
-  const inspections = inspRes.results ?? [];
-  const overrides = overridesRes.results ?? [];
-
-  const dagTasks: DagTaskNode[] = tasks.map((t) => ({
-    id: t.id,
-    projectId: t.project_id,
-    title: t.title,
-    titleKn: t.title_kn,
-    status: t.status,
-    isConcealedWork: t.is_concealed_work === 1,
-    inspectionRequired: t.inspection_required === 1,
-    plannedStartDate: t.planned_start_date,
-    plannedEndDate: t.planned_end_date,
-  }));
-
-  const dagEdges: DagEdge[] = dependencies.map((d) => ({
-    id: d.id,
-    projectId: d.project_id,
-    predecessorTaskId: d.predecessor_task_id,
-    successorTaskId: d.successor_task_id,
-    dependencyType: d.dependency_type,
-    requiresInspectionPass: d.requires_inspection_pass === 1,
-  }));
-
-  const allTasksById = new Map<string, DagTaskNode>();
-  for (const t of dagTasks) allTasksById.set(t.id, t);
-
-  const inspectionsByTaskId = new Map<string, TaskInspectionRecord[]>();
-  for (const i of inspections) {
-    const arr = inspectionsByTaskId.get(i.task_id) ?? [];
-    arr.push({
-      id: i.id,
-      taskId: i.task_id,
-      outcome: i.outcome,
-      isSuperseded: i.is_superseded === 1,
-    });
-    inspectionsByTaskId.set(i.task_id, arr);
-  }
-
-  const overridesByTaskId = new Map<string, TaskOverrideRecord[]>();
-  for (const o of overrides) {
-    const arr = overridesByTaskId.get(o.task_id) ?? [];
-    arr.push({
-      id: o.id,
-      taskId: o.task_id,
-      dependencyId: o.dependency_id,
-      revokedAt: o.revoked_at,
-    });
-    overridesByTaskId.set(o.task_id, arr);
-  }
-
-  const readiness: TaskReadinessResult[] = dagTasks.map((t) =>
-    computeTaskReadiness(
-      t,
-      allTasksById,
-      dagEdges,
-      inspectionsByTaskId,
-      overridesByTaskId.get(t.id) ?? [],
-    ),
-  );
-
-  const totalPlannedMilli = tasks.reduce((sum, t) => sum + t.planned_qty_milli, 0);
-  const totalVerifiedMilli = tasks.reduce((sum, t) => sum + t.verified_qty_milli, 0);
-  const compatibleProgressBps = calculateCompatibleTaskProgressBps(
-    totalPlannedMilli,
-    totalVerifiedMilli,
-  );
-
-  return {
-    graphVersion: projectGraphRow?.graph_version ?? 1,
-    tasks,
-    dependencies,
-    inspections,
-    overrides,
-    dagTasks,
-    dagEdges,
-    readiness,
-    topologicalOrder: topologicalSortTasks(dagTasks, dagEdges),
-    compatibleProgressBps,
-  };
-}
+const OVERRIDE_AND_INSPECTION_ROLES: TenantRole[] = ['contractor_owner', 'supervisor_engineer'];
 
 export function createPhase8IntelligenceRoutes(): Hono<AppEnv> {
   const router = new Hono<AppEnv>();
@@ -419,7 +206,7 @@ export function createPhase8IntelligenceRoutes(): Hono<AppEnv> {
     },
   );
 
-  // 3. Update work task (with DAG readiness & inspection gate enforcement)
+  // 3. Update work task via shared guarded mutation service
   router.patch(
     '/tasks/:taskId',
     requireAuth,
@@ -434,8 +221,11 @@ export function createPhase8IntelligenceRoutes(): Hono<AppEnv> {
 
       const existing = await db
         .prepare(
-          `SELECT id, tenant_id, project_id, title, status, is_concealed_work,
-                inspection_required, reported_qty_milli, verified_qty_milli, version
+          `SELECT id, tenant_id, project_id, title, title_kn, nickname, nickname_kn,
+                trade_type, location_label, status, is_concealed_work, inspection_required,
+                planned_start_date, planned_end_date, actual_completed_at,
+                planned_qty_milli, reported_qty_milli, verified_qty_milli, qty_unit,
+                assigned_user_id, notes, version, created_at, updated_at
          FROM work_tasks
          WHERE id = ? AND tenant_id = ?`,
         )
@@ -447,106 +237,30 @@ export function createPhase8IntelligenceRoutes(): Hono<AppEnv> {
       await verifyProjectAccess(db, active.tenantId, user.id, active.roleCode, existing.project_id);
 
       const body = await parseValidatedJson(c, workTaskPatchSchema);
-      if (body.expectedVersion !== existing.version) {
-        throw new ApiHttpError(
-          409,
-          'VERSION_CONFLICT',
-          'Task was updated concurrently. Refresh and retry.',
-        );
-      }
-
-      const targetStatus = body.status ?? existing.status;
-      if (body.status && body.status !== existing.status) {
-        assertLegalTaskTransition(existing.status, body.status);
-      }
-
-      if (targetStatus === 'in_progress' || targetStatus === 'completed') {
-        const state = await loadProjectGraphState(db, active.tenantId, existing.project_id);
-        const taskReadiness = state.readiness.find((r) => r.taskId === taskId);
-
-        if (
-          targetStatus === 'in_progress' &&
-          taskReadiness &&
-          !taskReadiness.canStart &&
-          existing.status !== 'in_progress'
-        ) {
-          throw new ApiHttpError(
-            422,
-            'TASK_BLOCKED',
-            taskReadiness.blockers[0]?.messageEn ?? 'Task is blocked by prerequisite dependencies.',
-            {
-              messageKn:
-                taskReadiness.blockers[0]?.messageKn ??
-                'ಹಿಂದಿನ ಕೆಲಸ ಬಾಕಿ ಇರುವುದರಿಂದ ಈ ಕೆಲಸವನ್ನು ಶುರು ಮಾಡಲು ಸಾಧ್ಯವಿಲ್ಲ.',
-              details: { blockers: taskReadiness.blockers },
-            },
-          );
-        }
-
-        if (targetStatus === 'completed' && taskReadiness && !taskReadiness.canComplete) {
-          throw new ApiHttpError(
-            422,
-            'TASK_COMPLETION_BLOCKED',
-            taskReadiness.blockers[0]?.messageEn ??
-              'This task requires prerequisites or a passed inspection before completion.',
-            {
-              messageKn:
-                taskReadiness.blockers[0]?.messageKn ??
-                'ಈ ಕೆಲಸವನ್ನು ಪೂರ್ಣಗೊಳಿಸುವ ಮೊದಲು ತಪಾಸಣೆ ಅಥವಾ ಹಿಂದಿನ ಕೆಲಸ ಪೂರ್ಣವಾಗಿರಬೇಕು.',
-              details: { blockers: taskReadiness.blockers },
-            },
-          );
-        }
-      }
-
-      const nowIso = new Date().toISOString();
-      const actualCompletedAt = targetStatus === 'completed' ? nowIso : null;
-
-      await executeAtomicBatch(db, [
-        db
-          .prepare(
-            `UPDATE work_tasks
-           SET status = ?,
-               reported_qty_milli = COALESCE(?, reported_qty_milli),
-               verified_qty_milli = COALESCE(?, verified_qty_milli),
-               notes = COALESCE(?, notes),
-               actual_completed_at = COALESCE(?, actual_completed_at),
-               version = version + 1,
-               updated_at = ?
-           WHERE id = ? AND tenant_id = ? AND version = ?`,
-          )
-          .bind(
-            targetStatus,
-            body.reportedQtyMilli ?? null,
-            body.verifiedQtyMilli ?? null,
-            body.notes ?? null,
-            actualCompletedAt,
-            nowIso,
-            taskId,
-            active.tenantId,
-            body.expectedVersion,
-          ),
-        buildAuditInsert(db, {
-          tenantId: active.tenantId,
-          actorUserId: user.id,
-          actorRole: active.roleCode,
-          action: 'WORK_TASK_UPDATED',
-          entityType: 'work_task',
-          entityId: taskId,
-          correlationId: c.get('requestId'),
-          details: { status: targetStatus },
-          createdAt: nowIso,
-        }),
-      ]);
+      const result = await executeGuardedTaskMutation(db, {
+        tenantId: active.tenantId,
+        userId: user.id,
+        roleCode: active.roleCode,
+        requestId: c.get('requestId'),
+        task: existing,
+        expectedVersion: body.expectedVersion,
+        ...(body.expectedGraphVersion !== undefined
+          ? { expectedGraphVersion: body.expectedGraphVersion }
+          : {}),
+        ...(body.status !== undefined ? { status: body.status } : {}),
+        ...(body.reportedQtyMilli !== undefined ? { reportedQtyMilli: body.reportedQtyMilli } : {}),
+        ...(body.verifiedQtyMilli !== undefined ? { verifiedQtyMilli: body.verifiedQtyMilli } : {}),
+        ...(body.notes !== undefined ? { notes: body.notes } : {}),
+      });
 
       return c.json({
         ok: true,
         request_id: c.get('requestId'),
         data: {
           id: taskId,
-          status: targetStatus,
-          version: existing.version + 1,
-          updated_at: nowIso,
+          status: result.status,
+          version: result.version,
+          updated_at: result.updatedAt,
         },
       });
     },
@@ -791,7 +505,7 @@ export function createPhase8IntelligenceRoutes(): Hono<AppEnv> {
     },
   );
 
-  // 7. Create explicit auditable task override (owner/manager/supervisor only)
+  // 7. Create explicit auditable task override (owner/supervisor only, with idempotency + version lock)
   router.post(
     '/projects/:projectId/overrides',
     requireAuth,
@@ -806,20 +520,92 @@ export function createPhase8IntelligenceRoutes(): Hono<AppEnv> {
       await verifyProjectAccess(db, active.tenantId, user.id, active.roleCode, projectId);
 
       const body = await parseValidatedJson(c, taskOverrideCreateSchema);
-      const taskRow = await db
-        .prepare(
-          `SELECT id, title, version FROM work_tasks WHERE id = ? AND tenant_id = ? AND project_id = ?`,
-        )
-        .bind(body.taskId, active.tenantId, projectId)
-        .first<{ id: string; title: string; version: number }>();
+      const endpoint = `/api/v1/projects/${projectId}/overrides`;
+      const idem = await resolveIdempotency({
+        db,
+        tenantId: active.tenantId,
+        userId: user.id,
+        endpoint,
+        clientMutationId: body.clientMutationId,
+        headerKey: c.req.header('idempotency-key'),
+        payload: body,
+      });
+      if (idem.cached) {
+        return c.json(idem.cached.body, idem.cached.status as 201);
+      }
+
+      const [taskRow, projRow] = await Promise.all([
+        db
+          .prepare(
+            `SELECT id, title, version FROM work_tasks WHERE id = ? AND tenant_id = ? AND project_id = ?`,
+          )
+          .bind(body.taskId, active.tenantId, projectId)
+          .first<{ id: string; title: string; version: number }>(),
+        db
+          .prepare(
+            `SELECT COALESCE(graph_version, 1) AS graph_version FROM projects WHERE id = ? AND tenant_id = ?`,
+          )
+          .bind(projectId, active.tenantId)
+          .first<{ graph_version: number }>(),
+      ]);
       if (!taskRow) {
         throw new ApiHttpError(404, 'TASK_NOT_FOUND', 'Target task not found in project.');
+      }
+      if (
+        body.expectedTaskVersion !== taskRow.version ||
+        body.expectedGraphVersion !== (projRow?.graph_version ?? 1)
+      ) {
+        throw new ApiHttpError(
+          409,
+          'VERSION_CONFLICT',
+          'Task or dependency graph changed concurrently. Refresh and retry.',
+        );
+      }
+
+      if (body.dependencyId) {
+        const depRow = await db
+          .prepare(
+            `SELECT id FROM task_dependencies
+             WHERE id = ? AND tenant_id = ? AND project_id = ? AND successor_task_id = ?`,
+          )
+          .bind(body.dependencyId, active.tenantId, projectId, body.taskId)
+          .first<{ id: string }>();
+        if (!depRow) {
+          throw new ApiHttpError(
+            422,
+            'INVALID_DEPENDENCY_OVERRIDE',
+            'Dependency does not target the specified task.',
+          );
+        }
       }
 
       const overrideId = `ovr_${crypto.randomUUID()}`;
       const nowIso = new Date().toISOString();
+      const responseBody = {
+        ok: true,
+        request_id: c.get('requestId'),
+        data: {
+          id: overrideId,
+          task_id: body.taskId,
+          dependency_id: body.dependencyId ?? null,
+          reason: body.reason,
+          created_at: nowIso,
+        },
+      };
 
-      await executeAtomicBatch(db, [
+      const stmts: D1PreparedStatement[] = [
+        db
+          .prepare(
+            `INSERT INTO project_graph_version_locks (tenant_id, project_id, graph_version, locked_at)
+             VALUES (?, ?, ?, ?)`,
+          )
+          .bind(active.tenantId, projectId, body.expectedGraphVersion, nowIso),
+        db
+          .prepare(
+            `UPDATE projects SET graph_version = graph_version + 1, updated_at = ?
+             WHERE id = ? AND tenant_id = ? AND COALESCE(graph_version, 1) = ?`,
+          )
+          .bind(nowIso, projectId, active.tenantId, body.expectedGraphVersion),
         db
           .prepare(
             `INSERT INTO task_overrides (
@@ -855,26 +641,30 @@ export function createPhase8IntelligenceRoutes(): Hono<AppEnv> {
           },
           createdAt: nowIso,
         }),
-      ]);
+      ];
 
-      return c.json(
-        {
-          ok: true,
-          request_id: c.get('requestId'),
-          data: {
-            id: overrideId,
-            task_id: body.taskId,
-            dependency_id: body.dependencyId ?? null,
-            reason: body.reason,
-            created_at: nowIso,
-          },
-        },
-        201,
-      );
+      if (idem.key && idem.requestSha256) {
+        stmts.unshift(
+          buildIdempotencyInsert({
+            db,
+            tenantId: active.tenantId,
+            userId: user.id,
+            key: idem.key,
+            endpoint,
+            requestSha256: idem.requestSha256,
+            responseStatus: 201,
+            responseBody,
+            nowIso,
+          }),
+        );
+      }
+
+      await executeAtomicBatch(db, stmts);
+      return c.json(responseBody, 201);
     },
   );
 
-  // 8. List & create inspections (failed inspections preserved; re-inspections supersede)
+  // 8. List & create inspections (failed inspections preserved; re-inspections supersede same task+type; idempotent + graph locked)
   router.get(
     '/projects/:projectId/inspections',
     requireAuth,
@@ -922,19 +712,46 @@ export function createPhase8IntelligenceRoutes(): Hono<AppEnv> {
       await verifyProjectAccess(db, active.tenantId, user.id, active.roleCode, projectId);
 
       const body = await parseValidatedJson(c, inspectionCreateSchema);
-      const taskRow = await db
-        .prepare(`SELECT id FROM work_tasks WHERE id = ? AND tenant_id = ? AND project_id = ?`)
-        .bind(body.taskId, active.tenantId, projectId)
-        .first<{ id: string }>();
+      const endpoint = `/api/v1/projects/${projectId}/inspections`;
+      const idem = await resolveIdempotency({
+        db,
+        tenantId: active.tenantId,
+        userId: user.id,
+        endpoint,
+        clientMutationId: body.clientMutationId,
+        headerKey: c.req.header('idempotency-key'),
+        payload: body,
+      });
+      if (idem.cached) {
+        return c.json(idem.cached.body, idem.cached.status as 201);
+      }
+
+      const [taskRow, projRow] = await Promise.all([
+        db
+          .prepare(
+            `SELECT id, version FROM work_tasks WHERE id = ? AND tenant_id = ? AND project_id = ?`,
+          )
+          .bind(body.taskId, active.tenantId, projectId)
+          .first<{ id: string; version: number }>(),
+        db
+          .prepare(
+            `SELECT COALESCE(graph_version, 1) AS graph_version FROM projects WHERE id = ? AND tenant_id = ?`,
+          )
+          .bind(projectId, active.tenantId)
+          .first<{ graph_version: number }>(),
+      ]);
       if (!taskRow) {
         throw new ApiHttpError(404, 'TASK_NOT_FOUND', 'Task not found in this project.');
       }
 
       if (body.supersedesInspectionId) {
         const prev = await db
-          .prepare(`SELECT id FROM inspections WHERE id = ? AND tenant_id = ? AND project_id = ?`)
+          .prepare(
+            `SELECT id, task_id, inspection_type FROM inspections
+             WHERE id = ? AND tenant_id = ? AND project_id = ?`,
+          )
           .bind(body.supersedesInspectionId, active.tenantId, projectId)
-          .first<{ id: string }>();
+          .first<{ id: string; task_id: string; inspection_type: string }>();
         if (!prev) {
           throw new ApiHttpError(
             404,
@@ -942,13 +759,73 @@ export function createPhase8IntelligenceRoutes(): Hono<AppEnv> {
             'Superseded inspection record not found.',
           );
         }
+        if (prev.task_id !== body.taskId || prev.inspection_type !== body.inspectionType) {
+          throw new ApiHttpError(
+            422,
+            'INSPECTION_SUPERSESSION_MISMATCH',
+            'Re-inspection must match the same task and inspection type as the superseded record.',
+          );
+        }
+      }
+
+      if (body.hiddenWorkRecordId) {
+        const hwRow = await db
+          .prepare(
+            `SELECT id FROM hidden_work_records WHERE id = ? AND tenant_id = ? AND project_id = ?`,
+          )
+          .bind(body.hiddenWorkRecordId, active.tenantId, projectId)
+          .first<{ id: string }>();
+        if (!hwRow) {
+          throw new ApiHttpError(
+            422,
+            'INVALID_HIDDEN_WORK_REF',
+            'HiddenWork record not found in project.',
+          );
+        }
+      }
+
+      if (body.mediaAssetId) {
+        const medRow = await db
+          .prepare(`SELECT id FROM media_assets WHERE id = ? AND tenant_id = ? AND project_id = ?`)
+          .bind(body.mediaAssetId, active.tenantId, projectId)
+          .first<{ id: string }>();
+        if (!medRow) {
+          throw new ApiHttpError(422, 'INVALID_MEDIA_REF', 'Media asset not found in project.');
+        }
       }
 
       const inspId = `insp_${crypto.randomUUID()}`;
       const nowIso = new Date().toISOString();
       const inspectedAt = body.inspectedAt ?? nowIso;
+      const currentGraphVersion = projRow?.graph_version ?? 1;
+      const responseBody = {
+        ok: true,
+        request_id: c.get('requestId'),
+        data: {
+          id: inspId,
+          project_id: projectId,
+          task_id: body.taskId,
+          inspection_type: body.inspectionType,
+          outcome: body.outcome,
+          supersedes_inspection_id: body.supersedesInspectionId ?? null,
+          inspected_at: inspectedAt,
+          created_at: nowIso,
+        },
+      };
 
       const stmts: D1PreparedStatement[] = [
+        db
+          .prepare(
+            `INSERT INTO project_graph_version_locks (tenant_id, project_id, graph_version, locked_at)
+             VALUES (?, ?, ?, ?)`,
+          )
+          .bind(active.tenantId, projectId, currentGraphVersion, nowIso),
+        db
+          .prepare(
+            `UPDATE projects SET graph_version = graph_version + 1, updated_at = ?
+             WHERE id = ? AND tenant_id = ? AND COALESCE(graph_version, 1) = ?`,
+          )
+          .bind(nowIso, projectId, active.tenantId, currentGraphVersion),
         db
           .prepare(
             `INSERT INTO inspections (
@@ -1003,29 +880,28 @@ export function createPhase8IntelligenceRoutes(): Hono<AppEnv> {
         );
       }
 
-      await executeAtomicBatch(db, stmts);
+      if (idem.key && idem.requestSha256) {
+        stmts.unshift(
+          buildIdempotencyInsert({
+            db,
+            tenantId: active.tenantId,
+            userId: user.id,
+            key: idem.key,
+            endpoint,
+            requestSha256: idem.requestSha256,
+            responseStatus: 201,
+            responseBody,
+            nowIso,
+          }),
+        );
+      }
 
-      return c.json(
-        {
-          ok: true,
-          request_id: c.get('requestId'),
-          data: {
-            id: inspId,
-            project_id: projectId,
-            task_id: body.taskId,
-            inspection_type: body.inspectionType,
-            outcome: body.outcome,
-            supersedes_inspection_id: body.supersedesInspectionId ?? null,
-            inspected_at: inspectedAt,
-            created_at: nowIso,
-          },
-        },
-        201,
-      );
+      await executeAtomicBatch(db, stmts);
+      return c.json(responseBody, 201);
     },
   );
 
-  // 9. HiddenWorks Vault
+  // 9. HiddenWorks Vault (strict role-based provenance & validated references)
   router.get(
     '/projects/:projectId/hidden-works',
     requireAuth,
@@ -1073,11 +949,104 @@ export function createPhase8IntelligenceRoutes(): Hono<AppEnv> {
       await verifyProjectAccess(db, active.tenantId, user.id, active.roleCode, projectId);
 
       const body = await parseValidatedJson(c, hiddenWorkCreateSchema);
+      const endpoint = `/api/v1/projects/${projectId}/hidden-works`;
+      const idem = await resolveIdempotency({
+        db,
+        tenantId: active.tenantId,
+        userId: user.id,
+        endpoint,
+        clientMutationId: body.clientMutationId,
+        headerKey: c.req.header('idempotency-key'),
+        payload: body,
+      });
+      if (idem.cached) {
+        return c.json(idem.cached.body, idem.cached.status as 201);
+      }
+
+      if (body.taskId) {
+        const taskRow = await db
+          .prepare(`SELECT id FROM work_tasks WHERE id = ? AND tenant_id = ? AND project_id = ?`)
+          .bind(body.taskId, active.tenantId, projectId)
+          .first<{ id: string }>();
+        if (!taskRow) {
+          throw new ApiHttpError(404, 'TASK_NOT_FOUND', 'Task not found in project.');
+        }
+      }
+
+      if (body.inspectionId) {
+        const inspRow = await db
+          .prepare(
+            `SELECT id, task_id, outcome, is_superseded FROM inspections
+             WHERE id = ? AND tenant_id = ? AND project_id = ?`,
+          )
+          .bind(body.inspectionId, active.tenantId, projectId)
+          .first<{ id: string; task_id: string; outcome: string; is_superseded: number }>();
+        if (!inspRow || inspRow.is_superseded === 1) {
+          throw new ApiHttpError(
+            422,
+            'INVALID_INSPECTION_REF',
+            'Referenced inspection does not exist in this project or is superseded.',
+          );
+        }
+        if (body.taskId && inspRow.task_id !== body.taskId) {
+          throw new ApiHttpError(
+            422,
+            'INSPECTION_TASK_MISMATCH',
+            'Referenced inspection does not belong to the linked task.',
+          );
+        }
+      }
+
+      if (body.mediaAssetId) {
+        const medRow = await db
+          .prepare(`SELECT id FROM media_assets WHERE id = ? AND tenant_id = ? AND project_id = ?`)
+          .bind(body.mediaAssetId, active.tenantId, projectId)
+          .first<{ id: string }>();
+        if (!medRow) {
+          throw new ApiHttpError(422, 'INVALID_MEDIA_REF', 'Media asset not found in project.');
+        }
+      }
+
+      if (body.supersedesRecordId) {
+        const prevHw = await db
+          .prepare(
+            `SELECT id FROM hidden_work_records WHERE id = ? AND tenant_id = ? AND project_id = ?`,
+          )
+          .bind(body.supersedesRecordId, active.tenantId, projectId)
+          .first<{ id: string }>();
+        if (!prevHw) {
+          throw new ApiHttpError(
+            422,
+            'INVALID_HIDDEN_WORK_REF',
+            'Superseded HiddenWork record not found.',
+          );
+        }
+      }
+
+      // Provenance reflects actual actor role — never blindly elevated to human_verified
+      const provenanceStatus =
+        active.roleCode === 'worker_subcontractor'
+          ? 'worker_reported'
+          : active.roleCode === 'supervisor_engineer'
+            ? 'supervisor_reported'
+            : 'contractor_recorded';
+
       const hwId = `hw_${crypto.randomUUID()}`;
       const nowIso = new Date().toISOString();
-      const provenanceStatus = body.inspectionId ? 'human_verified' : 'contractor_recorded';
+      const responseBody = {
+        ok: true,
+        request_id: c.get('requestId'),
+        data: {
+          id: hwId,
+          project_id: projectId,
+          category: body.category,
+          zone_label: body.zoneLabel,
+          provenance_status: provenanceStatus,
+          created_at: nowIso,
+        },
+      };
 
-      await executeAtomicBatch(db, [
+      const stmts: D1PreparedStatement[] = [
         db
           .prepare(
             `INSERT INTO hidden_work_records (
@@ -1122,23 +1091,26 @@ export function createPhase8IntelligenceRoutes(): Hono<AppEnv> {
           },
           createdAt: nowIso,
         }),
-      ]);
+      ];
 
-      return c.json(
-        {
-          ok: true,
-          request_id: c.get('requestId'),
-          data: {
-            id: hwId,
-            project_id: projectId,
-            category: body.category,
-            zone_label: body.zoneLabel,
-            provenance_status: provenanceStatus,
-            created_at: nowIso,
-          },
-        },
-        201,
-      );
+      if (idem.key && idem.requestSha256) {
+        stmts.unshift(
+          buildIdempotencyInsert({
+            db,
+            tenantId: active.tenantId,
+            userId: user.id,
+            key: idem.key,
+            endpoint,
+            requestSha256: idem.requestSha256,
+            responseStatus: 201,
+            responseBody,
+            nowIso,
+          }),
+        );
+      }
+
+      await executeAtomicBatch(db, stmts);
+      return c.json(responseBody, 201);
     },
   );
 

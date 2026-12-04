@@ -139,6 +139,7 @@ export {
   validateMediaMagicBytes,
   stripJpegExifMetadata,
   stripPngMetadataChunks,
+  stripWebpMetadataChunks,
   runDisabledDeferredReceiptOcr,
   type SupportedMediaMime,
   type ReceiptOcrExtractionDraft,

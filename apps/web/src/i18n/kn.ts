@@ -7,7 +7,7 @@ import type { TranslationDictionary } from './types.js';
  */
 export const kn: TranslationDictionary = {
   meta: {
-    brandName: 'ನಿರ್ಮಾಣ್ ನೆಕ್ಸಸ್',
+    brandName: 'ಗಹಾರಿಯೆಲ್',
     tagline: 'ಉತ್ತಮ ನಿರ್ಮಾಣದ ಕಲೆ',
     phaseBadge: 'ಬೆಂಗಳೂರು · ಪೈಲಟ್ ಸಿದ್ಧತೆ',
     skipToContent: 'ಮುಖ್ಯ ವಿಷಯಕ್ಕೆ ಹೋಗಿ',

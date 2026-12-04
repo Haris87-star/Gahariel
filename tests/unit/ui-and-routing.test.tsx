@@ -15,8 +15,8 @@ import {
   LanguageSelector,
   LoadingState,
   MoneyAmount,
-  NirmaanMonogram,
-  NirmaanWordmark,
+  GaharielMonogram,
+  GaharielWordmark,
   ProgressIndicator,
   SelectField,
   StatusIndicator,
@@ -45,8 +45,8 @@ describe('Design System Primitives, Routing, i18n, and Production Preview Bounda
     render(
       <LazyMotion features={domAnimation}>
         <ToastProvider>
-          <NirmaanMonogram />
-          <NirmaanWordmark showTagline />
+          <GaharielMonogram />
+          <GaharielWordmark showTagline />
           <Button>Save Entry</Button>
           <InputField label="Site Name" placeholder="Bengaluru" />
           <SelectField
