@@ -135,6 +135,7 @@ export function AuthenticatedShell({ roleLabel, navItems, children }: Authentica
     to: '/app/security',
     label: locale === 'kn' ? 'ಭದ್ರತೆ' : 'Security',
     icon: <KeyRound className="h-5 w-5" aria-hidden="true" />,
+    end: true,
   };
 
   const fullNav = navItems.some((item) => item.to === '/app/security')

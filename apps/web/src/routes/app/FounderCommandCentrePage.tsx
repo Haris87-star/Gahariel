@@ -314,6 +314,7 @@ export default function FounderCommandCentrePage() {
       to: '/app?manage=1',
       label: isKn ? 'ಕಾರ್ಯಕ್ಷೇತ್ರಗಳು' : 'Workspaces',
       icon: <Building2 className="h-5 w-5" aria-hidden="true" />,
+      end: true,
     },
   ];
 

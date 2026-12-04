@@ -121,6 +121,43 @@ test.describe('Nirmaan Nexus Phase 2 WebAuthn, RBAC, Workspaces & Visual Audit',
       fullPage: true,
     });
 
+    // Regression: Verify only one active destination is highlighted with aria-current="page" on desktop and mobile
+    const desktopActiveAdmin = await founderPage
+      .locator('aside nav a[aria-current="page"]')
+      .allInnerTexts();
+    expect(desktopActiveAdmin).toEqual(['Command Centre']);
+
+    await founderPage.setViewportSize({ width: 360, height: 800 });
+    const mobileActiveAdmin = await founderPage
+      .locator('[data-testid="mobile-bottom-nav"] a[aria-current="page"]')
+      .allInnerTexts();
+    expect(mobileActiveAdmin).toEqual(['Command Centre']);
+
+    await founderPage
+      .locator('[data-testid="mobile-bottom-nav"] a', { hasText: 'Workspaces' })
+      .click();
+    await expect(
+      founderPage.getByRole('heading', { name: /Construction Business Workspaces/i }),
+    ).toBeVisible();
+    const mobileActiveWorkspaces = await founderPage
+      .locator('[data-testid="mobile-bottom-nav"] a[aria-current="page"]')
+      .allInnerTexts();
+    expect(mobileActiveWorkspaces).toEqual(['Businesses']);
+
+    await founderPage
+      .locator('[data-testid="mobile-bottom-nav"] a', { hasText: 'Security' })
+      .click();
+    await expect(
+      founderPage.getByRole('heading', { name: /Passkeys & Recovery Security/i }),
+    ).toBeVisible();
+    const mobileActiveSecurity = await founderPage
+      .locator('[data-testid="mobile-bottom-nav"] a[aria-current="page"]')
+      .allInnerTexts();
+    expect(mobileActiveSecurity).toEqual(['Security']);
+
+    await founderPage.setViewportSize({ width: 1440, height: 900 });
+    await founderPage.goto('/app/admin');
+
     // Verify Founder Sign Out wipes storage cleanly
     await founderPage.getByRole('button', { name: /Sign Out/i }).click();
     await expect(founderPage).toHaveURL(/\/login$/);

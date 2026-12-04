@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { domAnimation, LazyMotion } from 'motion/react';
 import {
+  AppShell,
   Button,
   ConfirmationControls,
   ContrastToggle,
@@ -222,5 +223,47 @@ describe('Design System Primitives, Routing, i18n, and Production Preview Bounda
     expect(qr.modules[3]![3]).toBe(true);
     expect(qr.modules[0]![qr.size - 1]).toBe(true);
     expect(qr.modules[qr.size - 1]![0]).toBe(true);
+  });
+
+  it('highlights exactly one founder destination (Command Centre, Workspaces, Security) with aria-current="page" on mobile and desktop', () => {
+    const founderNav = [
+      { to: '/app/admin', label: 'Command Centre', icon: <span>A</span>, end: true },
+      { to: '/app?manage=1', label: 'Workspaces', icon: <span>W</span>, end: true },
+      { to: '/app/security', label: 'Security', icon: <span>S</span>, end: true },
+    ];
+
+    const assertActiveRoute = (initialEntry: string, expectedActiveLabel: string) => {
+      const { unmount } = render(
+        <MemoryRouter initialEntries={[initialEntry]}>
+          <AppShell
+            skipToContentLabel="Skip"
+            roleLabel="Founder Governance"
+            navItems={founderNav}
+            navAriaLabel="Workspace navigation"
+          >
+            <div>Body</div>
+          </AppShell>
+        </MemoryRouter>,
+      );
+
+      // Both DesktopSidebar and MobileBottomNav render 1 link per destination -> 2 links per label
+      const activeLinks = screen
+        .getAllByRole('link')
+        .filter((el) => el.getAttribute('aria-current') === 'page');
+      expect(activeLinks).toHaveLength(2);
+      expect(activeLinks.every((el) => el.textContent?.includes(expectedActiveLabel))).toBe(true);
+
+      const mobileNav = screen.getByTestId('mobile-bottom-nav');
+      const mobileActive = Array.from(mobileNav.querySelectorAll('a')).filter(
+        (el) => el.getAttribute('aria-current') === 'page',
+      );
+      expect(mobileActive).toHaveLength(1);
+      expect(mobileActive[0]?.textContent).toContain(expectedActiveLabel);
+      unmount();
+    };
+
+    assertActiveRoute('/app/admin', 'Command Centre');
+    assertActiveRoute('/app?manage=1', 'Workspaces');
+    assertActiveRoute('/app/security', 'Security');
   });
 });

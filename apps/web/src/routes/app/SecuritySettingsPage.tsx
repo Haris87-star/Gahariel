@@ -274,6 +274,7 @@ export default function SecuritySettingsPage() {
           to: '/app/security',
           label: locale === 'kn' ? 'ಭದ್ರತೆ' : 'Security',
           icon: <KeyRound className="h-5 w-5" aria-hidden="true" />,
+          end: true,
         },
       ]}
     >
