@@ -595,4 +595,283 @@ describe('Phase 7 VoiceOS & Perf Indexes — Real Miniflare D1', () => {
     });
     expect(hireConfirm.status).toBe(501);
   });
+
+  it('enforces explicit 3-supplier resolution, Phase 6.1 attendance guards, and atomic edit/discard vs confirm abort', async () => {
+    // 1. Create 3 distinct suppliers
+    const sNames = ['Alpha Cement', 'Kaveri Steel', 'Nandi Bricks'];
+    const sIds: string[] = [];
+    for (const name of sNames) {
+      const sr = await api('POST', '/api/v1/suppliers', {
+        cookie: contractorACookie,
+        csrf: contractorACsrf,
+        body: { displayName: name },
+      });
+      expect(sr.status).toBe(201);
+      sIds.push((await sr.json<{ data: { supplier: { id: string } } }>()).data.supplier.id);
+    }
+
+    // Utterance without supplier -> unresolved supplierId ambiguity; confirm blocked (422)
+    const ambSup = await api('POST', '/api/v1/voice/interpret', {
+      cookie: contractorACookie,
+      csrf: contractorACsrf,
+      body: {
+        locale: 'en-IN',
+        inputMode: 'manual_text',
+        transcriptText: 'Supplier purchase 20000 cement',
+        projectId: projectAId,
+        referenceDate: '2026-12-04',
+      },
+    });
+    expect(ambSup.status).toBe(201);
+    const ambJson = await ambSup.json<{
+      data: {
+        draft: {
+          id: string;
+          version: number;
+          parsedIntent: Record<string, unknown>;
+          ambiguityFlags: Array<{ field: string }>;
+        };
+      };
+    }>();
+    expect(ambJson.data.draft.ambiguityFlags.some((f) => f.field === 'supplierId')).toBe(true);
+    const blockedAmbConfirm = await api(
+      'POST',
+      `/api/v1/voice/drafts/${ambJson.data.draft.id}/confirm`,
+      {
+        cookie: contractorACookie,
+        csrf: contractorACsrf,
+        body: {
+          expectedVersion: ambJson.data.draft.version,
+          confirmedByUser: true,
+          clientMutationId: `amb_${crypto.randomUUID()}`,
+        },
+      },
+    );
+    expect(blockedAmbConfirm.status).toBe(422);
+
+    // Select 3rd supplier (Nandi Bricks) via PATCH with initial partial payment ₹5,000 on ₹20,000
+    const patchSup3 = await api('PATCH', `/api/v1/voice/drafts/${ambJson.data.draft.id}`, {
+      cookie: contractorACookie,
+      csrf: contractorACsrf,
+      body: {
+        expectedVersion: ambJson.data.draft.version,
+        parsedIntent: {
+          ...ambJson.data.draft.parsedIntent,
+          supplierId: sIds[2],
+          paidAtPurchasePaise: 500_000,
+        },
+      },
+    });
+    expect(patchSup3.status).toBe(200);
+    const patchedSup3 = await patchSup3.json<{
+      data: {
+        draft: {
+          version: number;
+          confirmationSummary: { spokenReadBackEn: string };
+        };
+      };
+    }>();
+    expect(patchedSup3.data.draft.confirmationSummary.spokenReadBackEn).toContain('Nandi Bricks');
+
+    const confSup3 = await api('POST', `/api/v1/voice/drafts/${ambJson.data.draft.id}/confirm`, {
+      cookie: contractorACookie,
+      csrf: contractorACsrf,
+      body: {
+        expectedVersion: patchedSup3.data.draft.version,
+        confirmedByUser: true,
+        clientMutationId: `cs3_${crypto.randomUUID()}`,
+      },
+    });
+    expect(confSup3.status).toBe(200);
+
+    // Verify ONLY Supplier 3 (Nandi Bricks) has ₹20k incurred / ₹15k payable; Suppliers 1 & 2 remain ₹0
+    const stmt1 = await (
+      await api('GET', `/api/v1/suppliers/${sIds[0]}/statement`, { cookie: contractorACookie })
+    ).json<{ data: { summary: { totalPurchasesPaise: number } } }>();
+    const stmt2 = await (
+      await api('GET', `/api/v1/suppliers/${sIds[1]}/statement`, { cookie: contractorACookie })
+    ).json<{ data: { summary: { totalPurchasesPaise: number } } }>();
+    const stmt3 = await (
+      await api('GET', `/api/v1/suppliers/${sIds[2]}/statement`, { cookie: contractorACookie })
+    ).json<{
+      data: {
+        summary: {
+          totalPurchasesPaise: number;
+          totalCashPaidPaise: number;
+          outstandingPayablePaise: number;
+        };
+      };
+    }>();
+    expect(stmt1.data.summary.totalPurchasesPaise).toBe(0);
+    expect(stmt2.data.summary.totalPurchasesPaise).toBe(0);
+    expect(stmt3.data.summary.totalPurchasesPaise).toBe(2_000_000);
+    expect(stmt3.data.summary.totalCashPaidPaise).toBe(500_000);
+    expect(stmt3.data.summary.outstandingPayablePaise).toBe(1_500_000);
+
+    // Subsequent spoken payment to 2nd supplier? No, spoken payment to Nandi Bricks settles ₹10k
+    const sup3PayInterp = await api('POST', '/api/v1/voice/interpret', {
+      cookie: contractorACookie,
+      csrf: contractorACsrf,
+      body: {
+        locale: 'en-IN',
+        inputMode: 'manual_text',
+        transcriptText: 'Paid supplier Nandi Bricks 10000 cash',
+        projectId: projectAId,
+        referenceDate: '2026-12-04',
+      },
+    });
+    expect(sup3PayInterp.status).toBe(201);
+    const sup3PayDraft = (
+      await sup3PayInterp.json<{
+        data: { draft: { id: string; version: number; parsedIntent: { supplierId: string } } };
+      }>()
+    ).data.draft;
+    expect(sup3PayDraft.parsedIntent.supplierId).toBe(sIds[2]);
+    const sup3PayConf = await api('POST', `/api/v1/voice/drafts/${sup3PayDraft.id}/confirm`, {
+      cookie: contractorACookie,
+      csrf: contractorACsrf,
+      body: {
+        expectedVersion: sup3PayDraft.version,
+        confirmedByUser: true,
+        clientMutationId: `sp3_${crypto.randomUUID()}`,
+      },
+    });
+    expect(sup3PayConf.status).toBe(200);
+
+    // 2. Phase 6.1 Attendance Safeguards: duplicate attendance (409) & piecework block (422)
+    const pieceWRes = await api('POST', '/api/v1/workers', {
+      cookie: contractorACookie,
+      csrf: contractorACsrf,
+      body: {
+        displayName: 'Piecework Voice Worker',
+        tradeType: 'tile_worker',
+        dailyRatePaise: 90_000,
+        assignedProjectId: projectAId,
+        clientMutationId: `pwv_${crypto.randomUUID()}`,
+      },
+    });
+    const pieceWId = (await pieceWRes.json<{ data: { worker: { id: string } } }>()).data.worker.id;
+    await api('PATCH', `/api/v1/workers/${pieceWId}/phase6`, {
+      cookie: contractorACookie,
+      csrf: contractorACsrf,
+      body: { expectedVersion: 1, engagementType: 'measured_piecework' },
+    });
+    const pwInterp = await api('POST', '/api/v1/voice/interpret', {
+      cookie: contractorACookie,
+      csrf: contractorACsrf,
+      body: {
+        locale: 'en-IN',
+        inputMode: 'manual_text',
+        transcriptText: 'Mark morning attendance present for Piecework Voice Worker',
+        projectId: projectAId,
+        referenceDate: '2026-12-04',
+      },
+    });
+    const pwDraft = (await pwInterp.json<{ data: { draft: { id: string; version: number } } }>())
+      .data.draft;
+    const pwConf = await api('POST', `/api/v1/voice/drafts/${pwDraft.id}/confirm`, {
+      cookie: contractorACookie,
+      csrf: contractorACsrf,
+      body: {
+        expectedVersion: pwDraft.version,
+        confirmedByUser: true,
+        clientMutationId: `pwc_${crypto.randomUUID()}`,
+      },
+    });
+    expect(pwConf.status).toBe(422);
+
+    // Duplicate attendance on Raju Mason (already marked morning present on 2026-12-04 in prior test) -> 409
+    const dupAttInterp = await api('POST', '/api/v1/voice/interpret', {
+      cookie: contractorACookie,
+      csrf: contractorACsrf,
+      body: {
+        locale: 'en-IN',
+        inputMode: 'manual_text',
+        transcriptText: 'Mark morning attendance present for Raju Mason',
+        projectId: projectAId,
+        referenceDate: '2026-12-04',
+      },
+    });
+    const dupAttDraft = (
+      await dupAttInterp.json<{ data: { draft: { id: string; version: number } } }>()
+    ).data.draft;
+    const dupAttConf = await api('POST', `/api/v1/voice/drafts/${dupAttDraft.id}/confirm`, {
+      cookie: contractorACookie,
+      csrf: contractorACsrf,
+      body: {
+        expectedVersion: dupAttDraft.version,
+        confirmedByUser: true,
+        clientMutationId: `da_${crypto.randomUUID()}`,
+      },
+    });
+    expect(dupAttConf.status).toBe(409);
+
+    // 3. Atomic Concurrent Edit (PATCH) vs Confirm + Discard (DELETE) vs Confirm
+    const race1 = await api('POST', '/api/v1/voice/interpret', {
+      cookie: contractorACookie,
+      csrf: contractorACsrf,
+      body: {
+        locale: 'en-IN',
+        inputMode: 'manual_text',
+        transcriptText: 'Spent 300 on cement cash',
+        projectId: projectAId,
+        referenceDate: '2026-12-05',
+      },
+    });
+    const r1Draft = (
+      await race1.json<{
+        data: { draft: { id: string; version: number; parsedIntent: Record<string, unknown> } };
+      }>()
+    ).data.draft;
+    const [r1Patch, r1Confirm] = await Promise.all([
+      api('PATCH', `/api/v1/voice/drafts/${r1Draft.id}`, {
+        cookie: contractorACookie,
+        csrf: contractorACsrf,
+        body: {
+          expectedVersion: r1Draft.version,
+          parsedIntent: { ...r1Draft.parsedIntent, amountPaise: 40_000 },
+        },
+      }),
+      api('POST', `/api/v1/voice/drafts/${r1Draft.id}/confirm`, {
+        cookie: contractorACookie,
+        csrf: contractorACsrf,
+        body: {
+          expectedVersion: r1Draft.version,
+          confirmedByUser: true,
+          clientMutationId: `r1c_${crypto.randomUUID()}`,
+        },
+      }),
+    ]);
+    expect([r1Patch.status, r1Confirm.status].sort((a, b) => a - b)).toEqual([200, 409]);
+
+    const race2 = await api('POST', '/api/v1/voice/interpret', {
+      cookie: contractorACookie,
+      csrf: contractorACsrf,
+      body: {
+        locale: 'en-IN',
+        inputMode: 'manual_text',
+        transcriptText: 'Spent 250 on sand cash',
+        projectId: projectAId,
+        referenceDate: '2026-12-05',
+      },
+    });
+    const r2Draft = (await race2.json<{ data: { draft: { id: string; version: number } } }>()).data
+      .draft;
+    const [r2Del, r2Confirm] = await Promise.all([
+      api('DELETE', `/api/v1/voice/drafts/${r2Draft.id}`, {
+        cookie: contractorACookie,
+        csrf: contractorACsrf,
+      }),
+      api('POST', `/api/v1/voice/drafts/${r2Draft.id}/confirm`, {
+        cookie: contractorACookie,
+        csrf: contractorACsrf,
+        body: {
+          expectedVersion: r2Draft.version,
+          confirmedByUser: true,
+          clientMutationId: `r2c_${crypto.randomUUID()}`,
+        },
+      }),
+    ]);
+    expect([r2Del.status, r2Confirm.status].sort((a, b) => a - b)).toEqual([200, 409]);
+  });
 });

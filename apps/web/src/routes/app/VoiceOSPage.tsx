@@ -179,7 +179,9 @@ export function VoiceOSPage() {
       });
       if (!res.spoken) {
         if (res.reason === 'no_kannada_voice') {
-          setTtsNotice('ಈ ಸಾಧನದಲ್ಲಿ ಕನ್ನಡ ಧ್ವನಿ (TTS) ಲಭ್ಯವಿಲ್ಲ. ದಯವಿಟ್ಟು ಕೆಳಗಿನ ಸಾರಾಂಶವನ್ನು ಓದಿ ಅಥವಾ ಖಚಿತಪಡಿಸಿ.');
+          setTtsNotice(
+            'ಈ ಸಾಧನದಲ್ಲಿ ಕನ್ನಡ ಧ್ವನಿ (TTS) ಲಭ್ಯವಿಲ್ಲ — ಪಠ್ಯ ಮಾತ್ರ ಪೂರ್ಣ ಸಾಕ್ಷರತಾ-ರಹಿತ ಪರ್ಯಾಯವಲ್ಲ; ಪೂರ್ವ-ರೆಕಾರ್ಡ್ ಮಾಡಿದ ಕನ್ನಡ ಆಡಿಯೋ ಮಾರ್ಗದರ್ಶನ ಪೈಲಟ್‌ಗೆ ಮುನ್ನ ಕಡ್ಡಾಯವಾಗಿದೆ.',
+          );
         } else {
           setTtsNotice(
             isKn
@@ -385,6 +387,7 @@ export function VoiceOSPage() {
     const nextIntent = { ...activeDraft.parsedIntent };
     if (field === 'projectId') nextIntent.projectId = candidateId;
     if (field === 'workerId') nextIntent.workerId = candidateId;
+    if (field === 'supplierId') nextIntent.supplierId = candidateId;
     try {
       const res = await apiRequest(`/api/v1/voice/drafts/${activeDraft.id}`, interpretRespSchema, {
         method: 'PATCH',

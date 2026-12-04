@@ -773,6 +773,14 @@ export function buildVoiceConfirmationSummary(
 
   const facts: VoiceConfirmationFact[] = [];
 
+  if (intent.supplierName) {
+    facts.push({
+      labelEn: 'Supplier',
+      labelKn: 'ಸಪ್ಲೈಯರ್',
+      valueEn: intent.supplierName,
+      valueKn: intent.supplierName,
+    });
+  }
   if (intent.amountPaise !== undefined) {
     const formatted = formatInrFromPaise(intent.amountPaise);
     facts.push({
@@ -780,6 +788,15 @@ export function buildVoiceConfirmationSummary(
       labelKn: 'ಮೊತ್ತ',
       valueEn: formatted,
       valueKn: formatted,
+    });
+  }
+  if (intent.paidAtPurchasePaise !== undefined && intent.paidAtPurchasePaise > 0) {
+    const paidFmt = formatInrFromPaise(intent.paidAtPurchasePaise);
+    facts.push({
+      labelEn: 'Initial Payment',
+      labelKn: 'ಆರಂಭಿಕ ಪಾವತಿ',
+      valueEn: paidFmt,
+      valueKn: paidFmt,
     });
   }
   if (intent.quantityMilli !== undefined) {
@@ -842,6 +859,8 @@ export function buildVoiceConfirmationSummary(
   };
 
   const headline = headlines[intent.intentType];
+  const supplierEn = intent.supplierName ? ` for ${intent.supplierName}` : '';
+  const supplierKn = intent.supplierName ? ` (${intent.supplierName})` : '';
   const amountText =
     intent.amountPaise !== undefined ? ` ${formatInrFromPaise(intent.amountPaise)}` : '';
   const warnEn = ambiguityFlags.length > 0 ? ` (${ambiguityFlags[0]!.messageEn})` : '';
@@ -852,8 +871,8 @@ export function buildVoiceConfirmationSummary(
     requiresExplicitConfirm,
     headlineEn: headline.en,
     headlineKn: headline.kn,
-    spokenReadBackEn: `${headline.en}${amountText}.${warnEn} Please confirm or fix.`,
-    spokenReadBackKn: `${headline.kn}${amountText}.${warnKn} ದಯವಿಟ್ಟು ಖಚಿತಪಡಿಸಿ ಅಥವಾ ಸರಿಪಡಿಸಿ.`,
+    spokenReadBackEn: `${headline.en}${supplierEn}${amountText}.${warnEn} Please confirm or fix.`,
+    spokenReadBackKn: `${headline.kn}${supplierKn}${amountText}.${warnKn} ದಯವಿಟ್ಟು ಖಚಿತಪಡಿಸಿ ಅಥವಾ ಸರಿಪಡಿಸಿ.`,
     facts,
   };
 }

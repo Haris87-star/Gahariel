@@ -15,6 +15,7 @@ import {
   parseVoiceUtterance,
   resolveShiftUnitsMilli,
 } from '@nirmaan/domain';
+import { assertSafePaise } from '@nirmaan/domain';
 import { ApiHttpError, buildAuditInsert, executeAtomicBatch, requireDb } from '../lib/d1.js';
 import {
   buildIdempotencyInsert,
@@ -276,6 +277,78 @@ export function createPhase7VoiceRoutes(): Hono<AppEnv> {
       }
     }
 
+    if (
+      parsed.parsedIntent.intentType === 'record_supplier_purchase' ||
+      parsed.parsedIntent.intentType === 'record_supplier_payment' ||
+      parsed.parsedIntent.intentType === 'query_supplier_balance'
+    ) {
+      const suppliers = await db
+        .prepare(
+          `SELECT id, display_name, notes FROM suppliers
+           WHERE tenant_id = ?1 AND status = 'active'
+           ORDER BY display_name ASC LIMIT 25`,
+        )
+        .bind(active.tenantId)
+        .all<{ id: string; display_name: string; notes: string | null }>();
+      const GENERIC_SUPPLIER_TOKENS = new Set([
+        'cement',
+        'steel',
+        'bricks',
+        'sand',
+        'stone',
+        'traders',
+        'agency',
+        'builders',
+        'works',
+        'enterprises',
+        'hardware',
+        'store',
+        'suppliers',
+        'materials',
+      ]);
+      const lowerText = body.transcriptText.toLowerCase();
+      const matchedSuppliers = suppliers.results.filter((s) => {
+        const nameLow = s.display_name.toLowerCase();
+        if (lowerText.includes(nameLow)) return true;
+        const nameTokens = nameLow
+          .split(/\s+/)
+          .filter((t) => t.length >= 4 && !GENERIC_SUPPLIER_TOKENS.has(t));
+        if (nameTokens.some((tok) => lowerText.includes(tok))) return true;
+        if (s.notes) {
+          const aliasTokens = s.notes
+            .toLowerCase()
+            .split(/[,;\s]+/)
+            .filter((t) => t.length >= 4 && !GENERIC_SUPPLIER_TOKENS.has(t));
+          if (aliasTokens.some((tok) => lowerText.includes(tok))) return true;
+        }
+        return false;
+      });
+      if (matchedSuppliers.length === 1) {
+        parsed.parsedIntent.supplierId = matchedSuppliers[0]!.id;
+        parsed.parsedIntent.supplierName = matchedSuppliers[0]!.display_name;
+      } else {
+        parsed.ambiguityFlags.push({
+          field: 'supplierId',
+          reasonCode: matchedSuppliers.length > 1 ? 'multiple_candidates' : 'missing_required',
+          messageEn:
+            matchedSuppliers.length > 1
+              ? 'Multiple suppliers matched. Select the exact supplier.'
+              : 'Select the supplier for this transaction.',
+          messageKn:
+            matchedSuppliers.length > 1
+              ? 'ಹಲವು ಸಪ್ಲೈಯರ್‌ಗಳು ಹೊಂದಿಕೆಯಾಗಿವೆ. ಸರಿಯಾದ ಸಪ್ಲೈಯರ್ ಆಯ್ಕೆಮಾಡಿ.'
+              : 'ದಯವಿಟ್ಟು ಈ ವಹಿವಾಟಿಗೆ ಸಪ್ಲೈಯರ್ ಆಯ್ಕೆಮಾಡಿ.',
+          candidates: (matchedSuppliers.length > 1 ? matchedSuppliers : suppliers.results).map(
+            (s) => ({
+              id: s.id,
+              label: s.display_name,
+              ...(s.notes ? { sublabel: s.notes.slice(0, 40) } : {}),
+            }),
+          ),
+        });
+      }
+    }
+
     const confirmationSummary = buildVoiceConfirmationSummary(
       parsed.parsedIntent,
       parsed.ambiguityFlags,
@@ -403,6 +476,19 @@ export function createPhase7VoiceRoutes(): Hono<AppEnv> {
     const nextProjectId = parsedIntent.projectId ?? null;
     if (nextProjectId) {
       await verifyProjectAccess(db, active.tenantId, user.id, active.roleCode, nextProjectId);
+    }
+
+    if (parsedIntent.supplierId) {
+      const supRow = await db
+        .prepare(
+          `SELECT id, display_name FROM suppliers WHERE id = ?1 AND tenant_id = ?2 AND status = 'active'`,
+        )
+        .bind(parsedIntent.supplierId, active.tenantId)
+        .first<{ id: string; display_name: string }>();
+      if (!supRow) {
+        throw new ApiHttpError(404, 'SUPPLIER_NOT_FOUND', 'Selected supplier not found.');
+      }
+      parsedIntent.supplierName = supRow.display_name;
     }
 
     const summary = buildVoiceConfirmationSummary(parsedIntent, []);
@@ -693,17 +779,94 @@ export function createPhase7VoiceRoutes(): Hono<AppEnv> {
       }
       const worker = await db
         .prepare(
-          `SELECT id, linked_user_id, daily_rate_paise FROM workers
+          `SELECT id, linked_user_id, daily_rate_paise, engagement_type, night_allowance_paise, settlement_version
+           FROM workers
            WHERE id = ?1 AND tenant_id = ?2 AND status = 'active'`,
         )
         .bind(intent.workerId, active.tenantId)
-        .first<{ id: string; linked_user_id: string | null; daily_rate_paise: number }>();
+        .first<{
+          id: string;
+          linked_user_id: string | null;
+          daily_rate_paise: number;
+          engagement_type: string;
+          night_allowance_paise: number;
+          settlement_version: number;
+        }>();
       if (!worker) {
         throw new ApiHttpError(404, 'WORKER_NOT_FOUND', 'Active worker not found.');
       }
       const status = intent.attendanceStatus ?? 'present';
+      const shiftSlot = intent.shiftSlot ?? 'morning';
       const shiftUnitsMilli = resolveShiftUnitsMilli(status);
-      const wageAccruedPaise = calculateWageAccrualPaise(worker.daily_rate_paise, shiftUnitsMilli);
+
+      // Phase 6.1 Safeguard 1: Block daily-rate accrual for measured_piecework / subcontractor
+      if (
+        (worker.engagement_type === 'measured_piecework' ||
+          worker.engagement_type === 'subcontractor') &&
+        shiftUnitsMilli > 0
+      ) {
+        throw new ApiHttpError(
+          422,
+          'ARRANGEMENT_REQUIRES_OVERRIDE',
+          'Measured piecework or subcontractor profiles do not accrue daily wages via voice attendance.',
+        );
+      }
+
+      // Phase 6.1 Safeguard 2: Block duplicate pay when approved paid_configured leave exists
+      if (shiftUnitsMilli > 0) {
+        const paidLeave = await db
+          .prepare(
+            `SELECT id FROM leave_requests
+             WHERE tenant_id = ?1 AND worker_id = ?2 AND status = 'approved' AND pay_mode = 'paid_configured'
+               AND start_date <= ?3 AND end_date >= ?3
+             LIMIT 1`,
+          )
+          .bind(active.tenantId, worker.id, workDate)
+          .first<{ id: string }>();
+        if (paidLeave) {
+          throw new ApiHttpError(
+            409,
+            'PAID_LEAVE_ALREADY_ACCRUED',
+            'Worker already has an approved paid leave on this date.',
+          );
+        }
+
+        // Phase 6.1 Safeguard 3: Prevent duplicate attendance on same site/date/slot or unscheduled
+        const dupAtt = await db
+          .prepare(
+            `SELECT id FROM attendance_logs
+             WHERE tenant_id = ?1 AND project_id = ?2 AND worker_id = ?3 AND work_date = ?4
+               AND (shift_slot = ?5 OR shift_slot = 'unscheduled')
+             LIMIT 1`,
+          )
+          .bind(active.tenantId, projectId, worker.id, workDate, shiftSlot)
+          .first<{ id: string }>();
+        if (dupAtt) {
+          throw new ApiHttpError(
+            409,
+            'ATTENDANCE_DUPLICATE',
+            'Attendance is already recorded for this worker, site, date, and shift slot.',
+          );
+        }
+      }
+
+      // Phase 6.1 Safeguard 4: Associate matching active shift assignment if scheduled
+      const matchingShift = await db
+        .prepare(
+          `SELECT id FROM shift_assignments
+           WHERE tenant_id = ?1 AND project_id = ?2 AND worker_id = ?3
+             AND scheduled_date = ?4 AND shift_slot = ?5 AND status = 'scheduled'
+           LIMIT 1`,
+        )
+        .bind(active.tenantId, projectId, worker.id, workDate, shiftSlot)
+        .first<{ id: string }>();
+
+      const nightAllowance =
+        status !== 'absent' && (shiftSlot === 'night' || shiftSlot === 'overnight')
+          ? worker.night_allowance_paise
+          : 0;
+      const baseAccrual = calculateWageAccrualPaise(worker.daily_rate_paise, shiftUnitsMilli);
+      const wageAccruedPaise = assertSafePaise(baseAccrual + nightAllowance, 'voice_wage_accrual');
       const attId = `att_${crypto.randomUUID()}`;
       const ledgerId = `wlg_${crypto.randomUUID()}`;
       executedEntityType = 'attendance_log';
@@ -713,10 +876,10 @@ export function createPhase7VoiceRoutes(): Hono<AppEnv> {
         db
           .prepare(
             `INSERT INTO attendance_logs
-             (id, tenant_id, project_id, worker_id, worker_user_id, shift_slot,
+             (id, tenant_id, project_id, worker_id, worker_user_id, shift_assignment_id, shift_slot,
               work_date, attendance_status, shift_units_milli, daily_rate_snapshot_paise,
               overtime_paise, night_allowance_paise, wage_accrued_paise, notes, source, recorded_by, created_at)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, 0, 0, ?11, ?12, 'voice_confirmed', ?13, ?14)`,
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, 0, ?12, ?13, ?14, 'voice_confirmed', ?15, ?16)`,
           )
           .bind(
             attId,
@@ -724,11 +887,13 @@ export function createPhase7VoiceRoutes(): Hono<AppEnv> {
             projectId,
             worker.id,
             worker.linked_user_id,
-            intent.shiftSlot ?? 'morning',
+            matchingShift?.id ?? null,
+            shiftSlot,
             workDate,
             status,
             shiftUnitsMilli,
             worker.daily_rate_paise,
+            nightAllowance,
             wageAccruedPaise,
             `VoiceOS draft ${draftId}`,
             user.id,
@@ -736,7 +901,20 @@ export function createPhase7VoiceRoutes(): Hono<AppEnv> {
           ),
       );
       if (wageAccruedPaise > 0) {
+        const nextSettleVer = worker.settlement_version + 1;
         extraStmts.push(
+          db
+            .prepare(
+              `INSERT INTO worker_settlement_version_locks
+               (tenant_id, worker_id, settlement_version, settlement_id, locked_at)
+               VALUES (?1, ?2, ?3, ?4, ?5)`,
+            )
+            .bind(active.tenantId, worker.id, nextSettleVer, ledgerId, nowIso),
+          db
+            .prepare(
+              `UPDATE workers SET settlement_version = ?1, updated_at = ?2 WHERE id = ?3 AND tenant_id = ?4`,
+            )
+            .bind(nextSettleVer, nowIso, worker.id, active.tenantId),
           db
             .prepare(
               `INSERT INTO wage_ledgers
@@ -938,26 +1116,41 @@ export function createPhase7VoiceRoutes(): Hono<AppEnv> {
           ),
       );
     } else if (intent.intentType === 'record_supplier_purchase') {
-      if (!projectId || !intent.amountPaise || intent.amountPaise <= 0) {
+      if (!projectId || !intent.supplierId || !intent.amountPaise || intent.amountPaise <= 0) {
         throw new ApiHttpError(
           422,
           'INCOMPLETE_VOICE_DRAFT',
-          'Project and positive amount are required.',
+          'Project, explicit supplier, and positive amount are required.',
         );
       }
       const supplier = await db
         .prepare(
-          `SELECT id, version FROM suppliers WHERE tenant_id = ?1 AND status = 'active' ORDER BY display_name ASC LIMIT 1`,
+          `SELECT id, display_name, version FROM suppliers
+           WHERE id = ?1 AND tenant_id = ?2 AND status = 'active'`,
         )
-        .bind(active.tenantId)
-        .first<{ id: string; version: number }>();
+        .bind(intent.supplierId, active.tenantId)
+        .first<{ id: string; display_name: string; version: number }>();
       if (!supplier) {
         throw new ApiHttpError(
-          422,
-          'SUPPLIER_REQUIRED',
-          'Create a supplier first before recording supplier credit purchase.',
+          404,
+          'SUPPLIER_NOT_FOUND',
+          'Selected supplier was not found in your business workspace.',
         );
       }
+      const paidAtPurchasePaise = intent.paidAtPurchasePaise ?? 0;
+      if (paidAtPurchasePaise > intent.amountPaise) {
+        throw new ApiHttpError(
+          422,
+          'OVERPAYMENT_AT_PURCHASE',
+          'Initial payment cannot exceed total purchase amount.',
+        );
+      }
+      const purStatus =
+        paidAtPurchasePaise >= intent.amountPaise
+          ? 'settled'
+          : paidAtPurchasePaise > 0
+            ? 'partially_paid'
+            : 'open';
       const purchaseId = `spu_${crypto.randomUUID()}`;
       const nextSupVer = supplier.version + 1;
       executedEntityType = 'supplier_purchase';
@@ -980,7 +1173,7 @@ export function createPhase7VoiceRoutes(): Hono<AppEnv> {
              (id, tenant_id, project_id, supplier_id, purchase_date, total_amount_paise,
               paid_at_purchase_paise, advance_applied_paise, credit_note_paise, status,
               description, version, created_by, created_at, updated_at)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, 0, 0, 0, 'open', ?7, 1, ?8, ?9, ?9)`,
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 0, 0, ?8, ?9, 1, ?10, ?11, ?11)`,
           )
           .bind(
             purchaseId,
@@ -989,27 +1182,30 @@ export function createPhase7VoiceRoutes(): Hono<AppEnv> {
             supplier.id,
             workDate,
             intent.amountPaise,
+            paidAtPurchasePaise,
+            purStatus,
             intent.normalizedTranscript.slice(0, 200),
             user.id,
             nowIso,
           ),
       );
     } else if (intent.intentType === 'record_supplier_payment') {
-      if (!intent.amountPaise || intent.amountPaise <= 0) {
+      if (!intent.supplierId || !intent.amountPaise || intent.amountPaise <= 0) {
         throw new ApiHttpError(
           422,
           'INCOMPLETE_VOICE_DRAFT',
-          'Positive payment amount is required.',
+          'Explicit supplier and positive payment amount are required.',
         );
       }
       const supplier = await db
         .prepare(
-          `SELECT id, version FROM suppliers WHERE tenant_id = ?1 AND status = 'active' ORDER BY display_name ASC LIMIT 1`,
+          `SELECT id, display_name, version FROM suppliers
+           WHERE id = ?1 AND tenant_id = ?2 AND status = 'active'`,
         )
-        .bind(active.tenantId)
-        .first<{ id: string; version: number }>();
+        .bind(intent.supplierId, active.tenantId)
+        .first<{ id: string; display_name: string; version: number }>();
       if (!supplier) {
-        throw new ApiHttpError(422, 'SUPPLIER_REQUIRED', 'No active supplier found.');
+        throw new ApiHttpError(404, 'SUPPLIER_NOT_FOUND', 'Selected supplier not found.');
       }
       const purRows = await db
         .prepare(
@@ -1037,11 +1233,11 @@ export function createPhase7VoiceRoutes(): Hono<AppEnv> {
       for (const a of allocs.results) {
         paidMap.set(a.purchase_id, (paidMap.get(a.purchase_id) ?? 0) + a.allocated_paise);
       }
-      const fifo = allocateOldestOutstandingFirst(
-        purRows.results.map((p) => ({
-          purchaseId: p.id,
-          purchaseDate: p.purchase_date,
-          remainingPayablePaise: Math.max(
+      const remainingByPurchase = new Map<string, number>();
+      for (const p of purRows.results) {
+        remainingByPurchase.set(
+          p.id,
+          Math.max(
             0,
             p.total_amount_paise -
               p.credit_note_paise -
@@ -1049,6 +1245,13 @@ export function createPhase7VoiceRoutes(): Hono<AppEnv> {
               p.advance_applied_paise -
               (paidMap.get(p.id) ?? 0),
           ),
+        );
+      }
+      const fifo = allocateOldestOutstandingFirst(
+        purRows.results.map((p) => ({
+          purchaseId: p.id,
+          purchaseDate: p.purchase_date,
+          remainingPayablePaise: remainingByPurchase.get(p.id) ?? 0,
         })),
         intent.amountPaise,
       );
@@ -1096,6 +1299,8 @@ export function createPhase7VoiceRoutes(): Hono<AppEnv> {
           ),
       );
       for (const a of fifo.allocations) {
+        const prevRem = remainingByPurchase.get(a.purchaseId) ?? 0;
+        const nextStatus = a.allocatedPaise >= prevRem ? 'settled' : 'partially_paid';
         extraStmts.push(
           db
             .prepare(
@@ -1111,6 +1316,11 @@ export function createPhase7VoiceRoutes(): Hono<AppEnv> {
               a.allocatedPaise,
               nowIso,
             ),
+          db
+            .prepare(
+              `UPDATE supplier_purchases SET status = ?1, updated_at = ?2 WHERE id = ?3 AND tenant_id = ?4`,
+            )
+            .bind(nextStatus, nowIso, a.purchaseId, active.tenantId),
         );
       }
     } else if (READ_ONLY_INTENTS.has(intent.intentType)) {
@@ -1149,8 +1359,10 @@ export function createPhase7VoiceRoutes(): Hono<AppEnv> {
 
     const stmts: D1PreparedStatement[] = [
       db
-        .prepare(`INSERT INTO voice_draft_execution_locks (draft_id, executed_at) VALUES (?1, ?2)`)
-        .bind(draftId, nowIso),
+        .prepare(
+          `INSERT INTO voice_draft_execution_locks (draft_id, expected_version, executed_at) VALUES (?1, ?2, ?3)`,
+        )
+        .bind(draftId, body.expectedVersion, nowIso),
       ...extraStmts,
       db
         .prepare(
