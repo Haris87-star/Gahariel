@@ -82,12 +82,15 @@ Based on verified Chrome/Android Web Speech API behavior:
 
 ---
 
-## 6. Planned Phase 7 Multilingual VoiceOS Architecture Extensions _(Not Yet Implemented — Phase 7 Scope Only)_
+## 6. Finalized Initial Language Scope (`kn` / `en` Only) & Voice Architecture (`ADR-033`)
 
-_(Documented strictly as architectural specifications for Phase 7 after Phase 6 Workforce Scheduling; zero speech/LLM transcription loops or automated audio charges exist in Phase 5.)_
+_(Initial release is strictly scoped to **Kannada (`kn` / `kn-IN`) and English (`en` / `en-IN`) only**, including EN-KN code-mixed speech and confirmed KN <-> EN commercial document output. Zero speech/LLM transcription pipelines or automated audio charges exist prior to Phase 7.)_
 
-- **Modular Regional Language Packs:** Decoupled locale dictionaries, numeric parsers, and unit lexicons (`kn-IN` Kannada primary, plus opt-in modular regional packs such as `hi-IN`, `ta-IN`, `te-IN`, `en-IN`) so adding a language requires registering a self-contained parser/TTS bundle without modifying financial or scheduling engines.
+- **Focused Initial Language Scope (Zero Premature Multi-Language Bloat):**
+  - Initial Nirmaan Nexus releases support **strictly Kannada and English** across UI copy, printable sheets, notifications, prerecorded voice cues, and planned Phase 7 speech parsing.
+  - **Hindi, Tamil, Telugu, Malayalam, Marathi, and additional languages are explicitly excluded** from the initial release to protect linguistic quality, audio-clip polish, and rural/semi-urban Karnataka usability.
+  - Internal locale dictionaries, numeric parsers, and unit lexicons remain modularly structured so potential regional expansion can be **reevaluated 6–9 months post-launch** if validated by contractor demand.
 - **Natural Speech Tolerance (Repetitions, Self-Corrections & Contradictions):**
   - Spoken transcripts routinely contain hesitation, repeated numerals (`"ಐನೂರು... ಐನೂರು ರೂಪಾಯಿ"`), or mid-sentence corrections (`"ನಾಲ್ಕು ನೂರು... ಅಲ್ಲ ಐದು ನೂರು ರೂಪಾಯಿ"`).
-  - The future Phase 7 transcript normalizer MUST extract superseded/contradicted clauses into `ambiguity_flags[]`, highlight conflicting values visually + aurally, and require explicit binary user confirmation before populating any `draft` amount or quantity.
-- **Voice-Assisted Individual Work-Item Rate Revisions:** Authorized contractors may speak itemized rate updates on saved quotation drafts or ScopeLock revision lines (e.g., naming work item + revised rate/unit), creating a diffed revision preview with old rate vs proposed rate and recalculated contract delta rather than silently mutating finalized agreements.
+  - The planned Phase 7 transcript normalizer MUST extract superseded/contradicted clauses into `ambiguity_flags[]`, highlight conflicting values visually + aurally, and require explicit binary user confirmation before populating any `draft` amount or quantity.
+- **Voice-Assisted Individual Work-Item Rate Revisions:** Authorized contractors may speak itemized rate updates on saved quotation drafts, competitive bids, or ScopeLock revision lines (naming work item + revised rate/unit), creating a diffed revision preview with old rate vs proposed rate and recalculated contract delta rather than silently mutating finalized agreements.

@@ -1,7 +1,7 @@
 # Database Schema — Cloudflare D1 (SQLite)
 
 All tables use SQLite strict conventions compatible with Cloudflare D1 (`PRAGMA foreign_keys = ON;`).
-**Canonical Table Inventory (`0001`–`0004`):** **56 application tables** (`db/migrations/0001_init.sql`: `39` + `0002_phase2_auth_and_guards.sql`: `7` + `0003_phase3_contractor_core.sql`: `6` net after rebuilding `workers`, `attendance_logs`, `wage_ledgers` + `0004_phase4_scopelock_profitguard.sql`: `4`), plus **3 SQLite / Cloudflare D1 internal metadata tables** (`d1_migrations`, `_cf_KV`, `sqlite_sequence`) = **`59` total SQLite tables** on live Cloudflare D1 (`55` pre-`0004` -> `59` post-`0004`). _(Note: Phase 0 initial summary erroneously stated 32; reconciled to 39 in Phase 1, 46 in Phase 2, 52 app tables in Phase 3, and 56 app tables / 59 total D1 tables in Phase 4.)_
+**Canonical Table Inventory (`0001`–`0006`):** **63 application tables** (`db/migrations/0001_init.sql`: `39` + `0002_phase2_auth_and_guards.sql`: `7` + `0003_phase3_contractor_core.sql`: `6` net + `0004_phase4_scopelock_profitguard.sql`: `4` + `0005_phase5_clientconnect_leadconnect.sql`: `4` + `0006_phase5_extensions.sql`: `3`), plus **3 SQLite / Cloudflare D1 internal metadata tables** (`d1_migrations`, `_cf_KV`, `sqlite_sequence`) = **`66` total SQLite tables** on Cloudflare D1. _(Schema progression: `0001` = 39 app; `0002` = 46 app; `0003` = 52 app / 55 total; `0004` = 56 app / 59 total; `0005` = 60 app / 63 total; `0006` = 63 app / 66 total.)_
 
 ## 1. Global Schema Conventions
 
@@ -817,3 +817,20 @@ Additive, non-destructive migration `0005_phase5_clientconnect_leadconnect.sql` 
   2. `project_clarifications` (`#58`) — Project-scoped homeowner <-> contractor Q&A threads attached to project, quotation, contract, CR, update, or invoice targets.
   3. `tenant_public_profiles` (`#59`) — Contractor-controlled public LeadConnect profile (`slug`, `is_published`, services, service areas, optional contact/portfolio), unpublished (`0`) by default.
   4. `founder_brand_config` (`#60`) — Singleton attribution record (`id = 'primary'`, `is_bio_published = 0`, `is_photo_published = 0`) gating detailed biography/portrait behind Founder step-up authentication.
+
+---
+
+## 11. Phase 5.1 Document Studio, Competitive Bids, Showcase & Monitoring Extensions (`0006_phase5_extensions.sql`)
+
+Strictly additive migration `0006_phase5_extensions.sql` expands existing Phase 3–5 tables and adds **3 new application tables** (`63` total app tables + `3` D1 metadata tables = **`66` total SQLite tables**) + **2 immutability/single-conversion triggers**:
+
+- **Expanded Existing Columns (`ALTER TABLE`):**
+  - `quotations` & `contracts`: `template_id`, `template_snapshot_json` (frozen styling/letterhead metadata captured at submission/issuance so later template edits never mutate historical commercial documents).
+  - `project_updates`: `planned_work_qty_milli`, `reported_completed_qty_milli`, `remaining_work_qty_milli`, `qty_unit`, `material_shortage_note`, `equipment_issue_note`, `progress_claim_kind` (`contractor_reported` | `supervisor_verified`).
+  - `tenant_public_profiles`: `testimonials_json` (explicitly consent-checked public client quotes).
+- **Added Tables (3):**
+  1. `document_templates` (`#61`) — Declarative letterhead, preset (`imperial_noir_paper` | `classic_ledger` | `minimal_bilingual`), validated `#RRGGBB` accent color, GSTIN/registration/contact fields, default terms, and non-binding print signature label (zero executable HTML/JS).
+  2. `competitive_quotes` (`#62`) — Standalone tenders/bids (`labour_only` | `material_inclusive` | `item_rate` | `lump_sum` | `budgetary_estimate` | `boq_tender`) requiring zero active project/customer; tracks 9-state pipeline (`draft`..`expired`), private internal cost/contingency/below-cost calculation, revision branching (`parent_bid_id`), `submitted_snapshot_sha256`, and `converted_project_id`.
+  3. `competitive_quote_items` (`#63`) — Line-item quantities (`*_milli`), customer rates (`*_paise`), and private estimated cost rates (`estimated_cost_rate_paise`, stripped from client projections).
+- **Trigger Guards Added:** `trg_comp_bid_immutable_after_submit` (blocks edits to finalized bids outside explicit `revision`/`status`/`win_conversion` transitions) and `trg_comp_bid_single_conversion` (guarantees one atomic conversion per `won` bid).
+- **Planned Phases 9–11 Founder Impact Analytics & Consent Case Study Tables _(Spec Only — Not Created Yet)_:** Future `founder_impact_case_studies` (consenting tenant, approved scope summary, `purpose`, `audience`, `retention_until`, `withdrawn_at` — strictly separate from `support_access_grants` and containing zero private contractor ledger/worker wage rows).
