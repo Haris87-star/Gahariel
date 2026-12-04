@@ -34,6 +34,11 @@ export const voiceIntentTypeSchema = z.enum([
   'evening_briefing',
   'post_client_update',
   'navigate_workspace',
+  'record_supplier_purchase',
+  'record_supplier_payment',
+  'query_supplier_balance',
+  'query_saturday_accounts',
+  'request_urgent_worker_hire',
   'unknown_or_clarify',
 ]);
 export type VoiceIntentType = z.infer<typeof voiceIntentTypeSchema>;

@@ -836,13 +836,23 @@ export default function ContractorProfitGuardPage() {
               {locale === 'kn' ? 'ಸೈಟ್‌ಗಳ ಲಾಭ ಮತ್ತು ವೆಚ್ಚ ನೋಟ' : 'Portfolio Profit & Margin Control'}
             </h1>
           </div>
-          <Link
-            to="/app/contractor/scopelock"
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] border border-[rgba(198,164,119,0.45)] bg-[#17181B] px-4 py-2 text-sm font-semibold text-[#F1EDE6] hover:border-[#C6A477]"
-          >
-            <Layers className="h-4 w-4 text-[#C6A477]" aria-hidden="true" />
-            <span>{locale === 'kn' ? 'ಸ್ಕೋಪ್‌ಲಾಕ್ ತೆರೆಯಿರಿ' : 'Open ScopeLock'}</span>
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            <Link
+              to="/app/contractor/accounts"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] border border-[#C6A477] bg-[#C6A477] px-4 py-2 text-sm font-semibold text-[#101113]"
+            >
+              <span>
+                {locale === 'kn' ? 'ಶನಿವಾರ ಲೆಕ್ಕ ಮತ್ತು ಸಪ್ಲೈಯರ್' : 'Saturday Accounts & Suppliers'}
+              </span>
+            </Link>
+            <Link
+              to="/app/contractor/scopelock"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] border border-[rgba(198,164,119,0.45)] bg-[#17181B] px-4 py-2 text-sm font-semibold text-[#F1EDE6] hover:border-[#C6A477]"
+            >
+              <Layers className="h-4 w-4 text-[#C6A477]" aria-hidden="true" />
+              <span>{locale === 'kn' ? 'ಸ್ಕೋಪ್‌ಲಾಕ್ ತೆರೆಯಿರಿ' : 'Open ScopeLock'}</span>
+            </Link>
+          </div>
         </div>
 
         {loading ? (

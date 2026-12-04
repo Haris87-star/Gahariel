@@ -459,6 +459,54 @@ export function parseVoiceUtterance(input: {
   let confidenceBps: number;
 
   if (
+    hasMatch(
+      low,
+      normalizedTranscript,
+      /\b(?:saturday accounts?|this week(?:'s)? accounts?|last week(?:'s)? accounts?|weekly accounts?)\b/,
+      ['ಶನಿವಾರ ಲೆಕ್ಕ', 'ವಾರದ ಲೆಕ್ಕ'],
+    )
+  ) {
+    intentType = 'query_saturday_accounts';
+    confidenceBps = 9200;
+  } else if (
+    hasMatch(
+      low,
+      normalizedTranscript,
+      /\b(?:supplier balance|owe suppliers?|supplier payable|supplier advance)\b/,
+      ['ಪೂರೈಕೆದಾರರ ಬಾಕಿ', 'ಸಪ್ಲೈಯರ್ ಬಾಕಿ'],
+    )
+  ) {
+    intentType = 'query_supplier_balance';
+    confidenceBps = 9100;
+  } else if (
+    hasMatch(low, normalizedTranscript, /\b(?:paid supplier|pay supplier|supplier payment)\b/, [
+      'ಸಪ್ಲೈಯರ್ ಪಾವತಿ',
+      'ಪೂರೈಕೆದಾರರಿಗೆ ಪಾವತಿ',
+    ])
+  ) {
+    intentType = 'record_supplier_payment';
+    confidenceBps = 9000;
+  } else if (
+    hasMatch(
+      low,
+      normalizedTranscript,
+      /\b(?:credit purchase|purchased .* from|supplier purchase)\b/,
+      ['ಸಾಲದ ಖರೀದಿ', 'ಸಪ್ಲೈಯರ್ ಖರೀದಿ'],
+    )
+  ) {
+    intentType = 'record_supplier_purchase';
+    confidenceBps = 9000;
+  } else if (
+    hasMatch(
+      low,
+      normalizedTranscript,
+      /\b(?:hire workers?|urgent workers?|need masons?|need helpers?)\b/,
+      ['ಕೆಲಸಗಾರರು ಬೇಕು', 'ತುರ್ತು ಕೆಲಸಗಾರರು'],
+    )
+  ) {
+    intentType = 'request_urgent_worker_hire';
+    confidenceBps = 8800;
+  } else if (
     hasMatch(low, normalizedTranscript, /\b(?:evening briefing|daily summary|end of day)\b/, [
       'ಸಂಜೆ ವರದಿ',
       'ದಿನದ ಸಾರಾಂಶ',
@@ -619,6 +667,8 @@ export function parseVoiceUtterance(input: {
     intentType === 'record_worker_advance' ||
     intentType === 'weekly_settlement' ||
     intentType === 'record_customer_payment' ||
+    intentType === 'record_supplier_purchase' ||
+    intentType === 'record_supplier_payment' ||
     intentType === 'create_scopelock_draft'
   ) {
     parsedIntent.paymentMethod = paymentMethod;
@@ -716,6 +766,8 @@ export function buildVoiceConfirmationSummary(
     intent.intentType !== 'query_financial_summary' &&
     intent.intentType !== 'evening_briefing' &&
     intent.intentType !== 'navigate_workspace' &&
+    intent.intentType !== 'query_supplier_balance' &&
+    intent.intentType !== 'query_saturday_accounts' &&
     intent.intentType !== 'unknown_or_clarify' &&
     !(intent.intentType === 'material_stock_action' && intent.materialAction === 'check_stock');
 
@@ -781,6 +833,11 @@ export function buildVoiceConfirmationSummary(
     evening_briefing: { en: 'Evening Business Briefing', kn: 'ಸಂಜೆ ವ್ಯಾಪಾರ ವರದಿ' },
     post_client_update: { en: 'Post Client Update', kn: 'ಗ್ರಾಹಕ ಮಾಹಿತಿ ಪ್ರಕಟಿಸಿ' },
     navigate_workspace: { en: 'Open Workspace', kn: 'ವಿಭಾಗ ತೆರೆಯಿರಿ' },
+    record_supplier_purchase: { en: 'Record Supplier Credit Purchase', kn: 'ಸಪ್ಲೈಯರ್ ಖರೀದಿ ದಾಖಲಿಸಿ' },
+    record_supplier_payment: { en: 'Record Supplier Payment', kn: 'ಸಪ್ಲೈಯರ್ ಪಾವತಿ ದಾಖಲಿಸಿ' },
+    query_supplier_balance: { en: 'Supplier Balance Summary', kn: 'ಸಪ್ಲೈಯರ್ ಬಾಕಿ ವಿವರ' },
+    query_saturday_accounts: { en: 'Saturday Weekly Accounts', kn: 'ಶನಿವಾರ ವಾರದ ಲೆಕ್ಕ' },
+    request_urgent_worker_hire: { en: 'Draft Urgent Worker Request', kn: 'ತುರ್ತು ಕೆಲಸಗಾರರ ವಿನಂತಿ' },
     unknown_or_clarify: { en: 'Needs Clarification', kn: 'ಸ್ಪಷ್ಟನೆ ಅಗತ್ಯವಿದೆ' },
   };
 
