@@ -1382,5 +1382,33 @@ describe('Phase 6 Workforce Scheduling, Leave, Saturday Settlements & MaterialPu
     const statuses = [cEntry.status, cSettle.status].sort((a, b) => a - b);
     expect(statuses[0]).toBe(201);
     expect(statuses[1]).toBe(409);
+
+    // Verify actual D1 ledger after concurrent payout vs weekly settlement: only ONE ₹500 payout recorded
+    const histLedger = await db
+      .prepare(
+        `SELECT COALESCE(SUM(CASE WHEN entry_type = 'accrual' THEN amount_paise ELSE 0 END), 0) AS accrued,
+                COALESCE(SUM(CASE WHEN entry_type = 'payout' THEN amount_paise ELSE 0 END), 0) AS paid
+         FROM wage_ledgers WHERE worker_id = ?1`,
+      )
+      .bind(histWorkerId)
+      .first<{ accrued: number; paid: number }>();
+    expect(histLedger?.accrued).toBe(100_000);
+    expect(histLedger?.paid).toBe(100_000);
+
+    // Sequential payout when outstanding is ₹0 must also be rejected (409 PAYOUT_EXCEEDS_OUTSTANDING_WAGES)
+    const overPayout = await api('POST', '/api/v1/wages/entries', {
+      cookie: contractorACookie,
+      csrf: contractorACsrf,
+      body: {
+        workerId: histWorkerId,
+        projectId: pRecon,
+        entryType: 'payout',
+        amountPaise: 50_000,
+        paymentMethod: 'cash',
+        entryDate: '2026-11-26',
+        clientMutationId: `overpay_${crypto.randomUUID()}`,
+      },
+    });
+    expect(overPayout.status).toBe(409);
   });
 });

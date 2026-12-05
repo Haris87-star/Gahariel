@@ -2128,23 +2128,30 @@ export function createPhase6WorkforceRoutes() {
               )
               .bind(active.tenantId, item.workerId);
 
-        const [worker, ledgersRes] = await Promise.all([
+        const [workerBatch, ledgersRes] = await db.batch([
           db
             .prepare(
               `SELECT id, linked_user_id, settlement_version FROM workers WHERE id = ?1 AND tenant_id = ?2`,
             )
-            .bind(item.workerId, active.tenantId)
-            .first<{ id: string; linked_user_id: string | null; settlement_version: number }>(),
-          ledgerQuery.all<{ entry_type: string; amount_paise: number; entry_date: string }>(),
+            .bind(item.workerId, active.tenantId),
+          ledgerQuery,
         ]);
+        const worker = (workerBatch?.results?.[0] ?? null) as {
+          id: string;
+          linked_user_id: string | null;
+          settlement_version: number;
+        } | null;
         if (!worker) {
           throw new ApiHttpError(404, 'WORKER_NOT_FOUND', `Worker ${item.workerId} not found.`);
         }
+        const ledgerResults = (ledgersRes?.results ?? []) as Array<{
+          entry_type: string;
+          amount_paise: number;
+          entry_date: string;
+        }>;
 
-        const priorRows = (ledgersRes.results ?? []).filter(
-          (l) => l.entry_date < body.periodStartDate,
-        );
-        const periodRows = (ledgersRes.results ?? []).filter(
+        const priorRows = ledgerResults.filter((l) => l.entry_date < body.periodStartDate);
+        const periodRows = ledgerResults.filter(
           (l) => l.entry_date >= body.periodStartDate && l.entry_date <= body.periodEndDate,
         );
 
@@ -2161,7 +2168,7 @@ export function createPhase6WorkforceRoutes() {
           })),
         );
         const overallSummary = summarizeWorkerWages(
-          (ledgersRes.results ?? []).map((r) => ({
+          ledgerResults.map((r) => ({
             entryType: r.entry_type as 'accrual',
             amountPaise: r.amount_paise,
           })),
@@ -2201,7 +2208,8 @@ export function createPhase6WorkforceRoutes() {
         }
 
         const settlementId = `wst_${crypto.randomUUID()}`;
-        const nextSettlementVer = Number(worker.settlement_version ?? 1) + 1;
+        const currentSettlementVer = Number(worker.settlement_version ?? 1);
+        const nextSettlementVer = currentSettlementVer + 1;
         batch.push(
           db
             .prepare(
@@ -2213,9 +2221,9 @@ export function createPhase6WorkforceRoutes() {
           db
             .prepare(
               `UPDATE workers SET settlement_version = ?1, updated_at = ?2
-               WHERE id = ?3 AND tenant_id = ?4`,
+               WHERE id = ?3 AND tenant_id = ?4 AND settlement_version = ?5`,
             )
-            .bind(nextSettlementVer, nowIso, item.workerId, active.tenantId),
+            .bind(nextSettlementVer, nowIso, item.workerId, active.tenantId, currentSettlementVer),
         );
         let ledgerId: string | null = null;
         if (item.payoutPaise > 0) {

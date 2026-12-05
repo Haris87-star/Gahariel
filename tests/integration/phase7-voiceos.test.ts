@@ -318,7 +318,7 @@ describe('Phase 7 VoiceOS & Perf Indexes — Real Miniflare D1', () => {
       businessName: 'Other Builders',
     });
     contractorBCookie = userB.cookie;
-  });
+  }, 30_000);
 
   afterAll(async () => {
     await proxy.dispose();

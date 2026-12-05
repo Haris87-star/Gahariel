@@ -1908,11 +1908,57 @@ export function createPhase3LedgerLabourRoutes(): Hono<AppEnv> {
 
       const entryId = `wag_${crypto.randomUUID()}`;
       const nowIso = new Date().toISOString();
-      const workerSettlementRow = await db
-        .prepare(`SELECT settlement_version FROM workers WHERE id = ?1 AND tenant_id = ?2`)
-        .bind(body.workerId, active.tenantId)
-        .first<{ settlement_version: number }>();
-      const nextSettlementVer = Number(workerSettlementRow?.settlement_version ?? 1) + 1;
+      const ledgerStmt = resolvedProjectId
+        ? db
+            .prepare(
+              `SELECT entry_type, amount_paise FROM wage_ledgers
+               WHERE tenant_id = ?1 AND worker_id = ?2 AND project_id = ?3`,
+            )
+            .bind(active.tenantId, body.workerId, resolvedProjectId)
+        : db
+            .prepare(
+              `SELECT entry_type, amount_paise FROM wage_ledgers
+               WHERE tenant_id = ?1 AND worker_id = ?2`,
+            )
+            .bind(active.tenantId, body.workerId);
+      const [workerVerBatch, ledgerBatch] = await db.batch([
+        db
+          .prepare(`SELECT settlement_version FROM workers WHERE id = ?1 AND tenant_id = ?2`)
+          .bind(body.workerId, active.tenantId),
+        ledgerStmt,
+      ]);
+      const workerSettlementRow = (workerVerBatch?.results?.[0] ?? null) as {
+        settlement_version: number;
+      } | null;
+      const currentSettlementVer = Number(workerSettlementRow?.settlement_version ?? 1);
+      const nextSettlementVer = currentSettlementVer + 1;
+
+      if (body.entryType === 'payout') {
+        const ledgerRows = (ledgerBatch?.results ?? []) as Array<{
+          entry_type: string;
+          amount_paise: number;
+        }>;
+        const summary = summarizeWorkerWages(
+          ledgerRows.map((row) => ({
+            entryType: row.entry_type as WageLedgerEntryInput['entryType'],
+            amountPaise: row.amount_paise,
+          })),
+        );
+        if (body.amountPaise > summary.outstandingWagesPaise) {
+          throw new ApiHttpError(
+            409,
+            'PAYOUT_EXCEEDS_OUTSTANDING_WAGES',
+            'Wage payout exceeds current outstanding wages. Refresh balances or record an advance instead.',
+            {
+              messageKn: 'ಕೂಲಿ ಪಾವತಿಯು ಪ್ರಸ್ತುತ ಬಾಕಿ ಕೂಲಿಗಿಂತ ಹೆಚ್ಚಾಗಿದೆ. ಬಾಕಿ ಪರಿಶೀಲಿಸಿ ಅಥವಾ ಮುಂಗಡವಾಗಿ ದಾಖಲಿಸಿ.',
+              details: {
+                outstandingWagesPaise: summary.outstandingWagesPaise,
+                requestedPayoutPaise: body.amountPaise,
+              },
+            },
+          );
+        }
+      }
       const responsePayload = {
         ok: true as const,
         request_id: c.get('requestId'),
@@ -1942,9 +1988,9 @@ export function createPhase3LedgerLabourRoutes(): Hono<AppEnv> {
         db
           .prepare(
             `UPDATE workers SET settlement_version = ?1, updated_at = ?2
-             WHERE id = ?3 AND tenant_id = ?4`,
+             WHERE id = ?3 AND tenant_id = ?4 AND settlement_version = ?5`,
           )
-          .bind(nextSettlementVer, nowIso, body.workerId, active.tenantId),
+          .bind(nextSettlementVer, nowIso, body.workerId, active.tenantId, currentSettlementVer),
         db
           .prepare(
             `INSERT INTO wage_ledgers

@@ -53,7 +53,11 @@ export function createApp(): Hono<AppEnv> {
     c.header('X-Content-Type-Options', 'nosniff');
     c.header('X-Frame-Options', 'DENY');
     c.header('Referrer-Policy', 'strict-origin-when-cross-origin');
-    c.header('Permissions-Policy', 'camera=(), geolocation=(), payment=()');
+    c.header('Permissions-Policy', 'camera=(), geolocation=(), payment=(), microphone=(self)');
+    c.header(
+      'Content-Security-Policy',
+      "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+    );
     if (c.env?.APP_ENV === 'staging' || c.env?.APP_ENV === 'production') {
       c.header('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
     }
@@ -153,8 +157,8 @@ export function createApp(): Hono<AppEnv> {
   app.get('/api/v1/version', (c) => {
     const payload = versionResponseDataSchema.parse({
       service: 'nirmaan-nexus-api',
-      version: c.env?.APP_VERSION ?? '0.9.0-phase9',
-      phase: 'phase-9',
+      version: c.env?.APP_VERSION ?? '0.10.0-phase10',
+      phase: 'phase-10',
       runtime: 'cloudflare-workers',
       environment: c.env?.APP_ENV ?? 'development',
     });
@@ -223,12 +227,11 @@ export function createApp(): Hono<AppEnv> {
   app.all('*', async (c) => {
     if (c.env?.ASSETS) {
       const res = await c.env.ASSETS.fetch(c.req.raw);
+      const cloned = new Response(res.body, res);
       if (c.env?.APP_ENV !== 'production') {
-        const cloned = new Response(res.body, res);
         cloned.headers.set('X-Robots-Tag', 'noindex, nofollow');
-        return cloned;
       }
-      return res;
+      return cloned;
     }
     return c.json(
       {
