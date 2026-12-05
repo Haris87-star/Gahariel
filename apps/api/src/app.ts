@@ -115,6 +115,23 @@ export function createApp(): Hono<AppEnv> {
   // 5. Session context attachment for all /api/* routes
   app.use('/api/*', attachOptionalSession);
 
+  // 5b. Android Digital Asset Links for Trusted Web Activity (com.gahariel.app)
+  app.get('/.well-known/assetlinks.json', (c) => {
+    c.header('Cache-Control', 'public, max-age=300');
+    return c.json([
+      {
+        relation: ['delegate_permission/common.handle_all_urls'],
+        target: {
+          namespace: 'android_app',
+          package_name: 'com.gahariel.app',
+          sha256_cert_fingerprints: [
+            '9F:5B:F4:CE:6F:5F:99:94:44:FE:14:CA:0C:A1:C0:24:5E:6E:6C:40:60:DD:59:15:88:83:64:5F:5A:CC:ED:92',
+          ],
+        },
+      },
+    ]);
+  });
+
   // 6. Health endpoint — reports strictly actual binding/database state
   app.get('/api/v1/health', async (c) => {
     const storage = resolveStorageAdapter(c.env?.STORAGE_MODE);

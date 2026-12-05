@@ -107,18 +107,63 @@ export const EXPENSE_CATEGORIES = [
 ] as const;
 
 export const WORKER_TRADES = [
-  { value: 'mason', en: 'Mason', kn: 'ಮೇಸ್ತ್ರಿ' },
+  { value: 'mason', en: 'Mason', kn: 'ಮೇಸ್ತ್ರಿ / ಗಾರೆ ಕೆಲಸಗಾರ' },
   { value: 'helper', en: 'Helper', kn: 'ಸಹಾಯಕ' },
+  { value: 'maistri', en: 'Maistri / Crew Leader', kn: 'ಮೈಸ್ತ್ರಿ / ತಂಡದ ನಾಯಕ' },
   { value: 'carpenter', en: 'Carpenter', kn: 'ಬಡಗಿ' },
+  { value: 'shuttering_carpenter', en: 'Shuttering Carpenter', kn: 'ಶಟರಿಂಗ್ ಬಡಗಿ' },
   { value: 'centring_worker', en: 'Centring Worker', kn: 'ಸೆಂಟರಿಂಗ್ ಕೆಲಸಗಾರ' },
-  { value: 'steel_fixer', en: 'Steel Fixer', kn: 'ಕಬ್ಬಿಣದ ಕೆಲಸಗಾರ' },
+  { value: 'scaffolder', en: 'Scaffolder', kn: 'ಸ್ಕ್ಯಾಫೋಲ್ಡರ್ / ಅಟ್ಟಣಿಗೆ ಕೆಲಸಗಾರ' },
+  { value: 'steel_fixer', en: 'Bar Bender / Steel Fixer', kn: 'ಕಬ್ಬಿಣದ ಕೆಲಸಗಾರ / ಬಾರ್ ಬೆಂಡರ್' },
+  { value: 'concrete_worker', en: 'Concrete Worker', kn: 'ಕಾಂಕ್ರೀಟ್ ಕೆಲಸಗಾರ' },
+  { value: 'waterproofing_specialist', en: 'Waterproofing Specialist', kn: 'ವಾಟರ್‌ಪ್ರೂಫಿಂಗ್ ತಜ್ಞ' },
+  {
+    value: 'granite_flooring_worker',
+    en: 'Granite / Flooring Worker',
+    kn: 'ಗ್ರಾನೈಟ್ / ನೆಲಹಾಸು ಕೆಲಸಗಾರ',
+  },
+  { value: 'pop_gypsum_worker', en: 'POP / Gypsum Worker', kn: 'ಪಿಒಪಿ / ಜಿಪ್ಸಮ್ ಕೆಲಸಗಾರ' },
+  { value: 'fabricator', en: 'Fabricator', kn: 'ಫ್ಯಾಬ್ರಿಕೇಟರ್ / ಲೋಹ ರಚನೆಗಾರ' },
+  { value: 'excavation_jcb_operator', en: 'Excavation / JCB Operator', kn: 'ಅಗೆತ / ಜೆಸಿಬಿ ಆಪರೇಟರ್' },
+  { value: 'hvac_technician', en: 'HVAC Technician', kn: 'ಎಚ್‌ವಿಎಸಿ / ಎಸಿ ತಂತ್ರಜ್ಞ' },
+  {
+    value: 'aluminium_glass_installer',
+    en: 'Aluminium / Glass Installer',
+    kn: 'ಅಲ್ಯೂಮಿನಿಯಂ / ಗಾಜು ಅಳವಡಿಕೆಗಾರ',
+  },
+  { value: 'demolition_worker', en: 'Demolition Worker', kn: 'ಕೆಡವುವ ಕೆಲಸಗಾರ' },
+  { value: 'borewell_worker', en: 'Borewell Worker', kn: 'ಬೋರ್‌ವೆಲ್ ಕೆಲಸಗಾರ' },
+  { value: 'equipment_operator', en: 'Equipment Operator', kn: 'ಯಂತ್ರೋಪಕರಣ ಆಪರೇಟರ್' },
+  { value: 'site_security_guard', en: 'Site Security Guard', kn: 'ಸೈಟ್ ಭದ್ರತಾ ಸಿಬ್ಬಂದಿ' },
   { value: 'electrician', en: 'Electrician', kn: 'ಎಲೆಕ್ಟ್ರಿಷಿಯನ್' },
   { value: 'plumber', en: 'Plumber', kn: 'ಪ್ಲಂಬರ್' },
   { value: 'painter', en: 'Painter', kn: 'ಪೇಂಟರ್' },
   { value: 'tile_worker', en: 'Tile Worker', kn: 'ಟೈಲ್ಸ್ ಕೆಲಸಗಾರ' },
   { value: 'welder', en: 'Welder', kn: 'ವೆಲ್ಡರ್' },
+  { value: 'custom', en: 'Custom Trade (Contractor-Defined)', kn: 'ವಿಶೇಷ / ಕಸ್ಟಮ್ ಕೆಲಸ' },
   { value: 'other', en: 'Other Trade', kn: 'ಇತರ ಕೆಲಸ' },
 ] as const;
+
+export function formatWorkerTradeLabel(
+  worker: {
+    tradeType: string;
+    customTradeLabel?: string | null | undefined;
+    customTradeLabelKn?: string | null | undefined;
+    secondaryTrades?: string[] | undefined;
+  },
+  locale: Locale,
+): string {
+  const base =
+    worker.tradeType === 'custom' && (worker.customTradeLabel || worker.customTradeLabelKn)
+      ? locale === 'kn'
+        ? worker.customTradeLabelKn || worker.customTradeLabel || 'ವಿಶೇಷ ಕೆಲಸ'
+        : worker.customTradeLabel || worker.customTradeLabelKn || 'Custom Trade'
+      : labelFromCatalog(WORKER_TRADES, worker.tradeType, locale);
+  const secondary = (worker.secondaryTrades ?? [])
+    .filter((s) => s !== worker.tradeType)
+    .map((s) => labelFromCatalog(WORKER_TRADES, s, locale));
+  return secondary.length > 0 ? `${base} (+${secondary.join(', ')})` : base;
+}
 
 export const PAYMENT_METHODS = [
   { value: 'cash', en: 'Cash', kn: 'ನಗದು' },

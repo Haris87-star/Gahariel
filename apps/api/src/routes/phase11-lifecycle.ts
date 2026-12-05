@@ -422,12 +422,101 @@ export function createPhase11LifecycleRoutes(): Hono<AppEnv> {
     },
   );
 
-  // 3. Customer Handover Acknowledgement (distinct from contractor_reported)
+  // 3a. Contractor Reports Handover (distinct from customer_acknowledged)
+  router.post(
+    '/projects/:projectId/handover/report',
+    requireAuth,
+    requireCsrf,
+    requireEntitledTenantRole(['contractor_owner', 'contractor_manager']),
+    async (c) => {
+      const db = requireDb(c.env?.DB);
+      const user = c.get('user')!;
+      const active = c.get('activeMembership')!;
+      const projectId = c.req.param('projectId');
+      const body = await parseValidatedJson(c, projectHandoverSchema);
+
+      await verifyProjectAccess(db, active.tenantId, user.id, active.roleCode, projectId);
+
+      const project = await db
+        .prepare(
+          `SELECT id, status, handover_status, version FROM projects WHERE id = ?1 AND tenant_id = ?2`,
+        )
+        .bind(projectId, active.tenantId)
+        .first<{ id: string; status: string; handover_status: string; version: number }>();
+      if (!project) {
+        throw new ApiHttpError(404, 'PROJECT_NOT_FOUND', 'Project not found.');
+      }
+      if (project.version !== body.expectedVersion) {
+        throw new ApiHttpError(409, 'VERSION_CONFLICT', 'Project was updated concurrently.');
+      }
+      if (project.status !== 'completed') {
+        throw new ApiHttpError(
+          422,
+          'CONSTRUCTION_NOT_COMPLETED',
+          'Mark physical construction completed before reporting handover to the customer.',
+        );
+      }
+      if (project.handover_status === 'customer_acknowledged') {
+        throw new ApiHttpError(
+          409,
+          'HANDOVER_ALREADY_ACKNOWLEDGED',
+          'Customer has already acknowledged handover.',
+        );
+      }
+
+      const nowIso = new Date().toISOString();
+      const nextVersion = project.version + 1;
+      await executeAtomicBatch(db, [
+        db
+          .prepare(
+            `INSERT INTO entity_version_locks (entity_type, entity_id, version_number, locked_at)
+             VALUES ('project', ?1, ?2, ?3)`,
+          )
+          .bind(projectId, nextVersion, nowIso),
+        db
+          .prepare(
+            `UPDATE projects
+             SET handover_status = 'contractor_reported',
+                 handover_reported_at = ?1,
+                 handover_reported_by = ?2,
+                 version = ?3,
+                 updated_at = ?1
+             WHERE id = ?4 AND tenant_id = ?5 AND version = ?6`,
+          )
+          .bind(nowIso, user.id, nextVersion, projectId, active.tenantId, body.expectedVersion),
+        buildAuditInsert(db, {
+          tenantId: active.tenantId,
+          actorUserId: user.id,
+          actorRole: active.roleCode,
+          action: 'PROJECT_HANDOVER_REPORTED',
+          entityType: 'project',
+          entityId: projectId,
+          correlationId: c.get('requestId'),
+          details: { notes: body.notes ?? null },
+          createdAt: nowIso,
+        }),
+      ]);
+
+      return c.json({
+        ok: true,
+        request_id: c.get('requestId'),
+        data: {
+          projectId,
+          handoverStatus: 'contractor_reported',
+          handoverReportedAt: nowIso,
+          version: nextVersion,
+          disclaimer: NON_GOVERNMENT_HANDOVER_DISCLAIMER,
+        },
+      });
+    },
+  );
+
+  // 3b. Customer Handover Acknowledgement (strictly customer-only; distinct from contractor_reported)
   router.post(
     '/projects/:projectId/handover/acknowledge',
     requireAuth,
     requireCsrf,
-    requireTenantRole(['customer', 'contractor_owner']),
+    requireTenantRole(['customer']),
     async (c) => {
       const db = requireDb(c.env?.DB);
       const user = c.get('user')!;
@@ -623,17 +712,36 @@ export function createPhase11LifecycleRoutes(): Hono<AppEnv> {
     requireTenantRole(['contractor_owner', 'contractor_manager', 'accountant', 'customer']),
     async (c) => {
       const db = requireDb(c.env?.DB);
+      const user = c.get('user')!;
       const active = c.get('activeMembership')!;
-      const rows = await db
-        .prepare(
-          `SELECT b.*,
-                  (SELECT COUNT(*) FROM projects p WHERE p.tenant_id = b.tenant_id AND p.building_id = b.id) AS engagement_count
-           FROM buildings b
-           WHERE b.tenant_id = ?1
-           ORDER BY b.created_at DESC LIMIT 100`,
-        )
-        .bind(active.tenantId)
-        .all();
+      const isCustomer = active.roleCode === 'customer';
+      const rows = isCustomer
+        ? await db
+            .prepare(
+              `SELECT b.*,
+                      (SELECT COUNT(*) FROM projects p WHERE p.tenant_id = b.tenant_id AND p.building_id = b.id) AS engagement_count
+               FROM buildings b
+               WHERE b.tenant_id = ?1
+                 AND EXISTS (
+                   SELECT 1 FROM projects p
+                   JOIN project_memberships pm ON pm.tenant_id = p.tenant_id AND pm.project_id = p.id
+                   WHERE p.tenant_id = b.tenant_id AND p.building_id = b.id
+                     AND pm.user_id = ?2 AND pm.status = 'active'
+                 )
+               ORDER BY b.created_at DESC LIMIT 100`,
+            )
+            .bind(active.tenantId, user.id)
+            .all()
+        : await db
+            .prepare(
+              `SELECT b.*,
+                      (SELECT COUNT(*) FROM projects p WHERE p.tenant_id = b.tenant_id AND p.building_id = b.id) AS engagement_count
+               FROM buildings b
+               WHERE b.tenant_id = ?1
+               ORDER BY b.created_at DESC LIMIT 100`,
+            )
+            .bind(active.tenantId)
+            .all();
       return c.json({
         ok: true,
         request_id: c.get('requestId'),
@@ -827,6 +935,7 @@ export function createPhase11LifecycleRoutes(): Hono<AppEnv> {
     requireTenantRole(['contractor_owner', 'contractor_manager', 'accountant', 'customer']),
     async (c) => {
       const db = requireDb(c.env?.DB);
+      const user = c.get('user')!;
       const active = c.get('activeMembership')!;
       const buildingId = c.req.param('buildingId');
 
@@ -836,6 +945,26 @@ export function createPhase11LifecycleRoutes(): Hono<AppEnv> {
         .first<Record<string, unknown>>();
       if (!building) {
         throw new ApiHttpError(404, 'BUILDING_NOT_FOUND', 'Building not found.');
+      }
+
+      if (active.roleCode === 'customer') {
+        const access = await db
+          .prepare(
+            `SELECT 1 AS ok FROM projects p
+             JOIN project_memberships pm ON pm.tenant_id = p.tenant_id AND pm.project_id = p.id
+             WHERE p.tenant_id = ?1 AND p.building_id = ?2
+               AND pm.user_id = ?3 AND pm.status = 'active'
+             LIMIT 1`,
+          )
+          .bind(active.tenantId, buildingId, user.id)
+          .first<{ ok: number }>();
+        if (!access) {
+          throw new ApiHttpError(
+            403,
+            'PROJECT_ACCESS_DENIED',
+            'You are not assigned to any engagement on this building.',
+          );
+        }
       }
 
       const projectsRes = await db

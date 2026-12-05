@@ -293,7 +293,7 @@ export const paymentReverseOrConfirmSchema = z.object({
 });
 
 // --- 7. LabourTrack — Worker Directory, Attendance & Wages ---
-export const workerTradeSchema = z.enum([
+export const LEGACY_WORKER_TRADE_TYPES = [
   'mason',
   'helper',
   'carpenter',
@@ -305,12 +305,46 @@ export const workerTradeSchema = z.enum([
   'tile_worker',
   'welder',
   'other',
+] as const;
+
+export const workerTradeSchema = z.enum([
+  'mason',
+  'helper',
+  'maistri',
+  'carpenter',
+  'shuttering_carpenter',
+  'centring_worker',
+  'scaffolder',
+  'steel_fixer',
+  'concrete_worker',
+  'waterproofing_specialist',
+  'granite_flooring_worker',
+  'pop_gypsum_worker',
+  'fabricator',
+  'excavation_jcb_operator',
+  'hvac_technician',
+  'aluminium_glass_installer',
+  'demolition_worker',
+  'borewell_worker',
+  'equipment_operator',
+  'site_security_guard',
+  'electrician',
+  'plumber',
+  'painter',
+  'tile_worker',
+  'welder',
+  'custom',
+  'other',
 ]);
+export type WorkerTradeType = z.infer<typeof workerTradeSchema>;
 
 export const workerCreateSchema = z.object({
   displayName: z.string().trim().min(2).max(120),
   phone: phoneSchema.optional(),
   tradeType: workerTradeSchema,
+  customTradeLabel: z.string().trim().min(2).max(80).optional(),
+  customTradeLabelKn: z.string().trim().min(2).max(80).optional(),
+  secondaryTrades: z.array(workerTradeSchema).max(6).default([]),
   assignedProjectId: z.string().min(4).max(64).optional(),
   dailyRatePaise: nonNegPaiseInt,
   notes: z.string().trim().max(500).optional(),
@@ -321,6 +355,9 @@ export const workerUpdateSchema = z.object({
   displayName: z.string().trim().min(2).max(120).optional(),
   phone: phoneSchema.nullable().optional(),
   tradeType: workerTradeSchema.optional(),
+  customTradeLabel: z.string().trim().min(2).max(80).nullable().optional(),
+  customTradeLabelKn: z.string().trim().min(2).max(80).nullable().optional(),
+  secondaryTrades: z.array(workerTradeSchema).max(6).optional(),
   assignedProjectId: z.string().min(4).max(64).nullable().optional(),
   dailyRatePaise: nonNegPaiseInt.optional(),
   notes: z.string().trim().max(500).nullable().optional(),

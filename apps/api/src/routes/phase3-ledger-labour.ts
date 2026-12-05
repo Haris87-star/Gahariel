@@ -5,12 +5,29 @@ import {
   expenseCategoryCreateSchema,
   expenseCreateSchema,
   expenseReverseSchema,
+  LEGACY_WORKER_TRADE_TYPES,
   paymentCreateSchema,
   paymentReverseOrConfirmSchema,
   wageLedgerEntryCreateSchema,
   workerCreateSchema,
   workerUpdateSchema,
 } from '@gahariel/schemas';
+
+const LEGACY_TRADE_SET = new Set<string>(LEGACY_WORKER_TRADE_TYPES);
+
+function toLegacyTradeType(tradeCode: string): string {
+  return LEGACY_TRADE_SET.has(tradeCode) ? tradeCode : 'other';
+}
+
+function parseSecondaryTrades(raw: string | null | undefined): string[] {
+  if (!raw) return [];
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter((v): v is string => typeof v === 'string') : [];
+  } catch {
+    return [];
+  }
+}
 import {
   assertSafePaise,
   calculateWageAccrualPaise,
@@ -1145,6 +1162,10 @@ export function createPhase3LedgerLabourRoutes(): Hono<AppEnv> {
             display_name: string;
             phone: string | null;
             trade_type: string;
+            trade_code?: string | null;
+            custom_trade_label?: string | null;
+            custom_trade_label_kn?: string | null;
+            secondary_trades_json?: string | null;
             assigned_project_id: string | null;
             assigned_project_name: string | null;
             wage_basis: string;
@@ -1182,7 +1203,10 @@ export function createPhase3LedgerLabourRoutes(): Hono<AppEnv> {
             id: w.id,
             displayName: w.display_name,
             phone: w.phone,
-            tradeType: w.trade_type,
+            tradeType: w.trade_code ?? w.trade_type,
+            customTradeLabel: w.custom_trade_label ?? null,
+            customTradeLabelKn: w.custom_trade_label_kn ?? null,
+            secondaryTrades: parseSecondaryTrades(w.secondary_trades_json),
             assignedProjectId: w.assigned_project_id,
             assignedProjectName: w.assigned_project_name,
             wageBasis: w.wage_basis,
@@ -1227,15 +1251,19 @@ export function createPhase3LedgerLabourRoutes(): Hono<AppEnv> {
         db
           .prepare(
             `INSERT INTO workers
-             (id, tenant_id, display_name, phone, trade_type, assigned_project_id, wage_basis, daily_rate_paise, notes, status, version, created_by, created_at, updated_at)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'daily', ?7, ?8, 'active', 1, ?9, ?10, ?10)`,
+             (id, tenant_id, display_name, phone, trade_type, trade_code, custom_trade_label, custom_trade_label_kn, secondary_trades_json, assigned_project_id, wage_basis, daily_rate_paise, notes, status, version, created_by, created_at, updated_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, 'daily', ?11, ?12, 'active', 1, ?13, ?14, ?14)`,
           )
           .bind(
             workerId,
             active.tenantId,
             body.displayName,
             body.phone ?? null,
+            toLegacyTradeType(body.tradeType),
             body.tradeType,
+            body.customTradeLabel ?? null,
+            body.customTradeLabelKn ?? null,
+            JSON.stringify(body.secondaryTrades ?? []),
             body.assignedProjectId ?? null,
             body.dailyRatePaise,
             body.notes ?? null,
@@ -1265,6 +1293,9 @@ export function createPhase3LedgerLabourRoutes(): Hono<AppEnv> {
               displayName: body.displayName,
               phone: body.phone ?? null,
               tradeType: body.tradeType,
+              customTradeLabel: body.customTradeLabel ?? null,
+              customTradeLabelKn: body.customTradeLabelKn ?? null,
+              secondaryTrades: body.secondaryTrades ?? [],
               assignedProjectId: body.assignedProjectId ?? null,
               dailyRatePaise: body.dailyRatePaise,
               status: 'active',
@@ -1297,6 +1328,10 @@ export function createPhase3LedgerLabourRoutes(): Hono<AppEnv> {
           display_name: string;
           phone: string | null;
           trade_type: string;
+          trade_code?: string | null;
+          custom_trade_label?: string | null;
+          custom_trade_label_kn?: string | null;
+          secondary_trades_json?: string | null;
           assigned_project_id: string | null;
           daily_rate_paise: number;
           notes: string | null;
@@ -1333,14 +1368,28 @@ export function createPhase3LedgerLabourRoutes(): Hono<AppEnv> {
         db
           .prepare(
             `UPDATE workers
-             SET display_name = ?1, phone = ?2, trade_type = ?3, assigned_project_id = ?4,
-                 daily_rate_paise = ?5, notes = ?6, status = ?7, version = ?8, updated_at = ?9
-             WHERE id = ?10 AND tenant_id = ?11 AND version = ?12`,
+             SET display_name = ?1, phone = ?2, trade_type = ?3, trade_code = ?4,
+                 custom_trade_label = ?5, custom_trade_label_kn = ?6, secondary_trades_json = ?7,
+                 assigned_project_id = ?8, daily_rate_paise = ?9, notes = ?10, status = ?11,
+                 version = ?12, updated_at = ?13
+             WHERE id = ?14 AND tenant_id = ?15 AND version = ?16`,
           )
           .bind(
             body.displayName ?? existing.display_name,
             body.phone !== undefined ? body.phone : existing.phone,
-            body.tradeType ?? existing.trade_type,
+            body.tradeType !== undefined ? toLegacyTradeType(body.tradeType) : existing.trade_type,
+            body.tradeType !== undefined
+              ? body.tradeType
+              : (existing.trade_code ?? existing.trade_type),
+            body.customTradeLabel !== undefined
+              ? body.customTradeLabel
+              : (existing.custom_trade_label ?? null),
+            body.customTradeLabelKn !== undefined
+              ? body.customTradeLabelKn
+              : (existing.custom_trade_label_kn ?? null),
+            body.secondaryTrades !== undefined
+              ? JSON.stringify(body.secondaryTrades)
+              : (existing.secondary_trades_json ?? '[]'),
             body.assignedProjectId !== undefined
               ? body.assignedProjectId
               : existing.assigned_project_id,

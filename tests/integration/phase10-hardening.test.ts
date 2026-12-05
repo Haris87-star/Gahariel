@@ -867,7 +867,7 @@ describe('Phase 10 Security Hardening, Concurrent Financial Integrity & Anti-Pir
       const appReadJson = await appReadRes.json<{ data: { projects: Array<{ id: string }> } }>();
       expect(appReadJson.data.projects.length).toBeGreaterThanOrEqual(5);
 
-      expect(migFiles.length).toBe(18);
+      expect(migFiles.length).toBe(19);
       expect(dstTables.length).toBe(srcTables.length);
       console.info(
         JSON.stringify({

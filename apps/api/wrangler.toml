@@ -50,3 +50,26 @@ binding = "DB"
 database_name = "nirmaan-nexus-staging"
 database_id = "155a7f86-fcd1-47dc-923c-4ac494147ed7"
 migrations_dir = "../../db/migrations"
+
+# Branded Gahariel target environment (activated after founder switches account workers.dev subdomain to gahariel-api)
+[env.gahariel]
+name = "gahariel"
+workers_dev = true
+assets = { directory = "../web/dist", binding = "ASSETS", not_found_handling = "single-page-application", run_worker_first = ["/api/*", "/", "/about", "/login", "/register", "/invite/*", "/b/*", "/app/*", "/system-status", "/.well-known/*"] }
+
+[env.gahariel.vars]
+APP_ENV = "staging"
+APP_VERSION = "0.11.0-phase11"
+STORAGE_MODE = "deferred"
+PUBLIC_PROFILES_ENABLED = "true"
+ALLOWED_ORIGIN = "https://gahariel.gahariel-api.workers.dev"
+RP_ID = "gahariel.gahariel-api.workers.dev"
+RP_NAME = "Gahariel"
+EXPECTED_ORIGIN = "https://gahariel.gahariel-api.workers.dev"
+REGISTRATION_MODE = "restricted"
+
+[[env.gahariel.d1_databases]]
+binding = "DB"
+database_name = "nirmaan-nexus-staging"
+database_id = "155a7f86-fcd1-47dc-923c-4ac494147ed7"
+migrations_dir = "../../db/migrations"

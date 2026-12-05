@@ -762,6 +762,26 @@ export function createPhase3CustomersProjectsRoutes(): Hono<AppEnv> {
         await verifyCustomerInTenant(db, active.tenantId, body.customerId);
       }
 
+      if (body.status === 'completed' && existing.status !== 'completed') {
+        throw new ApiHttpError(
+          422,
+          'USE_PHASE11_COMPLETION_ENDPOINT',
+          'Use the Construction Completion workflow (/api/v1/projects/:projectId/complete) so concealed-work inspections, handover state, and financial closure are enforced.',
+        );
+      }
+
+      if (
+        existing.status === 'completed' &&
+        body.status !== undefined &&
+        body.status !== 'completed'
+      ) {
+        throw new ApiHttpError(
+          409,
+          'COMPLETED_PROJECT_STATUS_LOCKED',
+          'Completed construction status cannot be reverted via legacy status updates; create a new BuildingLife engagement for follow-on work.',
+        );
+      }
+
       // Guard against unsafe termination of financially active sites prior to Phase 4 ScopeLock settlement engine
       if (body.status === 'terminated' && existing.status !== 'terminated') {
         const [contractCnt, payCnt, expCnt, wageCnt] = await Promise.all([

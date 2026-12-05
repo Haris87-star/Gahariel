@@ -31,6 +31,7 @@ import { z } from 'zod';
 import { formatIndiaDate } from '@gahariel/domain';
 import { localizeApiError, localizeApiErrorToast } from '../../i18n/errorMessages.js';
 import { Phase6MaterialPulsePanel } from './Phase6MaterialPulsePanel.js';
+import { ProjectLifecyclePanel } from './ProjectLifecyclePanel.js';
 import { apiRequest } from '../../lib/apiClient.js';
 import {
   CONSTRUCTION_CATEGORIES,
@@ -1206,6 +1207,17 @@ export default function ContractorProjectDetailPage() {
               csrfToken={csrfToken}
             />
 
+            {/* Phase 11 BuildingLife, Completion, Handover & Warranty/Defect Panel */}
+            <ProjectLifecyclePanel
+              projectId={project.id}
+              projectName={project.name}
+              siteAddress={project.siteAddress}
+              city={project.city}
+              locale={locale}
+              csrfToken={csrfToken}
+              onLifecycleChanged={loadProjectWorkspace}
+            />
+
             {/* Lifecycle & Safe Archive / Delete Controls */}
             <SurfaceCard>
               <h2 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
@@ -1217,12 +1229,11 @@ export default function ContractorProjectDetailPage() {
                     label={locale === 'kn' ? 'ಹೊಸ ಸ್ಥಿತಿ' : 'Project stage'}
                     value={nextStatus}
                     onChange={(e) => setNextStatus(e.target.value)}
+                    disabled={project.status === 'completed'}
                     options={[
                       { value: 'planning', label: humanizeStatus('planning', locale).label },
                       { value: 'active', label: humanizeStatus('active', locale).label },
                       { value: 'paused', label: humanizeStatus('paused', locale).label },
-                      { value: 'handover', label: humanizeStatus('handover', locale).label },
-                      { value: 'completed', label: humanizeStatus('completed', locale).label },
                       { value: 'terminated', label: humanizeStatus('terminated', locale).label },
                     ]}
                   />

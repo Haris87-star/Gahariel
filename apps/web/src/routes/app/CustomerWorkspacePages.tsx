@@ -36,6 +36,7 @@ import { createMutationId, parseRupeesToPaise, todayIsoIst } from '../../lib/mon
 import { useAuth } from '../../state/AuthContext.js';
 import { usePreferences } from '../../state/PreferencesContext.js';
 import { AuthenticatedShell } from './AppShellGuards.js';
+import { CustomerLifecycleCard } from './ProjectLifecyclePanel.js';
 import { CHANGE_TYPES } from './ContractorScopeLockPage.js';
 
 export function useCustomerNavItems(locale: 'en' | 'kn'): NavItem[] {
@@ -1069,6 +1070,13 @@ export function CustomerProjectDetailPage() {
                 </p>
               ) : null}
             </SurfaceCard>
+
+            <CustomerLifecycleCard
+              projectId={dossier.project.id}
+              locale={locale}
+              csrfToken={csrfToken}
+              onChanged={() => loadProject(dossier.project.id)}
+            />
 
             {/* Daily Site Progress Timeline + Honest Media Status */}
             <section className="space-y-4">

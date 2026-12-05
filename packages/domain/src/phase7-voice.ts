@@ -368,7 +368,27 @@ function detectExpenseCategory(
   }
   if (hasMatch(low, text, /\b(?:jcb|crane|mixer|equipment|machine)\b/, ['ಯಂತ್ರ']))
     return 'equipment';
-  if (hasMatch(low, text, /\b(?:labour|coolie|mason|helper)\b/, ['ಕೂಲಿ'])) return 'labour';
+  if (
+    hasMatch(
+      low,
+      text,
+      /\b(?:labour|coolie|mason|helper|maistri|shuttering|scaffolder|bar bender|steel fixer|concrete worker|waterproofing|granite|gypsum|fabricator|jcb|hvac|borewell|security guard)\b/,
+      [
+        'ಕೂಲಿ',
+        'ಮೇಸ್ತ್ರಿ',
+        'ಮೈಸ್ತ್ರಿ',
+        'ಬಾರ್ ಬೆಂಡರ್',
+        'ಶಟರಿಂಗ್',
+        'ಸ್ಕ್ಯಾಫೋಲ್ಡರ್',
+        'ಕಾಂಕ್ರೀಟ್',
+        'ವಾಟರ್‌ಪ್ರೂಫಿಂಗ್',
+        'ಗ್ರಾನೈಟ್',
+        'ಜೆಸಿಬಿ',
+        'ಬೋರ್‌ವೆಲ್',
+      ],
+    )
+  )
+    return 'labour';
   if (/\b(?:subcontract|electrician|plumber)\b/.test(low)) return 'subcontractor';
   if (/\b(?:demolition|breaking)\b/.test(low)) return 'demolition';
   if (hasMatch(low, text, /\b(?:permit|approval|plan)\b/, ['ಪರವಾನಗಿ'])) return 'permit';
@@ -550,6 +570,26 @@ export function parseVoiceUtterance(input: {
     hasMatch(
       low,
       normalizedTranscript,
+      /\b(?:warranty|defect repair|defect correction|rectification)\b/,
+      ['ವಾರಂಟಿ', 'ದೋಷ ಸರಿಪಡಿಸಿ', 'ದುರಸ್ತಿ ವೆಚ್ಚ'],
+    )
+  ) {
+    intentType = 'record_warranty_defect';
+    confidenceBps = 8800;
+  } else if (
+    hasMatch(
+      low,
+      normalizedTranscript,
+      /\b(?:lifecycle|completion status|handover status|outstanding payment|building summary)\b/,
+      ['ಕಾಮಗಾರಿ ಸ್ಥಿತಿ', 'ಹಸ್ತಾಂತರ ಸ್ಥಿತಿ', 'ಬಾಕಿ ಹಣ ಎಷ್ಟು'],
+    )
+  ) {
+    intentType = 'query_project_lifecycle';
+    confidenceBps = 9000;
+  } else if (
+    hasMatch(
+      low,
+      normalizedTranscript,
       /\b(?:building passport|handover passport|warranty status)\b/,
       ['ಕಟ್ಟಡ ಪಾಸ್‌ಪೋರ್ಟ್', 'ಹಸ್ತಾಂತರ'],
     )
@@ -560,8 +600,8 @@ export function parseVoiceUtterance(input: {
     hasMatch(
       low,
       normalizedTranscript,
-      /\b(?:hire workers?|urgent workers?|need masons?|need helpers?)\b/,
-      ['ಕೆಲಸಗಾರರು ಬೇಕು', 'ತುರ್ತು ಕೆಲಸಗಾರರು'],
+      /\b(?:hire workers?|urgent workers?|need masons?|need helpers?|need bar benders?|need scaffolders?|need shuttering|need maistri)\b/,
+      ['ಕೆಲಸಗಾರರು ಬೇಕು', 'ತುರ್ತು ಕೆಲಸಗಾರರು', 'ಮೈಸ್ತ್ರಿ ಬೇಕು', 'ಬಾರ್ ಬೆಂಡರ್ ಬೇಕು', 'ಶಟರಿಂಗ್ ಬೇಕು'],
     )
   ) {
     intentType = 'request_urgent_worker_hire';
@@ -729,7 +769,8 @@ export function parseVoiceUtterance(input: {
     intentType === 'record_customer_payment' ||
     intentType === 'record_supplier_purchase' ||
     intentType === 'record_supplier_payment' ||
-    intentType === 'create_scopelock_draft'
+    intentType === 'create_scopelock_draft' ||
+    intentType === 'record_warranty_defect'
   ) {
     parsedIntent.paymentMethod = paymentMethod;
     if (monetaryPaise !== undefined) parsedIntent.amountPaise = monetaryPaise;
@@ -846,6 +887,7 @@ export function buildVoiceConfirmationSummary(
     intent.intentType !== 'query_task_blockers' &&
     intent.intentType !== 'query_inspection_status' &&
     intent.intentType !== 'query_building_passport' &&
+    intent.intentType !== 'query_project_lifecycle' &&
     intent.intentType !== 'unknown_or_clarify' &&
     !(intent.intentType === 'material_stock_action' && intent.materialAction === 'check_stock');
 
@@ -939,6 +981,14 @@ export function buildVoiceConfirmationSummary(
     create_hidden_work_draft: { en: 'Save Hidden Work Draft', kn: 'ಅಡಗಿದ ಕೆಲಸದ ಕರಡು ಉಳಿಸಿ' },
     query_inspection_status: { en: 'Inspection Status', kn: 'ತಪಾಸಣೆ ಸ್ಥಿತಿ' },
     query_building_passport: { en: 'Building Passport Summary', kn: 'ಕಟ್ಟಡ ಪಾಸ್‌ಪೋರ್ಟ್ ಸಾರಾಂಶ' },
+    query_project_lifecycle: {
+      en: 'Construction, Handover & Closure Status',
+      kn: 'ಕಾಮಗಾರಿ, ಹಸ್ತಾಂತರ ಮತ್ತು ಹಣಕಾಸು ಸ್ಥಿತಿ',
+    },
+    record_warranty_defect: {
+      en: 'Record Warranty / Defect Rectification',
+      kn: 'ವಾರಂಟಿ / ದೋಷ ದುರಸ್ತಿ ದಾಖಲಿಸಿ',
+    },
     unknown_or_clarify: { en: 'Needs Clarification', kn: 'ಸ್ಪಷ್ಟನೆ ಅಗತ್ಯವಿದೆ' },
   };
 

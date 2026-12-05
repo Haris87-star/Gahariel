@@ -333,6 +333,14 @@ describe('Phase 11 Project Lifecycle, Completed-With-Pending-Payments, BuildingL
         .bind(taskId, contractor.tenantId, projectId, nowIso),
     ]);
 
+    // Legacy PATCH /projects/:id MUST NOT bypass Phase 11 completion & inspection safeguards
+    const legacyBypass = await api('PATCH', `/api/v1/projects/${projectId}`, {
+      cookie: contractor.cookie,
+      csrf: contractor.csrf,
+      body: { expectedVersion: 1, status: 'completed' },
+    });
+    expect(legacyBypass.status).toBe(422);
+
     // Attempting completion while concealed task inspection is incomplete MUST fail (422)
     const blockedComp = await api('POST', `/api/v1/projects/${projectId}/complete`, {
       cookie: contractor.cookie,
@@ -369,6 +377,18 @@ describe('Phase 11 Project Lifecycle, Completed-With-Pending-Payments, BuildingL
     expect(compJson.data.handoverStatus).toBe('contractor_reported');
     expect(compJson.data.customerOutstandingPaise).toBe(30_000_000); // ₹3,00,000 pending!
     expect(compJson.data.financialClosureStatus).toBe('partially_settled');
+
+    // Contractor MUST NOT be able to impersonate customer handover acknowledgement (403)
+    const contractorAckAttempt = await api(
+      'POST',
+      `/api/v1/projects/${projectId}/handover/acknowledge`,
+      {
+        cookie: contractor.cookie,
+        csrf: contractor.csrf,
+        body: { expectedVersion: compJson.data.version, confirmedByUser: true },
+      },
+    );
+    expect(contractorAckAttempt.status).toBe(403);
 
     // Customer acknowledges handover separately
     const ackRes = await api('POST', `/api/v1/projects/${projectId}/handover/acknowledge`, {

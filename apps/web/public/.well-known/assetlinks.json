@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.gahariel.app",
+      "sha256_cert_fingerprints": [
+        "9F:5B:F4:CE:6F:5F:99:94:44:FE:14:CA:0C:A1:C0:24:5E:6E:6C:40:60:DD:59:15:88:83:64:5F:5A:CC:ED:92"
+      ]
+    }
+  }
+]

@@ -45,6 +45,8 @@ export const voiceIntentTypeSchema = z.enum([
   'create_hidden_work_draft',
   'query_inspection_status',
   'query_building_passport',
+  'query_project_lifecycle',
+  'record_warranty_defect',
   'unknown_or_clarify',
 ]);
 export type VoiceIntentType = z.infer<typeof voiceIntentTypeSchema>;

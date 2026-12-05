@@ -80,6 +80,7 @@ const SUPERVISOR_RESTRICTED_INTENTS = new Set([
   'record_supplier_payment',
   'query_supplier_balance',
   'query_saturday_accounts',
+  'record_warranty_defect',
 ]);
 
 const READ_ONLY_INTENTS = new Set([
@@ -92,6 +93,7 @@ const READ_ONLY_INTENTS = new Set([
   'query_task_blockers',
   'query_inspection_status',
   'query_building_passport',
+  'query_project_lifecycle',
 ]);
 
 function assertVoiceRolePermitted(roleCode: string, intentType: string): void {
@@ -1447,7 +1449,8 @@ export function createPhase7VoiceRoutes(): Hono<AppEnv> {
       intent.intentType === 'query_task_readiness' ||
       intent.intentType === 'query_task_blockers' ||
       intent.intentType === 'query_inspection_status' ||
-      intent.intentType === 'query_building_passport'
+      intent.intentType === 'query_building_passport' ||
+      intent.intentType === 'query_project_lifecycle'
     ) {
       const targetProjectId = intent.projectId ?? projectId;
       if (!targetProjectId) {
@@ -1512,6 +1515,30 @@ export function createPhase7VoiceRoutes(): Hono<AppEnv> {
             outcome: i.outcome,
           })),
         };
+      } else if (intent.intentType === 'query_project_lifecycle') {
+        const proj = await db
+          .prepare(
+            `SELECT id, name, status, handover_status, financial_closure_status, building_id
+             FROM projects WHERE tenant_id = ?1 AND id = ?2`,
+          )
+          .bind(active.tenantId, targetProjectId)
+          .first<{
+            id: string;
+            name: string;
+            status: string;
+            handover_status: string;
+            financial_closure_status: string;
+            building_id: string | null;
+          }>();
+        readOnlyResult = {
+          intentType: intent.intentType,
+          projectId: targetProjectId,
+          projectName: proj?.name ?? null,
+          physicalStatus: proj?.status ?? 'active',
+          handoverStatus: proj?.handover_status ?? 'not_started',
+          financialClosureStatus: proj?.financial_closure_status ?? 'open',
+          buildingId: proj?.building_id ?? null,
+        };
       } else {
         const passport = await db
           .prepare(
@@ -1546,6 +1573,74 @@ export function createPhase7VoiceRoutes(): Hono<AppEnv> {
         intentType: intent.intentType,
         navigationTarget: intent.navigationTarget ?? null,
       };
+    } else if (intent.intentType === 'record_warranty_defect') {
+      const targetProjectId = intent.projectId ?? projectId;
+      if (!targetProjectId) {
+        throw new ApiHttpError(
+          422,
+          'PROJECT_REQUIRED',
+          'Please select a project to record a warranty or defect correction.',
+        );
+      }
+      await verifyProjectAccess(db, active.tenantId, user.id, active.roleCode, targetProjectId);
+      const proj = await db
+        .prepare(`SELECT building_id FROM projects WHERE id = ?1 AND tenant_id = ?2`)
+        .bind(targetProjectId, active.tenantId)
+        .first<{ building_id: string | null }>();
+      const contractorCostPaise = intent.amountPaise ?? 0;
+      const description = (intent.description ?? intent.normalizedTranscript).slice(0, 380);
+      const recordId = `wdf_${crypto.randomUUID()}`;
+      const expenseId = contractorCostPaise > 0 ? `exp_${crypto.randomUUID()}` : null;
+      const recordedDate = intent.workDate ?? nowIso.slice(0, 10);
+      const batch: D1PreparedStatement[] = [
+        db
+          .prepare(
+            `INSERT INTO warranty_defect_records
+             (id, tenant_id, project_id, building_id, record_kind, description,
+              customer_charge_paise, contractor_cost_paise, expense_id, recorded_date,
+              notes, created_by, created_at)
+             VALUES (?1, ?2, ?3, ?4, 'warranty_obligation', ?5, 0, ?6, ?7, ?8, ?9, ?10, ?11)`,
+          )
+          .bind(
+            recordId,
+            active.tenantId,
+            targetProjectId,
+            proj?.building_id ?? null,
+            description,
+            contractorCostPaise,
+            expenseId,
+            recordedDate,
+            'Recorded via Kannada/English VoiceOS',
+            user.id,
+            nowIso,
+          ),
+      ];
+      if (expenseId) {
+        batch.push(
+          db
+            .prepare(
+              `INSERT INTO expenses
+               (id, tenant_id, project_id, expense_scope, category, description,
+                payment_method, amount_paise, tax_paise, total_paise, expense_date,
+                payment_state, approval_status, created_by, created_at)
+               VALUES (?1, ?2, ?3, 'project', 'other', ?4, ?5, ?6, 0, ?6, ?7, 'paid', 'confirmed', ?8, ?9)`,
+            )
+            .bind(
+              expenseId,
+              active.tenantId,
+              targetProjectId,
+              `[warranty_obligation] ${description}`,
+              intent.paymentMethod ?? 'cash',
+              contractorCostPaise,
+              recordedDate,
+              user.id,
+              nowIso,
+            ),
+        );
+      }
+      await executeAtomicBatch(db, batch);
+      executedEntityType = 'warranty_defect_record';
+      executedEntityId = recordId;
     } else if (intent.intentType === 'request_urgent_worker_hire') {
       throw new ApiHttpError(
         501,

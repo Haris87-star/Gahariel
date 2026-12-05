@@ -21,8 +21,8 @@ import { apiRequest } from '../../lib/apiClient.js';
 import { enqueueOfflineMutation, isOfflineNetworkError } from '../../lib/offlineOutbox.js';
 import {
   createMutationId,
-  labelFromCatalog,
   parseRupeesToPaise,
+  formatWorkerTradeLabel,
   PAYMENT_METHODS,
   todayIsoIst,
   WORKER_TRADES,
@@ -45,6 +45,9 @@ const workersResponseSchema = z.object({
       displayName: z.string(),
       phone: z.string().nullable(),
       tradeType: z.string(),
+      customTradeLabel: z.string().nullable().optional(),
+      customTradeLabelKn: z.string().nullable().optional(),
+      secondaryTrades: z.array(z.string()).optional(),
       assignedProjectId: z.string().nullable(),
       assignedProjectName: z.string().nullable(),
       dailyRatePaise: z.number(),
@@ -114,6 +117,9 @@ export default function ContractorLabourPage() {
   const [wName, setWName] = useState('');
   const [wPhone, setWPhone] = useState('');
   const [wTrade, setWTrade] = useState('mason');
+  const [wCustomTradeEn, setWCustomTradeEn] = useState('');
+  const [wCustomTradeKn, setWCustomTradeKn] = useState('');
+  const [wSecondaryTrades, setWSecondaryTrades] = useState<string[]>([]);
   const [wProjectId, setWProjectId] = useState(searchParams.get('projectId') ?? '');
   const [wDailyRupees, setWDailyRupees] = useState('900');
 
@@ -192,12 +198,22 @@ export default function ContractorLabourPage() {
           displayName: wName.trim(),
           ...(wPhone.trim() ? { phone: wPhone.trim() } : {}),
           tradeType: wTrade,
+          ...(wTrade === 'custom' && wCustomTradeEn.trim()
+            ? { customTradeLabel: wCustomTradeEn.trim() }
+            : {}),
+          ...(wTrade === 'custom' && wCustomTradeKn.trim()
+            ? { customTradeLabelKn: wCustomTradeKn.trim() }
+            : {}),
+          ...(wSecondaryTrades.length > 0 ? { secondaryTrades: wSecondaryTrades } : {}),
           ...(wProjectId ? { assignedProjectId: wProjectId } : {}),
           dailyRatePaise: ratePaise,
         },
       });
       setWName('');
       setWPhone('');
+      setWCustomTradeEn('');
+      setWCustomTradeKn('');
+      setWSecondaryTrades([]);
       pushToast({
         title: 'Worker added to directory',
         titleKn: 'ಕಾರ್ಮಿಕರನ್ನು ಸೇರಿಸಲಾಗಿದೆ',
@@ -525,7 +541,7 @@ export default function ContractorLabourPage() {
                         onChange={(e) => setAttWorkerId(e.target.value)}
                         options={workers.map((w) => ({
                           value: w.id,
-                          label: `${w.displayName} (${labelFromCatalog(WORKER_TRADES, w.tradeType, locale)})`,
+                          label: `${w.displayName} (${formatWorkerTradeLabel(w, locale)})`,
                         }))}
                         required
                       />
@@ -670,7 +686,7 @@ export default function ContractorLabourPage() {
                             <div>
                               <p className="font-semibold text-[#F1EDE6]">{r.displayName}</p>
                               <p className="text-xs text-[#929395]">
-                                {labelFromCatalog(WORKER_TRADES, r.tradeType, locale)}
+                                {formatWorkerTradeLabel(r, locale)}
                                 {r.assignedProjectName ? ` · ${r.assignedProjectName}` : ''}
                               </p>
                             </div>
@@ -739,6 +755,60 @@ export default function ContractorLabourPage() {
                           label: tr[locale],
                         }))}
                       />
+                      {wTrade === 'custom' ? (
+                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                          <InputField
+                            label={locale === 'kn' ? 'ಕಸ್ಟಮ್ ಕೆಲಸ (ಇಂಗ್ಲಿಷ್)' : 'Custom Trade (English)'}
+                            value={wCustomTradeEn}
+                            onChange={(e) => setWCustomTradeEn(e.target.value)}
+                            placeholder="e.g. Stone Cladding Specialist"
+                            required
+                          />
+                          <InputField
+                            label={locale === 'kn' ? 'ಕಸ್ಟಮ್ ಕೆಲಸ (ಕನ್ನಡ)' : 'Custom Trade (Kannada)'}
+                            value={wCustomTradeKn}
+                            onChange={(e) => setWCustomTradeKn(e.target.value)}
+                            placeholder="ಉದಾ: ಕಲ್ಲು ಜೋಡಣೆ ತಜ್ಞ"
+                          />
+                        </div>
+                      ) : null}
+                      <div>
+                        <p className="mb-1.5 text-xs font-semibold text-[#929395]">
+                          {locale === 'kn'
+                            ? 'ಹೆಚ್ಚುವರಿ ಕೌಶಲ್ಯಗಳು (ಐಚ್ಛಿಕ - ಬಹು ಆಯ್ಕೆ)'
+                            : 'Additional Skills (optional multi-skill)'}
+                        </p>
+                        <div className="flex max-h-28 flex-wrap gap-1.5 overflow-y-auto rounded-[6px] border border-[rgba(198,164,119,0.2)] bg-[#101113] p-2">
+                          {WORKER_TRADES.filter(
+                            (tr) =>
+                              tr.value !== wTrade && tr.value !== 'custom' && tr.value !== 'other',
+                          ).map((tr) => {
+                            const activeSkill = wSecondaryTrades.includes(tr.value);
+                            return (
+                              <button
+                                key={tr.value}
+                                type="button"
+                                onClick={() =>
+                                  setWSecondaryTrades((prev) =>
+                                    prev.includes(tr.value)
+                                      ? prev.filter((x) => x !== tr.value)
+                                      : prev.length < 6
+                                        ? [...prev, tr.value]
+                                        : prev,
+                                  )
+                                }
+                                className={`min-h-[32px] cursor-pointer rounded-[4px] border px-2 py-1 text-xs ${
+                                  activeSkill
+                                    ? 'border-[#C6A477] bg-[#C6A477] font-semibold text-[#101113]'
+                                    : 'border-[rgba(198,164,119,0.25)] bg-[#17181B] text-[#d4d2cc]'
+                                }`}
+                              >
+                                {tr[locale]}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
                       <InputField
                         label={locale === 'kn' ? 'ದಿನದ ಕೂಲಿ (₹)' : 'Daily Wage (₹)'}
                         inputMode="decimal"

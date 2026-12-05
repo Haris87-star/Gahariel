@@ -1,0 +1,61 @@
+plugins {
+    id 'com.android.application'
+}
+
+def twaHost = project.findProperty("twaHost") ?: project.findProperty("gahariel.twaHost") ?: "nirmaan-nexus-staging.nirmaan-api.workers.dev"
+def twaOrigin = "https://${twaHost}"
+
+def ksPath = System.getenv("GAHARIEL_KEYSTORE_PATH") ?: "${System.getProperty('user.home')}/.gahariel-android/gahariel-release.jks"
+def ksPassFile = new File("${System.getProperty('user.home')}/.gahariel-android/keystore-pass.txt")
+def ksPass = System.getenv("GAHARIEL_KEYSTORE_PASS") ?: (ksPassFile.exists() ? ksPassFile.text.trim() : "")
+
+android {
+    namespace 'com.gahariel.app'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId "com.gahariel.app"
+        minSdk 24
+        targetSdk 35
+        versionCode 1100
+        versionName "0.11.0-private-beta"
+
+        manifestPlaceholders = [
+            twaHost: twaHost,
+            twaOrigin: twaOrigin,
+            assetStatements: "[{\"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": {\"namespace\": \"web\", \"site\": \"${twaOrigin}\"}}]"
+        ]
+    }
+
+    signingConfigs {
+        release {
+            if (new File(ksPath).exists() && ksPass) {
+                storeFile file(ksPath)
+                storePassword ksPass
+                keyAlias "gahariel"
+                keyPassword ksPass
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (new File(ksPath).exists() && ksPass) {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0'
+    implementation 'androidx.browser:browser:1.8.0'
+}

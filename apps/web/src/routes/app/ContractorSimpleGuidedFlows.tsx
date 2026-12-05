@@ -35,7 +35,16 @@ import { AuthenticatedShell } from './AppShellGuards.js';
 import { useContractorNavItems } from './ContractorNav.js';
 
 type ActiveSimpleFlow =
-  null | 'voice' | 'expense' | 'payment' | 'sites' | 'attendance' | 'wages' | 'accounts' | 'photos';
+  | null
+  | 'voice'
+  | 'expense'
+  | 'payment'
+  | 'sites'
+  | 'attendance'
+  | 'wages'
+  | 'accounts'
+  | 'photos'
+  | 'warranty';
 
 type SimpleCategory = null | 'projects' | 'workers' | 'money' | 'customers';
 
@@ -146,6 +155,7 @@ export function ContractorSimpleGuidedView({
   const [confirmReady, setConfirmReady] = useState(false);
   const [flowMutationId, setFlowMutationId] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [warrantyDesc, setWarrantyDesc] = useState('');
 
   const effectiveSiteId = selectedSiteId || projects[0]?.id || '';
   const effectiveWorkerId = selectedWorkerId || workers[0]?.id || '';
@@ -206,6 +216,60 @@ export function ContractorSimpleGuidedView({
     } catch (err) {
       pushToast({
         ...localizeApiErrorToast(err, 'Unable to save expense', 'ಖರ್ಚು ಉಳಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ'),
+        tone: 'critical',
+      });
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function submitSimpleWarranty() {
+    const costPaise = parseRupeesToPaise(amountDigits || '0');
+    if (!effectiveSiteId || costPaise === null || costPaise < 0) {
+      pushToast({
+        title: 'Select site and valid cost',
+        titleKn: 'ಸೈಟ್ ಮತ್ತು ಸರಿಯಾದ ವೆಚ್ಚವನ್ನು ನಮೂದಿಸಿ',
+        tone: 'critical',
+      });
+      return;
+    }
+    setSubmitting(true);
+    try {
+      await apiRequest(
+        `/api/v1/projects/${effectiveSiteId}/warranty-defects`,
+        z.object({ record: z.object({ id: z.string() }) }),
+        {
+          method: 'POST',
+          csrfToken,
+          body: {
+            recordKind: 'contractor_defect_correction',
+            description:
+              warrantyDesc.trim() ||
+              (locale === 'kn' ? 'ಸೈಟ್ ದೋಷ ಸರಿಪಡಿಸುವಿಕೆ' : 'Site defect rectification'),
+            contractorCostPaise: costPaise,
+            customerChargePaise: 0,
+            recordedDate: todayIsoIst(),
+            paymentMethod: 'cash',
+            confirmedByUser: true,
+            clientMutationId: flowMutationId || createMutationId(),
+          },
+        },
+      );
+      pushToast({
+        title: 'Warranty / defect record saved',
+        titleKn: 'ವಾರಂಟಿ / ದೋಷ ದಾಖಲೆ ಉಳಿಸಲಾಗಿದೆ!',
+        tone: 'verified',
+      });
+      setWarrantyDesc('');
+      setFlow(null);
+      await onMutated();
+    } catch (err) {
+      pushToast({
+        ...localizeApiErrorToast(
+          err,
+          'Unable to save warranty record',
+          'ವಾರಂಟಿ ದಾಖಲೆ ಉಳಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ',
+        ),
         tone: 'critical',
       });
     } finally {
@@ -499,6 +563,18 @@ export function ContractorSimpleGuidedView({
           >
             <GitBranch className="h-6 w-6 shrink-0 text-[#C6A477]" aria-hidden="true" />
             <span>{locale === 'kn' ? 'ಕೆಲಸ ಬದಲಾವಣೆ (ScopeLock)' : 'Work Changes (ScopeLock)'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => openFlow('warranty')}
+            className="flex min-h-[58px] cursor-pointer items-center gap-3 rounded-[8px] border border-[rgba(198,164,119,0.34)] bg-[#101113] px-4 py-3 text-left text-base font-bold text-[#F1EDE6] hover:border-[#C6A477]"
+          >
+            <Hammer className="h-6 w-6 shrink-0 text-[#C6A477]" aria-hidden="true" />
+            <span>
+              {locale === 'kn'
+                ? 'ವಾರಂಟಿ / ದೋಷ ದುರಸ್ತಿ ದಾಖಲಿಸಿ (₹0 ಗ್ರಾಹಕ ಶುಲ್ಕ)'
+                : 'Record Warranty / Defect Repair (₹0 Customer Charge)'}
+            </span>
           </button>
         </div>
       </Dialog>
@@ -1030,6 +1106,60 @@ export function ContractorSimpleGuidedView({
               <MoneyAmount paise={summary.outstandingWagesPaise} />
             </strong>
           </p>
+        </div>
+      </Dialog>
+
+      {/* Guided Warranty / Defect Correction Flow */}
+      <Dialog
+        open={flow === 'warranty'}
+        onClose={() => setFlow(null)}
+        title={locale === 'kn' ? 'ವಾರಂಟಿ / ದೋಷ ದುರಸ್ತಿ ದಾಖಲಿಸಿ' : 'Record Warranty / Defect Correction'}
+        closeLabel={locale === 'kn' ? 'ಮುಚ್ಚಿ' : 'Close'}
+      >
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 gap-2">
+            {projects.slice(0, 4).map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => setSelectedSiteId(p.id)}
+                className={`min-h-[48px] cursor-pointer rounded-[6px] border px-3 py-2 text-left text-sm font-semibold ${
+                  effectiveSiteId === p.id
+                    ? 'border-[#C6A477] bg-[#C6A477] text-[#101113]'
+                    : 'border-[rgba(198,164,119,0.3)] bg-[#101113] text-[#F1EDE6]'
+                }`}
+              >
+                {p.name}
+              </button>
+            ))}
+          </div>
+          <input
+            type="text"
+            value={warrantyDesc}
+            onChange={(e) => setWarrantyDesc(e.target.value)}
+            placeholder={locale === 'kn' ? 'ದೋಷದ ವಿವರ (ಐಚ್ಛಿಕ)' : 'Defect description (optional)'}
+            className="min-h-[48px] w-full rounded-[6px] border border-[rgba(198,164,119,0.35)] bg-[#101113] px-3 py-2 text-sm text-[#F1EDE6]"
+          />
+          <BigNumericKeypad
+            value={amountDigits}
+            onChange={setAmountDigits}
+            label={locale === 'kn' ? 'ದುರಸ್ತಿ ವೆಚ್ಚ (₹)' : 'Rectification Cost (₹)'}
+            backspaceLabel={locale === 'kn' ? 'ಅಳಿಸಿ' : 'Backspace'}
+          />
+          <p className="text-xs text-[#929395]">
+            {locale === 'kn'
+              ? 'ಗ್ರಾಹಕ ಶುಲ್ಕ: ₹0 (ಗುತ್ತಿಗೆದಾರರ ವಾರಂಟಿ/ದೋಷ ಜವಾಬ್ದಾರಿ)'
+              : 'Customer charge: ₹0 (contractor warranty/defect responsibility)'}
+          </p>
+          <Button
+            type="button"
+            fullWidth
+            loading={submitting}
+            onClick={() => void submitSimpleWarranty()}
+          >
+            <Check className="h-5 w-5" aria-hidden="true" />
+            {locale === 'kn' ? 'ದೃಢೀಕರಿಸಿ ಉಳಿಸಿ' : 'Confirm & Save'}
+          </Button>
         </div>
       </Dialog>
     </AuthenticatedShell>

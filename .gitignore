@@ -22,7 +22,17 @@ build/
 !.dev.vars.example
 *.pem
 *.key
+*.jks
+*.keystore
+keystore.properties
 *credentials*.json
+
+# Android build outputs & signing artifacts (never commit binaries or keys)
+android/.gradle/
+android/app/build/
+android/build/
+*.apk
+*.aab
 
 # Testing, QA artifacts, private recordings & temporary browser profiles
 coverage/
