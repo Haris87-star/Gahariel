@@ -74,3 +74,12 @@ _\*\*\*Cross-business worker scheduling exposes ONLY minimal busy/conflict avail
 - **Anonymous Visitor:** Restricted strictly to `GET /api/v1/public/founder-vision`, `GET /api/v1/public/tenants/:slug` (only when `PUBLIC_PROFILES_ENABLED = true` and `is_published = 1`), and rate-limited `POST /api/v1/public/tenants/:slug/leads`.
 - **Platform Admin (`platform_admin`):** Requires active WebAuthn passkey step-up (`requireRecentAuth`) for `PUT /api/v1/admin/founder-profile`, generating immutable `audit_logs` records without gaining routine tenant financial visibility.
 - **Document Studio, Competitive Bids, Monitoring & Future Impact Analytics (`0006` + Phases 9–11):** `contractor_owner` and `contractor_manager` have FULL control over `/document-templates` and `/competitive-quotes` (incl. `won` conversion); `accountant` is strictly read-only on templates/bids/monitoring; `supervisor_engineer` submits assigned site daily monitoring quantities (`supervisor_verified`) and views `/contractor/monitoring/daily-summary` scoped strictly to assigned active sites; `customer` and `worker_subcontractor` receive `403` across templates, competitive bids, and contractor monitoring summaries; and planned Founder Impact Analytics grants `platform_admin` strictly aggregated platform counts/values and explicitly consented case studies — never private tenant financial ledgers or worker wages, and never via `support_access_grants`.
+
+### Phase 9 Final Closure — Entitlement & Offline Sync Role Matrix
+
+- **Operational Mutations (`requireEntitledTenantRole`):** All Phase 3–8 operational mutating routes require both the route's permitted `TenantRole[]` AND active server-authoritative write entitlement (`trial`, `active`, `grace`, or `complimentary`).
+- **`POST /api/v1/sync/batch` Per-Operation Roles (`SYNC_OPERATION_ROLES`):**
+  - `expense_create`: `contractor_owner`, `contractor_manager`, `supervisor_engineer`, `accountant`
+  - `worker_advance_create`, `customer_receipt_create`, `supplier_purchase_create`, `supplier_payment_create`: `contractor_owner`, `contractor_manager`, `accountant` (excludes `supervisor_engineer`)
+  - `attendance_record`, `site_progress_create`: `contractor_owner`, `contractor_manager`, `supervisor_engineer` (excludes `accountant`)
+- **Exemptions (Preserved on Expiry):** Read-only `GET` queries, `/api/v1/exports/generate`, `/api/v1/privacy/*`, `/api/v1/billing/*`, `/api/v1/admin/*`, `/api/v1/auth/*`, `/api/v1/identity/*`, `/api/v1/notifications/*/read`, and `/api/v1/purchases/bill-intelligence/check-duplicate`.

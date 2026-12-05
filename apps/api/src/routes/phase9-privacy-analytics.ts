@@ -168,6 +168,27 @@ export function createPhase9PrivacyAnalyticsRoutes(): Hono<AppEnv> {
     const active = c.get('activeMembership');
     const body = await parseValidatedJson(c, policyAcceptanceCreateSchema);
 
+    const matchedPolicy = BILINGUAL_POLICY_CATALOG.find(
+      (p) => p.key === body.policyKey && p.version === body.policyVersion,
+    );
+    if (!matchedPolicy) {
+      throw new ApiHttpError(
+        422,
+        'INVALID_POLICY_VERSION',
+        'Policy key or version does not match an active published policy.',
+      );
+    }
+    const expectedSha = await sha256Hex(
+      `${matchedPolicy.key}:${matchedPolicy.version}:${matchedPolicy.summaryEn}:${matchedPolicy.summaryKn}`,
+    );
+    if (body.contentSha256 !== expectedSha) {
+      throw new ApiHttpError(
+        422,
+        'POLICY_DIGEST_MISMATCH',
+        'Provided policy digest does not match the authoritative published policy.',
+      );
+    }
+
     const id = `pac_${crypto.randomUUID()}`;
     const nowIso = new Date().toISOString();
     await db
@@ -239,6 +260,46 @@ export function createPhase9PrivacyAnalyticsRoutes(): Hono<AppEnv> {
       const user = c.get('user')!;
       const active = c.get('activeMembership')!;
       const body = await parseValidatedJson(c, consentRecordCreateSchema);
+
+      if (body.subjectType === 'worker') {
+        const w = await db
+          .prepare(`SELECT id FROM workers WHERE id = ?1 AND tenant_id = ?2`)
+          .bind(body.subjectId, active.tenantId)
+          .first<{ id: string }>();
+        if (!w) {
+          throw new ApiHttpError(
+            404,
+            'CONSENT_SUBJECT_NOT_FOUND',
+            'Worker subject not found in tenant.',
+          );
+        }
+      } else if (body.subjectType === 'customer') {
+        const cust = await db
+          .prepare(`SELECT id FROM customers WHERE id = ?1 AND tenant_id = ?2`)
+          .bind(body.subjectId, active.tenantId)
+          .first<{ id: string }>();
+        if (!cust) {
+          throw new ApiHttpError(
+            404,
+            'CONSENT_SUBJECT_NOT_FOUND',
+            'Customer subject not found in tenant.',
+          );
+        }
+      } else if (body.subjectType === 'user') {
+        const tm = await db
+          .prepare(
+            `SELECT user_id FROM tenant_memberships WHERE user_id = ?1 AND tenant_id = ?2 AND status = 'active'`,
+          )
+          .bind(body.subjectId, active.tenantId)
+          .first<{ user_id: string }>();
+        if (!tm) {
+          throw new ApiHttpError(
+            404,
+            'CONSENT_SUBJECT_NOT_FOUND',
+            'User subject not found in tenant.',
+          );
+        }
+      }
 
       const id = `cns_${crypto.randomUUID()}`;
       const nowIso = new Date().toISOString();

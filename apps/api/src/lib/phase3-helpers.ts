@@ -190,6 +190,27 @@ export async function resolveIdempotency(params: {
     .first<{ request_sha256: string; response_status: number; response_body_json: string }>();
 
   if (!existing) {
+    // Cross-channel idempotency: if the same client_mutation_id was already executed
+    // via online API or offline /sync/batch, deduplicate instead of double-executing.
+    const crossChannel = await params.db
+      .prepare(
+        `SELECT response_status, response_body_json
+         FROM idempotency_keys
+         WHERE tenant_id = ?1 AND user_id = ?2 AND client_mutation_id = ?3
+         LIMIT 1`,
+      )
+      .bind(params.tenantId, params.userId, key)
+      .first<{ response_status: number; response_body_json: string }>();
+    if (crossChannel) {
+      return {
+        key,
+        requestSha256,
+        cached: {
+          status: crossChannel.response_status,
+          body: JSON.parse(crossChannel.response_body_json) as Record<string, unknown>,
+        },
+      };
+    }
     return { key, requestSha256, cached: null };
   }
 

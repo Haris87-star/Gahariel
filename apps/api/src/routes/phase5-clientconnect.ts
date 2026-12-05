@@ -34,7 +34,12 @@ import {
   verifyProjectAccess,
 } from '../lib/phase3-helpers.js';
 import { parseValidatedJson } from '../lib/validation.js';
-import { requireAuth, requireCsrf, requireTenantRole } from '../middleware/auth.js';
+import {
+  requireAuth,
+  requireCsrf,
+  requireTenantRole,
+  requireEntitledTenantRole,
+} from '../middleware/auth.js';
 import { resolveStorageAdapter } from '../storage/adapter.js';
 import type { AppEnv } from '../types.js';
 
@@ -727,7 +732,7 @@ export function createPhase5ClientConnectRoutes(): Hono<AppEnv> {
     '/quotations/:quoteId/customer-decision',
     requireAuth,
     requireCsrf,
-    requireTenantRole(['customer']),
+    requireEntitledTenantRole(['customer']),
     async (c) => {
       const db = requireDb(c.env?.DB);
       const user = c.get('user')!;
@@ -991,7 +996,7 @@ export function createPhase5ClientConnectRoutes(): Hono<AppEnv> {
     '/quotations/:quoteId/convert-to-contract',
     requireAuth,
     requireCsrf,
-    requireTenantRole(['contractor_owner', 'contractor_manager', 'customer']),
+    requireEntitledTenantRole(['contractor_owner', 'contractor_manager', 'customer']),
     async (c) => {
       const db = requireDb(c.env?.DB);
       const user = c.get('user')!;
@@ -1309,7 +1314,7 @@ export function createPhase5ClientConnectRoutes(): Hono<AppEnv> {
     '/contracts/:contractId/approve-v1',
     requireAuth,
     requireCsrf,
-    requireTenantRole(['contractor_owner', 'contractor_manager', 'customer']),
+    requireEntitledTenantRole(['contractor_owner', 'contractor_manager', 'customer']),
     async (c) => {
       const db = requireDb(c.env?.DB);
       const user = c.get('user')!;
@@ -1690,7 +1695,7 @@ export function createPhase5ClientConnectRoutes(): Hono<AppEnv> {
     '/projects/:projectId/updates',
     requireAuth,
     requireCsrf,
-    requireTenantRole(['contractor_owner', 'contractor_manager', 'supervisor_engineer']),
+    requireEntitledTenantRole(['contractor_owner', 'contractor_manager', 'supervisor_engineer']),
     async (c) => {
       const db = requireDb(c.env?.DB);
       const user = c.get('user')!;
@@ -1846,7 +1851,7 @@ export function createPhase5ClientConnectRoutes(): Hono<AppEnv> {
     '/project-updates/:updateId',
     requireAuth,
     requireCsrf,
-    requireTenantRole(['contractor_owner', 'contractor_manager', 'supervisor_engineer']),
+    requireEntitledTenantRole(['contractor_owner', 'contractor_manager', 'supervisor_engineer']),
     async (c) => {
       const db = requireDb(c.env?.DB);
       const user = c.get('user')!;
@@ -1947,7 +1952,7 @@ export function createPhase5ClientConnectRoutes(): Hono<AppEnv> {
     '/project-updates/:updateId/action',
     requireAuth,
     requireCsrf,
-    requireTenantRole(['contractor_owner', 'contractor_manager', 'supervisor_engineer']),
+    requireEntitledTenantRole(['contractor_owner', 'contractor_manager', 'supervisor_engineer']),
     async (c) => {
       const db = requireDb(c.env?.DB);
       const user = c.get('user')!;
@@ -2245,7 +2250,7 @@ export function createPhase5ClientConnectRoutes(): Hono<AppEnv> {
     '/projects/:projectId/payment-requests',
     requireAuth,
     requireCsrf,
-    requireTenantRole(['contractor_owner', 'contractor_manager', 'accountant']),
+    requireEntitledTenantRole(['contractor_owner', 'contractor_manager', 'accountant']),
     async (c) => {
       const db = requireDb(c.env?.DB);
       const user = c.get('user')!;
@@ -2463,7 +2468,7 @@ export function createPhase5ClientConnectRoutes(): Hono<AppEnv> {
     '/payment-requests/:invoiceId/action',
     requireAuth,
     requireCsrf,
-    requireTenantRole(['contractor_owner', 'contractor_manager', 'accountant']),
+    requireEntitledTenantRole(['contractor_owner', 'contractor_manager', 'accountant']),
     async (c) => {
       const db = requireDb(c.env?.DB);
       const user = c.get('user')!;
@@ -2589,7 +2594,7 @@ export function createPhase5ClientConnectRoutes(): Hono<AppEnv> {
     '/customer/projects/:projectId/payment-reports',
     requireAuth,
     requireCsrf,
-    requireTenantRole(['customer']),
+    requireEntitledTenantRole(['customer']),
     async (c) => {
       const db = requireDb(c.env?.DB);
       const user = c.get('user')!;
@@ -2785,7 +2790,7 @@ export function createPhase5ClientConnectRoutes(): Hono<AppEnv> {
     '/projects/:projectId/clarifications',
     requireAuth,
     requireCsrf,
-    requireTenantRole([
+    requireEntitledTenantRole([
       'contractor_owner',
       'contractor_manager',
       'supervisor_engineer',
@@ -3095,7 +3100,7 @@ export function createPhase5ClientConnectRoutes(): Hono<AppEnv> {
     '/projects/:projectId/media',
     requireAuth,
     requireCsrf,
-    requireTenantRole([
+    requireEntitledTenantRole([
       'contractor_owner',
       'contractor_manager',
       'supervisor_engineer',

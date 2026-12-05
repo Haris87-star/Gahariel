@@ -14,7 +14,12 @@ import {
 import { ApiHttpError, buildAuditInsert, executeAtomicBatch, requireDb } from '../lib/d1.js';
 import { verifyProjectAccess } from '../lib/phase3-helpers.js';
 import { parseValidatedJson } from '../lib/validation.js';
-import { requireAuth, requireCsrf, requireTenantRole } from '../middleware/auth.js';
+import {
+  requireAuth,
+  requireCsrf,
+  requireTenantRole,
+  requireEntitledTenantRole,
+} from '../middleware/auth.js';
 import type { AppEnv } from '../types.js';
 
 const PROFITGUARD_ALLOWED_ROLES = ['contractor_owner', 'contractor_manager', 'accountant'] as const;
@@ -370,7 +375,7 @@ export function createPhase4ProfitGuardRoutes(): Hono<AppEnv> {
     '/projects/:projectId/profitguard/budget',
     requireAuth,
     requireCsrf,
-    requireTenantRole(['contractor_owner', 'contractor_manager']),
+    requireEntitledTenantRole(['contractor_owner', 'contractor_manager']),
     async (c) => {
       const db = requireDb(c.env?.DB);
       const user = c.get('user')!;
@@ -478,7 +483,7 @@ export function createPhase4ProfitGuardRoutes(): Hono<AppEnv> {
     '/projects/:projectId/commitments',
     requireAuth,
     requireCsrf,
-    requireTenantRole(['contractor_owner', 'contractor_manager']),
+    requireEntitledTenantRole(['contractor_owner', 'contractor_manager']),
     async (c) => {
       const db = requireDb(c.env?.DB);
       const user = c.get('user')!;
@@ -558,7 +563,7 @@ export function createPhase4ProfitGuardRoutes(): Hono<AppEnv> {
     '/commitments/:commitmentId',
     requireAuth,
     requireCsrf,
-    requireTenantRole(['contractor_owner', 'contractor_manager']),
+    requireEntitledTenantRole(['contractor_owner', 'contractor_manager']),
     async (c) => {
       const db = requireDb(c.env?.DB);
       const user = c.get('user')!;

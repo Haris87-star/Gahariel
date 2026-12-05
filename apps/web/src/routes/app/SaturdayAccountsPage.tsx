@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { Calendar, Check, Plus, Volume2, Wallet } from 'lucide-react';
 import { Button, MoneyAmount } from '@nirmaan/ui';
 import { z } from 'zod';
+import { OfflineOutboxPanel } from '../../components/OfflineOutboxPanel.js';
 import { localizeApiErrorToast } from '../../i18n/errorMessages.js';
 import { apiRequest } from '../../lib/apiClient.js';
 import { parseRupeesToPaise, todayIsoIst } from '../../lib/moneyInput.js';
@@ -52,8 +53,39 @@ const projectsSchema = z.object({
   projects: z.array(z.object({ id: z.string(), name: z.string(), code: z.string() })),
 });
 
+const saturdayReportSchema = z.object({
+  period: z.object({ kind: z.string(), start_date: z.string(), end_date: z.string() }),
+  auto_settled: z.boolean(),
+  attachment_storage_status: z.string(),
+  balances: z.object({
+    opening_supplier_due_paise: z.number(),
+    new_purchases_net_paise: z.number(),
+    payments_paise: z.number(),
+    closing_supplier_due_paise: z.number(),
+  }),
+  purchases: z.array(
+    z.object({
+      id: z.string(),
+      project_id: z.string(),
+      supplier_id: z.string(),
+      supplier_name: z.string(),
+      purchase_date: z.string(),
+      bill_number: z.string().nullable(),
+      total_amount_paise: z.number(),
+      paid_at_purchase_paise: z.number(),
+      credit_note_paise: z.number(),
+      outstanding_paise: z.number(),
+      recording_pathway: z.string(),
+      status: z.string(),
+      description: z.string().nullable(),
+      document_origin: z.string(),
+    }),
+  ),
+});
+
 type SupplierItem = z.infer<typeof supplierListSchema>['suppliers'][number];
 type SaturdaySummaryData = z.infer<typeof saturdaySummarySchema>;
+type SaturdayReportData = z.infer<typeof saturdayReportSchema>;
 
 export function SaturdayAccountsPage() {
   const { csrfToken } = useAuth();
@@ -61,11 +93,20 @@ export function SaturdayAccountsPage() {
   const isKn = locale === 'kn';
 
   const today = todayIsoIst();
+  const [reportPeriod, setReportPeriod] = useState<
+    'daily' | 'weekly' | 'monthly' | 'quarterly' | 'yearly' | 'custom'
+  >('weekly');
+  const [filterSiteId, setFilterSiteId] = useState('');
+  const [filterSupplierId, setFilterSupplierId] = useState('');
   const [startDate, setStartDate] = useState(today);
   const [endDate, setEndDate] = useState(today);
   const [suppliers, setSuppliers] = useState<SupplierItem[]>([]);
   const [projects, setProjects] = useState<Array<{ id: string; name: string; code: string }>>([]);
   const [summary, setSummary] = useState<SaturdaySummaryData | null>(null);
+  const [report, setReport] = useState<SaturdayReportData | null>(null);
+  const [selectedPurchase, setSelectedPurchase] = useState<
+    SaturdayReportData['purchases'][number] | null
+  >(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -88,19 +129,32 @@ export function SaturdayAccountsPage() {
     [isKn, locale],
   );
 
+  const buildReportUrl = useCallback(() => {
+    const qs = new URLSearchParams({ period: reportPeriod });
+    if (reportPeriod === 'custom') {
+      qs.set('startDate', startDate);
+      qs.set('endDate', endDate);
+    }
+    if (filterSiteId) qs.set('siteId', filterSiteId);
+    if (filterSupplierId) qs.set('supplierId', filterSupplierId);
+    return `/api/v1/accounts/saturday-report?${qs.toString()}`;
+  }, [endDate, filterSiteId, filterSupplierId, reportPeriod, startDate]);
+
   const refreshData = useCallback(async () => {
     try {
-      const [supRes, prjRes, satRes] = await Promise.all([
+      const [supRes, prjRes, satRes, repRes] = await Promise.all([
         apiRequest('/api/v1/suppliers', supplierListSchema),
         apiRequest('/api/v1/projects?limit=25', projectsSchema),
         apiRequest(
           `/api/v1/accounts/saturday-summary?startDate=${startDate}&endDate=${endDate}`,
           saturdaySummarySchema,
         ),
+        apiRequest(buildReportUrl(), saturdayReportSchema),
       ]);
       setSuppliers(supRes.data.suppliers);
       setProjects(prjRes.data.projects);
       setSummary(satRes.data);
+      setReport(repRes.data);
       if (prjRes.data.projects.length > 0 && !purchaseProjectId) {
         setPurchaseProjectId(prjRes.data.projects[0]!.id);
       }
@@ -111,39 +165,12 @@ export function SaturdayAccountsPage() {
     } catch (err) {
       showErr(err, isKn ? 'ಡೇಟಾ ಲೋಡ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.' : 'Could not load accounts.');
     }
-  }, [endDate, isKn, purchaseProjectId, purchaseSupplierId, showErr, startDate]);
+  }, [buildReportUrl, endDate, isKn, purchaseProjectId, purchaseSupplierId, showErr, startDate]);
 
   useEffect(() => {
-    let active = true;
-    void Promise.all([
-      apiRequest('/api/v1/suppliers', supplierListSchema),
-      apiRequest('/api/v1/projects?limit=25', projectsSchema),
-      apiRequest(
-        `/api/v1/accounts/saturday-summary?startDate=${startDate}&endDate=${endDate}`,
-        saturdaySummarySchema,
-      ),
-    ])
-      .then(([supRes, prjRes, satRes]) => {
-        if (!active) return;
-        setSuppliers(supRes.data.suppliers);
-        setProjects(prjRes.data.projects);
-        setSummary(satRes.data);
-        if (prjRes.data.projects.length > 0 && !purchaseProjectId) {
-          setPurchaseProjectId(prjRes.data.projects[0]!.id);
-        }
-        if (supRes.data.suppliers.length > 0 && !purchaseSupplierId) {
-          setPurchaseSupplierId(supRes.data.suppliers[0]!.id);
-          setPaySupplierId(supRes.data.suppliers[0]!.id);
-        }
-      })
-      .catch((err: unknown) => {
-        if (!active) return;
-        showErr(err, isKn ? 'ಡೇಟಾ ಲೋಡ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.' : 'Could not load accounts.');
-      });
-    return () => {
-      active = false;
-    };
-  }, [endDate, isKn, purchaseProjectId, purchaseSupplierId, showErr, startDate]);
+    void Promise.resolve().then(() => refreshData());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reportPeriod, filterSiteId, filterSupplierId, startDate, endDate]);
 
   const handleListenSummary = () => {
     if (!summary) return;
@@ -544,7 +571,151 @@ export function SaturdayAccountsPage() {
             </div>
           ))}
         </div>
+
+        {/* Consolidated / Site-wise / Supplier-wise Purchase Archive & Balances */}
+        <div className="mt-6 space-y-3 border-t border-[#34363B] pt-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-base font-bold text-[#F1EDE6]">
+              {isKn ? 'ಖರೀದಿ ದಾಖಲೆಗಳು ಮತ್ತು ಬಾಕಿ ವಿವರ' : 'Purchase Archive & Running Balances'}
+            </h3>
+            <span className="text-xs text-[#929395]">
+              {isKn ? 'ಸ್ವಯಂ-ಸೆಟಲ್ ಇಲ್ಲ (ಪರಿಶೀಲನೆ ಮಾತ್ರ)' : 'Review Only (Auto-settle disabled)'}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+            <select
+              aria-label={isKn ? 'ಅವಧಿ' : 'Report Period'}
+              value={reportPeriod}
+              onChange={(e) => setReportPeriod(e.target.value as typeof reportPeriod)}
+              className="min-h-[48px] rounded-lg border border-[#34363B] bg-[#101113] px-3 text-sm text-[#F1EDE6]"
+            >
+              <option value="daily">{isKn ? 'ದೈನಂದಿನ' : 'Daily'}</option>
+              <option value="weekly">{isKn ? 'ಸಾಪ್ತಾಹಿಕ' : 'Weekly'}</option>
+              <option value="monthly">{isKn ? 'ಮಾಸಿಕ' : 'Monthly'}</option>
+              <option value="quarterly">{isKn ? 'ತ್ರೈಮಾಸಿಕ' : 'Quarterly'}</option>
+              <option value="yearly">{isKn ? 'ವಾರ್ಷಿಕ' : 'Yearly'}</option>
+              <option value="custom">{isKn ? 'ಕಸ್ಟಮ್ ದಿನಾಂಕ' : 'Custom Range'}</option>
+            </select>
+            <select
+              aria-label={isKn ? 'ಸೈಟ್ ಫಿಲ್ಟರ್' : 'Filter by Site'}
+              value={filterSiteId}
+              onChange={(e) => setFilterSiteId(e.target.value)}
+              className="min-h-[48px] rounded-lg border border-[#34363B] bg-[#101113] px-3 text-sm text-[#F1EDE6]"
+            >
+              <option value="">{isKn ? 'ಎಲ್ಲಾ ಸೈಟ್‌ಗಳು' : 'All Sites (Consolidated)'}</option>
+              {projects.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
+            <select
+              aria-label={isKn ? 'ಸಪ್ಲೈಯರ್ ಫಿಲ್ಟರ್' : 'Filter by Supplier'}
+              value={filterSupplierId}
+              onChange={(e) => setFilterSupplierId(e.target.value)}
+              className="min-h-[48px] rounded-lg border border-[#34363B] bg-[#101113] px-3 text-sm text-[#F1EDE6]"
+            >
+              <option value="">{isKn ? 'ಎಲ್ಲಾ ಸಪ್ಲೈಯರ್‌ಗಳು' : 'All Suppliers'}</option>
+              {suppliers.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.displayName}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {report && (
+            <>
+              <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
+                <div className="rounded-lg border border-[#34363B] bg-[#101113] p-2.5">
+                  <p className="text-[#929395]">{isKn ? 'ಆರಂಭಿಕ ಬಾಕಿ' : 'Opening Due'}</p>
+                  <p className="font-bold text-[#F1EDE6]">
+                    <MoneyAmount paise={report.balances.opening_supplier_due_paise} />
+                  </p>
+                </div>
+                <div className="rounded-lg border border-[#34363B] bg-[#101113] p-2.5">
+                  <p className="text-[#929395]">{isKn ? 'ಹೊಸ ಖರೀದಿ' : 'New Purchases'}</p>
+                  <p className="font-bold text-[#F1EDE6]">
+                    <MoneyAmount paise={report.balances.new_purchases_net_paise} />
+                  </p>
+                </div>
+                <div className="rounded-lg border border-[#34363B] bg-[#101113] p-2.5">
+                  <p className="text-[#929395]">{isKn ? 'ಪಾವತಿಗಳು' : 'Payments'}</p>
+                  <p className="font-bold text-emerald-300">
+                    <MoneyAmount paise={report.balances.payments_paise} />
+                  </p>
+                </div>
+                <div className="rounded-lg border border-[#34363B] bg-[#101113] p-2.5">
+                  <p className="text-[#929395]">{isKn ? 'ಅಂತಿಮ ಬಾಕಿ' : 'Closing Due'}</p>
+                  <p className="font-bold text-[#C6A477]">
+                    <MoneyAmount paise={report.balances.closing_supplier_due_paise} />
+                  </p>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                {report.purchases.map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => setSelectedPurchase(p)}
+                    className="flex w-full items-center justify-between gap-2 rounded-lg border border-[#34363B] bg-[#101113] p-3 text-left hover:border-[#C6A477]"
+                  >
+                    <div>
+                      <p className="text-sm font-semibold text-[#F1EDE6]">
+                        {p.supplier_name} {p.bill_number ? `(#${p.bill_number})` : ''}
+                      </p>
+                      <p className="text-xs text-[#929395]">
+                        {p.purchase_date} · {p.description || p.recording_pathway}
+                      </p>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-sm font-bold text-[#F1EDE6]">
+                        <MoneyAmount paise={p.total_amount_paise} />
+                      </p>
+                      <p className="text-xs text-[#C6A477]">{isKn ? 'ವಿವರ ನೋಡಿ' : 'Open Bill'}</p>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+
+          {selectedPurchase && (
+            <div className="rounded-lg border border-[#C6A477]/70 bg-[#101113] p-4 text-xs text-[#F1EDE6]">
+              <div className="flex items-center justify-between">
+                <p className="font-bold text-[#C6A477]">
+                  {selectedPurchase.supplier_name} — {selectedPurchase.purchase_date}
+                </p>
+                <Button size="md" variant="secondary" onClick={() => setSelectedPurchase(null)}>
+                  {isKn ? 'ಮುಚ್ಚಿ' : 'Close'}
+                </Button>
+              </div>
+              <p className="mt-1 text-[#929395]">
+                {isKn ? 'ದಾಖಲೆ ಮೂಲ:' : 'Document Origin:'}{' '}
+                {selectedPurchase.document_origin === 'original_supplier_bill_deferred_on_device'
+                  ? isKn
+                    ? 'ಸಪ್ಲೈಯರ್ ಬಿಲ್ (ಮೂಲ ಫೋಟೋ ಸಾಧನದಲ್ಲಿದೆ)'
+                    : 'Supplier-Issued Bill (Original photo deferred on device)'
+                  : isKn
+                    ? 'ಗಹಾರಿಯೆಲ್ ಖರೀದಿ ಸಾರಾಂಶ'
+                    : 'Gahariel Generated Purchase Summary'}
+              </p>
+              <p className="mt-1">
+                {isKn ? 'ಒಟ್ಟು:' : 'Total:'}{' '}
+                <MoneyAmount paise={selectedPurchase.total_amount_paise} /> ·{' '}
+                {isKn ? 'ಪಾವತಿ:' : 'Paid:'}{' '}
+                <MoneyAmount paise={selectedPurchase.paid_at_purchase_paise} /> ·{' '}
+                {isKn ? 'ಬಾಕಿ:' : 'Outstanding:'}{' '}
+                <MoneyAmount paise={selectedPurchase.outstanding_paise} />
+              </p>
+            </div>
+          )}
+        </div>
       </section>
+
+      <OfflineOutboxPanel onSynced={() => void refreshData()} />
     </div>
   );
 }

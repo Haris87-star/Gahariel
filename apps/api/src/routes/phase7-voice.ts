@@ -17,6 +17,7 @@ import {
 } from '@nirmaan/domain';
 import { assertSafePaise } from '@nirmaan/domain';
 import { ApiHttpError, buildAuditInsert, executeAtomicBatch, requireDb } from '../lib/d1.js';
+import { assertTenantWriteEntitled } from '../lib/entitlement-service.js';
 import {
   buildIdempotencyInsert,
   resolveIdempotency,
@@ -161,6 +162,11 @@ export function createPhase7VoiceRoutes(): Hono<AppEnv> {
     const db = requireDb(c.env?.DB);
     const active = c.get('activeMembership')!;
     const user = c.get('user')!;
+    await assertTenantWriteEntitled(db, {
+      tenantId: active.tenantId,
+      userId: user.id,
+      route: c.req.path,
+    });
     const body = await parseValidatedJson(c, voiceInterpretRequestSchema);
     const now = new Date();
     const nowIso = now.toISOString();
@@ -454,6 +460,11 @@ export function createPhase7VoiceRoutes(): Hono<AppEnv> {
     const db = requireDb(c.env?.DB);
     const active = c.get('activeMembership')!;
     const user = c.get('user')!;
+    await assertTenantWriteEntitled(db, {
+      tenantId: active.tenantId,
+      userId: user.id,
+      route: c.req.path,
+    });
     const draftId = c.req.param('id');
     const body = await parseValidatedJson(c, voiceDraftUpdateSchema);
     const nowIso = new Date().toISOString();
@@ -549,6 +560,11 @@ export function createPhase7VoiceRoutes(): Hono<AppEnv> {
     const db = requireDb(c.env?.DB);
     const active = c.get('activeMembership')!;
     const user = c.get('user')!;
+    await assertTenantWriteEntitled(db, {
+      tenantId: active.tenantId,
+      userId: user.id,
+      route: c.req.path,
+    });
     const draftId = c.req.param('id');
     const nowIso = new Date().toISOString();
 
@@ -600,6 +616,11 @@ export function createPhase7VoiceRoutes(): Hono<AppEnv> {
     const db = requireDb(c.env?.DB);
     const active = c.get('activeMembership')!;
     const user = c.get('user')!;
+    await assertTenantWriteEntitled(db, {
+      tenantId: active.tenantId,
+      userId: user.id,
+      route: c.req.path,
+    });
     const draftId = c.req.param('id');
     const body = await parseValidatedJson(c, voiceDraftConfirmSchema);
 

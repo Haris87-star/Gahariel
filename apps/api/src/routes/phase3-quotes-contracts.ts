@@ -17,7 +17,12 @@ import {
   verifyProjectAccess,
 } from '../lib/phase3-helpers.js';
 import { parseValidatedJson } from '../lib/validation.js';
-import { requireAuth, requireCsrf, requireTenantRole } from '../middleware/auth.js';
+import {
+  requireAuth,
+  requireCsrf,
+  requireTenantRole,
+  requireEntitledTenantRole,
+} from '../middleware/auth.js';
 import type { AppEnv } from '../types.js';
 
 interface QuotationRow {
@@ -215,7 +220,7 @@ export function createPhase3QuotesContractsRoutes(): Hono<AppEnv> {
     '/projects/:projectId/quotations',
     requireAuth,
     requireCsrf,
-    requireTenantRole(['contractor_owner', 'contractor_manager']),
+    requireEntitledTenantRole(['contractor_owner', 'contractor_manager']),
     async (c) => {
       const db = requireDb(c.env?.DB);
       const user = c.get('user')!;
@@ -499,7 +504,7 @@ export function createPhase3QuotesContractsRoutes(): Hono<AppEnv> {
     '/quotations/:quoteId',
     requireAuth,
     requireCsrf,
-    requireTenantRole(['contractor_owner', 'contractor_manager']),
+    requireEntitledTenantRole(['contractor_owner', 'contractor_manager']),
     async (c) => {
       const db = requireDb(c.env?.DB);
       const user = c.get('user')!;
@@ -686,7 +691,7 @@ export function createPhase3QuotesContractsRoutes(): Hono<AppEnv> {
     '/quotations/:quoteId/send',
     requireAuth,
     requireCsrf,
-    requireTenantRole(['contractor_owner', 'contractor_manager']),
+    requireEntitledTenantRole(['contractor_owner', 'contractor_manager']),
     async (c) => {
       const db = requireDb(c.env?.DB);
       const user = c.get('user')!;
@@ -781,7 +786,7 @@ export function createPhase3QuotesContractsRoutes(): Hono<AppEnv> {
     '/quotations/:quoteId/revise',
     requireAuth,
     requireCsrf,
-    requireTenantRole(['contractor_owner', 'contractor_manager']),
+    requireEntitledTenantRole(['contractor_owner', 'contractor_manager']),
     async (c) => {
       const db = requireDb(c.env?.DB);
       const user = c.get('user')!;
@@ -1028,7 +1033,7 @@ export function createPhase3QuotesContractsRoutes(): Hono<AppEnv> {
     '/projects/:projectId/contracts',
     requireAuth,
     requireCsrf,
-    requireTenantRole(['contractor_owner', 'contractor_manager']),
+    requireEntitledTenantRole(['contractor_owner', 'contractor_manager']),
     async (c) => {
       const db = requireDb(c.env?.DB);
       const user = c.get('user')!;
@@ -1355,7 +1360,7 @@ export function createPhase3QuotesContractsRoutes(): Hono<AppEnv> {
     '/contracts/:contractId',
     requireAuth,
     requireCsrf,
-    requireTenantRole(['contractor_owner', 'contractor_manager']),
+    requireEntitledTenantRole(['contractor_owner', 'contractor_manager']),
     async (c) => {
       const db = requireDb(c.env?.DB);
       const user = c.get('user')!;
@@ -1464,7 +1469,7 @@ export function createPhase3QuotesContractsRoutes(): Hono<AppEnv> {
     '/contracts/:contractId/finalize',
     requireAuth,
     requireCsrf,
-    requireTenantRole(['contractor_owner', 'contractor_manager']),
+    requireEntitledTenantRole(['contractor_owner', 'contractor_manager']),
     async (c) => {
       const db = requireDb(c.env?.DB);
       const user = c.get('user')!;

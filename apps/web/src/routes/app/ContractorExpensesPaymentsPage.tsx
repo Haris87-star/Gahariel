@@ -16,8 +16,10 @@ import {
 } from '@nirmaan/ui';
 import { z } from 'zod';
 import { formatIndiaDate } from '@nirmaan/domain';
+import { OfflineOutboxPanel } from '../../components/OfflineOutboxPanel.js';
 import { localizeApiError, localizeApiErrorToast } from '../../i18n/errorMessages.js';
 import { apiRequest } from '../../lib/apiClient.js';
+import { enqueueOfflineMutation, isOfflineNetworkError } from '../../lib/offlineOutbox.js';
 import {
   createMutationId,
   EXPENSE_CATEGORIES,
@@ -115,9 +117,10 @@ const paymentsResponseSchema = z.object({
 
 export function ContractorExpensesPage() {
   const [searchParams] = useSearchParams();
-  const { csrfToken } = useAuth();
+  const { user, activeMembership, csrfToken } = useAuth();
   const { locale, t } = usePreferences();
   const { pushToast } = useToast();
+  const [outboxTick, setOutboxTick] = useState(0);
   const navItems = useContractorNavItems(locale);
 
   const [loading, setLoading] = useState(true);
@@ -249,6 +252,43 @@ export function ContractorExpensesPage() {
       });
       await loadExpenses();
     } catch (err) {
+      if (
+        scope === 'project' &&
+        projectId &&
+        user?.id &&
+        activeMembership?.tenantId &&
+        isOfflineNetworkError(err)
+      ) {
+        await enqueueOfflineMutation({
+          clientMutationId: pendingMutationId || createMutationId(),
+          userId: user.id,
+          tenantId: activeMembership.tenantId,
+          projectId,
+          operation: 'expense_create',
+          payload: {
+            category,
+            description: description.trim() || 'Offline site expense',
+            paymentMethod,
+            amountPaise,
+            taxPaise: 0,
+          },
+          businessDate: expenseDate,
+          status: 'queued',
+          confirmedByUser: true,
+          schemaVersion: 1,
+        });
+        setConfirmOpen(false);
+        setDescription('');
+        setAmountRupees('');
+        setReferenceNo('');
+        setOutboxTick((v) => v + 1);
+        pushToast({
+          title: 'Saved offline — pending server sync',
+          titleKn: 'ಆಫ್‌ಲೈನ್‌ನಲ್ಲಿ ಉಳಿಸಲಾಗಿದೆ — ಸರ್ವರ್ ಸಿಂಕ್ ಬಾಕಿ ಇದೆ',
+          tone: 'verified',
+        });
+        return;
+      }
       pushToast({
         ...localizeApiErrorToast(err, 'Unable to record expense.', 'ಖರ್ಚು ದಾಖಲಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.'),
         tone: 'critical',
@@ -642,6 +682,8 @@ export function ContractorExpensesPage() {
           />
         )}
 
+        <OfflineOutboxPanel refreshTrigger={outboxTick} onSynced={() => void loadExpenses()} />
+
         <Dialog
           open={confirmOpen}
           onClose={() => setConfirmOpen(false)}
@@ -686,9 +728,10 @@ export function ContractorExpensesPage() {
 
 export function ContractorPaymentsPage() {
   const [searchParams] = useSearchParams();
-  const { csrfToken } = useAuth();
+  const { user, activeMembership, csrfToken } = useAuth();
   const { locale, t } = usePreferences();
   const { pushToast } = useToast();
+  const [outboxTick, setOutboxTick] = useState(0);
   const navItems = useContractorNavItems(locale);
 
   const [loading, setLoading] = useState(true);
@@ -781,6 +824,33 @@ export function ContractorPaymentsPage() {
       });
       await loadPayments();
     } catch (err) {
+      if (user?.id && activeMembership?.tenantId && isOfflineNetworkError(err)) {
+        await enqueueOfflineMutation({
+          clientMutationId: createMutationId(),
+          userId: user.id,
+          tenantId: activeMembership.tenantId,
+          projectId: effectiveProjectId,
+          operation: 'customer_receipt_create',
+          payload: {
+            amountPaise,
+            method,
+          },
+          businessDate: receivedAt,
+          status: 'queued',
+          confirmedByUser: true,
+          schemaVersion: 1,
+        });
+        setAmountRupees('');
+        setReferenceNo('');
+        setDescription('');
+        setOutboxTick((v) => v + 1);
+        pushToast({
+          title: 'Receipt saved offline — pending server sync',
+          titleKn: 'ರಸೀದಿ ಆಫ್‌ಲೈನ್‌ನಲ್ಲಿ ಉಳಿಸಲಾಗಿದೆ — ಸಿಂಕ್ ಬಾಕಿ ಇದೆ',
+          tone: 'verified',
+        });
+        return;
+      }
       pushToast({
         ...localizeApiErrorToast(err, 'Unable to record payment.', 'ಪಾವತಿಯನ್ನು ದಾಖಲಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.'),
         tone: 'critical',
@@ -1111,6 +1181,8 @@ export function ContractorPaymentsPage() {
             ]}
           />
         )}
+
+        <OfflineOutboxPanel refreshTrigger={outboxTick} onSynced={() => void loadPayments()} />
       </div>
     </AuthenticatedShell>
   );

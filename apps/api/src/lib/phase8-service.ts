@@ -32,6 +32,7 @@ export interface WorkTaskRow {
   reported_qty_milli: number;
   verified_qty_milli: number;
   qty_unit: string | null;
+  required_inspection_types_json?: string | null;
   assigned_user_id: string | null;
   notes: string | null;
   version: number;
@@ -88,7 +89,7 @@ export async function loadProjectGraphState(db: D1Database, tenantId: string, pr
                 trade_type, location_label, status, is_concealed_work, inspection_required,
                 planned_start_date, planned_end_date, actual_completed_at,
                 planned_qty_milli, reported_qty_milli, verified_qty_milli, qty_unit,
-                assigned_user_id, notes, version, created_at, updated_at
+                required_inspection_types_json, assigned_user_id, notes, version, created_at, updated_at
          FROM work_tasks
          WHERE tenant_id = ? AND project_id = ?
          ORDER BY created_at ASC`,
@@ -140,17 +141,31 @@ export async function loadProjectGraphState(db: D1Database, tenantId: string, pr
   const inspections = inspRes.results ?? [];
   const overrides = overridesRes.results ?? [];
 
-  const dagTasks: DagTaskNode[] = tasks.map((t) => ({
-    id: t.id,
-    projectId: t.project_id,
-    title: t.title,
-    titleKn: t.title_kn,
-    status: t.status,
-    isConcealedWork: t.is_concealed_work === 1,
-    inspectionRequired: t.inspection_required === 1,
-    plannedStartDate: t.planned_start_date,
-    plannedEndDate: t.planned_end_date,
-  }));
+  const dagTasks: DagTaskNode[] = tasks.map((t) => {
+    let requiredInspectionTypes: string[] = [];
+    if (t.required_inspection_types_json) {
+      try {
+        const parsed = JSON.parse(t.required_inspection_types_json) as unknown;
+        if (Array.isArray(parsed)) {
+          requiredInspectionTypes = parsed.filter((v): v is string => typeof v === 'string');
+        }
+      } catch {
+        requiredInspectionTypes = [];
+      }
+    }
+    return {
+      id: t.id,
+      projectId: t.project_id,
+      title: t.title,
+      titleKn: t.title_kn,
+      status: t.status,
+      isConcealedWork: t.is_concealed_work === 1,
+      inspectionRequired: t.inspection_required === 1,
+      requiredInspectionTypes,
+      plannedStartDate: t.planned_start_date,
+      plannedEndDate: t.planned_end_date,
+    };
+  });
 
   const dagEdges: DagEdge[] = dependencies.map((d) => ({
     id: d.id,
@@ -199,12 +214,40 @@ export async function loadProjectGraphState(db: D1Database, tenantId: string, pr
     ),
   );
 
-  const totalPlannedMilli = tasks.reduce((sum, t) => sum + t.planned_qty_milli, 0);
-  const totalVerifiedMilli = tasks.reduce((sum, t) => sum + t.verified_qty_milli, 0);
-  const compatibleProgressBps = calculateCompatibleTaskProgressBps(
-    totalPlannedMilli,
-    totalVerifiedMilli,
+  const qtyTasks = tasks.filter((t) => t.planned_qty_milli > 0);
+  const distinctUnits = new Set(
+    qtyTasks.map((t) => (t.qty_unit ? t.qty_unit.trim().toLowerCase() : '')).filter(Boolean),
   );
+  const hasMissingUnit = qtyTasks.some((t) => !t.qty_unit || !t.qty_unit.trim());
+  const progressUnitStatus =
+    qtyTasks.length === 0
+      ? 'no_planned_quantities'
+      : hasMissingUnit
+        ? 'missing_units'
+        : distinctUnits.size > 1
+          ? 'incompatible_units'
+          : 'compatible';
+
+  const totalPlannedMilli =
+    progressUnitStatus === 'compatible'
+      ? qtyTasks.reduce((sum, t) => sum + t.planned_qty_milli, 0)
+      : 0;
+  const totalVerifiedMilli =
+    progressUnitStatus === 'compatible'
+      ? qtyTasks.reduce((sum, t) => sum + t.verified_qty_milli, 0)
+      : 0;
+  const totalReportedMilli =
+    progressUnitStatus === 'compatible'
+      ? qtyTasks.reduce((sum, t) => sum + t.reported_qty_milli, 0)
+      : 0;
+  const compatibleProgressBps =
+    progressUnitStatus === 'compatible'
+      ? calculateCompatibleTaskProgressBps(totalPlannedMilli, totalVerifiedMilli)
+      : null;
+  const compatibleReportedProgressBps =
+    progressUnitStatus === 'compatible'
+      ? calculateCompatibleTaskProgressBps(totalPlannedMilli, totalReportedMilli)
+      : null;
 
   return {
     graphVersion: projectGraphRow?.graph_version ?? 1,
@@ -217,6 +260,8 @@ export async function loadProjectGraphState(db: D1Database, tenantId: string, pr
     readiness,
     topologicalOrder: topologicalSortTasks(dagTasks, dagEdges),
     compatibleProgressBps,
+    compatibleReportedProgressBps,
+    progressUnitStatus,
   };
 }
 

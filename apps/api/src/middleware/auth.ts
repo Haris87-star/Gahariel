@@ -3,6 +3,7 @@ import type { MembershipSummary, TenantRole, UserProfile } from '@nirmaan/schema
 import { getSessionCookieName, parseCookieHeader } from '../lib/cookies.js';
 import { constantTimeEqual, sha256Hex } from '../lib/crypto.js';
 import { ApiHttpError, requireDb } from '../lib/d1.js';
+import { assertTenantWriteEntitled } from '../lib/entitlement-service.js';
 import type { AppEnv, SessionContext } from '../types.js';
 
 export const SESSION_ABSOLUTE_TTL_SECONDS = 7 * 24 * 60 * 60; // 7 days
@@ -282,6 +283,46 @@ export function requireTenantRole(allowedRoles: readonly TenantRole[]): Middlewa
         'Your workspace role is not permitted to perform this action.',
       );
     }
+    await next();
+  };
+}
+
+/**
+ * Enforces both workspace role authorization (independent of subscription) AND
+ * server-authoritative write entitlement (trial / paid / complimentary / grace).
+ */
+export function requireEntitledTenantRole(
+  allowedRoles: readonly TenantRole[],
+): MiddlewareHandler<AppEnv> {
+  return async (c, next) => {
+    const active = c.get('activeMembership');
+    const user = c.get('user');
+    if (!active || !user) {
+      throw new ApiHttpError(
+        403,
+        'NO_ACTIVE_WORKSPACE',
+        'Select an active authorized business workspace first.',
+      );
+    }
+    if (active.tenantStatus !== 'active') {
+      throw new ApiHttpError(
+        403,
+        'TENANT_SUSPENDED',
+        'This business workspace is currently suspended.',
+      );
+    }
+    if (!allowedRoles.includes(active.roleCode)) {
+      throw new ApiHttpError(
+        403,
+        'INSUFFICIENT_ROLE_PERMISSION',
+        'Your workspace role is not permitted to perform this action.',
+      );
+    }
+    await assertTenantWriteEntitled(requireDb(c.env?.DB), {
+      tenantId: active.tenantId,
+      userId: user.id,
+      route: c.req.path,
+    });
     await next();
   };
 }

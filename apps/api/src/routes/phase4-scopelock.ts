@@ -34,7 +34,12 @@ import {
   verifyProjectAccess,
 } from '../lib/phase3-helpers.js';
 import { parseValidatedJson } from '../lib/validation.js';
-import { requireAuth, requireCsrf, requireTenantRole } from '../middleware/auth.js';
+import {
+  requireAuth,
+  requireCsrf,
+  requireTenantRole,
+  requireEntitledTenantRole,
+} from '../middleware/auth.js';
 import type { AppEnv } from '../types.js';
 
 interface ChangeRequestRow {
@@ -522,7 +527,7 @@ export function createPhase4ScopeLockRoutes(): Hono<AppEnv> {
     '/projects/:projectId/change-requests',
     requireAuth,
     requireCsrf,
-    requireTenantRole(['contractor_owner', 'contractor_manager', 'supervisor_engineer']),
+    requireEntitledTenantRole(['contractor_owner', 'contractor_manager', 'supervisor_engineer']),
     async (c) => {
       const db = requireDb(c.env?.DB);
       const user = c.get('user')!;
@@ -861,7 +866,7 @@ export function createPhase4ScopeLockRoutes(): Hono<AppEnv> {
     '/change-requests/:crId',
     requireAuth,
     requireCsrf,
-    requireTenantRole(['contractor_owner', 'contractor_manager', 'supervisor_engineer']),
+    requireEntitledTenantRole(['contractor_owner', 'contractor_manager', 'supervisor_engineer']),
     async (c) => {
       const db = requireDb(c.env?.DB);
       const user = c.get('user')!;
@@ -1118,7 +1123,7 @@ export function createPhase4ScopeLockRoutes(): Hono<AppEnv> {
     '/change-requests/:crId/rebase',
     requireAuth,
     requireCsrf,
-    requireTenantRole(['contractor_owner', 'contractor_manager']),
+    requireEntitledTenantRole(['contractor_owner', 'contractor_manager']),
     async (c) => {
       const db = requireDb(c.env?.DB);
       const user = c.get('user')!;
@@ -1249,7 +1254,7 @@ export function createPhase4ScopeLockRoutes(): Hono<AppEnv> {
     '/change-requests/:crId/transition',
     requireAuth,
     requireCsrf,
-    requireTenantRole([
+    requireEntitledTenantRole([
       'contractor_owner',
       'contractor_manager',
       'supervisor_engineer',
@@ -1692,7 +1697,7 @@ export function createPhase4ScopeLockRoutes(): Hono<AppEnv> {
     '/change-requests/:crId/material-recoveries',
     requireAuth,
     requireCsrf,
-    requireTenantRole(['contractor_owner', 'contractor_manager']),
+    requireEntitledTenantRole(['contractor_owner', 'contractor_manager']),
     async (c) => {
       const db = requireDb(c.env?.DB);
       const user = c.get('user')!;
@@ -1864,7 +1869,7 @@ export function createPhase4ScopeLockRoutes(): Hono<AppEnv> {
     '/change-requests/:crId/material-recoveries/:recoveryId',
     requireAuth,
     requireCsrf,
-    requireTenantRole(['contractor_owner', 'contractor_manager']),
+    requireEntitledTenantRole(['contractor_owner', 'contractor_manager']),
     async (c) => {
       const db = requireDb(c.env?.DB);
       const user = c.get('user')!;
@@ -2021,7 +2026,7 @@ export function createPhase4ScopeLockRoutes(): Hono<AppEnv> {
     '/projects/:projectId/payments/scopelock-adjustment',
     requireAuth,
     requireCsrf,
-    requireTenantRole(['contractor_owner', 'contractor_manager', 'accountant']),
+    requireEntitledTenantRole(['contractor_owner', 'contractor_manager', 'accountant']),
     async (c) => {
       const db = requireDb(c.env?.DB);
       const user = c.get('user')!;

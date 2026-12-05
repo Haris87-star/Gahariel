@@ -25,7 +25,12 @@ import {
   verifyProjectAccess,
 } from '../lib/phase3-helpers.js';
 import { parseValidatedJson } from '../lib/validation.js';
-import { requireAuth, requireCsrf, requireTenantRole } from '../middleware/auth.js';
+import {
+  requireAuth,
+  requireCsrf,
+  requireTenantRole,
+  requireEntitledTenantRole,
+} from '../middleware/auth.js';
 import type { AppEnv } from '../types.js';
 
 interface SupplierRow {
@@ -425,7 +430,7 @@ export function createPhase7SupplierSaturdayRoutes(): Hono<AppEnv> {
   // 1. Recognizable My Workers: update nickname EN/KN or active/former status (preserves history)
   router.patch(
     '/workers/:id/recognition',
-    requireTenantRole(['contractor_owner', 'contractor_manager']),
+    requireEntitledTenantRole(['contractor_owner', 'contractor_manager']),
     requireCsrf,
     async (c) => {
       const db = requireDb(c.env?.DB);
@@ -563,53 +568,58 @@ export function createPhase7SupplierSaturdayRoutes(): Hono<AppEnv> {
   });
 
   // 3. Create supplier (no supplier account required)
-  router.post('/suppliers', requireTenantRole([...FINANCE_ROLES]), requireCsrf, async (c) => {
-    const db = requireDb(c.env?.DB);
-    const active = c.get('activeMembership')!;
-    const user = c.get('user')!;
-    const body = await parseValidatedJson(c, supplierCreateSchema);
-    const nowIso = new Date().toISOString();
-    const id = `sup_${crypto.randomUUID()}`;
+  router.post(
+    '/suppliers',
+    requireEntitledTenantRole([...FINANCE_ROLES]),
+    requireCsrf,
+    async (c) => {
+      const db = requireDb(c.env?.DB);
+      const active = c.get('activeMembership')!;
+      const user = c.get('user')!;
+      const body = await parseValidatedJson(c, supplierCreateSchema);
+      const nowIso = new Date().toISOString();
+      const id = `sup_${crypto.randomUUID()}`;
 
-    await executeAtomicBatch(db, [
-      db
-        .prepare(
-          `INSERT INTO suppliers
+      await executeAtomicBatch(db, [
+        db
+          .prepare(
+            `INSERT INTO suppliers
            (id, tenant_id, display_name, phone, gstin, notes, status, version, created_by, created_at, updated_at)
            VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'active', 1, ?7, ?8, ?8)`,
-        )
-        .bind(
-          id,
-          active.tenantId,
-          body.displayName,
-          body.phone ?? null,
-          body.gstin ?? null,
-          body.notes ?? null,
-          user.id,
-          nowIso,
-        ),
-      buildAuditInsert(db, {
-        tenantId: active.tenantId,
-        actorUserId: user.id,
-        actorRole: active.roleCode,
-        action: 'SUPPLIER_CREATED',
-        entityType: 'supplier',
-        entityId: id,
-        details: { displayName: body.displayName },
-        correlationId: c.get('requestId'),
-        createdAt: nowIso,
-      }),
-    ]);
+          )
+          .bind(
+            id,
+            active.tenantId,
+            body.displayName,
+            body.phone ?? null,
+            body.gstin ?? null,
+            body.notes ?? null,
+            user.id,
+            nowIso,
+          ),
+        buildAuditInsert(db, {
+          tenantId: active.tenantId,
+          actorUserId: user.id,
+          actorRole: active.roleCode,
+          action: 'SUPPLIER_CREATED',
+          entityType: 'supplier',
+          entityId: id,
+          details: { displayName: body.displayName },
+          correlationId: c.get('requestId'),
+          createdAt: nowIso,
+        }),
+      ]);
 
-    return c.json(
-      {
-        ok: true,
-        request_id: c.get('requestId'),
-        data: { supplier: { id, displayName: body.displayName, version: 1 } },
-      },
-      201,
-    );
-  });
+      return c.json(
+        {
+          ok: true,
+          request_id: c.get('requestId'),
+          data: { supplier: { id, displayName: body.displayName, version: 1 } },
+        },
+        201,
+      );
+    },
+  );
 
   // 4. Individual Supplier Statement
   router.get(
@@ -715,7 +725,7 @@ export function createPhase7SupplierSaturdayRoutes(): Hono<AppEnv> {
   // 5. Record Individual Supplier Purchase
   router.post(
     '/suppliers/purchases',
-    requireTenantRole([...FINANCE_ROLES]),
+    requireEntitledTenantRole([...FINANCE_ROLES]),
     requireCsrf,
     async (c) => {
       const db = requireDb(c.env?.DB);
@@ -935,7 +945,7 @@ export function createPhase7SupplierSaturdayRoutes(): Hono<AppEnv> {
   // 6. Record Supplier Payment or Advance with Aggregated Per-Purchase Validation & Atomic Concurrency Lock
   router.post(
     '/suppliers/payments',
-    requireTenantRole([...FINANCE_ROLES]),
+    requireEntitledTenantRole([...FINANCE_ROLES]),
     requireCsrf,
     async (c) => {
       const db = requireDb(c.env?.DB);
@@ -1193,7 +1203,7 @@ export function createPhase7SupplierSaturdayRoutes(): Hono<AppEnv> {
   // 7. Immutable Supplier Credit Note / Return with Provenance & Liability/Credit Split
   router.post(
     '/suppliers/purchases/:id/credit-note',
-    requireTenantRole([...FINANCE_ROLES]),
+    requireEntitledTenantRole([...FINANCE_ROLES]),
     requireCsrf,
     async (c) => {
       const db = requireDb(c.env?.DB);
@@ -1359,7 +1369,7 @@ export function createPhase7SupplierSaturdayRoutes(): Hono<AppEnv> {
   // 9. Owner Capital / Loans (kept separate from construction P&L)
   router.post(
     '/accounts/owner-capital',
-    requireTenantRole(['contractor_owner', 'accountant']),
+    requireEntitledTenantRole(['contractor_owner', 'accountant']),
     requireCsrf,
     async (c) => {
       const db = requireDb(c.env?.DB);
@@ -1400,7 +1410,7 @@ export function createPhase7SupplierSaturdayRoutes(): Hono<AppEnv> {
   // 10. Save Actual Authoritative Saturday Review Snapshot (immutable + superseding corrections)
   router.post(
     '/accounts/saturday-reviews',
-    requireTenantRole([...FINANCE_ROLES]),
+    requireEntitledTenantRole([...FINANCE_ROLES]),
     requireCsrf,
     async (c) => {
       const db = requireDb(c.env?.DB);

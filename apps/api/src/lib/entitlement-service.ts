@@ -7,6 +7,42 @@ import type { BillingChannel, EntitlementState, PlanCode } from '@nirmaan/schema
 import { ApiHttpError } from './d1.js';
 import { recordSecurityEvent } from './security-events.js';
 
+export const ENTITLEMENT_ROUTE_MATRIX = {
+  enforcedMutationGroups: [
+    'customers_projects_milestones',
+    'quotations_contracts',
+    'scopelock_change_requests_adjustments',
+    'profitguard_budgets_commitments',
+    'expenses_customer_receipts',
+    'workforce_attendance_leaves_settlements',
+    'materials_purchase_orders_transfers',
+    'suppliers_purchases_payments_credit_notes',
+    'saturday_owner_capital_reviews',
+    'leadconnect_public_profile_conversions',
+    'clientconnect_updates_invoices_media_clarifications',
+    'voiceos_interpret_drafts_confirm',
+    'offline_sync_batch',
+    'construction_intelligence_tasks_dependencies_inspections_hidden_works',
+    'building_passport_grants_handover_media',
+  ],
+  projectQuotaReservationRoutes: [
+    'POST /api/v1/projects',
+    'PATCH /api/v1/projects/:projectId (reactivation)',
+    'POST /api/v1/leads/:leadId/convert',
+    'POST /api/v1/competitive-quotes/:bidId/convert-to-project',
+  ],
+  legitimateExemptions: [
+    'GET /* (read-only queries)',
+    'POST /api/v1/exports/generate (Data Freedom export)',
+    'POST /api/v1/privacy/* (privacy, consent, policy acceptance, export, deletion)',
+    'POST /api/v1/billing/* & /api/v1/admin/* (commercial/trial/founder controls)',
+    'POST /api/v1/auth/* & /api/v1/identity/* (authentication & recovery)',
+    'POST /api/v1/notifications/*/read (read acknowledgement)',
+    'POST /api/v1/public/tenants/:slug/leads (public enquiry)',
+    'POST /api/v1/purchases/bill-intelligence/check-duplicate (read-only check)',
+  ],
+} as const;
+
 export interface SubscriptionEntitlementRow {
   id: string;
   tenant_id: string;

@@ -300,7 +300,15 @@ export function computeTaskReadiness(
       );
       const hasFailed = predInspections.some((ins) => ins.outcome === 'failed');
       const hasConditional = predInspections.some((ins) => ins.outcome === 'conditional');
-      const hasPassed = predInspections.some((ins) => ins.outcome === 'passed');
+      const predRequiredTypes = pred.requiredInspectionTypes ?? [];
+      const hasPassed =
+        predRequiredTypes.length > 0
+          ? predRequiredTypes.every((cat) =>
+              predInspections.some(
+                (ins) => (ins.inspectionType ?? 'general') === cat && ins.outcome === 'passed',
+              ),
+            )
+          : predInspections.some((ins) => ins.outcome === 'passed');
 
       if (hasFailed) {
         hasStartBlocker = true;

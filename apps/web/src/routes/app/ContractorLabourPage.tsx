@@ -15,8 +15,10 @@ import {
 } from '@nirmaan/ui';
 import { z } from 'zod';
 import { formatIndiaDate } from '@nirmaan/domain';
+import { OfflineOutboxPanel } from '../../components/OfflineOutboxPanel.js';
 import { localizeApiError, localizeApiErrorToast } from '../../i18n/errorMessages.js';
 import { apiRequest } from '../../lib/apiClient.js';
+import { enqueueOfflineMutation, isOfflineNetworkError } from '../../lib/offlineOutbox.js';
 import {
   createMutationId,
   labelFromCatalog,
@@ -91,10 +93,11 @@ const wagesSummaryResponseSchema = z.object({
 
 export default function ContractorLabourPage() {
   const [searchParams] = useSearchParams();
-  const { csrfToken } = useAuth();
+  const { user, activeMembership, csrfToken } = useAuth();
   const { locale, t } = usePreferences();
   const { pushToast } = useToast();
   const navItems = useContractorNavItems(locale);
+  const [outboxTick, setOutboxTick] = useState(0);
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -244,6 +247,30 @@ export default function ContractorLabourPage() {
       });
       await loadLabour();
     } catch (err) {
+      if (user?.id && activeMembership?.tenantId && isOfflineNetworkError(err)) {
+        await enqueueOfflineMutation({
+          clientMutationId: createMutationId(),
+          userId: user.id,
+          tenantId: activeMembership.tenantId,
+          projectId: attProjectId,
+          operation: 'attendance_record',
+          payload: {
+            workerId: attWorkerId,
+            status: attStatus,
+          },
+          businessDate: attDate,
+          status: 'queued',
+          confirmedByUser: true,
+          schemaVersion: 1,
+        });
+        setOutboxTick((v) => v + 1);
+        pushToast({
+          title: 'Attendance saved offline — pending server sync',
+          titleKn: 'ಹಾಜರಾತಿ ಆಫ್‌ಲೈನ್‌ನಲ್ಲಿ ಉಳಿಸಲಾಗಿದೆ — ಸಿಂಕ್ ಬಾಕಿ ಇದೆ',
+          tone: 'verified',
+        });
+        return;
+      }
       pushToast({
         ...localizeApiErrorToast(err, 'Unable to mark attendance.', 'ಹಾಜರಾತಿ ದಾಖಲಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.'),
         tone: 'critical',
@@ -323,6 +350,40 @@ export default function ContractorLabourPage() {
       });
       await loadLabour();
     } catch (err) {
+      const targetProjectId = attProjectId || projects[0]?.id || '';
+      if (
+        payType === 'advance' &&
+        targetProjectId &&
+        user?.id &&
+        activeMembership?.tenantId &&
+        isOfflineNetworkError(err)
+      ) {
+        await enqueueOfflineMutation({
+          clientMutationId: createMutationId(),
+          userId: user.id,
+          tenantId: activeMembership.tenantId,
+          projectId: targetProjectId,
+          operation: 'worker_advance_create',
+          payload: {
+            workerId: payWorkerId,
+            amountPaise,
+            paymentMethod: payMethod,
+          },
+          businessDate: payDate,
+          status: 'queued',
+          confirmedByUser: true,
+          schemaVersion: 1,
+        });
+        setPayRupees('');
+        setPayNotes('');
+        setOutboxTick((v) => v + 1);
+        pushToast({
+          title: 'Worker advance saved offline — pending server sync',
+          titleKn: 'ಮುಂಗಡ ಆಫ್‌ಲೈನ್‌ನಲ್ಲಿ ಉಳಿಸಲಾಗಿದೆ — ಸಿಂಕ್ ಬಾಕಿ ಇದೆ',
+          tone: 'verified',
+        });
+        return;
+      }
       pushToast({
         ...localizeApiErrorToast(
           err,
@@ -802,6 +863,8 @@ export default function ContractorLabourPage() {
             )}
           </>
         )}
+
+        <OfflineOutboxPanel refreshTrigger={outboxTick} onSynced={() => void loadLabour()} />
       </div>
     </AuthenticatedShell>
   );

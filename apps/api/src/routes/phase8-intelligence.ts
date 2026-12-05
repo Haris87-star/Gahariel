@@ -27,7 +27,12 @@ import {
   type WorkTaskRow,
 } from '../lib/phase8-service.js';
 import { parseValidatedJson } from '../lib/validation.js';
-import { requireAuth, requireCsrf, requireTenantRole } from '../middleware/auth.js';
+import {
+  requireAuth,
+  requireCsrf,
+  requireTenantRole,
+  requireEntitledTenantRole,
+} from '../middleware/auth.js';
 import type { AppEnv } from '../types.js';
 
 const PLANNING_READ_ROLES: TenantRole[] = [
@@ -73,6 +78,8 @@ export function createPhase8IntelligenceRoutes(): Hono<AppEnv> {
           readiness: state.readiness,
           topological_order: state.topologicalOrder,
           compatible_progress_bps: state.compatibleProgressBps,
+          compatible_reported_progress_bps: state.compatibleReportedProgressBps,
+          progress_unit_status: state.progressUnitStatus,
         },
       });
     },
@@ -83,7 +90,7 @@ export function createPhase8IntelligenceRoutes(): Hono<AppEnv> {
     '/projects/:projectId/tasks',
     requireAuth,
     requireCsrf,
-    requireTenantRole(PLANNING_WRITE_ROLES),
+    requireEntitledTenantRole(PLANNING_WRITE_ROLES),
     async (c) => {
       c.header('Cache-Control', 'no-store, private');
       const db = requireDb(c.env?.DB);
@@ -144,10 +151,10 @@ export function createPhase8IntelligenceRoutes(): Hono<AppEnv> {
             `INSERT INTO work_tasks (
               id, tenant_id, project_id, title, title_kn, nickname, nickname_kn,
               trade_type, location_label, status, is_concealed_work, inspection_required,
-              planned_start_date, planned_end_date, planned_qty_milli, qty_unit,
+              required_inspection_types_json, planned_start_date, planned_end_date, planned_qty_milli, qty_unit,
               assigned_user_id, assigned_worker_id, contract_version_id, notes,
               version, created_at, updated_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
           )
           .bind(
             taskId,
@@ -161,6 +168,7 @@ export function createPhase8IntelligenceRoutes(): Hono<AppEnv> {
             body.locationLabel ?? null,
             body.isConcealedWork ? 1 : 0,
             body.inspectionRequired ? 1 : 0,
+            JSON.stringify(body.requiredInspectionTypes),
             body.plannedStartDate ?? null,
             body.plannedEndDate ?? null,
             body.plannedQtyMilli,
@@ -211,7 +219,7 @@ export function createPhase8IntelligenceRoutes(): Hono<AppEnv> {
     '/tasks/:taskId',
     requireAuth,
     requireCsrf,
-    requireTenantRole(PLANNING_WRITE_ROLES),
+    requireEntitledTenantRole(PLANNING_WRITE_ROLES),
     async (c) => {
       c.header('Cache-Control', 'no-store, private');
       const db = requireDb(c.env?.DB);
@@ -271,7 +279,7 @@ export function createPhase8IntelligenceRoutes(): Hono<AppEnv> {
     '/projects/:projectId/dependencies',
     requireAuth,
     requireCsrf,
-    requireTenantRole(PLANNING_WRITE_ROLES),
+    requireEntitledTenantRole(PLANNING_WRITE_ROLES),
     async (c) => {
       c.header('Cache-Control', 'no-store, private');
       const db = requireDb(c.env?.DB);
@@ -399,7 +407,7 @@ export function createPhase8IntelligenceRoutes(): Hono<AppEnv> {
     '/dependencies/:depId',
     requireAuth,
     requireCsrf,
-    requireTenantRole(PLANNING_WRITE_ROLES),
+    requireEntitledTenantRole(PLANNING_WRITE_ROLES),
     async (c) => {
       c.header('Cache-Control', 'no-store, private');
       const db = requireDb(c.env?.DB);
@@ -510,7 +518,7 @@ export function createPhase8IntelligenceRoutes(): Hono<AppEnv> {
     '/projects/:projectId/overrides',
     requireAuth,
     requireCsrf,
-    requireTenantRole(OVERRIDE_AND_INSPECTION_ROLES),
+    requireEntitledTenantRole(OVERRIDE_AND_INSPECTION_ROLES),
     async (c) => {
       c.header('Cache-Control', 'no-store, private');
       const db = requireDb(c.env?.DB);
@@ -702,7 +710,7 @@ export function createPhase8IntelligenceRoutes(): Hono<AppEnv> {
     '/projects/:projectId/inspections',
     requireAuth,
     requireCsrf,
-    requireTenantRole(OVERRIDE_AND_INSPECTION_ROLES),
+    requireEntitledTenantRole(OVERRIDE_AND_INSPECTION_ROLES),
     async (c) => {
       c.header('Cache-Control', 'no-store, private');
       const db = requireDb(c.env?.DB);
@@ -939,7 +947,7 @@ export function createPhase8IntelligenceRoutes(): Hono<AppEnv> {
     '/projects/:projectId/hidden-works',
     requireAuth,
     requireCsrf,
-    requireTenantRole(PLANNING_READ_ROLES),
+    requireEntitledTenantRole(PLANNING_READ_ROLES),
     async (c) => {
       c.header('Cache-Control', 'no-store, private');
       const db = requireDb(c.env?.DB);

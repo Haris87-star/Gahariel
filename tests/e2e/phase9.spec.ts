@@ -136,7 +136,61 @@ test.describe('Phase 9 Commercial Entitlements, PWA Install Guide, Privacy Hub &
       fullPage: true,
     });
 
-    expect(consoleErrors).toEqual([]);
+    // 4. Real Offline Operation: create offline expense -> close & reopen page -> restore network -> sync -> verify DB & logout wipe
+    const csrfRes = await page.request.get('/api/v1/auth/me');
+    const csrfToken = ((await csrfRes.json()) as { data: { csrfToken: string } }).data.csrfToken;
+    const pRes = await page.request.post('/api/v1/projects', {
+      headers: { 'X-CSRF-Token': csrfToken },
+      data: {
+        code: 'P9-OFF-1',
+        name: 'Offline Test Site',
+        siteAddress: 'MG Road',
+        city: 'Bengaluru',
+      },
+    });
+    expect(pRes.status()).toBe(201);
+
+    await page.goto('/app/contractor/expenses');
+    await expect(page.getByTestId('offline-outbox-panel')).toBeVisible({ timeout: 15_000 });
+
+    await ctx.setOffline(true);
+    await page.getByLabel('Description', { exact: true }).fill('Offline Cement 50 bags');
+    await page.getByLabel('Amount (₹)', { exact: true }).fill('2500');
+    await page.getByRole('button', { name: /Review & Confirm Expense/i }).click();
+    await page.getByRole('button', { name: /Confirm & Post Expense/i }).click();
+    await expect(page.getByTestId('offline-outbox-panel').getByText('expense_create')).toBeVisible({
+      timeout: 10_000,
+    });
+
+    // Close page and reopen in a fresh tab, then restore network and sync
+    await page.close();
+    const page2 = await ctx.newPage();
+    await ctx.setOffline(false);
+    await page2.goto('/app/contractor/expenses');
+    await expect(page2.getByTestId('offline-outbox-panel').getByText('expense_create')).toBeVisible(
+      {
+        timeout: 15_000,
+      },
+    );
+
+    await page2.getByRole('button', { name: /Sync Now/i }).click();
+    await expect(page2.getByText('Synced to Server')).toBeVisible({ timeout: 15_000 });
+    await page2.reload();
+    await expect(page2.getByText('Offline Cement 50 bags').first()).toBeVisible({
+      timeout: 15_000,
+    });
+
+    // Logout clears private IndexedDB stores
+    await page2.getByRole('button', { name: /Sign Out/i }).click();
+    await expect(page2).toHaveURL(/\/login|\/$/, { timeout: 10_000 });
+    const remainingPrivateDbs = await page2.evaluate(async () => {
+      if (typeof indexedDB.databases !== 'function') return [];
+      const dbs = await indexedDB.databases();
+      return dbs.map((d) => d.name ?? '').filter((n) => n.startsWith('nirmaan_nexus_v1_'));
+    });
+    expect(remainingPrivateDbs).toEqual([]);
+
+    expect(consoleErrors.filter((e) => !e.includes('ERR_INTERNET_DISCONNECTED'))).toEqual([]);
     expect(pageErrors).toEqual([]);
     await ctx.close();
   });

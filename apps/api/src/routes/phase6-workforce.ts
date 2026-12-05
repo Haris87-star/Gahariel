@@ -33,7 +33,12 @@ import {
   verifyProjectAccess,
 } from '../lib/phase3-helpers.js';
 import { parseValidatedJson } from '../lib/validation.js';
-import { requireAuth, requireCsrf, requireTenantRole } from '../middleware/auth.js';
+import {
+  requireAuth,
+  requireCsrf,
+  requireTenantRole,
+  requireEntitledTenantRole,
+} from '../middleware/auth.js';
 import type { AppEnv } from '../types.js';
 
 interface WorkerPhase6Row {
@@ -62,7 +67,7 @@ export function createPhase6WorkforceRoutes() {
     '/workers/:workerId/phase6',
     requireAuth,
     requireCsrf,
-    requireTenantRole(['contractor_owner', 'contractor_manager']),
+    requireEntitledTenantRole(['contractor_owner', 'contractor_manager']),
     async (c) => {
       const db = requireDb(c.env?.DB);
       const user = c.get('user')!;
@@ -135,7 +140,7 @@ export function createPhase6WorkforceRoutes() {
     '/workers/:workerId/link-account',
     requireAuth,
     requireCsrf,
-    requireTenantRole(['contractor_owner', 'contractor_manager']),
+    requireEntitledTenantRole(['contractor_owner', 'contractor_manager']),
     async (c) => {
       const db = requireDb(c.env?.DB);
       const user = c.get('user')!;
@@ -235,7 +240,7 @@ export function createPhase6WorkforceRoutes() {
     '/workers/:workerId/unlink-account',
     requireAuth,
     requireCsrf,
-    requireTenantRole(['contractor_owner', 'contractor_manager']),
+    requireEntitledTenantRole(['contractor_owner', 'contractor_manager']),
     async (c) => {
       const db = requireDb(c.env?.DB);
       const user = c.get('user')!;
@@ -348,7 +353,7 @@ export function createPhase6WorkforceRoutes() {
     '/availability',
     requireAuth,
     requireCsrf,
-    requireTenantRole([
+    requireEntitledTenantRole([
       'contractor_owner',
       'contractor_manager',
       'supervisor_engineer',
@@ -476,7 +481,7 @@ export function createPhase6WorkforceRoutes() {
     '/shifts',
     requireAuth,
     requireCsrf,
-    requireTenantRole(['contractor_owner', 'contractor_manager', 'supervisor_engineer']),
+    requireEntitledTenantRole(['contractor_owner', 'contractor_manager', 'supervisor_engineer']),
     async (c) => {
       const db = requireDb(c.env?.DB);
       const user = c.get('user')!;
@@ -694,7 +699,7 @@ export function createPhase6WorkforceRoutes() {
     '/shifts/:shiftId/transfer',
     requireAuth,
     requireCsrf,
-    requireTenantRole(['contractor_owner', 'contractor_manager']),
+    requireEntitledTenantRole(['contractor_owner', 'contractor_manager']),
     async (c) => {
       const db = requireDb(c.env?.DB);
       const user = c.get('user')!;
@@ -855,7 +860,7 @@ export function createPhase6WorkforceRoutes() {
     '/shifts/:shiftId/replace',
     requireAuth,
     requireCsrf,
-    requireTenantRole(['contractor_owner', 'contractor_manager', 'supervisor_engineer']),
+    requireEntitledTenantRole(['contractor_owner', 'contractor_manager', 'supervisor_engineer']),
     async (c) => {
       const db = requireDb(c.env?.DB);
       const user = c.get('user')!;
@@ -1006,7 +1011,7 @@ export function createPhase6WorkforceRoutes() {
     '/shifts/:shiftId/acknowledge',
     requireAuth,
     requireCsrf,
-    requireTenantRole(['worker_subcontractor']),
+    requireEntitledTenantRole(['worker_subcontractor']),
     async (c) => {
       const db = requireDb(c.env?.DB);
       const user = c.get('user')!;
@@ -1100,7 +1105,7 @@ export function createPhase6WorkforceRoutes() {
     '/leaves',
     requireAuth,
     requireCsrf,
-    requireTenantRole([
+    requireEntitledTenantRole([
       'contractor_owner',
       'contractor_manager',
       'supervisor_engineer',
@@ -1178,7 +1183,7 @@ export function createPhase6WorkforceRoutes() {
     '/leaves/:leaveId/decide',
     requireAuth,
     requireCsrf,
-    requireTenantRole(['contractor_owner', 'contractor_manager']),
+    requireEntitledTenantRole(['contractor_owner', 'contractor_manager']),
     async (c) => {
       const db = requireDb(c.env?.DB);
       const user = c.get('user')!;
@@ -1344,7 +1349,7 @@ export function createPhase6WorkforceRoutes() {
     '/holidays',
     requireAuth,
     requireCsrf,
-    requireTenantRole(['contractor_owner', 'contractor_manager']),
+    requireEntitledTenantRole(['contractor_owner', 'contractor_manager']),
     async (c) => {
       const db = requireDb(c.env?.DB);
       const user = c.get('user')!;
@@ -1386,7 +1391,7 @@ export function createPhase6WorkforceRoutes() {
     '/projects/:projectId/attendance/multi-shift',
     requireAuth,
     requireCsrf,
-    requireTenantRole(['contractor_owner', 'contractor_manager', 'supervisor_engineer']),
+    requireEntitledTenantRole(['contractor_owner', 'contractor_manager', 'supervisor_engineer']),
     async (c) => {
       const db = requireDb(c.env?.DB);
       const user = c.get('user')!;
@@ -1750,7 +1755,7 @@ export function createPhase6WorkforceRoutes() {
     '/attendance/correction-requests',
     requireAuth,
     requireCsrf,
-    requireTenantRole([
+    requireEntitledTenantRole([
       'contractor_owner',
       'contractor_manager',
       'supervisor_engineer',
@@ -1827,7 +1832,7 @@ export function createPhase6WorkforceRoutes() {
     '/attendance/correction-requests/:reqId/decide',
     requireAuth,
     requireCsrf,
-    requireTenantRole(['contractor_owner', 'contractor_manager', 'accountant']),
+    requireEntitledTenantRole(['contractor_owner', 'contractor_manager', 'accountant']),
     async (c) => {
       const db = requireDb(c.env?.DB);
       const user = c.get('user')!;
@@ -2053,7 +2058,7 @@ export function createPhase6WorkforceRoutes() {
     '/wages/weekly-settlements',
     requireAuth,
     requireCsrf,
-    requireTenantRole(['contractor_owner', 'contractor_manager', 'accountant']),
+    requireEntitledTenantRole(['contractor_owner', 'contractor_manager', 'accountant']),
     async (c) => {
       const db = requireDb(c.env?.DB);
       const user = c.get('user')!;

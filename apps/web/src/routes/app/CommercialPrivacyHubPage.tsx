@@ -1,24 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import {
-  ArrowLeft,
-  CloudOff,
-  Download,
-  FileText,
-  RefreshCw,
-  ShieldCheck,
-  Trash2,
-} from 'lucide-react';
+import { ArrowLeft, Download, FileText, ShieldCheck, Trash2 } from 'lucide-react';
 import { Button, StatusIndicator, SurfaceCard, useToast } from '@nirmaan/ui';
 import { z } from 'zod';
+import { OfflineOutboxPanel } from '../../components/OfflineOutboxPanel.js';
 import { localizeApiErrorToast } from '../../i18n/errorMessages.js';
 import { apiRequest } from '../../lib/apiClient.js';
 import { createMutationId } from '../../lib/moneyInput.js';
-import {
-  listPendingOutboxMutations,
-  syncOutboxBatch,
-  type OutboxMutationRecord,
-} from '../../lib/offlineOutbox.js';
 import { useAuth } from '../../state/AuthContext.js';
 import { usePreferences } from '../../state/PreferencesContext.js';
 import { AuthenticatedShell } from './AppShellGuards.js';
@@ -55,14 +43,13 @@ const policiesSchema = z.object({
 const genericOkSchema = z.unknown();
 
 export default function CommercialPrivacyHubPage() {
-  const { user, activeMembership, csrfToken } = useAuth();
+  const { activeMembership, csrfToken } = useAuth();
   const { locale } = usePreferences();
   const { pushToast } = useToast();
   const navItems = useContractorNavItems(locale);
 
   const [entitlement, setEntitlement] = useState<z.infer<typeof entitlementSchema> | null>(null);
   const [policies, setPolicies] = useState<z.infer<typeof policiesSchema>['policies']>([]);
-  const [pendingOutbox, setPendingOutbox] = useState<OutboxMutationRecord[]>([]);
   const [exportJson, setExportJson] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -76,14 +63,10 @@ export default function CommercialPrivacyHubPage() {
       ]);
       if (entRes) setEntitlement(entRes.data);
       setPolicies(polRes.data.policies);
-      if (user && activeMembership) {
-        const queued = await listPendingOutboxMutations(user.id, activeMembership.tenantId);
-        setPendingOutbox(queued);
-      }
     } catch {
       // Handled via empty state
     }
-  }, [activeMembership, user]);
+  }, [activeMembership]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -114,25 +97,6 @@ export default function CommercialPrivacyHubPage() {
           'ಪ್ರಾಯೋಗಿಕ ಅವಧಿ ಸಕ್ರಿಯಗೊಳಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.',
         ),
       });
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const handleSyncNow = async () => {
-    if (!user || !activeMembership || !csrfToken) return;
-    setBusy(true);
-    try {
-      const res = await syncOutboxBatch({
-        userId: user.id,
-        tenantId: activeMembership.tenantId,
-        csrfToken,
-      });
-      pushToast({
-        title: `Synced ${res.synced}, Conflicts ${res.conflicts}, Failed ${res.failed}`,
-        tone: res.conflicts > 0 || res.failed > 0 ? 'critical' : 'verified',
-      });
-      await loadData();
     } finally {
       setBusy(false);
     }
@@ -264,31 +228,7 @@ export default function CommercialPrivacyHubPage() {
         )}
 
         {/* Offline Outbox Queue */}
-        <SurfaceCard className="p-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="flex items-center gap-2 text-lg font-semibold text-[#F1EDE6]">
-                <CloudOff className="h-5 w-5 text-[#C6A477]" />
-                <span>{locale === 'kn' ? 'ಆಫ್‌ಲೈನ್ ಸಿಂಕ್ ಸರತಿ' : 'Offline Outbox Queue'}</span>
-              </h2>
-              <p className="mt-1 text-sm text-[#929395]">
-                {locale === 'kn'
-                  ? `ಫೋನ್‌ನಲ್ಲಿ ಉಳಿಸಿದ ಬಾಕಿ ದಾಖಲೆಗಳು: ${pendingOutbox.length}`
-                  : `Saved on phone waiting for server confirmation: ${pendingOutbox.length}`}
-              </p>
-            </div>
-            <Button
-              size="md"
-              variant="secondary"
-              className="min-h-[48px]"
-              disabled={busy}
-              onClick={() => void handleSyncNow()}
-            >
-              <RefreshCw className="mr-2 h-4 w-4" />
-              <span>{locale === 'kn' ? 'ಈಗ ಸಿಂಕ್ ಮಾಡಿ' : 'Sync Now'}</span>
-            </Button>
-          </div>
-        </SurfaceCard>
+        <OfflineOutboxPanel onSynced={() => void loadData()} />
 
         {/* Data Export & Account Deletion */}
         <SurfaceCard className="p-5 space-y-4">

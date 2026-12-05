@@ -19,6 +19,13 @@ export default function DocumentExportCentrePage() {
   const [period, setPeriod] = useState('weekly');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
+  const [offset, setOffset] = useState(0);
+  const [batchInfo, setBatchInfo] = useState<{
+    returnedCount: number;
+    totalCount: number;
+    hasMore: boolean;
+    nextOffset: number | null;
+  } | null>(null);
   const [busy, setBusy] = useState(false);
 
   const speakGuidance = () => {
@@ -48,12 +55,24 @@ export default function DocumentExportCentrePage() {
           format,
           locale,
           period,
+          limit: 200,
+          offset,
           ...(period === 'custom' && startDate && endDate ? { startDate, endDate } : {}),
         }),
       });
       if (!res.ok) {
         throw new Error(`Export failed (${String(res.status)})`);
       }
+      const totalHeader = Number(res.headers.get('X-Export-Total-Count') ?? '0');
+      const returnedHeader = Number(res.headers.get('X-Export-Returned-Count') ?? '0');
+      const hasMoreHeader = res.headers.get('X-Export-Has-More') === 'true';
+      const nextOffsetHeader = res.headers.get('X-Export-Next-Offset');
+      setBatchInfo({
+        returnedCount: Number.isFinite(returnedHeader) ? returnedHeader : 0,
+        totalCount: Number.isFinite(totalHeader) ? totalHeader : 0,
+        hasMore: hasMoreHeader,
+        nextOffset: nextOffsetHeader ? Number(nextOffsetHeader) : null,
+      });
 
       const blob = await res.blob();
       if (format === 'print_html') {
@@ -265,6 +284,27 @@ export default function DocumentExportCentrePage() {
               <span>{isKn ? 'ಹಂಚಿಕೊಳ್ಳಿ' : 'Share'}</span>
             </Button>
           </div>
+          {batchInfo && (
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#34363C] bg-[#17181B] px-3 py-2 text-xs text-[#F1EDE6]">
+              <span>
+                {isKn
+                  ? `ಬ್ಯಾಚ್: ${batchInfo.returnedCount} ದಾಖಲೆಗಳು (ಒಟ್ಟು ${batchInfo.totalCount})`
+                  : `Batch exported: ${batchInfo.returnedCount} records (offset ${offset}, total ${batchInfo.totalCount})`}
+              </span>
+              <div className="flex gap-2">
+                {offset > 0 && (
+                  <Button size="md" variant="secondary" onClick={() => setOffset(0)}>
+                    {isKn ? 'ಮೊದಲ ಬ್ಯಾಚ್' : 'First Batch'}
+                  </Button>
+                )}
+                {batchInfo.hasMore && batchInfo.nextOffset !== null && (
+                  <Button size="md" onClick={() => setOffset(batchInfo.nextOffset ?? 0)}>
+                    {isKn ? 'ಮುಂದಿನ ಬ್ಯಾಚ್ ಆಯ್ಕೆಮಾಡಿ' : 'Select Next Batch'}
+                  </Button>
+                )}
+              </div>
+            </div>
+          )}
         </SurfaceCard>
       </div>
     </AuthenticatedShell>

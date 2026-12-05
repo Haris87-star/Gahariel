@@ -129,6 +129,46 @@ export async function listPendingOutboxMutations(
   );
 }
 
+export async function listAllOutboxMutations(
+  userId: string,
+  tenantId: string,
+): Promise<OutboxMutationRecord[]> {
+  const db = await openUserOfflineDb(userId);
+  const rows = await db.outboxMutations
+    .where('[userId+tenantId]')
+    .equals([userId, tenantId])
+    .toArray();
+  return rows.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+}
+
+export async function confirmOutboxMutation(userId: string, localId: number): Promise<void> {
+  const db = await openUserOfflineDb(userId);
+  await db.outboxMutations.update(localId, {
+    status: 'queued',
+    updatedAt: new Date().toISOString(),
+  });
+}
+
+export async function discardOutboxMutation(userId: string, localId: number): Promise<void> {
+  const db = await openUserOfflineDb(userId);
+  await db.outboxMutations.update(localId, {
+    status: 'cancelled',
+    updatedAt: new Date().toISOString(),
+  });
+}
+
+export function isOfflineNetworkError(err: unknown): boolean {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return true;
+  if (err instanceof TypeError) return true;
+  const msg = err instanceof Error ? err.message.toLowerCase() : '';
+  return (
+    msg.includes('failed to fetch') ||
+    msg.includes('networkerror') ||
+    msg.includes('network request failed') ||
+    msg.includes('load failed')
+  );
+}
+
 export async function recoverStuckSyncingMutations(userId: string): Promise<number> {
   const db = await openUserOfflineDb(userId);
   const cutoffIso = new Date(Date.now() - 60_000).toISOString();

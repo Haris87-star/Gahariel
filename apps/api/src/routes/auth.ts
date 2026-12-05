@@ -356,6 +356,12 @@ export function createAuthRoutes(): Hono<AppEnv> {
         .bind(pending.userId, pending.email, pending.displayName, pending.preferredLocale, nowIso),
       db
         .prepare(
+          `INSERT INTO user_contacts (id, user_id, contact_type, contact_value, verified_at, verification_provenance, created_at, updated_at)
+           VALUES (?1, ?2, 'email', ?3, ?4, 'founder_bootstrap', ?4, ?4)`,
+        )
+        .bind(`uct_${crypto.randomUUID()}`, pending.userId, pending.email.toLowerCase(), nowIso),
+      db
+        .prepare(
           `INSERT INTO platform_bootstrap_lock (lock_id, bootstrapped_user_id, bootstrapped_at)
            VALUES (1, ?1, ?2)`,
         )
@@ -649,6 +655,21 @@ export function createAuthRoutes(): Hono<AppEnv> {
           pending.highContrastPref ? 1 : 0,
           nowIso,
         ),
+      ...(pending.email
+        ? [
+            db
+              .prepare(
+                `INSERT INTO user_contacts (id, user_id, contact_type, contact_value, verified_at, verification_provenance, created_at, updated_at)
+                 VALUES (?1, ?2, 'email', ?3, ?4, 'webauthn_registration', ?4, ?4)`,
+              )
+              .bind(
+                `uct_${crypto.randomUUID()}`,
+                pending.userId,
+                pending.email.toLowerCase(),
+                nowIso,
+              ),
+          ]
+        : []),
       db
         .prepare(
           `INSERT INTO webauthn_credentials

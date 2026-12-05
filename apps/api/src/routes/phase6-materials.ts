@@ -22,7 +22,12 @@ import {
   verifyProjectAccess,
 } from '../lib/phase3-helpers.js';
 import { parseValidatedJson } from '../lib/validation.js';
-import { requireAuth, requireCsrf, requireTenantRole } from '../middleware/auth.js';
+import {
+  requireAuth,
+  requireCsrf,
+  requireTenantRole,
+  requireEntitledTenantRole,
+} from '../middleware/auth.js';
 import type { AppEnv } from '../types.js';
 
 export function createPhase6MaterialsRoutes() {
@@ -100,7 +105,7 @@ export function createPhase6MaterialsRoutes() {
     '/materials',
     requireAuth,
     requireCsrf,
-    requireTenantRole(['contractor_owner', 'contractor_manager']),
+    requireEntitledTenantRole(['contractor_owner', 'contractor_manager']),
     async (c) => {
       const db = requireDb(c.env?.DB);
       const user = c.get('user')!;
@@ -216,7 +221,7 @@ export function createPhase6MaterialsRoutes() {
     '/materials/movements',
     requireAuth,
     requireCsrf,
-    requireTenantRole(['contractor_owner', 'contractor_manager', 'supervisor_engineer']),
+    requireEntitledTenantRole(['contractor_owner', 'contractor_manager', 'supervisor_engineer']),
     async (c) => {
       const db = requireDb(c.env?.DB);
       const user = c.get('user')!;
@@ -374,7 +379,7 @@ export function createPhase6MaterialsRoutes() {
     '/material-requests',
     requireAuth,
     requireCsrf,
-    requireTenantRole([
+    requireEntitledTenantRole([
       'contractor_owner',
       'contractor_manager',
       'supervisor_engineer',
@@ -424,7 +429,7 @@ export function createPhase6MaterialsRoutes() {
     '/material-requests/:requestId/decide',
     requireAuth,
     requireCsrf,
-    requireTenantRole(['contractor_owner', 'contractor_manager']),
+    requireEntitledTenantRole(['contractor_owner', 'contractor_manager']),
     async (c) => {
       const db = requireDb(c.env?.DB);
       const user = c.get('user')!;
@@ -549,7 +554,7 @@ export function createPhase6MaterialsRoutes() {
     '/purchase-orders',
     requireAuth,
     requireCsrf,
-    requireTenantRole(['contractor_owner', 'contractor_manager']),
+    requireEntitledTenantRole(['contractor_owner', 'contractor_manager']),
     async (c) => {
       const db = requireDb(c.env?.DB);
       const user = c.get('user')!;
@@ -683,7 +688,7 @@ export function createPhase6MaterialsRoutes() {
     '/purchase-orders/:poId/deliveries',
     requireAuth,
     requireCsrf,
-    requireTenantRole([
+    requireEntitledTenantRole([
       'contractor_owner',
       'contractor_manager',
       'supervisor_engineer',
@@ -982,7 +987,7 @@ export function createPhase6MaterialsRoutes() {
     '/material-transfers',
     requireAuth,
     requireCsrf,
-    requireTenantRole(['contractor_owner', 'contractor_manager']),
+    requireEntitledTenantRole(['contractor_owner', 'contractor_manager']),
     async (c) => {
       const db = requireDb(c.env?.DB);
       const user = c.get('user')!;

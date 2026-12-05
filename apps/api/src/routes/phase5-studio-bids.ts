@@ -23,7 +23,12 @@ import {
   verifyCustomerInTenant,
 } from '../lib/phase3-helpers.js';
 import { parseValidatedJson } from '../lib/validation.js';
-import { requireAuth, requireCsrf, requireTenantRole } from '../middleware/auth.js';
+import {
+  requireAuth,
+  requireCsrf,
+  requireTenantRole,
+  requireEntitledTenantRole,
+} from '../middleware/auth.js';
 import type { AppEnv } from '../types.js';
 
 export const BUILT_IN_TEMPLATE_PRESETS = [
@@ -288,7 +293,7 @@ export function createPhase5StudioBidsRoutes(): Hono<AppEnv> {
     '/document-templates',
     requireAuth,
     requireCsrf,
-    requireTenantRole(['contractor_owner', 'contractor_manager']),
+    requireEntitledTenantRole(['contractor_owner', 'contractor_manager']),
     async (c) => {
       const db = requireDb(c.env?.DB);
       const user = c.get('user')!;
@@ -376,7 +381,7 @@ export function createPhase5StudioBidsRoutes(): Hono<AppEnv> {
     '/document-templates/:templateId',
     requireAuth,
     requireCsrf,
-    requireTenantRole(['contractor_owner', 'contractor_manager']),
+    requireEntitledTenantRole(['contractor_owner', 'contractor_manager']),
     async (c) => {
       const db = requireDb(c.env?.DB);
       const user = c.get('user')!;
@@ -480,7 +485,7 @@ export function createPhase5StudioBidsRoutes(): Hono<AppEnv> {
     '/document-templates/:templateId',
     requireAuth,
     requireCsrf,
-    requireTenantRole(['contractor_owner', 'contractor_manager']),
+    requireEntitledTenantRole(['contractor_owner', 'contractor_manager']),
     async (c) => {
       const db = requireDb(c.env?.DB);
       const user = c.get('user')!;
@@ -568,7 +573,7 @@ export function createPhase5StudioBidsRoutes(): Hono<AppEnv> {
     '/competitive-quotes',
     requireAuth,
     requireCsrf,
-    requireTenantRole(['contractor_owner', 'contractor_manager']),
+    requireEntitledTenantRole(['contractor_owner', 'contractor_manager']),
     async (c) => {
       const db = requireDb(c.env?.DB);
       const user = c.get('user')!;
@@ -859,7 +864,7 @@ export function createPhase5StudioBidsRoutes(): Hono<AppEnv> {
     '/competitive-quotes/:bidId',
     requireAuth,
     requireCsrf,
-    requireTenantRole(['contractor_owner', 'contractor_manager']),
+    requireEntitledTenantRole(['contractor_owner', 'contractor_manager']),
     async (c) => {
       const db = requireDb(c.env?.DB);
       const user = c.get('user')!;
@@ -1057,7 +1062,7 @@ export function createPhase5StudioBidsRoutes(): Hono<AppEnv> {
     '/competitive-quotes/:bidId/transition',
     requireAuth,
     requireCsrf,
-    requireTenantRole(['contractor_owner', 'contractor_manager']),
+    requireEntitledTenantRole(['contractor_owner', 'contractor_manager']),
     async (c) => {
       const db = requireDb(c.env?.DB);
       const user = c.get('user')!;
@@ -1174,7 +1179,7 @@ export function createPhase5StudioBidsRoutes(): Hono<AppEnv> {
     '/competitive-quotes/:bidId/revise',
     requireAuth,
     requireCsrf,
-    requireTenantRole(['contractor_owner', 'contractor_manager']),
+    requireEntitledTenantRole(['contractor_owner', 'contractor_manager']),
     async (c) => {
       const db = requireDb(c.env?.DB);
       const user = c.get('user')!;
@@ -1327,7 +1332,7 @@ export function createPhase5StudioBidsRoutes(): Hono<AppEnv> {
     '/competitive-quotes/:bidId/convert-to-project',
     requireAuth,
     requireCsrf,
-    requireTenantRole(['contractor_owner', 'contractor_manager']),
+    requireEntitledTenantRole(['contractor_owner', 'contractor_manager']),
     async (c) => {
       const db = requireDb(c.env?.DB);
       const user = c.get('user')!;
@@ -1400,8 +1405,14 @@ export function createPhase5StudioBidsRoutes(): Hono<AppEnv> {
       ]);
 
       const nowIso = new Date().toISOString();
+      const quotaReservation = await prepareProjectQuotaReservationStatements(db, {
+        tenantId: active.tenantId,
+        userId: user.id,
+        route: `/api/v1/competitive-quotes/${bidId}/convert-to-project`,
+        nowIso,
+      });
       let resolvedCustomerId = bid.customer_id;
-      const batch: D1PreparedStatement[] = [];
+      const batch: D1PreparedStatement[] = [...quotaReservation.statements];
 
       if (!resolvedCustomerId && body.createCustomerIfMissing) {
         resolvedCustomerId = `cust_${crypto.randomUUID()}`;

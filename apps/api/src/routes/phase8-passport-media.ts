@@ -25,7 +25,12 @@ import {
   verifyProjectAccess,
 } from '../lib/phase3-helpers.js';
 import { parseValidatedJson } from '../lib/validation.js';
-import { requireAuth, requireCsrf, requireTenantRole } from '../middleware/auth.js';
+import {
+  requireAuth,
+  requireCsrf,
+  requireTenantRole,
+  requireEntitledTenantRole,
+} from '../middleware/auth.js';
 import { resolveStorageAdapter } from '../storage/adapter.js';
 import type { AppEnv } from '../types.js';
 
@@ -371,7 +376,7 @@ export function createPhase8PassportMediaRoutes(): Hono<AppEnv> {
     '/projects/:projectId/passport',
     requireAuth,
     requireCsrf,
-    requireTenantRole(PASSPORT_ADMIN_ROLES),
+    requireEntitledTenantRole(PASSPORT_ADMIN_ROLES),
     async (c) => {
       c.header('Cache-Control', 'no-store, private');
       const db = requireDb(c.env?.DB);
@@ -480,7 +485,7 @@ export function createPhase8PassportMediaRoutes(): Hono<AppEnv> {
     '/passports/:passportId/entries',
     requireAuth,
     requireCsrf,
-    requireTenantRole(CONTRACTOR_ROLES),
+    requireEntitledTenantRole(CONTRACTOR_ROLES),
     async (c) => {
       c.header('Cache-Control', 'no-store, private');
       const db = requireDb(c.env?.DB);
@@ -633,7 +638,7 @@ export function createPhase8PassportMediaRoutes(): Hono<AppEnv> {
     '/passports/:passportId/warranties',
     requireAuth,
     requireCsrf,
-    requireTenantRole(CONTRACTOR_ROLES),
+    requireEntitledTenantRole(CONTRACTOR_ROLES),
     async (c) => {
       c.header('Cache-Control', 'no-store, private');
       const db = requireDb(c.env?.DB);
@@ -745,7 +750,7 @@ export function createPhase8PassportMediaRoutes(): Hono<AppEnv> {
     '/passports/:passportId/grants',
     requireAuth,
     requireCsrf,
-    requireTenantRole(PASSPORT_ADMIN_ROLES),
+    requireEntitledTenantRole(PASSPORT_ADMIN_ROLES),
     async (c) => {
       c.header('Cache-Control', 'no-store, private');
       const db = requireDb(c.env?.DB);
@@ -870,7 +875,7 @@ export function createPhase8PassportMediaRoutes(): Hono<AppEnv> {
     '/passport-grants/:grantId',
     requireAuth,
     requireCsrf,
-    requireTenantRole(PASSPORT_ADMIN_ROLES),
+    requireEntitledTenantRole(PASSPORT_ADMIN_ROLES),
     async (c) => {
       c.header('Cache-Control', 'no-store, private');
       const db = requireDb(c.env?.DB);
@@ -932,7 +937,7 @@ export function createPhase8PassportMediaRoutes(): Hono<AppEnv> {
     '/passports/:passportId/handover',
     requireAuth,
     requireCsrf,
-    requireTenantRole(PASSPORT_ADMIN_ROLES),
+    requireEntitledTenantRole(PASSPORT_ADMIN_ROLES),
     async (c) => {
       c.header('Cache-Control', 'no-store, private');
       const db = requireDb(c.env?.DB);
@@ -998,18 +1003,33 @@ export function createPhase8PassportMediaRoutes(): Hono<AppEnv> {
             'An authorized recipient user ID (transferredToUserId) is required to complete passport handover.',
           );
         }
-        const recipientMember = await db
-          .prepare(
-            `SELECT user_id FROM tenant_memberships
-             WHERE tenant_id = ? AND user_id = ? AND status = 'active'`,
-          )
-          .bind(active.tenantId, body.transferredToUserId)
-          .first<{ user_id: string }>();
-        if (!recipientMember) {
+        const [projectRow, projectMember, ownerManagerMember] = await Promise.all([
+          db
+            .prepare(`SELECT customer_id FROM projects WHERE id = ?1 AND tenant_id = ?2`)
+            .bind(passport.project_id, active.tenantId)
+            .first<{ customer_id: string | null }>(),
+          db
+            .prepare(
+              `SELECT id FROM project_memberships
+               WHERE tenant_id = ?1 AND project_id = ?2 AND user_id = ?3 AND status = 'active'`,
+            )
+            .bind(active.tenantId, passport.project_id, body.transferredToUserId)
+            .first<{ id: string }>(),
+          db
+            .prepare(
+              `SELECT user_id FROM tenant_memberships
+               WHERE tenant_id = ?1 AND user_id = ?2 AND status = 'active'
+                 AND role_code IN ('contractor_owner', 'contractor_manager')`,
+            )
+            .bind(active.tenantId, body.transferredToUserId)
+            .first<{ user_id: string }>(),
+        ]);
+        const isProjectCustomer = projectRow?.customer_id === body.transferredToUserId;
+        if (!isProjectCustomer && !projectMember && !ownerManagerMember) {
           throw new ApiHttpError(
             422,
             'HANDOVER_RECIPIENT_NOT_AUTHORIZED',
-            'Specified handover recipient is not an active member of this workspace.',
+            'Specified handover recipient lacks project-specific authorization for this building passport.',
           );
         }
       }
@@ -1058,6 +1078,7 @@ export function createPhase8PassportMediaRoutes(): Hono<AppEnv> {
                  handover_checklist_json = ?,
                  transferred_at = COALESCE(?, transferred_at),
                  transferred_by = COALESCE(?, transferred_by),
+                 transferred_to_user_id = COALESCE(?, transferred_to_user_id),
                  version = version + 1,
                  updated_at = ?
              WHERE id = ? AND tenant_id = ? AND version = ?`,
@@ -1067,6 +1088,7 @@ export function createPhase8PassportMediaRoutes(): Hono<AppEnv> {
             JSON.stringify(body.handoverChecklist),
             transferredAt,
             transferredAt ? user.id : null,
+            body.handoverStatus === 'transferred' ? (body.transferredToUserId ?? null) : null,
             nowIso,
             passportId,
             active.tenantId,
@@ -1080,7 +1102,10 @@ export function createPhase8PassportMediaRoutes(): Hono<AppEnv> {
           entityType: 'building_passport',
           entityId: passportId,
           correlationId: c.get('requestId'),
-          details: { handoverStatus: body.handoverStatus },
+          details: {
+            handoverStatus: body.handoverStatus,
+            ...(body.transferredToUserId ? { transferredToUserId: body.transferredToUserId } : {}),
+          },
           createdAt: nowIso,
         }),
       ];
@@ -1162,8 +1187,19 @@ export function createPhase8PassportMediaRoutes(): Hono<AppEnv> {
     let recipientMatches = false;
     if (grant.grantee_user_id) {
       recipientMatches = user.id === grant.grantee_user_id;
-    } else if (grant.grantee_email && user.email) {
-      recipientMatches = user.email.toLowerCase() === grant.grantee_email.toLowerCase();
+    } else if (grant.grantee_email) {
+      const normalizedGrantEmail = grant.grantee_email.trim().toLowerCase();
+      const verifiedContact = await db
+        .prepare(
+          `SELECT id FROM user_contacts
+           WHERE user_id = ?1 AND contact_type = 'email'
+             AND LOWER(contact_value) = ?2
+             AND verified_at IS NOT NULL AND revoked_at IS NULL
+           LIMIT 1`,
+        )
+        .bind(user.id, normalizedGrantEmail)
+        .first<{ id: string }>();
+      recipientMatches = Boolean(verifiedContact);
     }
     if (!recipientMatches) {
       throw new ApiHttpError(
@@ -1301,7 +1337,7 @@ export function createPhase8PassportMediaRoutes(): Hono<AppEnv> {
     '/media/register',
     requireAuth,
     requireCsrf,
-    requireTenantRole(MEDIA_UPLOAD_ROLES),
+    requireEntitledTenantRole(MEDIA_UPLOAD_ROLES),
     async (c) => {
       c.header('Cache-Control', 'no-store, private');
       const db = requireDb(c.env?.DB);
@@ -1313,15 +1349,39 @@ export function createPhase8PassportMediaRoutes(): Hono<AppEnv> {
         await verifyProjectAccess(db, active.tenantId, user.id, active.roleCode, body.projectId);
       }
 
-      if (
-        body.visibility !== 'tenant_internal' &&
-        (!body.consentRecorded || !body.consentPurpose)
-      ) {
-        throw new ApiHttpError(
-          422,
-          'MEDIA_CONSENT_REQUIRED',
-          'Explicit consent and consent purpose are required for customer or external media visibility.',
-        );
+      if (body.visibility !== 'tenant_internal') {
+        if (!body.consentRecorded || !body.consentPurpose) {
+          throw new ApiHttpError(
+            422,
+            'MEDIA_CONSENT_REQUIRED',
+            'Explicit consent and consent purpose are required for customer or external media visibility.',
+          );
+        }
+        const serverConsent = await db
+          .prepare(
+            `SELECT id, consent_scope, purpose, policy_version, withdrawn_at
+             FROM consent_records
+             WHERE tenant_id = ?1
+               AND purpose = ?2
+               AND withdrawn_at IS NULL
+             ORDER BY granted_at DESC
+             LIMIT 1`,
+          )
+          .bind(active.tenantId, body.consentPurpose)
+          .first<{
+            id: string;
+            consent_scope: string;
+            purpose: string;
+            policy_version: string;
+            withdrawn_at: string | null;
+          }>();
+        if (!serverConsent) {
+          throw new ApiHttpError(
+            422,
+            'MEDIA_CONSENT_NOT_VERIFIED',
+            'An active, non-withdrawn server consent record is required for externally visible media.',
+          );
+        }
       }
 
       const linked = await resolveAndVerifyLinkedMediaEntity(
@@ -1453,7 +1513,7 @@ export function createPhase8PassportMediaRoutes(): Hono<AppEnv> {
     '/ocr/receipt-draft',
     requireAuth,
     requireCsrf,
-    requireTenantRole(CONTRACTOR_ROLES),
+    requireEntitledTenantRole(CONTRACTOR_ROLES),
     async (c) => {
       c.header('Cache-Control', 'no-store, private');
       const db = requireDb(c.env?.DB);

@@ -32,7 +32,12 @@ import {
   verifyWorkerInTenant,
 } from '../lib/phase3-helpers.js';
 import { parseValidatedJson } from '../lib/validation.js';
-import { requireAuth, requireCsrf, requireTenantRole } from '../middleware/auth.js';
+import {
+  requireAuth,
+  requireCsrf,
+  requireTenantRole,
+  requireEntitledTenantRole,
+} from '../middleware/auth.js';
 import type { AppEnv } from '../types.js';
 
 function slugifyCategory(label: string): string {
@@ -343,7 +348,7 @@ export function createPhase3LedgerLabourRoutes(): Hono<AppEnv> {
     '/expense-categories',
     requireAuth,
     requireCsrf,
-    requireTenantRole(['contractor_owner', 'contractor_manager']),
+    requireEntitledTenantRole(['contractor_owner', 'contractor_manager']),
     async (c) => {
       const db = requireDb(c.env?.DB);
       const user = c.get('user')!;
@@ -556,7 +561,7 @@ export function createPhase3LedgerLabourRoutes(): Hono<AppEnv> {
     '/expenses',
     requireAuth,
     requireCsrf,
-    requireTenantRole([
+    requireEntitledTenantRole([
       'contractor_owner',
       'contractor_manager',
       'supervisor_engineer',
@@ -569,7 +574,7 @@ export function createPhase3LedgerLabourRoutes(): Hono<AppEnv> {
     '/projects/:projectId/expenses',
     requireAuth,
     requireCsrf,
-    requireTenantRole(['contractor_owner', 'contractor_manager', 'supervisor_engineer']),
+    requireEntitledTenantRole(['contractor_owner', 'contractor_manager', 'supervisor_engineer']),
     (c) => handleCreateExpense(c, c.req.param('projectId')),
   );
 
@@ -577,7 +582,7 @@ export function createPhase3LedgerLabourRoutes(): Hono<AppEnv> {
     '/expenses/:expenseId/reverse',
     requireAuth,
     requireCsrf,
-    requireTenantRole(['contractor_owner', 'contractor_manager', 'accountant']),
+    requireEntitledTenantRole(['contractor_owner', 'contractor_manager', 'accountant']),
     async (c) => {
       const db = requireDb(c.env?.DB);
       const user = c.get('user')!;
@@ -843,7 +848,7 @@ export function createPhase3LedgerLabourRoutes(): Hono<AppEnv> {
     '/projects/:projectId/payments',
     requireAuth,
     requireCsrf,
-    requireTenantRole(['contractor_owner', 'contractor_manager', 'accountant']),
+    requireEntitledTenantRole(['contractor_owner', 'contractor_manager', 'accountant']),
     async (c) => {
       const db = requireDb(c.env?.DB);
       const user = c.get('user')!;
@@ -971,7 +976,7 @@ export function createPhase3LedgerLabourRoutes(): Hono<AppEnv> {
     '/payments/:paymentId/transition',
     requireAuth,
     requireCsrf,
-    requireTenantRole(['contractor_owner', 'contractor_manager', 'accountant']),
+    requireEntitledTenantRole(['contractor_owner', 'contractor_manager', 'accountant']),
     async (c) => {
       const db = requireDb(c.env?.DB);
       const user = c.get('user')!;
@@ -1198,7 +1203,7 @@ export function createPhase3LedgerLabourRoutes(): Hono<AppEnv> {
     '/workers',
     requireAuth,
     requireCsrf,
-    requireTenantRole(['contractor_owner', 'contractor_manager']),
+    requireEntitledTenantRole(['contractor_owner', 'contractor_manager']),
     async (c) => {
       const db = requireDb(c.env?.DB);
       const user = c.get('user')!;
@@ -1276,7 +1281,7 @@ export function createPhase3LedgerLabourRoutes(): Hono<AppEnv> {
     '/workers/:workerId',
     requireAuth,
     requireCsrf,
-    requireTenantRole(['contractor_owner', 'contractor_manager']),
+    requireEntitledTenantRole(['contractor_owner', 'contractor_manager']),
     async (c) => {
       const db = requireDb(c.env?.DB);
       const user = c.get('user')!;
@@ -1474,7 +1479,7 @@ export function createPhase3LedgerLabourRoutes(): Hono<AppEnv> {
     '/projects/:projectId/attendance',
     requireAuth,
     requireCsrf,
-    requireTenantRole(['contractor_owner', 'contractor_manager', 'supervisor_engineer']),
+    requireEntitledTenantRole(['contractor_owner', 'contractor_manager', 'supervisor_engineer']),
     async (c) => {
       const db = requireDb(c.env?.DB);
       const user = c.get('user')!;
@@ -1633,7 +1638,7 @@ export function createPhase3LedgerLabourRoutes(): Hono<AppEnv> {
     '/attendance/:attendanceId/correct',
     requireAuth,
     requireCsrf,
-    requireTenantRole(['contractor_owner', 'contractor_manager']),
+    requireEntitledTenantRole(['contractor_owner', 'contractor_manager']),
     async (c) => {
       const db = requireDb(c.env?.DB);
       const user = c.get('user')!;
@@ -1859,7 +1864,7 @@ export function createPhase3LedgerLabourRoutes(): Hono<AppEnv> {
     '/wages/entries',
     requireAuth,
     requireCsrf,
-    requireTenantRole(['contractor_owner', 'contractor_manager', 'accountant']),
+    requireEntitledTenantRole(['contractor_owner', 'contractor_manager', 'accountant']),
     async (c) => {
       const db = requireDb(c.env?.DB);
       const user = c.get('user')!;
