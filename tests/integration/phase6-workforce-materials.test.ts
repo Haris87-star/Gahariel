@@ -231,6 +231,12 @@ describe('Phase 6 Workforce Scheduling, Leave, Saturday Settlements & MaterialPu
       me = await (
         await api('GET', '/api/v1/auth/me', { cookie })
       ).json<{ data: { csrfToken: string; user: { id: string } } }>();
+    } else {
+      await api('POST', '/api/v1/billing/trial/activate', {
+        cookie,
+        csrf: me.data.csrfToken,
+        body: { confirmedByUser: true },
+      });
     }
     return { cookie, csrf: me.data.csrfToken, userId: me.data.user.id };
   }
@@ -242,17 +248,11 @@ describe('Phase 6 Workforce Scheduling, Leave, Saturday Settlements & MaterialPu
       persist: { path: tmpDir },
     });
     db = proxy.env.DB;
-    for (const file of [
-      'db/migrations/0001_init.sql',
-      'db/migrations/0002_phase2_auth_and_guards.sql',
-      'db/migrations/0003_phase3_contractor_core.sql',
-      'db/migrations/0004_phase4_scopelock_profitguard.sql',
-      'db/migrations/0005_phase5_clientconnect_leadconnect.sql',
-      'db/migrations/0006_phase5_extensions.sql',
-      'db/migrations/0007_phase6_workforce_materialpulse.sql',
-      'db/migrations/0008_phase6_closure_guards.sql',
-    ]) {
-      await applySqlFile(db, path.resolve(file));
+    for (const file of fs
+      .readdirSync(path.resolve('db/migrations'))
+      .filter((f) => f.endsWith('.sql'))
+      .sort()) {
+      await applySqlFile(db, path.resolve('db/migrations', file));
     }
     env = {
       DB: db,
@@ -411,7 +411,7 @@ describe('Phase 6 Workforce Scheduling, Leave, Saturday Settlements & MaterialPu
     });
     supplierCookie = s1.cookie;
     supplierUserId = s1.userId;
-  });
+  }, 30_000);
 
   afterAll(async () => {
     await proxy.dispose();

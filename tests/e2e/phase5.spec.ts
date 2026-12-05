@@ -103,6 +103,13 @@ test.describe('Phase 5 ClientConnect, LeadConnect, Simplicity-First UX & Vision 
     await contractorPage.getByRole('checkbox').check();
     await contractorPage.getByRole('button', { name: /Open Workspace/i }).click();
     await contractorPage.waitForURL('**/app/contractor**', { timeout: 25_000 });
+    const meC = (await (await contractorPage.request.get('/api/v1/auth/me')).json()) as {
+      data: { csrfToken: string };
+    };
+    await contractorPage.request.post('/api/v1/billing/trial/activate', {
+      headers: { 'X-CSRF-Token': meC.data.csrfToken },
+      data: { confirmedByUser: true },
+    });
 
     // 3. Verify Simplicity-First Contractor Home + Progressive Disclosure + Mobile 390px audit
     await contractorPage.setViewportSize({ width: 390, height: 844 });

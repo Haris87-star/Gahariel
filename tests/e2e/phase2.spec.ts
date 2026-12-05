@@ -202,6 +202,13 @@ test.describe('Nirmaan Nexus Phase 2 WebAuthn, RBAC, Workspaces & Visual Audit',
     await contractorPage.getByRole('checkbox').check();
     await contractorPage.getByRole('button', { name: /Open Workspace/i }).click();
     await expect(contractorPage).toHaveURL(/\/app\/contractor$/);
+    const meC = (await (await contractorPage.request.get('/api/v1/auth/me')).json()) as {
+      data: { csrfToken: string };
+    };
+    await contractorPage.request.post('/api/v1/billing/trial/activate', {
+      headers: { 'X-CSRF-Token': meC.data.csrfToken },
+      data: { confirmedByUser: true },
+    });
 
     // Non-admin contractor accessing /app/admin sees Access Restricted cleanly
     await contractorPage.goto('/app/admin');

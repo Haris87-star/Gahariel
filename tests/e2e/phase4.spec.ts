@@ -68,6 +68,13 @@ test.describe('Nirmaan Nexus Phase 4 — ScopeLock, Contract Revisions, ProfitGu
     await pageA.getByRole('checkbox').check();
     await pageA.getByRole('button', { name: /Open Workspace/i }).click();
     await expect(pageA).toHaveURL(/\/app\/contractor$/);
+    const meA = (await (await pageA.request.get('/api/v1/auth/me')).json()) as {
+      data: { csrfToken: string };
+    };
+    await pageA.request.post('/api/v1/billing/trial/activate', {
+      headers: { 'X-CSRF-Token': meA.data.csrfToken },
+      data: { confirmedByUser: true },
+    });
 
     // 2. Create Site + Invite Customer + Create & Finalize SmartContract v1 (Rs 10,00,000)
     await pageA.getByLabel(/Site code/i).fill('SL-01');

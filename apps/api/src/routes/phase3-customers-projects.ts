@@ -6,8 +6,12 @@ import {
   milestoneUpdateSchema,
   projectUpdateSchema,
 } from '@nirmaan/schemas';
-import { calculateProjectProgress } from '@nirmaan/domain';
+import { ACTIVE_QUOTA_CONSUMING_PROJECT_STATUSES, calculateProjectProgress } from '@nirmaan/domain';
 import { ApiHttpError, buildAuditInsert, executeAtomicBatch, requireDb } from '../lib/d1.js';
+import {
+  assertTenantWriteEntitled,
+  prepareProjectQuotaReservationStatements,
+} from '../lib/entitlement-service.js';
 import {
   computeFinancialSummaryForScope,
   getProjectMilestoneProgress,
@@ -793,6 +797,30 @@ export function createPhase3CustomersProjectsRoutes(): Hono<AppEnv> {
       }
 
       const nowIso = new Date().toISOString();
+      const quotaStatuses = new Set<string>(ACTIVE_QUOTA_CONSUMING_PROJECT_STATUSES);
+      const isReopeningQuota =
+        body.status !== undefined &&
+        quotaStatuses.has(body.status) &&
+        !quotaStatuses.has(existing.status);
+
+      const extraQuotaStmts: D1PreparedStatement[] = [];
+      if (isReopeningQuota) {
+        const reservation = await prepareProjectQuotaReservationStatements(db, {
+          tenantId: active.tenantId,
+          userId: user.id,
+          route: `/api/v1/projects/${projectId}`,
+          nowIso,
+        });
+        extraQuotaStmts.push(...reservation.statements);
+      } else {
+        await assertTenantWriteEntitled(db, {
+          tenantId: active.tenantId,
+          userId: user.id,
+          route: `/api/v1/projects/${projectId}`,
+          nowIso,
+        });
+      }
+
       const nextVersion = body.expectedVersion + 1;
       const nextArchivedAt =
         body.archive === true
@@ -802,6 +830,7 @@ export function createPhase3CustomersProjectsRoutes(): Hono<AppEnv> {
             : existing.archived_at;
 
       await executeAtomicBatch(db, [
+        ...extraQuotaStmts,
         db
           .prepare(
             `INSERT INTO entity_version_locks (entity_type, entity_id, version_number, locked_at)

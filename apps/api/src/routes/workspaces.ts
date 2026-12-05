@@ -11,6 +11,7 @@ import {
 import { setSessionCookie } from '../lib/cookies.js';
 import { randomTokenBase64Url, sha256Hex, slugifyBusinessName } from '../lib/crypto.js';
 import { ApiHttpError, buildAuditInsert, executeAtomicBatch, requireDb } from '../lib/d1.js';
+import { prepareProjectQuotaReservationStatements } from '../lib/entitlement-service.js';
 import { parsePagination, verifyCustomerInTenant } from '../lib/phase3-helpers.js';
 import { parseValidatedJson } from '../lib/validation.js';
 import {
@@ -626,7 +627,15 @@ export function createWorkspaceRoutes(): Hono<AppEnv> {
         await verifyCustomerInTenant(db, active.tenantId, body.customerId);
       }
 
+      const quotaReservation = await prepareProjectQuotaReservationStatements(db, {
+        tenantId: active.tenantId,
+        userId: user.id,
+        route: '/api/v1/projects',
+        nowIso,
+      });
+
       await executeAtomicBatch(db, [
+        ...quotaReservation.statements,
         db
           .prepare(
             `INSERT INTO projects

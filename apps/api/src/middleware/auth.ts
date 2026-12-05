@@ -221,6 +221,8 @@ export const requireRecentAuth: MiddlewareHandler<AppEnv> = async (c, next) => {
   const recentMs = Date.parse(session.recentAuthAt);
   if (
     session.authMethod === 'recovery_code' ||
+    session.authMethod === 'otp_sms' ||
+    session.authMethod === 'otp_email' ||
     Number.isNaN(recentMs) ||
     Date.now() - recentMs > RECENT_AUTH_MAX_AGE_SECONDS * 1000
   ) {
@@ -235,8 +237,16 @@ export const requireRecentAuth: MiddlewareHandler<AppEnv> = async (c, next) => {
 
 export const requirePlatformAdmin: MiddlewareHandler<AppEnv> = async (c, next) => {
   const user = c.get('user');
-  if (!user) {
+  const session = c.get('session');
+  if (!user || !session) {
     throw new ApiHttpError(401, 'UNAUTHENTICATED', 'Authentication is required.');
+  }
+  if (session.authMethod === 'otp_sms' || session.authMethod === 'otp_email') {
+    throw new ApiHttpError(
+      403,
+      'OTP_SESSION_NOT_PERMITTED',
+      'OTP-only sessions cannot access Founder Command Centre or privileged operations.',
+    );
   }
   if (!user.isPlatformAdmin) {
     throw new ApiHttpError(

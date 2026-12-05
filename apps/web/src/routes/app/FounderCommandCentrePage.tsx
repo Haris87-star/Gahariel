@@ -21,6 +21,7 @@ import { humanizeRole, humanizeStatus } from '../../i18n/statusLabels.js';
 import { useAuth } from '../../state/AuthContext.js';
 import { usePreferences } from '../../state/PreferencesContext.js';
 import { AuthenticatedShell } from './AppShellGuards.js';
+import { FounderPhase9Controls } from './FounderPhase9Controls.js';
 
 const adminOverviewSchema = z.object({
   registeredBusinesses: z.number(),
@@ -599,6 +600,13 @@ export default function FounderCommandCentrePage() {
                 </div>
               </SurfaceCard>
             </section>
+
+            <FounderPhase9Controls
+              onStepUpRequired={async () => {
+                await performStepUpReauth();
+                return true;
+              }}
+            />
 
             <section className="space-y-3">
               <h2 className="font-editorial text-2xl font-semibold text-[#F1EDE6]">

@@ -57,133 +57,149 @@ interface PassportRow {
   updated_at: string;
 }
 
-async function verifyLinkedMediaEntityExists(
+async function resolveAndVerifyLinkedMediaEntity(
   db: D1Database,
   tenantId: string,
   projectId: string | null,
   linkedEntityType: string,
   linkedEntityId: string,
-): Promise<boolean> {
+): Promise<{ exists: boolean; resolvedProjectId: string | null }> {
   switch (linkedEntityType) {
     case 'hidden_work': {
       const row = projectId
         ? await db
             .prepare(
-              `SELECT id FROM hidden_work_records WHERE id = ? AND tenant_id = ? AND project_id = ?`,
+              `SELECT id, project_id FROM hidden_work_records WHERE id = ? AND tenant_id = ? AND project_id = ?`,
             )
             .bind(linkedEntityId, tenantId, projectId)
-            .first<{ id: string }>()
+            .first<{ id: string; project_id: string }>()
         : await db
-            .prepare(`SELECT id FROM hidden_work_records WHERE id = ? AND tenant_id = ?`)
+            .prepare(
+              `SELECT id, project_id FROM hidden_work_records WHERE id = ? AND tenant_id = ?`,
+            )
             .bind(linkedEntityId, tenantId)
-            .first<{ id: string }>();
-      return Boolean(row);
+            .first<{ id: string; project_id: string }>();
+      return { exists: Boolean(row), resolvedProjectId: row?.project_id ?? projectId };
     }
     case 'inspection': {
       const row = projectId
         ? await db
-            .prepare(`SELECT id FROM inspections WHERE id = ? AND tenant_id = ? AND project_id = ?`)
+            .prepare(
+              `SELECT id, project_id FROM inspections WHERE id = ? AND tenant_id = ? AND project_id = ?`,
+            )
             .bind(linkedEntityId, tenantId, projectId)
-            .first<{ id: string }>()
+            .first<{ id: string; project_id: string }>()
         : await db
-            .prepare(`SELECT id FROM inspections WHERE id = ? AND tenant_id = ?`)
+            .prepare(`SELECT id, project_id FROM inspections WHERE id = ? AND tenant_id = ?`)
             .bind(linkedEntityId, tenantId)
-            .first<{ id: string }>();
-      return Boolean(row);
+            .first<{ id: string; project_id: string }>();
+      return { exists: Boolean(row), resolvedProjectId: row?.project_id ?? projectId };
     }
     case 'passport_entry': {
       const row = projectId
         ? await db
             .prepare(
-              `SELECT pe.id FROM passport_entries pe
+              `SELECT pe.id, bp.project_id FROM passport_entries pe
                INNER JOIN building_passports bp ON bp.id = pe.passport_id AND bp.tenant_id = pe.tenant_id
                WHERE pe.id = ? AND pe.tenant_id = ? AND bp.project_id = ?`,
             )
             .bind(linkedEntityId, tenantId, projectId)
-            .first<{ id: string }>()
+            .first<{ id: string; project_id: string }>()
         : await db
-            .prepare(`SELECT id FROM passport_entries WHERE id = ? AND tenant_id = ?`)
+            .prepare(
+              `SELECT pe.id, bp.project_id FROM passport_entries pe
+               INNER JOIN building_passports bp ON bp.id = pe.passport_id AND bp.tenant_id = pe.tenant_id
+               WHERE pe.id = ? AND pe.tenant_id = ?`,
+            )
             .bind(linkedEntityId, tenantId)
-            .first<{ id: string }>();
-      return Boolean(row);
+            .first<{ id: string; project_id: string }>();
+      return { exists: Boolean(row), resolvedProjectId: row?.project_id ?? projectId };
     }
     case 'warranty': {
       const row = projectId
         ? await db
             .prepare(
-              `SELECT pw.id FROM passport_warranties pw
+              `SELECT pw.id, bp.project_id FROM passport_warranties pw
                INNER JOIN building_passports bp ON bp.id = pw.passport_id AND bp.tenant_id = pw.tenant_id
                WHERE pw.id = ? AND pw.tenant_id = ? AND bp.project_id = ?`,
             )
             .bind(linkedEntityId, tenantId, projectId)
-            .first<{ id: string }>()
+            .first<{ id: string; project_id: string }>()
         : await db
-            .prepare(`SELECT id FROM passport_warranties WHERE id = ? AND tenant_id = ?`)
+            .prepare(
+              `SELECT pw.id, bp.project_id FROM passport_warranties pw
+               INNER JOIN building_passports bp ON bp.id = pw.passport_id AND bp.tenant_id = pw.tenant_id
+               WHERE pw.id = ? AND pw.tenant_id = ?`,
+            )
             .bind(linkedEntityId, tenantId)
-            .first<{ id: string }>();
-      return Boolean(row);
+            .first<{ id: string; project_id: string }>();
+      return { exists: Boolean(row), resolvedProjectId: row?.project_id ?? projectId };
     }
     case 'site_progress': {
       const row = projectId
         ? await db
             .prepare(
-              `SELECT id FROM project_updates WHERE id = ? AND tenant_id = ? AND project_id = ?`,
+              `SELECT id, project_id FROM project_updates WHERE id = ? AND tenant_id = ? AND project_id = ?`,
             )
             .bind(linkedEntityId, tenantId, projectId)
-            .first<{ id: string }>()
+            .first<{ id: string; project_id: string }>()
         : await db
-            .prepare(`SELECT id FROM project_updates WHERE id = ? AND tenant_id = ?`)
+            .prepare(`SELECT id, project_id FROM project_updates WHERE id = ? AND tenant_id = ?`)
             .bind(linkedEntityId, tenantId)
-            .first<{ id: string }>();
-      return Boolean(row);
+            .first<{ id: string; project_id: string }>();
+      return { exists: Boolean(row), resolvedProjectId: row?.project_id ?? projectId };
     }
     case 'worker_profile': {
       const row = await db
         .prepare(`SELECT id FROM worker_profiles WHERE id = ? AND tenant_id = ?`)
         .bind(linkedEntityId, tenantId)
         .first<{ id: string }>();
-      return Boolean(row);
+      return { exists: Boolean(row), resolvedProjectId: projectId };
     }
     case 'supplier_challan': {
       const row = projectId
         ? await db
             .prepare(
-              `SELECT id FROM supplier_purchases WHERE id = ? AND tenant_id = ? AND (project_id = ? OR project_id IS NULL)`,
+              `SELECT id, project_id FROM supplier_purchases WHERE id = ? AND tenant_id = ? AND (project_id = ? OR project_id IS NULL)`,
             )
             .bind(linkedEntityId, tenantId, projectId)
-            .first<{ id: string }>()
+            .first<{ id: string; project_id: string | null }>()
         : await db
-            .prepare(`SELECT id FROM supplier_purchases WHERE id = ? AND tenant_id = ?`)
+            .prepare(`SELECT id, project_id FROM supplier_purchases WHERE id = ? AND tenant_id = ?`)
             .bind(linkedEntityId, tenantId)
-            .first<{ id: string }>();
-      return Boolean(row);
+            .first<{ id: string; project_id: string | null }>();
+      return { exists: Boolean(row), resolvedProjectId: row?.project_id ?? projectId };
     }
     case 'receipt_ocr': {
       const ocrRow = projectId
         ? await db
             .prepare(
-              `SELECT id FROM ocr_drafts WHERE id = ? AND tenant_id = ? AND (project_id = ? OR project_id IS NULL)`,
+              `SELECT id, project_id FROM ocr_drafts WHERE id = ? AND tenant_id = ? AND (project_id = ? OR project_id IS NULL)`,
             )
             .bind(linkedEntityId, tenantId, projectId)
-            .first<{ id: string }>()
+            .first<{ id: string; project_id: string | null }>()
         : await db
-            .prepare(`SELECT id FROM ocr_drafts WHERE id = ? AND tenant_id = ?`)
+            .prepare(`SELECT id, project_id FROM ocr_drafts WHERE id = ? AND tenant_id = ?`)
             .bind(linkedEntityId, tenantId)
-            .first<{ id: string }>();
-      if (ocrRow) return true;
+            .first<{ id: string; project_id: string | null }>();
+      if (ocrRow) {
+        return { exists: true, resolvedProjectId: ocrRow.project_id ?? projectId };
+      }
       const expRow = projectId
         ? await db
-            .prepare(`SELECT id FROM expenses WHERE id = ? AND tenant_id = ? AND project_id = ?`)
+            .prepare(
+              `SELECT id, project_id FROM expenses WHERE id = ? AND tenant_id = ? AND project_id = ?`,
+            )
             .bind(linkedEntityId, tenantId, projectId)
-            .first<{ id: string }>()
+            .first<{ id: string; project_id: string | null }>()
         : await db
-            .prepare(`SELECT id FROM expenses WHERE id = ? AND tenant_id = ?`)
+            .prepare(`SELECT id, project_id FROM expenses WHERE id = ? AND tenant_id = ?`)
             .bind(linkedEntityId, tenantId)
-            .first<{ id: string }>();
-      return Boolean(expRow);
+            .first<{ id: string; project_id: string | null }>();
+      return { exists: Boolean(expRow), resolvedProjectId: expRow?.project_id ?? projectId };
     }
     default:
-      return false;
+      return { exists: false, resolvedProjectId: null };
   }
 }
 
@@ -1308,19 +1324,24 @@ export function createPhase8PassportMediaRoutes(): Hono<AppEnv> {
         );
       }
 
-      const linkedExists = await verifyLinkedMediaEntityExists(
+      const linked = await resolveAndVerifyLinkedMediaEntity(
         db,
         active.tenantId,
         body.projectId ?? null,
         body.linkedEntityType,
         body.linkedEntityId,
       );
-      if (!linkedExists) {
+      if (!linked.exists) {
         throw new ApiHttpError(
           404,
           'LINKED_ENTITY_NOT_FOUND',
           'Linked target record does not exist in this tenant/project scope.',
         );
+      }
+
+      const resolvedProjectId = linked.resolvedProjectId ?? body.projectId ?? null;
+      if (resolvedProjectId && !body.projectId) {
+        await verifyProjectAccess(db, active.tenantId, user.id, active.roleCode, resolvedProjectId);
       }
 
       if (!body.contentBase64) {
@@ -1377,7 +1398,7 @@ export function createPhase8PassportMediaRoutes(): Hono<AppEnv> {
           .bind(
             mediaId,
             active.tenantId,
-            body.projectId ?? null,
+            resolvedProjectId,
             storageKey,
             body.mimeType,
             byteLength,

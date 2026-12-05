@@ -256,14 +256,12 @@ describe('Phase 2 D1 Migrations, Concurrency Triggers, WebAuthn Auth & Multi-Ten
       persist: { path: tmpDir },
     });
     db = proxy.env.DB;
-    await applySqlFile(db, path.resolve('db/migrations/0001_init.sql'));
-    await applySqlFile(db, path.resolve('db/migrations/0002_phase2_auth_and_guards.sql'));
-    await applySqlFile(db, path.resolve('db/migrations/0003_phase3_contractor_core.sql'));
-    await applySqlFile(db, path.resolve('db/migrations/0004_phase4_scopelock_profitguard.sql'));
-    await applySqlFile(db, path.resolve('db/migrations/0005_phase5_clientconnect_leadconnect.sql'));
-    await applySqlFile(db, path.resolve('db/migrations/0006_phase5_extensions.sql'));
-    await applySqlFile(db, path.resolve('db/migrations/0007_phase6_workforce_materialpulse.sql'));
-    await applySqlFile(db, path.resolve('db/migrations/0008_phase6_closure_guards.sql'));
+    for (const file of fs
+      .readdirSync(path.resolve('db/migrations'))
+      .filter((f) => f.endsWith('.sql'))
+      .sort()) {
+      await applySqlFile(db, path.resolve('db/migrations', file));
+    }
 
     env = {
       DB: db,
@@ -328,7 +326,7 @@ describe('Phase 2 D1 Migrations, Concurrency Triggers, WebAuthn Auth & Multi-Ten
         `SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%'`,
       )
       .all<{ name: string }>();
-    expect(tables.results.length).toBe(74);
+    expect(tables.results.length).toBe(107);
   });
 
   it('blocks duplicate/cross-tenant project membership FK via trigger and composite key', async () => {
@@ -452,6 +450,12 @@ describe('Phase 2 D1 Migrations, Concurrency Triggers, WebAuthn Auth & Multi-Ten
     const regAVerJson = await regAVer.json<{ data: { activeTenantId: string } }>();
     contractorATenantId = regAVerJson.data.activeTenantId;
     contractorACsrf = await getCsrf(contractorACookie);
+    await api('/api/v1/billing/trial/activate', {
+      method: 'POST',
+      cookie: contractorACookie,
+      csrfToken: contractorACsrf,
+      body: { confirmedByUser: true },
+    });
 
     // Contractor B registers + creates Business B + Project B
     const regBOpt = await api('/api/v1/auth/register/options', {
@@ -479,6 +483,12 @@ describe('Phase 2 D1 Migrations, Concurrency Triggers, WebAuthn Auth & Multi-Ten
     const regBVerJson = await regBVer.json<{ data: { activeTenantId: string } }>();
     contractorBTenantId = regBVerJson.data.activeTenantId;
     contractorBCsrf = await getCsrf(contractorBCookie);
+    await api('/api/v1/billing/trial/activate', {
+      method: 'POST',
+      cookie: contractorBCookie,
+      csrfToken: contractorBCsrf,
+      body: { confirmedByUser: true },
+    });
 
     // Missing CSRF header rejected on mutating route
     const noCsrf = await api('/api/v1/projects', {

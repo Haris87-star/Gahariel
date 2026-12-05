@@ -1,4 +1,4 @@
-const SHELL_CACHE = 'nn-app-shell-v4';
+const SHELL_CACHE = 'nn-app-shell-v5';
 const APP_SHELL_URLS = [
   '/',
   '/manifest.webmanifest',

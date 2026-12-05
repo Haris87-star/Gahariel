@@ -15,6 +15,7 @@ import {
 } from '@nirmaan/domain';
 import { sha256Hex } from '../lib/crypto.js';
 import { ApiHttpError, buildAuditInsert, executeAtomicBatch, requireDb } from '../lib/d1.js';
+import { prepareProjectQuotaReservationStatements } from '../lib/entitlement-service.js';
 import {
   buildIdempotencyInsert,
   parsePagination,
@@ -649,7 +650,15 @@ export function createPhase5StudioBidsRoutes(): Hono<AppEnv> {
         },
       };
 
+      const quotaReservation = await prepareProjectQuotaReservationStatements(db, {
+        tenantId: active.tenantId,
+        userId: user.id,
+        route: endpoint,
+        nowIso,
+      });
+
       const batch: D1PreparedStatement[] = [
+        ...quotaReservation.statements,
         db
           .prepare(
             `INSERT INTO competitive_quotes

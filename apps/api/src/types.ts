@@ -13,6 +13,8 @@ export interface ApiBindings {
   TESTER_ACCESS_CODE_SHA256?: string;
   FOUNDER_BOOTSTRAP_TOKEN_SHA256?: string;
   FOUNDER_BOOTSTRAP_EXPIRES_AT?: string;
+  OTP_CHANNEL_MODE?: string;
+  OTP_PEPPER_SECRET?: string;
   ASSETS?: Fetcher;
   DB?: D1Database;
 }
@@ -21,7 +23,7 @@ export interface SessionContext {
   id: string;
   userId: string;
   activeTenantId: string | null;
-  authMethod: 'passkey' | 'recovery_code' | 'bootstrap' | 'invite_enroll';
+  authMethod: 'passkey' | 'recovery_code' | 'bootstrap' | 'invite_enroll' | 'otp_sms' | 'otp_email';
   recentAuthAt: string;
   idleExpiresAt: string;
   expiresAt: string;

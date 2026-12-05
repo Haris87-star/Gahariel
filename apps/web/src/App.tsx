@@ -18,6 +18,7 @@ const DEV_PREVIEWS_BUNDLED =
 const SystemStatusPage = lazy(() => import('./routes/SystemStatusPage.js'));
 const PublicBusinessProfilePage = lazy(() => import('./routes/PublicBusinessProfilePage.js'));
 const FounderVisionPage = lazy(() => import('./routes/FounderVisionPage.js'));
+const InstallGuidePage = lazy(() => import('./routes/InstallGuidePage.js'));
 
 // Phase 2 Auth & Onboarding Routes
 const LoginPage = lazy(() => import('./routes/auth/LoginPage.js'));
@@ -67,6 +68,7 @@ const BuildingPassportPage = lazy(() => import('./routes/app/BuildingPassportPag
 const ContractorLeadConnectPage = lazy(() => import('./routes/app/ContractorLeadConnectPage.js'));
 const NotificationsPage = lazy(() => import('./routes/app/NotificationsPage.js'));
 const SecuritySettingsPage = lazy(() => import('./routes/app/SecuritySettingsPage.js'));
+const CommercialPrivacyHubPage = lazy(() => import('./routes/app/CommercialPrivacyHubPage.js'));
 const CustomerWorkspacePage = lazy(() =>
   import('./routes/app/CustomerWorkspacePages.js').then((m) => ({ default: m.CustomerHomePage })),
 );
@@ -165,6 +167,7 @@ export function AppRoutes() {
         <Route path="/about" element={<FounderVisionPage />} />
         <Route path="/b/:tenantSlug" element={<PublicBusinessProfilePage />} />
         <Route path="/system-status" element={<SystemStatusPage />} />
+        <Route path="/install" element={<InstallGuidePage />} />
 
         {/* Auth & Onboarding */}
         <Route path="/login" element={<LoginPage />} />
@@ -231,6 +234,7 @@ export function AppRoutes() {
           <Route path="/app/supplier" element={<SupplierWorkspacePage />} />
           <Route path="/app/accountant" element={<AccountantWorkspacePage />} />
           <Route path="/app/security" element={<SecuritySettingsPage />} />
+          <Route path="/app/commercial-privacy" element={<CommercialPrivacyHubPage />} />
         </Route>
 
         {/* Isolated Founder Command Centre */}

@@ -1,0 +1,209 @@
+import {
+  resolveEffectiveEntitlement,
+  type EffectiveEntitlementResult,
+  type EntitlementSnapshotInput,
+} from '@nirmaan/domain';
+import type { BillingChannel, EntitlementState, PlanCode } from '@nirmaan/schemas';
+import { ApiHttpError } from './d1.js';
+import { recordSecurityEvent } from './security-events.js';
+
+export interface SubscriptionEntitlementRow {
+  id: string;
+  tenant_id: string;
+  plan_code: PlanCode;
+  plan_version: number;
+  entitlement_state: EntitlementState;
+  is_lifetime_complimentary: number;
+  active_project_limit: number | null;
+  trial_started_at: string | null;
+  trial_ends_at: string | null;
+  current_period_start: string | null;
+  current_period_end: string | null;
+  grace_ends_at: string | null;
+  autopay_enabled: number;
+  autopay_cancelled_at: string | null;
+  billing_channel: BillingChannel;
+  provider_subscription_id: string | null;
+  granted_by_user_id: string | null;
+  grant_reason: string | null;
+  policy_effective_at: string;
+  version: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface LoadedTenantEntitlement {
+  row: SubscriptionEntitlementRow | null;
+  effective: EffectiveEntitlementResult;
+  activeProjectCount: number;
+  trialAlreadyUsed: boolean;
+}
+
+export async function loadTenantEntitlement(
+  db: D1Database,
+  tenantId: string,
+  nowIso = new Date().toISOString(),
+): Promise<LoadedTenantEntitlement> {
+  const [entRow, tenantRow, activeCountRow, trialHistRow] = await Promise.all([
+    db
+      .prepare(`SELECT * FROM subscription_entitlements WHERE tenant_id = ?`)
+      .bind(tenantId)
+      .first<SubscriptionEntitlementRow>(),
+    db
+      .prepare(`SELECT status FROM tenants WHERE id = ?`)
+      .bind(tenantId)
+      .first<{ status: 'active' | 'suspended' | 'pending_deletion' }>(),
+    db
+      .prepare(
+        `SELECT COUNT(*) AS cnt FROM projects
+         WHERE tenant_id = ? AND status IN ('planning', 'active', 'on_hold')`,
+      )
+      .bind(tenantId)
+      .first<{ cnt: number }>(),
+    db
+      .prepare(`SELECT tenant_id FROM subscription_trial_history WHERE tenant_id = ?`)
+      .bind(tenantId)
+      .first<{ tenant_id: string }>(),
+  ]);
+
+  const activeProjectCount = Number(activeCountRow?.cnt ?? 0);
+  const snapshot: EntitlementSnapshotInput | null = entRow
+    ? {
+        planCode: entRow.plan_code,
+        entitlementState: entRow.entitlement_state,
+        isLifetimeComplimentary: entRow.is_lifetime_complimentary === 1,
+        activeProjectLimit: entRow.active_project_limit,
+        trialEndsAt: entRow.trial_ends_at,
+        currentPeriodEnd: entRow.current_period_end,
+        graceEndsAt: entRow.grace_ends_at,
+        autopayEnabled: entRow.autopay_enabled === 1,
+        autopayCancelledAt: entRow.autopay_cancelled_at,
+        tenantStatus: tenantRow?.status ?? 'active',
+      }
+    : null;
+
+  const effective = resolveEffectiveEntitlement(snapshot, activeProjectCount, nowIso);
+  return {
+    row: entRow ?? null,
+    effective,
+    activeProjectCount,
+    trialAlreadyUsed: Boolean(trialHistRow),
+  };
+}
+
+/**
+ * Enforces server-authoritative write entitlement (trial / paid / complimentary / grace).
+ * Expired, unentitled, or suspended tenants retain read-only, export, privacy, and security access.
+ */
+export async function assertTenantWriteEntitled(
+  db: D1Database,
+  params: {
+    tenantId: string;
+    userId: string;
+    route: string;
+    nowIso?: string;
+  },
+): Promise<LoadedTenantEntitlement> {
+  const nowIso = params.nowIso ?? new Date().toISOString();
+  const loaded = await loadTenantEntitlement(db, params.tenantId, nowIso);
+  if (!loaded.effective.canWriteMutations) {
+    await recordSecurityEvent(db, {
+      eventType: 'ENTITLEMENT_WRITE_BLOCKED',
+      severity: 'warn',
+      tenantId: params.tenantId,
+      actorUserId: params.userId,
+      route: params.route,
+      details: {
+        effectiveState: loaded.effective.effectiveState,
+        planCode: loaded.effective.planCode,
+      },
+      createdAt: nowIso,
+    });
+    throw new ApiHttpError(
+      403,
+      'FEATURE_NOT_ENTITLED',
+      'An active trial, subscription, or authorized entitlement is required for this action.',
+      {
+        messageKn: 'ಈ ಕ್ರಿಯೆಗೆ ಸಕ್ರಿಯ ಪ್ರಾಯೋಗಿಕ ಅವಧಿ, ಚಂದಾದಾರಿಕೆ ಅಥವಾ ಅಧಿಕೃತ ಅನುಮತಿ ಅಗತ್ಯವಿದೆ.',
+        details: {
+          effective_state: loaded.effective.effectiveState,
+          requires_renewal: loaded.effective.requiresRenewal,
+        },
+      },
+    );
+  }
+  return loaded;
+}
+
+/**
+ * Atomically reserves an active project quota slot inside the caller's executeAtomicBatch.
+ * Uses entity_version_locks ('subscription_quota') so two concurrent creations at (N-1)/N
+ * cannot both succeed.
+ */
+export async function prepareProjectQuotaReservationStatements(
+  db: D1Database,
+  params: {
+    tenantId: string;
+    userId: string;
+    route: string;
+    nowIso?: string;
+  },
+): Promise<{
+  statements: D1PreparedStatement[];
+  loaded: LoadedTenantEntitlement;
+}> {
+  const nowIso = params.nowIso ?? new Date().toISOString();
+  const loaded = await assertTenantWriteEntitled(db, {
+    tenantId: params.tenantId,
+    userId: params.userId,
+    route: params.route,
+    nowIso,
+  });
+
+  if (!loaded.effective.canCreateOrReactivateProject || !loaded.row) {
+    await recordSecurityEvent(db, {
+      eventType: 'PROJECT_QUOTA_EXCEEDED',
+      severity: 'warn',
+      tenantId: params.tenantId,
+      actorUserId: params.userId,
+      route: params.route,
+      details: {
+        activeProjectCount: loaded.activeProjectCount,
+        activeProjectLimit: loaded.effective.activeProjectLimit,
+      },
+      createdAt: nowIso,
+    });
+    throw new ApiHttpError(
+      403,
+      'PROJECT_QUOTA_EXCEEDED',
+      'Active project limit reached for your current plan. Complete a project or upgrade to add more.',
+      {
+        messageKn:
+          'ನಿಮ್ಮ ಪ್ರಸ್ತುತ ಯೋಜನೆಯ ಸಕ್ರಿಯ ಯೋಜನೆಗಳ ಮಿತಿ ಪೂರ್ಣಗೊಂಡಿದೆ. ಹೊಸದನ್ನು ಸೇರಿಸಲು ಒಂದು ಯೋಜನೆಯನ್ನು ಪೂರ್ಣಗೊಳಿಸಿ ಅಥವಾ ನವೀಕರಿಸಿ.',
+        details: {
+          active_project_count: loaded.activeProjectCount,
+          active_project_limit: loaded.effective.activeProjectLimit,
+          over_limit_mode: loaded.effective.overLimitMode,
+        },
+      },
+    );
+  }
+
+  const statements: D1PreparedStatement[] = [
+    db
+      .prepare(
+        `INSERT INTO subscription_entitlement_version_locks (tenant_id, version_number, locked_at)
+         VALUES (?, ?, ?)`,
+      )
+      .bind(params.tenantId, loaded.row.version, nowIso),
+    db
+      .prepare(
+        `UPDATE subscription_entitlements
+         SET version = version + 1, updated_at = ?
+         WHERE tenant_id = ? AND version = ?`,
+      )
+      .bind(nowIso, params.tenantId, loaded.row.version),
+  ];
+
+  return { statements, loaded };
+}

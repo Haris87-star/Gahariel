@@ -11,6 +11,10 @@ import {
   type LeadWorkflowStatus,
 } from '@nirmaan/domain';
 import { ApiHttpError, buildAuditInsert, executeAtomicBatch, requireDb } from '../lib/d1.js';
+import {
+  assertTenantWriteEntitled,
+  prepareProjectQuotaReservationStatements,
+} from '../lib/entitlement-service.js';
 import { buildNotificationInsert, listTenantManagerUserIds } from '../lib/notifications.js';
 import {
   buildIdempotencyInsert,
@@ -894,6 +898,23 @@ export function createPhase5LeadConnectRoutes(): Hono<AppEnv> {
       };
 
       const batch: D1PreparedStatement[] = [];
+      if (projectId) {
+        const quotaReservation = await prepareProjectQuotaReservationStatements(db, {
+          tenantId: active.tenantId,
+          userId: user.id,
+          route: endpoint,
+          nowIso,
+        });
+        batch.push(...quotaReservation.statements);
+      } else {
+        await assertTenantWriteEntitled(db, {
+          tenantId: active.tenantId,
+          userId: user.id,
+          route: endpoint,
+          nowIso,
+        });
+      }
+
       if (needsNewCustomer) {
         batch.push(
           db

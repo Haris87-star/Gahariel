@@ -74,6 +74,13 @@ test.describe('Nirmaan Nexus Phase 3 — Contractor Business Core E2E, Visual & 
     await pageA.getByRole('checkbox').check();
     await pageA.getByRole('button', { name: /Open Workspace/i }).click();
     await expect(pageA).toHaveURL(/\/app\/contractor$/);
+    const meA = (await (await pageA.request.get('/api/v1/auth/me')).json()) as {
+      data: { csrfToken: string };
+    };
+    await pageA.request.post('/api/v1/billing/trial/activate', {
+      headers: { 'X-CSRF-Token': meA.data.csrfToken },
+      data: { confirmedByUser: true },
+    });
 
     // 2. Customer Directory (No Login Required)
     await pageA.goto('/app/contractor/customers');

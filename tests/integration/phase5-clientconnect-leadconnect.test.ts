@@ -246,6 +246,12 @@ describe('Phase 5 ClientConnect & LeadConnect — Real D1 Scenarios A-N & Securi
       expect(acc.status).toBe(200);
       cookie = extractSessionCookie(acc);
       me = await getMe(cookie);
+    } else {
+      await api('POST', '/api/v1/billing/trial/activate', {
+        cookie,
+        csrf: me.data.csrfToken,
+        body: { confirmedByUser: true },
+      });
     }
 
     return { cookie, csrf: me.data.csrfToken, userId: me.data.user.id };
@@ -258,14 +264,12 @@ describe('Phase 5 ClientConnect & LeadConnect — Real D1 Scenarios A-N & Securi
       persist: { path: tmpDir },
     });
     db = proxy.env.DB;
-    await applySqlFile(db, path.resolve('db/migrations/0001_init.sql'));
-    await applySqlFile(db, path.resolve('db/migrations/0002_phase2_auth_and_guards.sql'));
-    await applySqlFile(db, path.resolve('db/migrations/0003_phase3_contractor_core.sql'));
-    await applySqlFile(db, path.resolve('db/migrations/0004_phase4_scopelock_profitguard.sql'));
-    await applySqlFile(db, path.resolve('db/migrations/0005_phase5_clientconnect_leadconnect.sql'));
-    await applySqlFile(db, path.resolve('db/migrations/0006_phase5_extensions.sql'));
-    await applySqlFile(db, path.resolve('db/migrations/0007_phase6_workforce_materialpulse.sql'));
-    await applySqlFile(db, path.resolve('db/migrations/0008_phase6_closure_guards.sql'));
+    for (const file of fs
+      .readdirSync(path.resolve('db/migrations'))
+      .filter((f) => f.endsWith('.sql'))
+      .sort()) {
+      await applySqlFile(db, path.resolve('db/migrations', file));
+    }
 
     env = {
       DB: db,

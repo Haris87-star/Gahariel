@@ -73,6 +73,10 @@ test.describe('Phase 8 Site Intelligence, HiddenWorks & BuildingLife E2E', () =>
 
     const csrfRes = await page.request.get('/api/v1/auth/me');
     const csrfJson = (await csrfRes.json()) as { data: { csrfToken: string } };
+    await page.request.post('/api/v1/billing/trial/activate', {
+      headers: { 'X-CSRF-Token': csrfJson.data.csrfToken },
+      data: { confirmedByUser: true },
+    });
     const pRes = await page.request.post('/api/v1/projects', {
       headers: { 'X-CSRF-Token': csrfJson.data.csrfToken },
       data: {

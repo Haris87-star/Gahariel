@@ -55,7 +55,8 @@ export async function executeAtomicBatch(
       msg.includes('project_graph_version_locks') ||
       msg.includes('PROJECT_GRAPH_VERSION_CONFLICT') ||
       msg.includes('task_version_locks') ||
-      msg.includes('passport_version_locks')
+      msg.includes('passport_version_locks') ||
+      msg.includes('subscription_entitlement_version_locks')
     ) {
       throw new ApiHttpError(
         409,

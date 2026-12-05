@@ -75,6 +75,10 @@ test.describe('Phase 6 Workforce Scheduling, Saturday Settlements, MaterialPulse
     const csrfRes = await cPage.request.get('/api/v1/auth/me');
     const csrfJson = (await csrfRes.json()) as { data: { csrfToken: string } };
     const csrfToken = csrfJson.data.csrfToken;
+    await cPage.request.post('/api/v1/billing/trial/activate', {
+      headers: { 'X-CSRF-Token': csrfToken },
+      data: { confirmedByUser: true },
+    });
 
     const p1Res = await cPage.request.post('/api/v1/projects', {
       headers: { 'X-CSRF-Token': csrfToken },

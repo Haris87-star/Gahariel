@@ -146,3 +146,21 @@ export {
   type SupportedMediaMime,
   type ReceiptOcrExtractionDraft,
 } from './phase8-media.js';
+
+export {
+  TRIAL_DURATION_DAYS,
+  TRIAL_ACTIVE_PROJECT_LIMIT,
+  PAID_RENEWAL_GRACE_HOURS,
+  ACTIVE_QUOTA_CONSUMING_PROJECT_STATUSES,
+  PHASE9_PLAN_CATALOG,
+  resolveEffectiveEntitlement,
+  DisabledBillingProviderAdapter,
+  normalizeEmailContact,
+  normalizeE164Phone,
+  buildOtpHmacPayload,
+  suppressSmallCohortCount,
+  type PlanDefinition,
+  type EntitlementSnapshotInput,
+  type EffectiveEntitlementResult,
+  type BillingProviderAdapter,
+} from './phase9.js';

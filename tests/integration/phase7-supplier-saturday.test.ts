@@ -218,6 +218,12 @@ describe('Phase 7 Addendum: Supplier Credit Ledger, Saturday Accounts & Role Mis
       me = await (
         await api('GET', '/api/v1/auth/me', { cookie })
       ).json<{ data: { csrfToken: string } }>();
+    } else {
+      await api('POST', '/api/v1/billing/trial/activate', {
+        cookie,
+        csrf: me.data.csrfToken,
+        body: { confirmedByUser: true },
+      });
     }
     return { cookie, csrf: me.data.csrfToken };
   }

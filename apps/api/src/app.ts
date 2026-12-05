@@ -21,6 +21,10 @@ import { createPhase7SupplierSaturdayRoutes } from './routes/phase7-supplier-sat
 import { createPhase7VoiceRoutes } from './routes/phase7-voice.js';
 import { createPhase8IntelligenceRoutes } from './routes/phase8-intelligence.js';
 import { createPhase8PassportMediaRoutes } from './routes/phase8-passport-media.js';
+import { createPhase9CommercialRoutes } from './routes/phase9-commercial.js';
+import { createPhase9IdentityOtpRoutes } from './routes/phase9-identity-otp.js';
+import { createPhase9PrivacyAnalyticsRoutes } from './routes/phase9-privacy-analytics.js';
+import { createPhase9SyncRoutes } from './routes/phase9-sync.js';
 import { createWorkspaceRoutes } from './routes/workspaces.js';
 import { resolveStorageAdapter, StorageDeferredError } from './storage/adapter.js';
 import type { AppEnv } from './types.js';
@@ -49,6 +53,18 @@ export function createApp(): Hono<AppEnv> {
     c.header('X-Frame-Options', 'DENY');
     c.header('Referrer-Policy', 'strict-origin-when-cross-origin');
     c.header('Permissions-Policy', 'camera=(), geolocation=(), payment=()');
+    if (c.env?.APP_ENV === 'staging' || c.env?.APP_ENV === 'production') {
+      c.header('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+    }
+    if (
+      c.req.path.startsWith('/api/') &&
+      c.req.path !== '/api/v1/health' &&
+      c.req.path !== '/api/v1/version' &&
+      !c.req.path.startsWith('/api/v1/public/')
+    ) {
+      c.header('Cache-Control', 'no-store, private');
+      c.header('Vary', 'Origin, Cookie');
+    }
   });
 
   // 3. Safe development logging (never logs cookies, tokens, or request bodies)
@@ -136,8 +152,8 @@ export function createApp(): Hono<AppEnv> {
   app.get('/api/v1/version', (c) => {
     const payload = versionResponseDataSchema.parse({
       service: 'nirmaan-nexus-api',
-      version: c.env?.APP_VERSION ?? '0.8.0-phase8',
-      phase: 'phase-8',
+      version: c.env?.APP_VERSION ?? '0.9.0-phase9',
+      phase: 'phase-9',
       runtime: 'cloudflare-workers',
       environment: c.env?.APP_ENV ?? 'development',
     });
@@ -176,6 +192,10 @@ export function createApp(): Hono<AppEnv> {
   app.route('/api/v1', createPhase7SupplierSaturdayRoutes());
   app.route('/api/v1', createPhase8IntelligenceRoutes());
   app.route('/api/v1', createPhase8PassportMediaRoutes());
+  app.route('/api/v1', createPhase9CommercialRoutes());
+  app.route('/api/v1', createPhase9SyncRoutes());
+  app.route('/api/v1', createPhase9IdentityOtpRoutes());
+  app.route('/api/v1', createPhase9PrivacyAnalyticsRoutes());
   app.route('/api/v1/admin', createAdminRoutes());
 
   // 10. Unknown API routes MUST return JSON 404, never frontend HTML
@@ -231,6 +251,7 @@ export function createApp(): Hono<AppEnv> {
       !c.req.path.startsWith('/api/v1/public/')
     ) {
       c.header('Cache-Control', 'no-store, private');
+      c.header('Vary', 'Origin, Cookie');
     }
 
     if (err instanceof ApiValidationError) {

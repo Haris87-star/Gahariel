@@ -80,3 +80,13 @@ pnpm --filter @nirmaan/api exec wrangler deploy --env staging
 2. **Staging Verification & Draft-Preserving PWA Updates:** Every production release MUST pass verified staging deployment (`nirmaan-nexus-staging`) + full CI checks first, use expand-and-contract D1 migrations, and coordinate Service Worker lifecycle updates safely so active offline/IndexedDB user drafts are NEVER discarded during background app updates.
 3. **Separated Database & Media Backups:** Relational D1 database backups (`wrangler d1 export` + 7-day Time Travel) and future authorized media object storage backups MUST maintain independent schedules, verification tests, and restore runbooks.
 4. **Revenue-Funded Scaling & Honesty Guard:** Free-tier limits remain clearly documented (never claim unlimited free hosting or guaranteed 99.9x uptime SLA before paid multi-region infrastructure is authorized); capacity upgrades above free tiers are revenue-funded only upon explicit founder authorization.
+
+---
+
+## 5. Phase 9 Cloud Reliability, Backups & Future Android TWA Feasibility Plan
+
+- **Pre-Migration Checkpoint & Additive Rollout (`0015`):** Capture D1 Time Travel bookmark (`npx wrangler d1 time-travel info nirmaan-nexus-staging --env staging --remote`) before applying `0015_phase9_commercial_offline_identity.sql`. Never commit private D1 dumps to Git or plaintext CI artifacts.
+- **Monitoring & Quota Alert Thresholds:** Workers requests (`100,000/day` free limit), D1 reads (`5,000,000/day`), D1 writes (`100,000/day`), D1 storage (`500 MB/DB`): warning at `70%`, critical at `90%`. Redacted `security_events` and `offline_sync_batches` are visible in Founder Command Centre without exposing private tenant ledgers or credentials.
+- **Future Android Trusted Web Activity (TWA) Feasibility (Deferred — ₹0 Policy):**
+  - **No Paid Developer Account or APK in Phase 9:** PWA (`/install` + local SVG QR) remains the zero-cost primary channel.
+  - **Future Requirements (Post-Pilot):** Google Play Console registration, Android Developer Identity Verification, Digital Asset Links (`/.well-known/assetlinks.json` bound to release signing key SHA-256), release signing key management, Play App Signing, R8 shrinking, Play Integrity API (server-side verdict verification as a supplementary signal, never blocking accessibility or ordinary browser PWA access), and Google Play Billing / user-choice compliance review. Note that TWA wraps the web origin and does **not** make downloaded web assets confidential.

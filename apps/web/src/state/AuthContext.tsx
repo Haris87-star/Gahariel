@@ -30,22 +30,26 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 async function clearSharedDeviceLocalData(): Promise<void> {
-  // 1. Delete Dexie IndexedDB local stores
+  // 1. Delete Dexie IndexedDB local stores & partitioned offline outbox databases
   if (typeof indexedDB !== 'undefined') {
     try {
       const { default: Dexie } = await import('dexie');
       await Dexie.delete('nirmaan_nexus_phase1_prefs');
+      const { clearAllOfflineOutboxDatabases } = await import('../lib/offlineOutbox.js');
+      await clearAllOfflineOutboxDatabases();
       const { clearOfflineVoiceStore } = await import('../voice/offlineVoiceStore.js');
       await clearOfflineVoiceStore();
     } catch {
       // Ignore deletion errors on restricted browsers
     }
   }
-  // 2. Purge any Cache Storage entries except app-shell static cache if needed; purge all caches cleanly
+  // 2. Purge private/non-shell Cache Storage entries while keeping public app-shell so /login renders offline
   if (typeof caches !== 'undefined') {
     try {
       const keys = await caches.keys();
-      await Promise.all(keys.map((k) => caches.delete(k)));
+      await Promise.all(
+        keys.filter((k) => !k.startsWith('nn-app-shell-')).map((k) => caches.delete(k)),
+      );
     } catch {
       // Ignore cache API errors
     }
