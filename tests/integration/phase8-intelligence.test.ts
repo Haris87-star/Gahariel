@@ -534,6 +534,25 @@ describe('Phase 8 Construction Intelligence, HiddenWorks, BuildingLife & Media â
     });
     expect(wrongRecipientView.status).toBe(403);
 
+    // Unverified WebAuthn-registration email alone must NOT authorize email-based passport grant (403)
+    const unverifiedEmailView = await api(
+      'GET',
+      `/api/v1/passport/grant/${grantData.grant_token}`,
+      {
+        cookie: contractorBCookie,
+      },
+    );
+    expect(unverifiedEmailView.status).toBe(403);
+
+    // Independently verify owner-b-p8@example.com contact ownership (otp_email provenance), then grant succeeds
+    await proxy.env.DB.prepare(
+      `UPDATE user_contacts
+       SET verified_at = ?1, verification_provenance = 'otp_email', updated_at = ?1
+       WHERE LOWER(contact_value) = 'owner-b-p8@example.com'`,
+    )
+      .bind(new Date().toISOString())
+      .run();
+
     // Bound recipient succeeds and internal_only entry is filtered out
     const grantView = await api('GET', `/api/v1/passport/grant/${grantData.grant_token}`, {
       cookie: contractorBCookie,

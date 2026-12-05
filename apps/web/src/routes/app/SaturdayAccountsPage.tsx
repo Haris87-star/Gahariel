@@ -114,6 +114,16 @@ export function SaturdayAccountsPage() {
   const [newSupplierName, setNewSupplierName] = useState('');
   const [purchaseProjectId, setPurchaseProjectId] = useState('');
   const [purchaseSupplierId, setPurchaseSupplierId] = useState('');
+  const [purchasePathway, setPurchasePathway] = useState<
+    'manual' | 'contractor_voice' | 'shopkeeper_assisted_voice' | 'future_bill_scan'
+  >('manual');
+  const [shopkeeperConsent, setShopkeeperConsent] = useState(false);
+  const [purchaseBillNo, setPurchaseBillNo] = useState('');
+  const [purchaseTotalOnly, setPurchaseTotalOnly] = useState(true);
+  const [purchaseMaterialName, setPurchaseMaterialName] = useState('');
+  const [purchaseMaterialUnit, setPurchaseMaterialUnit] = useState('bags');
+  const [duplicateWarning, setDuplicateWarning] = useState<string | null>(null);
+  const [priceHistoryHint, setPriceHistoryHint] = useState<string | null>(null);
   const [purchaseTotalRupees, setPurchaseTotalRupees] = useState('');
   const [purchasePaidRupees, setPurchasePaidRupees] = useState('0');
   const [purchaseDesc, setPurchaseDesc] = useState('');
@@ -204,7 +214,58 @@ export function SaturdayAccountsPage() {
     }
   };
 
-  const handleRecordPurchase = async () => {
+  const handleCheckPriceHistory = async () => {
+    if (!purchaseMaterialName.trim() || !purchaseMaterialUnit.trim()) return;
+    try {
+      const qs = new URLSearchParams({
+        materialName: purchaseMaterialName.trim(),
+        unit: purchaseMaterialUnit.trim(),
+      });
+      const res = await apiRequest(
+        `/api/v1/purchases/price-history?${qs.toString()}`,
+        z.object({
+          compatible_count: z.number().optional(),
+          average_unit_rate_paise: z.number().nullable().optional(),
+          entries: z.array(z.unknown()).optional(),
+        }),
+      );
+      const count = res.data.compatible_count ?? res.data.entries?.length ?? 0;
+      if (count > 0 && res.data.average_unit_rate_paise) {
+        const inr = (res.data.average_unit_rate_paise / 100).toFixed(2);
+        setPriceHistoryHint(
+          isKn
+            ? `ಹಿಂದಿನ ಹೊಂದಾಣಿಕೆಯ ದರ (${count} ದಾಖಲೆಗಳು): ₹${inr}/${purchaseMaterialUnit}`
+            : `Compatible historical avg (${count} records): ₹${inr}/${purchaseMaterialUnit}`,
+        );
+      } else {
+        setPriceHistoryHint(
+          isKn
+            ? 'ಹೊಂದಾಣಿಕೆಯ ಹಿಂದಿನ ದರ ಲಭ್ಯವಿಲ್ಲ (ಅಂದಾಜು ದರ ತೋರಿಸಲಾಗುವುದಿಲ್ಲ).'
+            : 'No compatible historical prices recorded yet (no synthetic market rates shown).',
+        );
+      }
+    } catch {
+      setPriceHistoryHint(null);
+    }
+  };
+
+  const handleRecordPurchase = async (acknowledgePossibleDuplicate = false) => {
+    if (purchasePathway === 'future_bill_scan') {
+      setErrorMsg(
+        isKn
+          ? 'ಬಿಲ್ ಫೋಟೋ OCR ಸ್ಕ್ಯಾನಿಂಗ್ ಮತ್ತು ಕ್ಲೌಡ್ ಸಂಗ್ರಹಣೆ ತಾತ್ಕಾಲಿಕವಾಗಿ ನಿಷ್ಕ್ರಿಯವಾಗಿದೆ (₹0 ನೀತಿ). ದಯವಿಟ್ಟು ಧ್ವನಿ ಅಥವಾ ಕೈಯಾರೆ ನಮೂದಿಸಿ.'
+          : 'Bill photo OCR scanning & cloud storage remain deferred (₹0 policy). Use Voice or Manual entry.',
+      );
+      return;
+    }
+    if (purchasePathway === 'shopkeeper_assisted_voice' && !shopkeeperConsent) {
+      setErrorMsg(
+        isKn
+          ? 'ಅಂಗಡಿಯವರ ಸಹಾಯದ ಧ್ವನಿ ನಮೂದುಗಾಗಿ ದಯವಿಟ್ಟು ಅವರ ಮೌಖಿಕ ಸಮ್ಮತಿ ದಾಖಲಿಸಿ.'
+          : 'Record verbal shopkeeper consent before submitting shopkeeper-assisted voice entry.',
+      );
+      return;
+    }
     const totalPaise = parseRupeesToPaise(purchaseTotalRupees);
     const paidPaise = parseRupeesToPaise(purchasePaidRupees || '0') ?? 0;
     if (
@@ -218,28 +279,73 @@ export function SaturdayAccountsPage() {
     }
     setBusy(true);
     setErrorMsg(null);
+    setDuplicateWarning(null);
     try {
-      await apiRequest(
-        '/api/v1/suppliers/purchases',
-        z.object({ purchase: z.object({ id: z.string() }) }),
-        {
-          method: 'POST',
-          csrfToken,
-          body: {
-            projectId: purchaseProjectId,
-            supplierId: purchaseSupplierId,
-            purchaseDate: endDate,
-            totalAmountPaise: totalPaise,
-            paidAtPurchasePaise: paidPaise,
-            description: purchaseDesc.trim(),
-            clientMutationId: `spu_${crypto.randomUUID()}`,
+      if (!acknowledgePossibleDuplicate) {
+        const dupRes = await apiRequest(
+          '/api/v1/purchases/bill-intelligence/check-duplicate',
+          z.object({
+            possible_duplicate: z.boolean().optional(),
+            matches: z.array(z.object({ id: z.string() })).optional(),
+          }),
+          {
+            method: 'POST',
+            csrfToken,
+            body: {
+              supplierId: purchaseSupplierId,
+              purchaseDate: endDate,
+              totalAmountPaise: totalPaise,
+              ...(purchaseBillNo.trim() ? { billNumber: purchaseBillNo.trim() } : {}),
+            },
           },
+        );
+        if (dupRes.data.possible_duplicate || (dupRes.data.matches?.length ?? 0) > 0) {
+          setDuplicateWarning(
+            isKn
+              ? 'ಇದೇ ದಿನಾಂಕ/ಮೊತ್ತದ ಖರೀದಿ ಈಗಾಗಲೇ ಇದೆ. ಇದು ಬೇರೆ ಬಿಲ್ ಆಗಿದ್ದರೆ ಮಾತ್ರ "ಹೌದು, ಪ್ರತ್ಯೇಕ ಬಿಲ್ ಉಳಿಸಿ" ಒತ್ತಿರಿ.'
+              : 'Possible duplicate purchase detected for this supplier/date/amount. Confirm only if this is a separate legitimate bill.',
+          );
+          setBusy(false);
+          return;
+        }
+      }
+
+      await apiRequest('/api/v1/purchases/bill-intelligence/record', z.object({ id: z.string() }), {
+        method: 'POST',
+        csrfToken,
+        body: {
+          projectId: purchaseProjectId,
+          supplierId: purchaseSupplierId,
+          purchaseDate: endDate,
+          recordingPathway: purchasePathway,
+          shopkeeperConsentRecorded:
+            purchasePathway === 'shopkeeper_assisted_voice' ? shopkeeperConsent : false,
+          ...(purchaseBillNo.trim() ? { billNumber: purchaseBillNo.trim() } : {}),
+          isTotalOnlyBreakdown: purchaseTotalOnly,
+          totalAmountPaise: totalPaise,
+          paidAtPurchasePaise: paidPaise,
+          description: purchaseDesc.trim(),
+          items: [],
+          confirmedByUser: true,
+          acknowledgePossibleDuplicate,
+          clientMutationId: `spu_${crypto.randomUUID()}`,
         },
-      );
+      });
+      if (purchasePathway !== 'manual') {
+        void speakStrictlyInLocale(
+          isKn
+            ? `ಖರೀದಿ ದಾಖಲಾಗಿದೆ: ಒಟ್ಟು ₹${purchaseTotalRupees}, ಪಾವತಿ ₹${purchasePaidRupees || '0'}.`
+            : `Purchase recorded: total rupees ${purchaseTotalRupees}, paid ${purchasePaidRupees || '0'}.`,
+          isKn ? 'kn-IN' : 'en-IN',
+        );
+      }
       setPurchaseTotalRupees('');
       setPurchasePaidRupees('0');
       setPurchaseDesc('');
-      setStatusMsg(isKn ? 'ಖರೀದಿ ದಾಖಲಾಗಿದೆ.' : 'Material purchase recorded.');
+      setPurchaseBillNo('');
+      setShopkeeperConsent(false);
+      setDuplicateWarning(null);
+      setStatusMsg(isKn ? 'ಖರೀದಿ ಬಿಲ್ ದಾಖಲಾಗಿದೆ.' : 'Material purchase bill recorded.');
       await refreshData();
     } catch (err) {
       showErr(err, isKn ? 'ಖರೀದಿ ದಾಖಲಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.' : 'Could not record purchase.');
@@ -456,11 +562,57 @@ export function SaturdayAccountsPage() {
           </Button>
         </div>
 
-        {/* Purchase Materials */}
+        {/* Purchase Materials (MaterialPulse Bill Intelligence) */}
         <div className="grid grid-cols-1 gap-2 rounded-lg border border-[#34363B] bg-[#101113] p-4 sm:grid-cols-2">
           <h3 className="sm:col-span-2 text-sm font-bold text-[#F1EDE6]">
-            {isKn ? 'ಸಾಮಗ್ರಿ ಖರೀದಿ ದಾಖಲಿಸಿ (ನಗದು / ಸಾಲ)' : 'Purchase Materials (Cash or Credit)'}
+            {isKn
+              ? 'ಸಾಮಗ್ರಿ ಬಿಲ್ ಬುದ್ಧಿವಂತಿಕೆ (ಧ್ವನಿ / ಕೈಯಾರೆ / ನಗದು / ಸಾಲ)'
+              : 'MaterialPulse Bill Intelligence (Voice / Manual / Cash or Credit)'}
           </h3>
+          <select
+            aria-label={isKn ? 'ದಾಖಲು ವಿಧಾನ' : 'Recording Pathway'}
+            value={purchasePathway}
+            onChange={(e) => {
+              setPurchasePathway(e.target.value as typeof purchasePathway);
+              setErrorMsg(null);
+            }}
+            className="min-h-[48px] rounded-md border border-[#44474E] bg-[#242528] px-3 text-sm text-[#F1EDE6]"
+          >
+            <option value="manual">{isKn ? 'ಕೈಯಾರೆ ನಮೂದು' : 'Manual Entry'}</option>
+            <option value="contractor_voice">
+              {isKn ? 'ಗುತ್ತಿಗೆದಾರರ ಧ್ವನಿ ನಮೂದು' : 'Contractor Voice Entry'}
+            </option>
+            <option value="shopkeeper_assisted_voice">
+              {isKn
+                ? 'ಅಂಗಡಿಯವರ ಸಹಾಯದ ಧ್ವನಿ (ಖಾತೆ ಅಗತ್ಯವಿಲ್ಲ)'
+                : 'Shopkeeper-Assisted Voice (No Account Needed)'}
+            </option>
+            <option value="future_bill_scan">
+              {isKn ? 'ಬಿಲ್ ಫೋಟೋ OCR (ತಾತ್ಕಾಲಿಕವಾಗಿ ನಿಷ್ಕ್ರಿಯ)' : 'Bill Photo OCR (Deferred)'}
+            </option>
+          </select>
+          <input
+            type="text"
+            value={purchaseBillNo}
+            onChange={(e) => setPurchaseBillNo(e.target.value)}
+            placeholder={isKn ? 'ಬಿಲ್ ಸಂಖ್ಯೆ (ಐಚ್ಛಿಕ)' : 'Bill Number (optional)'}
+            className="min-h-[48px] rounded-md border border-[#44474E] bg-[#242528] px-3 text-sm text-[#F1EDE6]"
+          />
+          {purchasePathway === 'shopkeeper_assisted_voice' && (
+            <label className="sm:col-span-2 flex items-center gap-2 rounded-md border border-[#C6A477]/50 bg-[#242528] p-2.5 text-xs text-[#F1EDE6]">
+              <input
+                type="checkbox"
+                checked={shopkeeperConsent}
+                onChange={(e) => setShopkeeperConsent(e.target.checked)}
+                className="h-5 w-5"
+              />
+              <span>
+                {isKn
+                  ? 'ಅಂಗಡಿಯವರಿಗೆ ಗಹಾರಿಯೆಲ್ ಖಾತೆ ಅಗತ್ಯವಿಲ್ಲ; ಮೌಖಿಕ ಸಮ್ಮತಿ ಪಡೆಯಲಾಗಿದೆ.'
+                  : 'Shopkeeper verbal consent recorded (no Gahariel account or app required).'}
+              </span>
+            </label>
+          )}
           <select
             aria-label={isKn ? 'ಪ್ರಾಜೆಕ್ಟ್' : 'Project'}
             value={purchaseProjectId}
@@ -506,10 +658,58 @@ export function SaturdayAccountsPage() {
             placeholder={isKn ? 'ವಿವರ (ಉದಾ: 70 ಚೀಲ ಸಿಮೆಂಟ್)' : 'Description (e.g., 70 bags cement)'}
             className="sm:col-span-2 min-h-[48px] rounded-md border border-[#44474E] bg-[#242528] px-3 text-sm text-[#F1EDE6]"
           />
+          <label className="sm:col-span-2 flex items-center gap-2 text-xs text-[#F1EDE6]">
+            <input
+              type="checkbox"
+              checked={purchaseTotalOnly}
+              onChange={(e) => setPurchaseTotalOnly(e.target.checked)}
+              className="h-4 w-4"
+            />
+            <span>
+              {isKn
+                ? 'ಒಟ್ಟು ಮೊತ್ತ ಮಾತ್ರ (ವಿವರವಾದ ಸಾಲು-ಐಟಂಗಳು ಲಭ್ಯವಿಲ್ಲದಿದ್ದಾಗ)'
+                : 'Total-only purchase record (when line-item breakdown is unavailable)'}
+            </span>
+          </label>
+          <div className="sm:col-span-2 flex flex-wrap gap-2">
+            <input
+              type="text"
+              value={purchaseMaterialName}
+              onChange={(e) => setPurchaseMaterialName(e.target.value)}
+              placeholder={isKn ? 'ದರ ಹೋಲಿಕೆಗೆ ಸಾಮಗ್ರಿ (ಉದಾ: OPC Cement)' : 'Material for price check'}
+              className="min-h-[44px] flex-1 rounded-md border border-[#44474E] bg-[#242528] px-3 text-xs text-[#F1EDE6]"
+            />
+            <input
+              type="text"
+              value={purchaseMaterialUnit}
+              onChange={(e) => setPurchaseMaterialUnit(e.target.value)}
+              placeholder="Unit (bags/kg)"
+              className="min-h-[44px] w-28 rounded-md border border-[#44474E] bg-[#242528] px-3 text-xs text-[#F1EDE6]"
+            />
+            <Button size="md" variant="secondary" onClick={() => void handleCheckPriceHistory()}>
+              {isKn ? 'ಹಿಂದಿನ ದರ ನೋಡಿ' : 'Check Past Price'}
+            </Button>
+          </div>
+          {priceHistoryHint && (
+            <p className="sm:col-span-2 text-xs text-[#C6A477]">{priceHistoryHint}</p>
+          )}
+          {duplicateWarning && (
+            <div className="sm:col-span-2 rounded-md border border-amber-500/70 bg-amber-950/30 p-3 text-xs text-amber-200">
+              <p>{duplicateWarning}</p>
+              <Button
+                size="md"
+                className="mt-2"
+                disabled={busy}
+                onClick={() => void handleRecordPurchase(true)}
+              >
+                {isKn ? 'ಹೌದು, ಪ್ರತ್ಯೇಕ ಬಿಲ್ ಉಳಿಸಿ' : 'Acknowledge Possible Duplicate & Save'}
+              </Button>
+            </div>
+          )}
           <Button
             size="accessible"
             disabled={busy}
-            onClick={() => void handleRecordPurchase()}
+            onClick={() => void handleRecordPurchase(false)}
             className="sm:col-span-2"
           >
             <Check className="mr-2 h-4 w-4" />

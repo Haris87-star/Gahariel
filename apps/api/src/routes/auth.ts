@@ -660,7 +660,7 @@ export function createAuthRoutes(): Hono<AppEnv> {
             db
               .prepare(
                 `INSERT INTO user_contacts (id, user_id, contact_type, contact_value, verified_at, verification_provenance, created_at, updated_at)
-                 VALUES (?1, ?2, 'email', ?3, ?4, 'webauthn_registration', ?4, ?4)`,
+                 VALUES (?1, ?2, 'email', ?3, NULL, 'webauthn_registration', ?4, ?4)`,
               )
               .bind(
                 `uct_${crypto.randomUUID()}`,

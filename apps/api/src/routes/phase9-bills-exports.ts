@@ -8,6 +8,7 @@ import {
   formatInrFromPaise,
   normalizeMaterialKey,
   sanitizeExportFilename,
+  summarizeSupplierLedger,
   validatePurchaseBillArithmetic,
 } from '@nirmaan/domain';
 import {
@@ -511,7 +512,9 @@ export function createPhase9BillsExportsRoutes(): Hono<AppEnv> {
       }
 
       const [
-        openingRow,
+        openingPurchasesRes,
+        openingPaymentsRes,
+        openingAllocRes,
         purchaseTotalsRow,
         paymentTotalsRow,
         purchasesRes,
@@ -522,15 +525,57 @@ export function createPhase9BillsExportsRoutes(): Hono<AppEnv> {
       ] = await Promise.all([
         db
           .prepare(
-            `SELECT
-               COALESCE(SUM(total_amount_paise - paid_at_purchase_paise - credit_note_paise), 0) AS opening_due
+            `SELECT id, supplier_id, project_id, purchase_date, total_amount_paise,
+                    paid_at_purchase_paise, advance_applied_paise, credit_note_paise, status
              FROM supplier_purchases
              WHERE tenant_id = ?1 AND purchase_date < ?2 AND status != 'cancelled'
                AND (?3 IS NULL OR project_id = ?3)
                AND (?4 IS NULL OR supplier_id = ?4)`,
           )
           .bind(active.tenantId, start, siteId ?? null, supplierId ?? null)
-          .first<{ opening_due: number }>(),
+          .all<{
+            id: string;
+            supplier_id: string;
+            project_id: string;
+            purchase_date: string;
+            total_amount_paise: number;
+            paid_at_purchase_paise: number;
+            advance_applied_paise: number;
+            credit_note_paise: number;
+            status: 'open' | 'partially_paid' | 'settled' | 'cancelled';
+          }>(),
+        db
+          .prepare(
+            `SELECT id, supplier_id, amount_paise, payment_kind, status
+             FROM supplier_payments
+             WHERE tenant_id = ?1 AND payment_date < ?2 AND status = 'confirmed'
+               AND (?3 IS NULL OR project_id = ?3)
+               AND (?4 IS NULL OR supplier_id = ?4)`,
+          )
+          .bind(active.tenantId, start, siteId ?? null, supplierId ?? null)
+          .all<{
+            id: string;
+            supplier_id: string;
+            amount_paise: number;
+            payment_kind: 'purchase_settlement' | 'advance' | 'refund_reversal';
+            status: 'confirmed' | 'reversed';
+          }>(),
+        db
+          .prepare(
+            `SELECT sp.supplier_id, spa.purchase_id, spa.allocated_paise, spa.allocation_type
+             FROM supplier_payment_allocations spa
+             INNER JOIN supplier_purchases sp ON sp.id = spa.purchase_id AND sp.tenant_id = spa.tenant_id
+             WHERE spa.tenant_id = ?1 AND sp.purchase_date < ?2
+               AND (?3 IS NULL OR sp.project_id = ?3)
+               AND (?4 IS NULL OR sp.supplier_id = ?4)`,
+          )
+          .bind(active.tenantId, start, siteId ?? null, supplierId ?? null)
+          .all<{
+            supplier_id: string;
+            purchase_id: string;
+            allocated_paise: number;
+            allocation_type: 'cash_payment' | 'advance_application' | 'credit_note';
+          }>(),
         db
           .prepare(
             `SELECT
@@ -594,7 +639,7 @@ export function createPhase9BillsExportsRoutes(): Hono<AppEnv> {
           .prepare(
             `SELECT id, project_id, amount_paise, method, status, received_at
              FROM payment_transactions
-             WHERE tenant_id = ?1 AND received_at >= ?2 AND received_at <= ?3
+             WHERE tenant_id = ?1 AND received_at >= ?2 AND received_at <= ?3 AND status = 'confirmed'
                AND (?4 IS NULL OR project_id = ?4)
              ORDER BY received_at DESC LIMIT 200`,
           )
@@ -617,7 +662,48 @@ export function createPhase9BillsExportsRoutes(): Hono<AppEnv> {
       const newPurchasesPaise = Number(purchaseTotalsRow?.new_purchases_net_paise ?? 0);
       const paidAtPurchasePaise = Number(purchaseTotalsRow?.paid_at_purchase_paise ?? 0);
       const subsequentPaymentsPaise = Number(paymentTotalsRow?.subsequent_payments_paise ?? 0);
-      const openingSupplierDuePaise = Number(openingRow?.opening_due ?? 0);
+      const openingSupIds = new Set<string>([
+        ...(openingPurchasesRes.results ?? []).map((p) => p.supplier_id),
+        ...(openingPaymentsRes.results ?? []).map((p) => p.supplier_id),
+      ]);
+      let openingSupplierDuePaise = 0;
+      for (const sid of openingSupIds) {
+        const sPurchases = (openingPurchasesRes.results ?? [])
+          .filter((p) => p.supplier_id === sid)
+          .map((p) => ({
+            id: p.id,
+            supplierId: p.supplier_id,
+            projectId: p.project_id,
+            purchaseDate: p.purchase_date,
+            totalAmountPaise: p.total_amount_paise,
+            paidAtPurchasePaise: p.paid_at_purchase_paise,
+            advanceAppliedPaise: p.advance_applied_paise,
+            creditNotePaise: p.credit_note_paise,
+            status: p.status,
+          }));
+        const sPayments = (openingPaymentsRes.results ?? [])
+          .filter((p) => p.supplier_id === sid)
+          .map((p) => ({
+            id: p.id,
+            supplierId: p.supplier_id,
+            amountPaise: p.amount_paise,
+            paymentKind: p.payment_kind,
+            status: p.status,
+          }));
+        const sAllocs = (openingAllocRes.results ?? [])
+          .filter((a) => a.supplier_id === sid)
+          .map((a) => ({
+            purchaseId: a.purchase_id,
+            allocatedPaise: a.allocated_paise,
+            allocationType: a.allocation_type,
+          }));
+        openingSupplierDuePaise += summarizeSupplierLedger(
+          sid,
+          sPurchases,
+          sPayments,
+          sAllocs,
+        ).outstandingPayablePaise;
+      }
       const closingSupplierDuePaise =
         openingSupplierDuePaise + newPurchasesPaise - paidAtPurchasePaise - subsequentPaymentsPaise;
 
@@ -682,18 +768,34 @@ export function createPhase9BillsExportsRoutes(): Hono<AppEnv> {
         throw new ApiHttpError(429, 'RATE_LIMIT_EXCEEDED', 'Too many export requests.');
       }
 
-      // Enforce strict role scoping (no worker/customer/supplier exporting full contractor ledgers)
+      const isWideRole =
+        active.roleCode === 'contractor_owner' ||
+        active.roleCode === 'contractor_manager' ||
+        active.roleCode === 'accountant';
+      const isSupervisor = active.roleCode === 'supervisor_engineer';
+      const isCustomer = active.roleCode === 'customer';
+      const isWorker = active.roleCode === 'worker_subcontractor';
+      const isSupplier = active.roleCode === 'supplier';
+
+      // Enforce strict role scoping (no worker/customer/supplier/supervisor exporting unauthorized ledgers)
       const isBusinessLedgerCategory =
         body.category === 'saturday_accounts' ||
         body.category === 'supplier_statement' ||
         body.category === 'purchase_bill' ||
         body.category === 'profitguard' ||
         body.category === 'full_business_bundle';
+      const supplierAllowedCategory =
+        isSupplier && (body.category === 'supplier_statement' || body.category === 'purchase_bill');
       if (
-        isBusinessLedgerCategory &&
-        active.roleCode !== 'contractor_owner' &&
-        active.roleCode !== 'contractor_manager' &&
-        active.roleCode !== 'accountant'
+        (isBusinessLedgerCategory &&
+          !isWideRole &&
+          !supplierAllowedCategory &&
+          !(isCustomer && body.category === 'full_business_bundle') &&
+          !(isWorker && body.category === 'full_business_bundle')) ||
+        (isSupervisor &&
+          (body.category === 'customer_receipts' ||
+            body.category === 'quotations_contracts' ||
+            body.category === 'scopelock'))
       ) {
         throw new ApiHttpError(
           403,
@@ -706,99 +808,280 @@ export function createPhase9BillsExportsRoutes(): Hono<AppEnv> {
         await verifyProjectAccess(db, active.tenantId, user.id, active.roleCode, body.projectId);
       }
 
+      // Compute exact authorized project list for project-restricted roles when projectId is omitted
+      let authorizedProjectIds: string[] | null = null;
+      if (body.projectId) {
+        authorizedProjectIds = [body.projectId];
+      } else if (isSupervisor) {
+        const pmRows = await db
+          .prepare(
+            `SELECT project_id FROM project_memberships
+             WHERE tenant_id = ?1 AND user_id = ?2 AND status = 'active'`,
+          )
+          .bind(active.tenantId, user.id)
+          .all<{ project_id: string }>();
+        authorizedProjectIds = (pmRows.results ?? []).map((r) => r.project_id);
+      } else if (isCustomer) {
+        const custProjects = await db
+          .prepare(
+            `SELECT DISTINCT p.id
+             FROM projects p
+             LEFT JOIN customers c ON c.id = p.customer_id AND c.tenant_id = p.tenant_id
+             LEFT JOIN project_memberships pm ON pm.project_id = p.id AND pm.tenant_id = p.tenant_id AND pm.user_id = ?2 AND pm.status = 'active'
+             WHERE p.tenant_id = ?1 AND (c.linked_user_id = ?2 OR pm.id IS NOT NULL)`,
+          )
+          .bind(active.tenantId, user.id)
+          .all<{ id: string }>();
+        authorizedProjectIds = (custProjects.results ?? []).map((r) => r.id);
+      }
+
+      const projectFilterClause = (col: string): string => {
+        if (authorizedProjectIds === null) return '';
+        if (authorizedProjectIds.length === 0) return ' AND 1 = 0';
+        const placeholders = authorizedProjectIds.map(() => '?').join(', ');
+        return ` AND ${col} IN (${placeholders})`;
+      };
+      const projectFilterBinds = authorizedProjectIds ?? [];
+
+      const includePurchases =
+        (isWideRole &&
+          [
+            'saturday_accounts',
+            'supplier_statement',
+            'purchase_bill',
+            'profitguard',
+            'full_business_bundle',
+          ].includes(body.category)) ||
+        supplierAllowedCategory;
+      const includeExpenses =
+        isWideRole &&
+        ['saturday_accounts', 'profitguard', 'full_business_bundle'].includes(body.category);
+      const includePayments =
+        (isWideRole &&
+          [
+            'saturday_accounts',
+            'customer_receipts',
+            'profitguard',
+            'full_business_bundle',
+          ].includes(body.category)) ||
+        (isCustomer && ['customer_receipts', 'full_business_bundle'].includes(body.category));
+      const includeWages =
+        (isWideRole &&
+          [
+            'saturday_accounts',
+            'worker_settlements',
+            'profitguard',
+            'full_business_bundle',
+          ].includes(body.category)) ||
+        (isWorker && ['worker_settlements', 'full_business_bundle'].includes(body.category));
+      const includeContracts =
+        (isWideRole &&
+          ['quotations_contracts', 'scopelock', 'full_business_bundle'].includes(body.category)) ||
+        (isCustomer &&
+          ['quotations_contracts', 'scopelock', 'full_business_bundle'].includes(body.category));
+
       const { start, end } = resolvePeriodDates(body.period, body.startDate, body.endDate);
       const nowIso = new Date().toISOString();
 
-      // Fetch bounded, tenant-scoped authoritative records + exact counts (no silent truncation)
-      const [purchasesRes, expensesRes, paymentsRes, wagesRes, contractsRes, countsRow] =
-        await Promise.all([
-          db
-            .prepare(
-              `SELECT sp.id, sp.purchase_date, s.display_name AS supplier_name, sp.bill_number,
-                      sp.bill_media_asset_id, sp.document_origin,
-                      sp.total_amount_paise, sp.paid_at_purchase_paise, sp.credit_note_paise,
-                      sp.recording_pathway, sp.is_total_only_breakdown, sp.status, sp.description
-               FROM supplier_purchases sp
-               INNER JOIN suppliers s ON s.id = sp.supplier_id AND s.tenant_id = sp.tenant_id
-               WHERE sp.tenant_id = ?1 AND sp.purchase_date >= ?2 AND sp.purchase_date <= ?3
-                 AND (?4 IS NULL OR sp.project_id = ?4)
-                 AND (?5 IS NULL OR sp.supplier_id = ?5)
-               ORDER BY sp.purchase_date DESC LIMIT ?6 OFFSET ?7`,
-            )
-            .bind(
-              active.tenantId,
-              start,
-              end,
-              body.projectId ?? null,
-              body.supplierId ?? null,
-              body.limit,
-              body.offset,
-            )
-            .all<Record<string, unknown>>(),
-          isBusinessLedgerCategory || body.category === 'worker_settlements'
-            ? db
-                .prepare(
-                  `SELECT id, project_id, category, description, total_paise, expense_date, approval_status
-                   FROM expenses
-                   WHERE tenant_id = ?1 AND expense_date >= ?2 AND expense_date <= ?3
-                     AND (?4 IS NULL OR project_id = ?4)
-                   ORDER BY expense_date DESC LIMIT ?5 OFFSET ?6`,
-                )
-                .bind(active.tenantId, start, end, body.projectId ?? null, body.limit, body.offset)
-                .all<Record<string, unknown>>()
-            : Promise.resolve({ results: [] }),
-          db
-            .prepare(
-              `SELECT id, project_id, direction, method, status, amount_paise, received_at
-               FROM payment_transactions
-               WHERE tenant_id = ?1 AND received_at >= ?2 AND received_at <= ?3
-                 AND (?4 IS NULL OR project_id = ?4)
-               ORDER BY received_at DESC LIMIT ?5 OFFSET ?6`,
-            )
-            .bind(active.tenantId, start, end, body.projectId ?? null, body.limit, body.offset)
-            .all<Record<string, unknown>>(),
-          active.roleCode === 'worker_subcontractor'
+      let linkedSupplierId: string | null = body.supplierId ?? null;
+      if (isSupplier) {
+        const ownSup = await db
+          .prepare(`SELECT id FROM suppliers WHERE tenant_id = ?1 AND linked_user_id = ?2 LIMIT 1`)
+          .bind(active.tenantId, user.id)
+          .first<{ id: string }>();
+        if (!ownSup) {
+          throw new ApiHttpError(403, 'EXPORT_ROLE_FORBIDDEN', 'No linked supplier record found.');
+        }
+        if (body.supplierId && body.supplierId !== ownSup.id) {
+          throw new ApiHttpError(
+            403,
+            'EXPORT_ROLE_FORBIDDEN',
+            'Suppliers may only export their own supplier account.',
+          );
+        }
+        linkedSupplierId = ownSup.id;
+      }
+
+      // Fetch bounded, tenant/role/project/subject-scoped authoritative records + exact counts
+      const [
+        purchasesRes,
+        expensesRes,
+        paymentsRes,
+        wagesRes,
+        contractsRes,
+        purCntRow,
+        expCntRow,
+        payCntRow,
+        wagCntRow,
+        conCntRow,
+      ] = await Promise.all([
+        includePurchases
+          ? db
+              .prepare(
+                `SELECT sp.id, sp.purchase_date, s.display_name AS supplier_name, sp.bill_number,
+                        sp.bill_media_asset_id, sp.document_origin,
+                        sp.total_amount_paise, sp.paid_at_purchase_paise, sp.credit_note_paise,
+                        sp.recording_pathway, sp.is_total_only_breakdown, sp.status, sp.description
+                 FROM supplier_purchases sp
+                 INNER JOIN suppliers s ON s.id = sp.supplier_id AND s.tenant_id = sp.tenant_id
+                 WHERE sp.tenant_id = ? AND sp.purchase_date >= ? AND sp.purchase_date <= ?
+                   AND (? IS NULL OR sp.supplier_id = ?)${projectFilterClause('sp.project_id')}
+                 ORDER BY sp.purchase_date DESC LIMIT ? OFFSET ?`,
+              )
+              .bind(
+                active.tenantId,
+                start,
+                end,
+                linkedSupplierId,
+                linkedSupplierId,
+                ...projectFilterBinds,
+                body.limit,
+                body.offset,
+              )
+              .all<Record<string, unknown>>()
+          : Promise.resolve({ results: [] as Record<string, unknown>[] }),
+        includeExpenses
+          ? db
+              .prepare(
+                `SELECT id, project_id, category, description, total_paise, expense_date, approval_status
+                 FROM expenses
+                 WHERE tenant_id = ? AND expense_date >= ? AND expense_date <= ?${projectFilterClause('project_id')}
+                 ORDER BY expense_date DESC LIMIT ? OFFSET ?`,
+              )
+              .bind(active.tenantId, start, end, ...projectFilterBinds, body.limit, body.offset)
+              .all<Record<string, unknown>>()
+          : Promise.resolve({ results: [] as Record<string, unknown>[] }),
+        includePayments
+          ? db
+              .prepare(
+                `SELECT id, project_id, direction, method, status, amount_paise, received_at
+                 FROM payment_transactions
+                 WHERE tenant_id = ? AND received_at >= ? AND received_at <= ?${projectFilterClause('project_id')}
+                 ORDER BY received_at DESC LIMIT ? OFFSET ?`,
+              )
+              .bind(active.tenantId, start, end, ...projectFilterBinds, body.limit, body.offset)
+              .all<Record<string, unknown>>()
+          : Promise.resolve({ results: [] as Record<string, unknown>[] }),
+        includeWages
+          ? isWorker
             ? db
                 .prepare(
                   `SELECT id, project_id, entry_type, amount_paise, entry_date
                    FROM wage_ledgers
-                   WHERE tenant_id = ?1 AND worker_user_id = ?2 AND entry_date >= ?3 AND entry_date <= ?4
-                   ORDER BY entry_date DESC LIMIT ?5 OFFSET ?6`,
+                   WHERE tenant_id = ? AND worker_user_id = ? AND entry_date >= ? AND entry_date <= ?${projectFilterClause('project_id')}
+                   ORDER BY entry_date DESC LIMIT ? OFFSET ?`,
                 )
-                .bind(active.tenantId, user.id, start, end, body.limit, body.offset)
+                .bind(
+                  active.tenantId,
+                  user.id,
+                  start,
+                  end,
+                  ...projectFilterBinds,
+                  body.limit,
+                  body.offset,
+                )
                 .all<Record<string, unknown>>()
-            : isBusinessLedgerCategory || body.category === 'worker_settlements'
-              ? db
-                  .prepare(
-                    `SELECT id, project_id, worker_id, entry_type, amount_paise, entry_date
-                     FROM wage_ledgers
-                     WHERE tenant_id = ?1 AND entry_date >= ?2 AND entry_date <= ?3
-                       AND (?4 IS NULL OR worker_id = ?4)
-                     ORDER BY entry_date DESC LIMIT ?5 OFFSET ?6`,
-                  )
-                  .bind(active.tenantId, start, end, body.workerId ?? null, body.limit, body.offset)
-                  .all<Record<string, unknown>>()
-              : Promise.resolve({ results: [] }),
-          db
-            .prepare(
-              `SELECT id, contract_number, title, contract_stage, agreed_amount_paise, created_at
-               FROM contracts
-               WHERE tenant_id = ?1 AND (?2 IS NULL OR project_id = ?2)
-               ORDER BY created_at DESC LIMIT ?3 OFFSET ?4`,
-            )
-            .bind(active.tenantId, body.projectId ?? null, body.limit, body.offset)
-            .all<Record<string, unknown>>(),
-          db
-            .prepare(
-              `SELECT
-                 (SELECT COUNT(*) FROM supplier_purchases sp WHERE sp.tenant_id = ?1 AND sp.purchase_date >= ?2 AND sp.purchase_date <= ?3 AND (?4 IS NULL OR sp.project_id = ?4) AND (?5 IS NULL OR sp.supplier_id = ?5)) AS pur_cnt,
-                 (SELECT COUNT(*) FROM expenses WHERE tenant_id = ?1 AND expense_date >= ?2 AND expense_date <= ?3 AND (?4 IS NULL OR project_id = ?4)) AS exp_cnt,
-                 (SELECT COUNT(*) FROM payment_transactions WHERE tenant_id = ?1 AND received_at >= ?2 AND received_at <= ?3 AND (?4 IS NULL OR project_id = ?4)) AS pay_cnt,
-                 (SELECT COUNT(*) FROM contracts WHERE tenant_id = ?1 AND (?4 IS NULL OR project_id = ?4)) AS con_cnt`,
-            )
-            .bind(active.tenantId, start, end, body.projectId ?? null, body.supplierId ?? null)
-            .first<{ pur_cnt: number; exp_cnt: number; pay_cnt: number; con_cnt: number }>(),
-        ]);
+            : db
+                .prepare(
+                  `SELECT id, project_id, worker_id, entry_type, amount_paise, entry_date
+                   FROM wage_ledgers
+                   WHERE tenant_id = ? AND entry_date >= ? AND entry_date <= ?
+                     AND (? IS NULL OR worker_id = ?)${projectFilterClause('project_id')}
+                   ORDER BY entry_date DESC LIMIT ? OFFSET ?`,
+                )
+                .bind(
+                  active.tenantId,
+                  start,
+                  end,
+                  body.workerId ?? null,
+                  body.workerId ?? null,
+                  ...projectFilterBinds,
+                  body.limit,
+                  body.offset,
+                )
+                .all<Record<string, unknown>>()
+          : Promise.resolve({ results: [] as Record<string, unknown>[] }),
+        includeContracts
+          ? db
+              .prepare(
+                `SELECT id, project_id, contract_number, title, contract_stage, agreed_amount_paise, created_at
+                 FROM contracts
+                 WHERE tenant_id = ?${projectFilterClause('project_id')}
+                 ORDER BY created_at DESC LIMIT ? OFFSET ?`,
+              )
+              .bind(active.tenantId, ...projectFilterBinds, body.limit, body.offset)
+              .all<Record<string, unknown>>()
+          : Promise.resolve({ results: [] as Record<string, unknown>[] }),
+        includePurchases
+          ? db
+              .prepare(
+                `SELECT COUNT(*) AS cnt FROM supplier_purchases sp
+                 WHERE sp.tenant_id = ? AND sp.purchase_date >= ? AND sp.purchase_date <= ?
+                   AND (? IS NULL OR sp.supplier_id = ?)${projectFilterClause('sp.project_id')}`,
+              )
+              .bind(
+                active.tenantId,
+                start,
+                end,
+                linkedSupplierId,
+                linkedSupplierId,
+                ...projectFilterBinds,
+              )
+              .first<{ cnt: number }>()
+          : Promise.resolve({ cnt: 0 }),
+        includeExpenses
+          ? db
+              .prepare(
+                `SELECT COUNT(*) AS cnt FROM expenses
+                 WHERE tenant_id = ? AND expense_date >= ? AND expense_date <= ?${projectFilterClause('project_id')}`,
+              )
+              .bind(active.tenantId, start, end, ...projectFilterBinds)
+              .first<{ cnt: number }>()
+          : Promise.resolve({ cnt: 0 }),
+        includePayments
+          ? db
+              .prepare(
+                `SELECT COUNT(*) AS cnt FROM payment_transactions
+                 WHERE tenant_id = ? AND received_at >= ? AND received_at <= ?${projectFilterClause('project_id')}`,
+              )
+              .bind(active.tenantId, start, end, ...projectFilterBinds)
+              .first<{ cnt: number }>()
+          : Promise.resolve({ cnt: 0 }),
+        includeWages
+          ? isWorker
+            ? db
+                .prepare(
+                  `SELECT COUNT(*) AS cnt FROM wage_ledgers
+                   WHERE tenant_id = ? AND worker_user_id = ? AND entry_date >= ? AND entry_date <= ?${projectFilterClause('project_id')}`,
+                )
+                .bind(active.tenantId, user.id, start, end, ...projectFilterBinds)
+                .first<{ cnt: number }>()
+            : db
+                .prepare(
+                  `SELECT COUNT(*) AS cnt FROM wage_ledgers
+                   WHERE tenant_id = ? AND entry_date >= ? AND entry_date <= ?
+                     AND (? IS NULL OR worker_id = ?)${projectFilterClause('project_id')}`,
+                )
+                .bind(
+                  active.tenantId,
+                  start,
+                  end,
+                  body.workerId ?? null,
+                  body.workerId ?? null,
+                  ...projectFilterBinds,
+                )
+                .first<{ cnt: number }>()
+          : Promise.resolve({ cnt: 0 }),
+        includeContracts
+          ? db
+              .prepare(
+                `SELECT COUNT(*) AS cnt FROM contracts
+                 WHERE tenant_id = ?${projectFilterClause('project_id')}`,
+              )
+              .bind(active.tenantId, ...projectFilterBinds)
+              .first<{ cnt: number }>()
+          : Promise.resolve({ cnt: 0 }),
+      ]);
 
       const purchases = (purchasesRes.results ?? []).map((p): Record<string, unknown> => ({
         ...p,
@@ -813,17 +1096,13 @@ export function createPhase9BillsExportsRoutes(): Hono<AppEnv> {
       const contracts = contractsRes.results ?? [];
       const totalRecords =
         purchases.length + expenses.length + payments.length + wages.length + contracts.length;
-      const maxAvailablePerTable = Math.max(
-        Number(countsRow?.pur_cnt ?? 0),
-        Number(countsRow?.exp_cnt ?? 0),
-        Number(countsRow?.pay_cnt ?? 0),
-        Number(countsRow?.con_cnt ?? 0),
-      );
-      const totalAvailableRecords =
-        Number(countsRow?.pur_cnt ?? 0) +
-        Number(countsRow?.exp_cnt ?? 0) +
-        Number(countsRow?.pay_cnt ?? 0) +
-        Number(countsRow?.con_cnt ?? 0);
+      const purCnt = Number(purCntRow?.cnt ?? 0);
+      const expCnt = Number(expCntRow?.cnt ?? 0);
+      const payCnt = Number(payCntRow?.cnt ?? 0);
+      const wagCnt = Number(wagCntRow?.cnt ?? 0);
+      const conCnt = Number(conCntRow?.cnt ?? 0);
+      const maxAvailablePerTable = Math.max(purCnt, expCnt, payCnt, wagCnt, conCnt);
+      const totalAvailableRecords = purCnt + expCnt + payCnt + wagCnt + conCnt;
       const hasMore = body.offset + body.limit < maxAvailablePerTable;
       const nextOffset = hasMore ? body.offset + body.limit : null;
 

@@ -741,6 +741,145 @@ describe('Phase 9 Final Closure, Data Freedom & Commercial Integrity — Real Mi
     });
     expect(goodTransfer.status).toBe(200);
 
+    // Create a second customer-scoped request & verify export confidentiality + Saturday opening balance
+    const satSupRes = await api('POST', '/api/v1/suppliers', {
+      cookie: contractorCookie,
+      csrf: contractorCsrf,
+      body: { displayName: 'Kaveri Steel Depot', phone: '+919845055443' },
+    });
+    expect(satSupRes.status).toBe(201);
+    const satSupId = (await satSupRes.json<{ data: { supplier: { id: string } } }>()).data.supplier
+      .id;
+
+    // Previous purchase: Rs.35,000, initial payment: Rs.15,000
+    const prevPur = await api('POST', '/api/v1/suppliers/purchases', {
+      cookie: contractorCookie,
+      csrf: contractorCsrf,
+      body: {
+        projectId,
+        supplierId: satSupId,
+        purchaseDate: '2026-11-20',
+        totalAmountPaise: 3_500_000,
+        paidAtPurchasePaise: 1_500_000,
+        description: 'TMT Steel 500kg',
+        clientMutationId: 'p9c-sat-prev-pur-1',
+      },
+    });
+    expect(prevPur.status).toBe(201);
+
+    // Previous-period subsequent payment: Rs.10,000
+    const prevPay = await api('POST', '/api/v1/suppliers/payments', {
+      cookie: contractorCookie,
+      csrf: contractorCsrf,
+      body: {
+        supplierId: satSupId,
+        projectId,
+        paymentDate: '2026-11-25',
+        paymentMethod: 'upi',
+        amountPaise: 1_000_000,
+        paymentKind: 'purchase_settlement',
+        allocationMode: 'oldest_first',
+        expectedSupplierVersion: 2,
+        clientMutationId: 'p9c-sat-prev-pay-1',
+      },
+    });
+    expect(prevPay.status).toBe(201);
+
+    // Opening outstanding for 2026-12-01..2026-12-07 MUST be Rs.10,000 (1_000_000 paise)
+    const satRepRes = await api(
+      'GET',
+      `/api/v1/accounts/saturday-report?period=custom&startDate=2026-12-01&endDate=2026-12-07&supplierId=${satSupId}`,
+      { cookie: contractorCookie },
+    );
+    expect(satRepRes.status).toBe(200);
+    const satRepJson = await satRepRes.json<{
+      data: {
+        balances: { opening_supplier_due_paise: number; closing_supplier_due_paise: number };
+      };
+    }>();
+    expect(satRepJson.data.balances.opening_supplier_due_paise).toBe(1_000_000);
+    expect(satRepJson.data.balances.closing_supplier_due_paise).toBe(1_000_000);
+
+    // Same-tenant cross-project export confidentiality: Project 2 is NOT assigned to supervisor or customer
+    const prj2Res = await api('POST', '/api/v1/projects', {
+      cookie: contractorCookie,
+      csrf: contractorCsrf,
+      body: {
+        code: 'P9C-02',
+        name: 'Private Unassigned Site 2',
+        siteAddress: 'Whitefield',
+        city: 'Bengaluru',
+      },
+    });
+    expect(prj2Res.status).toBe(201);
+    const project2Id = (await prj2Res.json<{ data: { id: string } }>()).data.id;
+
+    const prj2Pay = await api('POST', `/api/v1/projects/${project2Id}/payments`, {
+      cookie: contractorCookie,
+      csrf: contractorCsrf,
+      body: {
+        direction: 'customer_payment',
+        paymentKind: 'advance',
+        method: 'upi',
+        status: 'confirmed',
+        amountPaise: 5_000_000,
+        receivedAt: '2026-12-05',
+        clientMutationId: 'p9c-prj2-pay-1',
+      },
+    });
+    expect(prj2Pay.status).toBe(201);
+
+    // Supervisor omitting projectId must NOT receive Project 2's payment
+    const supExp = await api('POST', '/api/v1/exports/generate', {
+      cookie: supervisorCookie,
+      csrf: supervisorCsrf,
+      body: { category: 'customer_receipts', format: 'json', locale: 'en', period: 'weekly' },
+    });
+    expect(supExp.status).toBe(403);
+
+    // Supervisor on category 'worker_settlements' is also blocked from business ledgers; check customer omitting projectId on full_business_bundle
+    // Customer omitting projectId on full_business_bundle must NEVER receive Project 2 payments or contractor expenses/purchases
+    const custUserObj = await registerInvitedUser({
+      email: 'cust2.p9c@example.com',
+      displayName: 'Kavitha Viewer',
+      roleCode: 'customer',
+      projectIds: [projectId],
+    });
+    const custExp = await api('POST', '/api/v1/exports/generate', {
+      cookie: custUserObj.cookie,
+      csrf: custUserObj.csrf,
+      body: { category: 'full_business_bundle', format: 'json', locale: 'en', period: 'weekly' },
+    });
+    expect(custExp.status).toBe(200);
+    const custExpJson = await custExp.json<{
+      data: {
+        data: {
+          purchases: unknown[];
+          expenses: unknown[];
+          wages: unknown[];
+          payments: Array<{ project_id: string }>;
+        };
+      };
+    }>();
+    expect(custExpJson.data.data.purchases).toEqual([]);
+    expect(custExpJson.data.data.expenses).toEqual([]);
+    expect(custExpJson.data.data.wages).toEqual([]);
+    expect(custExpJson.data.data.payments.some((p) => p.project_id === project2Id)).toBe(false);
+
+    // Customer requesting unassigned projectId directly is rejected (403)
+    const custCrossPrj = await api('POST', '/api/v1/exports/generate', {
+      cookie: custUserObj.cookie,
+      csrf: custUserObj.csrf,
+      body: {
+        category: 'customer_receipts',
+        format: 'json',
+        locale: 'en',
+        period: 'weekly',
+        projectId: project2Id,
+      },
+    });
+    expect(custCrossPrj.status).toBe(403);
+
     const expGen = await api('POST', '/api/v1/exports/generate', {
       cookie: contractorCookie,
       csrf: contractorCsrf,

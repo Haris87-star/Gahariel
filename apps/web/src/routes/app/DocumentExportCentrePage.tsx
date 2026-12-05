@@ -1,12 +1,24 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { ArrowLeft, Download, FileSpreadsheet, FileText, Share2, Volume2 } from 'lucide-react';
 import { Button, InputField, SelectField, SurfaceCard, useToast } from '@nirmaan/ui';
 import type { ExportCategory, ExportFormat } from '@nirmaan/schemas';
+import { z } from 'zod';
+import { apiRequest } from '../../lib/apiClient.js';
 import { useAuth } from '../../state/AuthContext.js';
 import { usePreferences } from '../../state/PreferencesContext.js';
 import { AuthenticatedShell } from './AppShellGuards.js';
 import { useContractorNavItems } from './ContractorNav.js';
+
+const projectsMiniSchema = z.object({
+  projects: z.array(z.object({ id: z.string(), name: z.string() })),
+});
+const suppliersMiniSchema = z.object({
+  suppliers: z.array(z.object({ id: z.string(), displayName: z.string() })),
+});
+const workersMiniSchema = z.object({
+  workers: z.array(z.object({ id: z.string(), displayName: z.string() })),
+});
 
 export default function DocumentExportCentrePage() {
   const { csrfToken } = useAuth();
@@ -19,7 +31,14 @@ export default function DocumentExportCentrePage() {
   const [period, setPeriod] = useState('weekly');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
+  const [projectId, setProjectId] = useState('');
+  const [supplierId, setSupplierId] = useState('');
+  const [workerId, setWorkerId] = useState('');
+  const [projects, setProjects] = useState<Array<{ id: string; name: string }>>([]);
+  const [suppliers, setSuppliers] = useState<Array<{ id: string; displayName: string }>>([]);
+  const [workers, setWorkers] = useState<Array<{ id: string; displayName: string }>>([]);
   const [offset, setOffset] = useState(0);
+  const [lastFormat, setLastFormat] = useState<ExportFormat>('xlsx');
   const [batchInfo, setBatchInfo] = useState<{
     returnedCount: number;
     totalCount: number;
@@ -27,6 +46,18 @@ export default function DocumentExportCentrePage() {
     nextOffset: number | null;
   } | null>(null);
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    void Promise.allSettled([
+      apiRequest('/api/v1/projects?limit=50', projectsMiniSchema).then((r) =>
+        setProjects(r.data.projects),
+      ),
+      apiRequest('/api/v1/suppliers', suppliersMiniSchema).then((r) =>
+        setSuppliers(r.data.suppliers),
+      ),
+      apiRequest('/api/v1/workers', workersMiniSchema).then((r) => setWorkers(r.data.workers)),
+    ]);
+  }, []);
 
   const speakGuidance = () => {
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
@@ -40,8 +71,10 @@ export default function DocumentExportCentrePage() {
     window.speechSynthesis.speak(utter);
   };
 
-  const handleDownload = async (format: ExportFormat) => {
+  const handleDownload = async (format: ExportFormat, targetOffset = offset) => {
     setBusy(true);
+    setLastFormat(format);
+    setOffset(targetOffset);
     try {
       const res = await fetch('/api/v1/exports/generate', {
         method: 'POST',
@@ -56,7 +89,10 @@ export default function DocumentExportCentrePage() {
           locale,
           period,
           limit: 200,
-          offset,
+          offset: targetOffset,
+          ...(projectId ? { projectId } : {}),
+          ...(supplierId ? { supplierId } : {}),
+          ...(workerId ? { workerId } : {}),
           ...(period === 'custom' && startDate && endDate ? { startDate, endDate } : {}),
         }),
       });
@@ -104,6 +140,41 @@ export default function DocumentExportCentrePage() {
 
   const handleShare = async () => {
     if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      try {
+        const res = await fetch('/api/v1/exports/generate', {
+          method: 'POST',
+          credentials: 'include',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRF-Token': csrfToken ?? '',
+          },
+          body: JSON.stringify({
+            category,
+            format: 'csv',
+            locale,
+            period,
+            limit: 200,
+            offset,
+            ...(projectId ? { projectId } : {}),
+            ...(supplierId ? { supplierId } : {}),
+            ...(workerId ? { workerId } : {}),
+            ...(period === 'custom' && startDate && endDate ? { startDate, endDate } : {}),
+          }),
+        });
+        if (res.ok) {
+          const blob = await res.blob();
+          const file = new File([blob], `gahariel-${category}.csv`, { type: 'text/csv' });
+          if (typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] })) {
+            await navigator.share({
+              title: 'Gahariel Business Report',
+              files: [file],
+            });
+            return;
+          }
+        }
+      } catch {
+        // Fall through to text share
+      }
       await navigator
         .share({
           title: 'Gahariel Business Report',
@@ -224,6 +295,53 @@ export default function DocumentExportCentrePage() {
             </div>
           )}
 
+          {(projects.length > 0 || suppliers.length > 0 || workers.length > 0) && (
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+              {projects.length > 0 && (
+                <SelectField
+                  label={isKn ? 'ಸೈಟ್ ಫಿಲ್ಟರ್' : 'Site Filter'}
+                  value={projectId}
+                  onChange={(e) => {
+                    setProjectId(e.target.value);
+                    setOffset(0);
+                  }}
+                  options={[
+                    { value: '', label: isKn ? 'ಎಲ್ಲಾ ಸೈಟ್‌ಗಳು' : 'All Authorized Sites' },
+                    ...projects.map((p) => ({ value: p.id, label: p.name })),
+                  ]}
+                />
+              )}
+              {suppliers.length > 0 && (
+                <SelectField
+                  label={isKn ? 'ಸಪ್ಲೈಯರ್ ಫಿಲ್ಟರ್' : 'Supplier Filter'}
+                  value={supplierId}
+                  onChange={(e) => {
+                    setSupplierId(e.target.value);
+                    setOffset(0);
+                  }}
+                  options={[
+                    { value: '', label: isKn ? 'ಎಲ್ಲಾ ಸಪ್ಲೈಯರ್‌ಗಳು' : 'All Suppliers' },
+                    ...suppliers.map((s) => ({ value: s.id, label: s.displayName })),
+                  ]}
+                />
+              )}
+              {workers.length > 0 && (
+                <SelectField
+                  label={isKn ? 'ಕಾರ್ಮಿಕ ಫಿಲ್ಟರ್' : 'Worker Filter'}
+                  value={workerId}
+                  onChange={(e) => {
+                    setWorkerId(e.target.value);
+                    setOffset(0);
+                  }}
+                  options={[
+                    { value: '', label: isKn ? 'ಎಲ್ಲಾ ಕಾರ್ಮಿಕರು' : 'All Workers' },
+                    ...workers.map((w) => ({ value: w.id, label: w.displayName })),
+                  ]}
+                />
+              )}
+            </div>
+          )}
+
           <div className="flex flex-wrap gap-3">
             <Button
               size="md"
@@ -232,7 +350,7 @@ export default function DocumentExportCentrePage() {
               onClick={() => void handleDownload('print_html')}
             >
               <FileText className="mr-2 h-4 w-4" />
-              <span>{isKn ? 'ಪ್ರಿಂಟ್ / PDF ವೀಕ್ಷಣೆ' : 'Print / PDF View'}</span>
+              <span>{isKn ? 'ಬ್ರೌಸರ್ ಪ್ರಿಂಟ್ / Save as PDF' : 'Print / Save as PDF (Browser)'}</span>
             </Button>
             <Button
               size="md"
@@ -293,13 +411,22 @@ export default function DocumentExportCentrePage() {
               </span>
               <div className="flex gap-2">
                 {offset > 0 && (
-                  <Button size="md" variant="secondary" onClick={() => setOffset(0)}>
-                    {isKn ? 'ಮೊದಲ ಬ್ಯಾಚ್' : 'First Batch'}
+                  <Button
+                    size="md"
+                    variant="secondary"
+                    disabled={busy}
+                    onClick={() => void handleDownload(lastFormat, 0)}
+                  >
+                    {isKn ? 'ಮೊದಲ ಬ್ಯಾಚ್ ಡೌನ್‌ಲೋಡ್' : 'Download First Batch'}
                   </Button>
                 )}
                 {batchInfo.hasMore && batchInfo.nextOffset !== null && (
-                  <Button size="md" onClick={() => setOffset(batchInfo.nextOffset ?? 0)}>
-                    {isKn ? 'ಮುಂದಿನ ಬ್ಯಾಚ್ ಆಯ್ಕೆಮಾಡಿ' : 'Select Next Batch'}
+                  <Button
+                    size="md"
+                    disabled={busy}
+                    onClick={() => void handleDownload(lastFormat, batchInfo.nextOffset ?? 0)}
+                  >
+                    {isKn ? 'ಮುಂದಿನ ಬ್ಯಾಚ್ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ' : 'Download Next Batch'}
                   </Button>
                 )}
               </div>

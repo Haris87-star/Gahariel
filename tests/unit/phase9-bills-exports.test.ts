@@ -143,5 +143,25 @@ describe('Phase 9B MaterialPulse Bill Intelligence & Data Freedom Export Domain'
     ]);
     expect(zip[0]).toBe(0x50);
     expect(zip[1]).toBe(0x4b);
+
+    // Independently parse local ZIP headers inside XLSX and verify XML workbook parts
+    const xlsxDecoder = new TextDecoder();
+    let offset = 0;
+    const entries = new Map<string, string>();
+    const view = new DataView(xlsx.buffer, xlsx.byteOffset, xlsx.byteLength);
+    while (offset + 30 <= xlsx.byteLength && view.getUint32(offset, true) === 0x04034b50) {
+      const compSize = view.getUint32(offset + 18, true);
+      const nameLen = view.getUint16(offset + 26, true);
+      const extraLen = view.getUint16(offset + 28, true);
+      const nameStart = offset + 30;
+      const fileName = xlsxDecoder.decode(xlsx.subarray(nameStart, nameStart + nameLen));
+      const dataStart = nameStart + nameLen + extraLen;
+      entries.set(fileName, xlsxDecoder.decode(xlsx.subarray(dataStart, dataStart + compSize)));
+      offset = dataStart + compSize;
+    }
+    expect(entries.has('xl/workbook.xml')).toBe(true);
+    expect(entries.has('xl/worksheets/sheet1.xml')).toBe(true);
+    expect(entries.get('xl/worksheets/sheet1.xml')).toContain('Cement');
+    expect(entries.get('xl/worksheets/sheet1.xml')).toContain('40000');
   });
 });
