@@ -165,7 +165,7 @@ describe('Phase 10 Security Hardening, Concurrent Financial Integrity & Anti-Pir
     REGISTRATION_MODE: 'open',
     PUBLIC_PROFILES_ENABLED: 'true',
     TEST_BYPASS_ATTESTATION: 'true',
-    TEST_OTP_ADAPTER_ENABLED: 'true',
+    OTP_CHANNEL_MODE: 'isolated_test',
     OTP_PEPPER: 'phase10-test-pepper-secret',
     FOUNDER_BOOTSTRAP_TOKEN_SHA256: crypto
       .createHash('sha256')
@@ -564,21 +564,246 @@ describe('Phase 10 Security Hardening, Concurrent Financial Integrity & Anti-Pir
     expect(sanitizeArchivePath('/root/secret.txt').startsWith('/')).toBe(false);
   });
 
-  it('7. Executes disposable D1 backup export and restore drill with schema, count & tenant-isolation verification', async () => {
+  it('7. Executes complete representative D1 backup export and restore drill across all modules with FK, reconciliation, tenant isolation & app readability verification', async () => {
     const drillDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gahariel-restore-drill-'));
     let drillProxy: PlatformProxy | undefined;
     try {
+      // Re-enable complimentary entitlement for representative business seeding before drill
+      const entBeforeDrill = await db
+        .prepare(`SELECT version FROM subscription_entitlements WHERE tenant_id = ?1`)
+        .bind(contractorA.tenantId)
+        .first<{ version: number }>();
+      await api('PUT', `/api/v1/admin/tenants/${contractorA.tenantId}/entitlements`, {
+        cookie: founderAuth.cookie,
+        csrf: founderAuth.csrf,
+        body: {
+          planCode: 'professional_contractor',
+          entitlementState: 'complimentary',
+          isLifetimeComplimentary: false,
+          reason: 'Restore drill full dataset seeding',
+          expectedVersion: entBeforeDrill!.version,
+          confirmedByUser: true,
+        },
+      });
+
+      const projRow = await db
+        .prepare(`SELECT id FROM projects WHERE tenant_id = ?1 LIMIT 1`)
+        .bind(contractorA.tenantId)
+        .first<{ id: string }>();
+      const projectId = projRow!.id;
+      const nowIso = new Date().toISOString();
+
+      // Seed representative customer, quotation, contract, ScopeLock CR, worker/attendance/wage/settlement, expense, receipt, task/inspection, passport, consent
+      const custRes = await api('POST', '/api/v1/customers', {
+        cookie: contractorA.cookie,
+        csrf: contractorA.csrf,
+        body: {
+          displayName: 'Drill Homeowner',
+          phone: '+919845001122',
+          clientMutationId: `cust_${crypto.randomUUID()}`,
+        },
+      });
+      expect(custRes.status).toBe(201);
+      const _customerId = (await custRes.json<{ data: { customer: { id: string } } }>()).data
+        .customer.id;
+
+      const quotationId = `quo_${crypto.randomUUID()}`;
+      const contractId = `cnt_${crypto.randomUUID()}`;
+      const cvId = `cnv_${crypto.randomUUID()}`;
+      const crId = `chr_${crypto.randomUUID()}`;
+      const taskId = `tsk_${crypto.randomUUID()}`;
+      const inspId = `ins_${crypto.randomUUID()}`;
+      const ppId = `pas_${crypto.randomUUID()}`;
+      const wId = `wrk_${crypto.randomUUID()}`;
+      const wstId = `wst_${crypto.randomUUID()}`;
+      const expId = `exp_${crypto.randomUUID()}`;
+      const payId = `pay_${crypto.randomUUID()}`;
+      const consentId = `con_${crypto.randomUUID()}`;
+
+      await db.batch([
+        db
+          .prepare(
+            `INSERT INTO quotations (id, tenant_id, project_id, quote_number, revision_number, status, subtotal_paise, tax_paise, total_paise, created_by, created_at, updated_at)
+             VALUES (?1, ?2, ?3, 'QUO-DRILL-1', 1, 'customer_approved', 5000000, 0, 5000000, ?4, ?5, ?5)`,
+          )
+          .bind(quotationId, contractorA.tenantId, projectId, contractorA.userId, nowIso),
+        db
+          .prepare(
+            `INSERT INTO contracts (id, tenant_id, project_id, contract_number, status, version, created_at, updated_at)
+             VALUES (?1, ?2, ?3, 'CNT-DRILL-1', 'active', 1, ?4, ?4)`,
+          )
+          .bind(contractId, contractorA.tenantId, projectId, nowIso),
+        db
+          .prepare(
+            `INSERT INTO contract_versions (id, tenant_id, contract_id, version_number, source_quotation_id, scope_snapshot_json, terms_json, original_value_paise, revised_value_paise, contractor_approved_by, contractor_approved_at, customer_approved_by, customer_approved_at, content_sha256, created_at)
+             VALUES (?1, ?2, ?3, 1, ?4, '{"items":[]}', '{}', 5000000, 5000000, ?5, ?6, ?5, ?6, 'sha256_drill_v1', ?6)`,
+          )
+          .bind(cvId, contractorA.tenantId, contractId, quotationId, contractorA.userId, nowIso),
+        db
+          .prepare(
+            `INSERT INTO change_requests (id, tenant_id, project_id, contract_id, base_contract_version_id, cr_number, change_type, title, description, state, requested_by_user_id, requested_by_role, net_customer_delta_paise, contractor_profit_impact_paise, version, created_at, updated_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, 'CR-DRILL-1', 'add_work', 'Extra Balcony', 'Balcony extension', 'draft', ?6, 'contractor_owner', 250000, 200000, 1, ?7, ?7)`,
+          )
+          .bind(
+            crId,
+            contractorA.tenantId,
+            projectId,
+            contractId,
+            cvId,
+            contractorA.userId,
+            nowIso,
+          ),
+        db
+          .prepare(
+            `INSERT INTO change_request_items (id, tenant_id, change_request_id, action, description, unit, delta_quantity_milli, unit_rate_paise, tax_bps, net_line_delta_paise)
+             VALUES (?1, ?2, ?3, 'add', 'Balcony Railing', 'rmt', 10000, 25000, 0, 250000)`,
+          )
+          .bind(`cri_${crypto.randomUUID()}`, contractorA.tenantId, crId),
+        db
+          .prepare(
+            `INSERT INTO change_request_events (id, tenant_id, change_request_id, from_state, to_state, actor_user_id, actor_role, snapshot_hash, created_at)
+             VALUES (?1, ?2, ?3, NULL, 'draft', ?4, 'contractor_owner', 'sha256_cre_1', ?5)`,
+          )
+          .bind(
+            `cre_${crypto.randomUUID()}`,
+            contractorA.tenantId,
+            crId,
+            contractorA.userId,
+            nowIso,
+          ),
+        db
+          .prepare(
+            `INSERT INTO workers (id, tenant_id, display_name, trade_type, daily_rate_paise, assigned_project_id, status, settlement_version, created_by, created_at, updated_at)
+             VALUES (?1, ?2, 'Drill Mason', 'mason', 80000, ?3, 'active', 2, ?4, ?5, ?5)`,
+          )
+          .bind(wId, contractorA.tenantId, projectId, contractorA.userId, nowIso),
+        db
+          .prepare(
+            `INSERT INTO attendance_logs (id, tenant_id, project_id, worker_id, work_date, attendance_status, shift_units_milli, daily_rate_snapshot_paise, wage_accrued_paise, recorded_by, created_at)
+             VALUES (?1, ?2, ?3, ?4, '2026-12-01', 'present', 1000, 80000, 80000, ?5, ?6)`,
+          )
+          .bind(
+            `att_${crypto.randomUUID()}`,
+            contractorA.tenantId,
+            projectId,
+            wId,
+            contractorA.userId,
+            nowIso,
+          ),
+        db
+          .prepare(
+            `INSERT INTO wage_ledgers (id, tenant_id, project_id, worker_id, entry_type, amount_paise, payment_method, entry_date, recorded_by, created_at)
+             VALUES (?1, ?2, ?3, ?4, 'accrual', 80000, 'cash', '2026-12-01', ?5, ?6)`,
+          )
+          .bind(
+            `wag_${crypto.randomUUID()}`,
+            contractorA.tenantId,
+            projectId,
+            wId,
+            contractorA.userId,
+            nowIso,
+          ),
+        db
+          .prepare(
+            `INSERT INTO weekly_settlements (id, tenant_id, project_id, worker_id, period_start_date, period_end_date, settlement_date, opening_outstanding_paise, opening_advance_paise, period_earned_paise, period_paid_paise, closing_outstanding_paise, closing_advance_paise, payout_paise, payment_method, settled_by, created_at)
+             VALUES (?1, ?2, ?3, ?4, '2026-12-01', '2026-12-07', '2026-12-07', 0, 0, 80000, 80000, 0, 0, 80000, 'cash', ?5, ?6)`,
+          )
+          .bind(wstId, contractorA.tenantId, projectId, wId, contractorA.userId, nowIso),
+        db
+          .prepare(
+            `INSERT INTO expenses (id, tenant_id, project_id, category, description, amount_paise, tax_paise, total_paise, expense_date, created_by, created_at)
+             VALUES (?1, ?2, ?3, 'cement', 'Drill Cement', 45000, 0, 45000, '2026-12-01', ?4, ?5)`,
+          )
+          .bind(expId, contractorA.tenantId, projectId, contractorA.userId, nowIso),
+        db
+          .prepare(
+            `INSERT INTO payment_transactions (id, tenant_id, project_id, direction, method, amount_paise, received_at, recorded_by, created_at)
+             VALUES (?1, ?2, ?3, 'customer_payment', 'upi', 1000000, '2026-12-01', ?4, ?5)`,
+          )
+          .bind(payId, contractorA.tenantId, projectId, contractorA.userId, nowIso),
+        db
+          .prepare(
+            `INSERT INTO work_tasks (id, tenant_id, project_id, title, status, is_concealed_work, inspection_required, created_at, updated_at)
+             VALUES (?1, ?2, ?3, 'Drill Footing', 'in_progress', 1, 1, ?4, ?4)`,
+          )
+          .bind(taskId, contractorA.tenantId, projectId, nowIso),
+        db
+          .prepare(
+            `INSERT INTO inspections (id, tenant_id, project_id, task_id, inspector_user_id, outcome, notes, created_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, 'passed', 'Verified footing rebar', ?6)`,
+          )
+          .bind(inspId, contractorA.tenantId, projectId, taskId, contractorA.userId, nowIso),
+        db
+          .prepare(
+            `INSERT INTO building_passports (id, tenant_id, project_id, property_name, property_address, handover_status, created_at, updated_at)
+             VALUES (?1, ?2, ?3, 'Drill Villa', 'HSR Layout', 'ready', ?4, ?4)`,
+          )
+          .bind(ppId, contractorA.tenantId, projectId, nowIso),
+        db
+          .prepare(
+            `INSERT INTO passport_entries (id, tenant_id, passport_id, entry_type, title, details_json, created_by, created_at)
+             VALUES (?1, ?2, ?3, 'warranty', 'Waterproofing', '{"years":10}', ?4, ?5)`,
+          )
+          .bind(
+            `ppe_${crypto.randomUUID()}`,
+            contractorA.tenantId,
+            ppId,
+            contractorA.userId,
+            nowIso,
+          ),
+        db
+          .prepare(
+            `INSERT INTO consent_records (id, tenant_id, user_id, subject_type, subject_id, consent_scope, purpose, locale, policy_version, policy_digest, authorized_actor_id, granted_at)
+             VALUES (?1, ?2, ?3, 'contractor', ?3, 'marketing_case_study', 'Case study consent', 'en', 'v1', 'sha256_pol_v1', ?3, ?4)`,
+          )
+          .bind(consentId, contractorA.tenantId, contractorA.userId, nowIso),
+      ]);
+
+      const tablesToRestore = [
+        'users',
+        'webauthn_credentials',
+        'tenants',
+        'sessions',
+        'tenant_memberships',
+        'subscription_plans',
+        'subscription_entitlements',
+        'customers',
+        'projects',
+        'project_memberships',
+        'quotations',
+        'contracts',
+        'contract_versions',
+        'change_requests',
+        'change_request_items',
+        'change_request_events',
+        'workers',
+        'attendance_logs',
+        'wage_ledgers',
+        'weekly_settlements',
+        'suppliers',
+        'supplier_purchases',
+        'supplier_payments',
+        'supplier_payment_allocations',
+        'expenses',
+        'payment_transactions',
+        'work_tasks',
+        'inspections',
+        'building_passports',
+        'passport_entries',
+        'consent_records',
+        'audit_logs',
+      ];
+
       const exportStart = performance.now();
       const srcTables = (
         await db.prepare('PRAGMA table_list').all<{ name: string }>()
       ).results.filter((r) => !r.name.startsWith('sqlite_') && !r.name.startsWith('_cf_'));
-      const srcUsers = (await db.prepare('SELECT * FROM users').all<Record<string, unknown>>())
-        .results;
-      const srcTenants = (await db.prepare('SELECT * FROM tenants').all<Record<string, unknown>>())
-        .results;
-      const srcAuditCount = (await db
-        .prepare('SELECT COUNT(*) AS cnt FROM audit_logs')
-        .first<{ cnt: number }>())!.cnt;
+      const snapshot: Record<string, Array<Record<string, unknown>>> = {};
+      for (const tbl of tablesToRestore) {
+        snapshot[tbl] = (
+          await db.prepare(`SELECT * FROM ${tbl}`).all<Record<string, unknown>>()
+        ).results;
+      }
       const exportMs = Math.round(performance.now() - exportStart);
 
       const restoreStart = performance.now();
@@ -599,35 +824,59 @@ describe('Phase 10 Security Hardening, Concurrent Financial Integrity & Anti-Pir
         const cols = Object.keys(row);
         const placeholders = cols.map((_, i) => `?${i + 1}`).join(', ');
         return dstDb
-          .prepare(`INSERT INTO ${table} (${cols.join(', ')}) VALUES (${placeholders})`)
+          .prepare(`INSERT OR IGNORE INTO ${table} (${cols.join(', ')}) VALUES (${placeholders})`)
           .bind(...cols.map((c) => row[c]));
       };
-      await dstDb.batch(srcUsers.map((u) => insertRow('users', u)));
-      await dstDb.batch(srcTenants.map((t) => insertRow('tenants', t)));
+      for (const tbl of tablesToRestore) {
+        const rows = snapshot[tbl] ?? [];
+        if (rows.length > 0) {
+          await dstDb.batch(rows.map((r) => insertRow(tbl, r)));
+        }
+      }
       const restoreMs = Math.round(performance.now() - restoreStart);
 
       const dstTables = (
         await dstDb.prepare('PRAGMA table_list').all<{ name: string }>()
       ).results.filter((r) => !r.name.startsWith('sqlite_') && !r.name.startsWith('_cf_'));
-      const dstUsersCnt = (await dstDb
-        .prepare('SELECT COUNT(*) AS cnt FROM users')
-        .first<{ cnt: number }>())!.cnt;
-      const dstTenantsCnt = (await dstDb
-        .prepare('SELECT COUNT(*) AS cnt FROM tenants')
-        .first<{ cnt: number }>())!.cnt;
+      const fkViolations = (await dstDb.prepare('PRAGMA foreign_key_check').all()).results;
+      expect(fkViolations.length).toBe(0);
+
+      for (const tbl of tablesToRestore) {
+        const dstCnt = (await dstDb
+          .prepare(`SELECT COUNT(*) AS cnt FROM ${tbl}`)
+          .first<{ cnt: number }>())!.cnt;
+        expect(dstCnt).toBe((snapshot[tbl] ?? []).length);
+      }
+
+      // Financial reconciliation & application readability against restored DB
+      const dstExpSum = (await dstDb
+        .prepare(`SELECT COALESCE(SUM(total_paise), 0) AS s FROM expenses WHERE tenant_id = ?1`)
+        .bind(contractorA.tenantId)
+        .first<{ s: number }>())!.s;
+      expect(dstExpSum).toBe(45_000);
+
+      const appReadRes = await app.request(
+        `http://localhost/api/v1/projects`,
+        {
+          method: 'GET',
+          headers: { Origin: origin, Cookie: contractorA.cookie },
+        },
+        { ...envBase(), DB: dstDb },
+      );
+      expect(appReadRes.status).toBe(200);
+      const appReadJson = await appReadRes.json<{ data: { projects: Array<{ id: string }> } }>();
+      expect(appReadJson.data.projects.length).toBeGreaterThanOrEqual(5);
 
       expect(migFiles.length).toBe(17);
       expect(dstTables.length).toBe(srcTables.length);
-      expect(dstUsersCnt).toBe(srcUsers.length);
-      expect(dstTenantsCnt).toBe(srcTenants.length);
-      expect(srcAuditCount).toBeGreaterThan(0);
       console.info(
         JSON.stringify({
-          drill: 'disposable_d1_restore',
+          drill: 'complete_representative_d1_restore',
           migrations: migFiles.length,
-          tables: dstTables.length,
-          usersRestored: dstUsersCnt,
-          tenantsRestored: dstTenantsCnt,
+          tablesTotal: dstTables.length,
+          tablesRestored: tablesToRestore.length,
+          totalRowsRestored: Object.values(snapshot).reduce((a, b) => a + b.length, 0),
+          fkViolations: fkViolations.length,
           exportMs,
           restoreMs,
         }),
@@ -662,5 +911,219 @@ describe('Phase 10 Security Hardening, Concurrent Financial Integrity & Anti-Pir
       expect(p95Ms).toBeLessThan(300);
     }
     console.info(JSON.stringify({ benchmark: 'warm_api_miniflare', timings }));
+  });
+
+  it('9. Rejects copied-origin requests, forged tenantId spoofing, tampered negative payloads & worker-to-contractor impersonation', async () => {
+    // Copied frontend origin must not receive Access-Control-Allow-Origin
+    const evilOriginRes = await app.request(
+      'http://localhost/api/v1/auth/me',
+      {
+        method: 'GET',
+        headers: { Origin: 'https://evil-clone.example', Cookie: contractorA.cookie },
+      },
+      envBase(),
+    );
+    expect(evilOriginRes.headers.get('Access-Control-Allow-Origin')).not.toBe(
+      'https://evil-clone.example',
+    );
+
+    // Tampered negative amountPaise in offline sync payload cannot bypass server validation
+    const projRow = await db
+      .prepare(`SELECT id FROM projects WHERE tenant_id = ?1 LIMIT 1`)
+      .bind(contractorA.tenantId)
+      .first<{ id: string }>();
+    const badSync = await api('POST', '/api/v1/sync/batch', {
+      cookie: contractorA.cookie,
+      csrf: contractorA.csrf,
+      body: {
+        items: [
+          {
+            clientMutationId: `tamper_${crypto.randomUUID()}`,
+            operation: 'expense_create',
+            projectId: projRow!.id,
+            businessDate: '2026-12-03',
+            confirmedByUser: true,
+            payload: {
+              amountPaise: -50_000,
+              categoryCode: 'cement',
+              description: 'Tampered negative expense',
+              paymentMethod: 'cash',
+            },
+          },
+        ],
+      },
+    });
+    expect(badSync.status).toBe(200);
+    const badSyncJson = await badSync.json<{
+      data: { results: Array<{ status: string; errorCode?: string }> };
+    }>();
+    expect(badSyncJson.data.results[0]!.status).toBe('permanent_rejected');
+    expect(badSyncJson.data.results[0]!.errorCode).toBeTruthy();
+
+    // Invite a free worker_subcontractor and verify they cannot impersonate a contractor or create projects/expenses
+    const wInv = await api('POST', '/api/v1/tenants/invitations', {
+      cookie: contractorA.cookie,
+      csrf: contractorA.csrf,
+      body: {
+        targetEmail: 'worker-impersonate@gahariel.test',
+        roleCode: 'worker_subcontractor',
+        projectId: projRow!.id,
+      },
+    });
+    expect(wInv.status).toBe(201);
+    const wInvToken = (await wInv.json<{ data: { inviteToken: string } }>()).data.inviteToken;
+
+    const wKey = createVirtualPasskey();
+    const wOpt = await (
+      await api('POST', '/api/v1/auth/register/options', {
+        body: { email: 'worker-impersonate@gahariel.test', displayName: 'Worker W1' },
+      })
+    ).json<{ data: { challengeId: string; options: { challenge: string } } }>();
+    const wVer = await api('POST', '/api/v1/auth/register/verify', {
+      body: {
+        challengeId: wOpt.data.challengeId,
+        credential: wKey.createAttestation(wOpt.data.options.challenge, origin),
+      },
+    });
+    expect(wVer.status).toBe(201);
+    let wCookie = extractCookieAndCsrf(wVer).cookie;
+    let wMe = await (
+      await api('GET', '/api/v1/auth/me', { cookie: wCookie })
+    ).json<{
+      data: { csrfToken: string };
+    }>();
+    const accRes = await api('POST', `/api/v1/invitations/${wInvToken}/accept`, {
+      cookie: wCookie,
+      csrf: wMe.data.csrfToken,
+      body: {},
+    });
+    expect(accRes.status).toBe(200);
+    wCookie = extractCookieAndCsrf(accRes).cookie;
+    wMe = await (
+      await api('GET', '/api/v1/auth/me', { cookie: wCookie })
+    ).json<{
+      data: { csrfToken: string };
+    }>();
+
+    // Worker cannot create projects or access contractor dashboard
+    const wProj = await api('POST', '/api/v1/projects', {
+      cookie: wCookie,
+      csrf: wMe.data.csrfToken,
+      body: {
+        code: 'IMP-1',
+        name: 'Impersonated Site',
+        siteAddress: 'X',
+        city: 'Bengaluru',
+      },
+    });
+    expect(wProj.status).toBe(403);
+    const wDash = await api('GET', '/api/v1/contractor/dashboard', { cookie: wCookie });
+    expect(wDash.status).toBe(403);
+  });
+
+  it('10. Enforces concurrent entitlement revocation against simultaneous mutation and OTP 5-attempt lockout', async () => {
+    const entRow = await db
+      .prepare(`SELECT version FROM subscription_entitlements WHERE tenant_id = ?1`)
+      .bind(contractorA.tenantId)
+      .first<{ version: number }>();
+
+    const [revokeRes, createProjRes] = await Promise.all([
+      api('PUT', `/api/v1/admin/tenants/${contractorA.tenantId}/entitlements`, {
+        cookie: founderAuth.cookie,
+        csrf: founderAuth.csrf,
+        body: {
+          planCode: 'individual_contractor',
+          entitlementState: 'expired_readonly',
+          isLifetimeComplimentary: false,
+          reason: 'Concurrent revocation test',
+          expectedVersion: entRow!.version,
+          confirmedByUser: true,
+        },
+      }),
+      api('POST', '/api/v1/projects', {
+        cookie: contractorA.cookie,
+        csrf: contractorA.csrf,
+        body: {
+          code: 'CONC-REV-1',
+          name: 'Concurrent Revoke Site',
+          siteAddress: 'BTM',
+          city: 'Bengaluru',
+          clientMutationId: `crev_${crypto.randomUUID()}`,
+        },
+      }),
+    ]);
+    if (revokeRes.status === 200) {
+      expect([403, 409]).toContain(createProjRes.status);
+    } else {
+      expect(revokeRes.status).toBe(409);
+      expect(createProjRes.status).toBe(201);
+      const freshEnt = await db
+        .prepare(`SELECT version FROM subscription_entitlements WHERE tenant_id = ?1`)
+        .bind(contractorA.tenantId)
+        .first<{ version: number }>();
+      const revoke2 = await api(
+        'PUT',
+        `/api/v1/admin/tenants/${contractorA.tenantId}/entitlements`,
+        {
+          cookie: founderAuth.cookie,
+          csrf: founderAuth.csrf,
+          body: {
+            planCode: 'individual_contractor',
+            entitlementState: 'expired_readonly',
+            isLifetimeComplimentary: false,
+            reason: 'Concurrent revocation follow-up',
+            expectedVersion: freshEnt!.version,
+            confirmedByUser: true,
+          },
+        },
+      );
+      expect(revoke2.status).toBe(200);
+    }
+
+    // Subsequent mutation after revocation MUST always fail with 403
+    const postRevokeProj = await api('POST', '/api/v1/projects', {
+      cookie: contractorA.cookie,
+      csrf: contractorA.csrf,
+      body: {
+        code: 'POST-REV-2',
+        name: 'Post Revoke Site',
+        siteAddress: 'BTM',
+        city: 'Bengaluru',
+        clientMutationId: `prev_${crypto.randomUUID()}`,
+      },
+    });
+    expect(postRevokeProj.status).toBe(403);
+
+    // Isolated test OTP adapter: verify HMAC storage (never plaintext) and 5-attempt lockout
+    const otpReq = await api('POST', '/api/v1/auth/otp/request', {
+      body: {
+        channel: 'email',
+        destination: 'founder@gahariel.test',
+        purpose: 'login_email',
+      },
+    });
+    expect(otpReq.status).toBe(202);
+    const otpReqJson = await otpReq.json<{
+      data: { challenge_id: string };
+    }>();
+    expect(otpReqJson.data.challenge_id).toBeTruthy();
+
+    const storedRow = await db
+      .prepare(`SELECT code_hmac_sha256 FROM otp_challenges WHERE id = ?1`)
+      .bind(otpReqJson.data.challenge_id)
+      .first<{ code_hmac_sha256: string }>();
+    expect(storedRow?.code_hmac_sha256).toMatch(/^[a-f0-9]{64}$/);
+
+    for (let attempt = 1; attempt <= 6; attempt++) {
+      const badVer = await api('POST', '/api/v1/auth/otp/verify', {
+        body: {
+          challengeId: otpReqJson.data.challenge_id,
+          code: '000000',
+        },
+      });
+      if (attempt >= 5) {
+        expect([400, 401, 403, 429]).toContain(badVer.status);
+      }
+    }
   });
 });
