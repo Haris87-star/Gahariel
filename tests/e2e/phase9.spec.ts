@@ -121,6 +121,21 @@ test.describe('Phase 9 Commercial Entitlements, PWA Install Guide, Privacy Hub &
       fullPage: false,
     });
 
+    // 3. Visit /app/exports (Gahariel Data Freedom — Document & Export Centre)
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/app/exports');
+    await expect(page.getByRole('heading', { name: /Gahariel Data Freedom/i })).toBeVisible({
+      timeout: 15_000,
+    });
+    const axeExports = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag22aa'])
+      .analyze();
+    expect(axeExports.violations).toEqual([]);
+    await page.screenshot({
+      path: path.join(SCREENSHOT_DIR, 'exports-desktop-1440.png'),
+      fullPage: true,
+    });
+
     expect(consoleErrors).toEqual([]);
     expect(pageErrors).toEqual([]);
     await ctx.close();

@@ -21,6 +21,7 @@ import { createPhase7SupplierSaturdayRoutes } from './routes/phase7-supplier-sat
 import { createPhase7VoiceRoutes } from './routes/phase7-voice.js';
 import { createPhase8IntelligenceRoutes } from './routes/phase8-intelligence.js';
 import { createPhase8PassportMediaRoutes } from './routes/phase8-passport-media.js';
+import { createPhase9BillsExportsRoutes } from './routes/phase9-bills-exports.js';
 import { createPhase9CommercialRoutes } from './routes/phase9-commercial.js';
 import { createPhase9IdentityOtpRoutes } from './routes/phase9-identity-otp.js';
 import { createPhase9PrivacyAnalyticsRoutes } from './routes/phase9-privacy-analytics.js';
@@ -193,6 +194,7 @@ export function createApp(): Hono<AppEnv> {
   app.route('/api/v1', createPhase8IntelligenceRoutes());
   app.route('/api/v1', createPhase8PassportMediaRoutes());
   app.route('/api/v1', createPhase9CommercialRoutes());
+  app.route('/api/v1', createPhase9BillsExportsRoutes());
   app.route('/api/v1', createPhase9SyncRoutes());
   app.route('/api/v1', createPhase9IdentityOtpRoutes());
   app.route('/api/v1', createPhase9PrivacyAnalyticsRoutes());

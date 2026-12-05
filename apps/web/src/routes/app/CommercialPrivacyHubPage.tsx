@@ -204,13 +204,22 @@ export default function CommercialPrivacyHubPage() {
             <ArrowLeft className="h-4 w-4 text-[#C6A477]" />
             <span>{locale === 'kn' ? 'ಕಾರ್ಯಸ್ಥಳಕ್ಕೆ ಹಿಂತಿರುಗಿ' : 'Back to Workspace'}</span>
           </Link>
-          <Link
-            to="/install"
-            className="inline-flex min-h-[48px] items-center gap-2 rounded-lg border border-[#C6A477]/50 px-4 py-2 text-sm text-[#C6A477]"
-          >
-            <Download className="h-4 w-4" />
-            <span>{locale === 'kn' ? 'ಆ್ಯಪ್ ಸ್ಥಾಪನೆ ಮಾರ್ಗದರ್ಶಿ' : 'PWA Install Guide & QR'}</span>
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            <Link
+              to="/app/exports"
+              className="inline-flex min-h-[48px] items-center gap-2 rounded-lg border border-[#C6A477]/50 px-4 py-2 text-sm text-[#C6A477]"
+            >
+              <FileText className="h-4 w-4" />
+              <span>{locale === 'kn' ? 'ದಾಖಲೆ ಮತ್ತು ರಫ್ತು ಕೇಂದ್ರ' : 'Document & Export Centre'}</span>
+            </Link>
+            <Link
+              to="/install"
+              className="inline-flex min-h-[48px] items-center gap-2 rounded-lg border border-[#C6A477]/50 px-4 py-2 text-sm text-[#C6A477]"
+            >
+              <Download className="h-4 w-4" />
+              <span>{locale === 'kn' ? 'ಆ್ಯಪ್ ಸ್ಥಾಪನೆ ಮಾರ್ಗದರ್ಶಿ' : 'PWA Install Guide & QR'}</span>
+            </Link>
+          </div>
         </div>
 
         {/* Subscription & Quota Card */}

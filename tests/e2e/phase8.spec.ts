@@ -182,9 +182,11 @@ test.describe('Phase 8 Site Intelligence, HiddenWorks & BuildingLife E2E', () =>
     await expect(page.getByText(/Revoked /i).first()).toBeVisible({ timeout: 10_000 });
 
     await page.getByRole('button', { name: /Mark Ready/i }).click();
-    await expect(page.getByText('ready').first()).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByText('ready', { exact: true }).first()).toBeVisible({ timeout: 10_000 });
     await page.getByRole('button', { name: /Complete Handover/i }).click();
-    await expect(page.getByText('transferred').first()).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByText('transferred', { exact: true }).first()).toBeVisible({
+      timeout: 10_000,
+    });
 
     const axePassport = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag22aa'])

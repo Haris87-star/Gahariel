@@ -164,3 +164,20 @@ export {
   type EffectiveEntitlementResult,
   type BillingProviderAdapter,
 } from './phase9.js';
+
+export {
+  normalizeMaterialKey,
+  validatePurchaseBillArithmetic,
+  detectPotentialDuplicatePurchase,
+  compareCompatibleMaterialPrices,
+  sanitizeExportFilename,
+  sanitizeArchivePath,
+  neutralizeSpreadsheetFormula,
+  buildSafeCsv,
+  buildStoreZip,
+  buildGenuineXlsx,
+  type BillLineItemCalcInput,
+  type BillArithmeticResult,
+  type ExistingPurchaseCandidate,
+  type MaterialPricePoint,
+} from './phase9-bills-exports.js';

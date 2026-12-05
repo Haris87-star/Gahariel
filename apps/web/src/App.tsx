@@ -69,6 +69,7 @@ const ContractorLeadConnectPage = lazy(() => import('./routes/app/ContractorLead
 const NotificationsPage = lazy(() => import('./routes/app/NotificationsPage.js'));
 const SecuritySettingsPage = lazy(() => import('./routes/app/SecuritySettingsPage.js'));
 const CommercialPrivacyHubPage = lazy(() => import('./routes/app/CommercialPrivacyHubPage.js'));
+const DocumentExportCentrePage = lazy(() => import('./routes/app/DocumentExportCentrePage.js'));
 const CustomerWorkspacePage = lazy(() =>
   import('./routes/app/CustomerWorkspacePages.js').then((m) => ({ default: m.CustomerHomePage })),
 );
@@ -235,6 +236,7 @@ export function AppRoutes() {
           <Route path="/app/accountant" element={<AccountantWorkspacePage />} />
           <Route path="/app/security" element={<SecuritySettingsPage />} />
           <Route path="/app/commercial-privacy" element={<CommercialPrivacyHubPage />} />
+          <Route path="/app/exports" element={<DocumentExportCentrePage />} />
         </Route>
 
         {/* Isolated Founder Command Centre */}
