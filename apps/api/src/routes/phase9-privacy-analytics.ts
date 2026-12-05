@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { suppressSmallCohortCount } from '@nirmaan/domain';
+import { suppressSmallCohortCount } from '@gahariel/domain';
 import {
   accountDeletionRequestSchema,
   consentRecordCreateSchema,
@@ -8,7 +8,7 @@ import {
   platformAnnouncementCreateSchema,
   policyAcceptanceCreateSchema,
   tenantFeedbackCreateSchema,
-} from '@nirmaan/schemas';
+} from '@gahariel/schemas';
 import { sha256Hex } from '../lib/crypto.js';
 import { ApiHttpError, buildAuditInsert, executeAtomicBatch, requireDb } from '../lib/d1.js';
 import { checkAndIncrementRateLimit } from '../lib/security-events.js';

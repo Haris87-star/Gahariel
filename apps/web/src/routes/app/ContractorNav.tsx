@@ -12,8 +12,8 @@ import {
   Users,
 } from 'lucide-react';
 import { NavLink } from 'react-router';
-import type { Locale } from '@nirmaan/schemas';
-import type { NavItem } from '@nirmaan/ui';
+import type { Locale } from '@gahariel/schemas';
+import type { NavItem } from '@gahariel/ui';
 
 /**
  * Simplicity-First Navigation:

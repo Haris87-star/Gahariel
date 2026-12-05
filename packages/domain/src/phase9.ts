@@ -1,4 +1,4 @@
-import type { BillingChannel, EntitlementState, PlanCode } from '@nirmaan/schemas';
+import type { BillingChannel, EntitlementState, PlanCode } from '@gahariel/schemas';
 import { DomainRuleError } from './phase3.js';
 
 export const TRIAL_DURATION_DAYS = 30;

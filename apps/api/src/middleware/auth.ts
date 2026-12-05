@@ -1,5 +1,5 @@
 import type { MiddlewareHandler } from 'hono';
-import type { MembershipSummary, TenantRole, UserProfile } from '@nirmaan/schemas';
+import type { MembershipSummary, TenantRole, UserProfile } from '@gahariel/schemas';
 import { getSessionCookieName, parseCookieHeader } from '../lib/cookies.js';
 import { constantTimeEqual, sha256Hex } from '../lib/crypto.js';
 import { ApiHttpError, requireDb } from '../lib/d1.js';

@@ -3,7 +3,7 @@ import {
   allocateOldestOutstandingFirst,
   buildSaturdayAccountStatement,
   summarizeSupplierLedger,
-} from '@nirmaan/domain';
+} from '@gahariel/domain';
 
 describe('Phase 7 Supplier Credit Ledger & Saturday Accounts Domain Math', () => {
   it('Example 1: ₹35,000 purchase -> ₹15,000 initial -> ₹20,000 payable -> ₹10,000 payment -> ₹10,000 remaining', () => {

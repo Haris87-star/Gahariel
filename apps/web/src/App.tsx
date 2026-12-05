@@ -1,7 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 import { LazyMotion, MotionConfig } from 'motion/react';
-import { LoadingState, ToastProvider } from '@nirmaan/ui';
+import { LoadingState, ToastProvider } from '@gahariel/ui';
 import { AuthProvider } from './state/AuthContext.js';
 import { PreferencesProvider, usePreferences } from './state/PreferencesContext.js';
 import PublicLandingPage from './routes/PublicLandingPage.js';

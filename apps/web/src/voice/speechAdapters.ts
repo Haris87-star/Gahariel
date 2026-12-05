@@ -1,4 +1,4 @@
-import type { VoiceLocale } from '@nirmaan/schemas';
+import type { VoiceLocale } from '@gahariel/schemas';
 
 export interface SpeechRecognitionLikeEvent {
   resultIndex: number;

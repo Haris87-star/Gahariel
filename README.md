@@ -2,9 +2,9 @@
 
 **Intelligence. Integrity. Infinity.** · **The Art of Building Better.** _(Growth with Harmony. Success with Integrity.)_
 
-Gahariel (Kannada: **ಗಹಾರಿಯೆಲ್**, formerly codenamed Nirmaan Nexus; internal repository and Cloudflare infrastructure identifiers remain `nirmaan-nexus-*` for continuity) is a multi-tenant, Kannada-first, voice-enabled Construction Operating System built for residential and commercial building contractors, their customers, site engineers, supervisors, workers, subcontractors, suppliers, and accountants.
+Gahariel (Kannada: **ಗಹಾರಿಯೆಲ್**, formerly Nirmaan Nexus; repository `Haris87-star/Gahariel`, workspace `@gahariel/*`, API service `gahariel-api`; see [RESIDUAL_LEGACY_INVENTORY.md](docs/RESIDUAL_LEGACY_INVENTORY.md) for temporarily retained Cloudflare/storage compatibility identifiers) is a multi-tenant, Kannada-first, voice-enabled Construction Operating System built for residential and commercial building contractors, their customers, site engineers, supervisors, workers, subcontractors, suppliers, and accountants.
 
-> **Current Stage:** Phase 8 — Dependency Intelligence, HiddenWorks, BuildingLife & Gahariel Brand Migration (`0.8.0-phase8`).
+> **Current Stage:** Phase 10 — Security Hardening, Financial Integrity, Anti-Cloning, Reliability & Performance Optimization (`0.10.0-phase10`).
 > `STORAGE_MODE = 'deferred'`, `REGISTRATION_MODE = 'restricted'`, Kannada (`kn`) & English (`en`) only.
 
 ---
@@ -52,7 +52,7 @@ Local URLs:
 ## Planned Repository Structure
 
 ```text
-nirmaan-nexus/
+Gahariel/
 ├── AGENTS.md                        # Persistent engineering rules for all implementation sessions
 ├── README.md                        # Project overview and documentation index
 ├── .gitignore

@@ -12,7 +12,7 @@ import {
   StatusIndicator,
   SurfaceCard,
   useToast,
-} from '@nirmaan/ui';
+} from '@gahariel/ui';
 import { z } from 'zod';
 import { ProfileQrCard } from '../components/ProfileQrCard.js';
 import { localizeApiError, localizeApiErrorToast } from '../i18n/errorMessages.js';

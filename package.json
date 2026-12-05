@@ -1,8 +1,8 @@
 {
-  "name": "nirmaan-nexus",
+  "name": "gahariel",
   "version": "0.1.0",
   "private": true,
-  "description": "Nirmaan Nexus — The Art of Building Better (Phase 1 Engineering Foundation)",
+  "description": "Gahariel — Intelligence. Integrity. Infinity. The Art of Building Better.",
   "packageManager": "pnpm@11.24.0",
   "engines": {
     "node": ">=24.0.0",
@@ -10,8 +10,8 @@
   },
   "scripts": {
     "dev": "node ./scripts/dev.mjs",
-    "dev:api": "pnpm --filter @nirmaan/api dev",
-    "dev:web": "pnpm --filter @nirmaan/web dev",
+    "dev:api": "pnpm --filter @gahariel/api dev",
+    "dev:web": "pnpm --filter @gahariel/web dev",
     "build": "node ./scripts/build.mjs",
     "typecheck": "tsc --noEmit && pnpm -r typecheck",
     "lint": "eslint .",

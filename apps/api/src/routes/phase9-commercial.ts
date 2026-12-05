@@ -4,13 +4,13 @@ import {
   PHASE9_PLAN_CATALOG,
   TRIAL_ACTIVE_PROJECT_LIMIT,
   TRIAL_DURATION_DAYS,
-} from '@nirmaan/domain';
+} from '@gahariel/domain';
 import {
   autopayCancelSchema,
   billingWebhookPayloadSchema,
   founderEntitlementUpdateSchema,
   trialActivateSchema,
-} from '@nirmaan/schemas';
+} from '@gahariel/schemas';
 import { ApiHttpError, buildAuditInsert, executeAtomicBatch, requireDb } from '../lib/d1.js';
 import { loadTenantEntitlement } from '../lib/entitlement-service.js';
 import { buildIdempotencyInsert, resolveIdempotency } from '../lib/phase3-helpers.js';

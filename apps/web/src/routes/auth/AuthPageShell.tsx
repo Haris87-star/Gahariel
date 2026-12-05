@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { WifiOff } from 'lucide-react';
-import { ContrastToggle, LanguageSelector, NirmaanWordmark } from '@nirmaan/ui';
+import { ContrastToggle, LanguageSelector, NirmaanWordmark } from '@gahariel/ui';
 import { usePreferences } from '../../state/PreferencesContext.js';
 
 export interface AuthPageShellProps {

@@ -8,7 +8,7 @@ import {
   PHASE9_PLAN_CATALOG,
   resolveEffectiveEntitlement,
   suppressSmallCohortCount,
-} from '@nirmaan/domain';
+} from '@gahariel/domain';
 
 describe('Phase 9 Commercial Policy Engine, Disabled Billing & Identity Helpers', () => {
   it('defines all 5 configurable commercial plans with exact integer-paise prices', () => {

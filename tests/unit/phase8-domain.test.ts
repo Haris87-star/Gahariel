@@ -15,7 +15,7 @@ import {
   type DagEdge,
   type DagTaskNode,
   type TaskInspectionRecord,
-} from '@nirmaan/domain';
+} from '@gahariel/domain';
 
 describe('Phase 8 Domain — DAG Dependency Intelligence & Readiness', () => {
   const mkTask = (

@@ -9,7 +9,7 @@ import {
   quotationConvertContractSchema,
   stagePaymentRequestActionSchema,
   stagePaymentRequestCreateSchema,
-} from '@nirmaan/schemas';
+} from '@gahariel/schemas';
 import {
   assertStageInvoiceAllocationWithinContract,
   buildCustomerFinancialSummary,
@@ -17,7 +17,7 @@ import {
   computeDailySiteWorkQuantities,
   type PaymentRecordInput,
   type StageInvoiceInput,
-} from '@nirmaan/domain';
+} from '@gahariel/domain';
 import { sha256Hex } from '../lib/crypto.js';
 import { ApiHttpError, buildAuditInsert, executeAtomicBatch, requireDb } from '../lib/d1.js';
 import {

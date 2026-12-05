@@ -7,7 +7,7 @@ import {
   supplierPaymentCreateSchema,
   supplierPurchaseCreateSchema,
   workerRecognitionPatchSchema,
-} from '@nirmaan/schemas';
+} from '@gahariel/schemas';
 import {
   allocateOldestOutstandingFirst,
   buildSaturdayAccountStatement,
@@ -17,7 +17,7 @@ import {
   type SupplierAllocationInput,
   type SupplierPaymentInput,
   type SupplierPurchaseInput,
-} from '@nirmaan/domain';
+} from '@gahariel/domain';
 import { ApiHttpError, buildAuditInsert, executeAtomicBatch, requireDb } from '../lib/d1.js';
 import {
   buildIdempotencyInsert,

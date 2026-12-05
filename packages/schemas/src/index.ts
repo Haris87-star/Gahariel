@@ -88,7 +88,7 @@ export const apiErrorEnvelopeSchema = z.object({
 });
 
 export const healthResponseDataSchema = z.object({
-  service: z.literal('nirmaan-nexus-api'),
+  service: z.literal('gahariel-api'),
   status: z.enum(['ok', 'degraded']),
   environment: z.string(),
   timestamp: z.string(),
@@ -101,7 +101,7 @@ export const healthResponseDataSchema = z.object({
 export type HealthResponseData = z.infer<typeof healthResponseDataSchema>;
 
 export const versionResponseDataSchema = z.object({
-  service: z.literal('nirmaan-nexus-api'),
+  service: z.literal('gahariel-api'),
   version: z.string(),
   phase: z.string(),
   runtime: z.literal('cloudflare-workers'),

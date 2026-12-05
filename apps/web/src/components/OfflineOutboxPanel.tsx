@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import { Button, SurfaceCard, useToast } from '@nirmaan/ui';
+import { Button, SurfaceCard, useToast } from '@gahariel/ui';
 import {
   confirmOutboxMutation,
   discardOutboxMutation,

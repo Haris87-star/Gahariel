@@ -8,8 +8,8 @@ import {
   type TaskInspectionRecord,
   type TaskOverrideRecord,
   type TaskReadinessResult,
-} from '@nirmaan/domain';
-import type { TaskStatus } from '@nirmaan/schemas';
+} from '@gahariel/domain';
+import type { TaskStatus } from '@gahariel/schemas';
 import { ApiHttpError, buildAuditInsert, executeAtomicBatch } from './d1.js';
 
 export interface WorkTaskRow {

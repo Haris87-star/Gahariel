@@ -7,7 +7,7 @@ import {
   stripPngMetadataChunks,
   stripWebpMetadataChunks,
   validateMediaMagicBytes,
-} from '@nirmaan/domain';
+} from '@gahariel/domain';
 import {
   mediaRegisterRequestSchema,
   passportCreateSchema,
@@ -16,7 +16,7 @@ import {
   passportHandoverPatchSchema,
   passportWarrantyCreateSchema,
   type TenantRole,
-} from '@nirmaan/schemas';
+} from '@gahariel/schemas';
 import { sha256Hex } from '../lib/crypto.js';
 import { ApiHttpError, buildAuditInsert, executeAtomicBatch, requireDb } from '../lib/d1.js';
 import {

@@ -4,7 +4,7 @@ import {
   extractNumbersFromText,
   normalizeVoiceTranscript,
   parseVoiceUtterance,
-} from '@nirmaan/domain';
+} from '@gahariel/domain';
 
 describe('Phase 7 VoiceOS Domain Parser (Kannada & English Only)', () => {
   it('normalizes Kannada digits ೦-೯ and deduplicates repeated ASR fragments', () => {

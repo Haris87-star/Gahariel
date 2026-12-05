@@ -6,7 +6,7 @@ import {
   voiceParsedIntentSchema,
   type VoiceAmbiguityFlag,
   type VoiceParsedIntent,
-} from '@nirmaan/schemas';
+} from '@gahariel/schemas';
 import {
   allocateOldestOutstandingFirst,
   buildVoiceConfirmationSummary,
@@ -14,8 +14,8 @@ import {
   formatInrFromPaise,
   parseVoiceUtterance,
   resolveShiftUnitsMilli,
-} from '@nirmaan/domain';
-import { assertSafePaise } from '@nirmaan/domain';
+} from '@gahariel/domain';
+import { assertSafePaise } from '@gahariel/domain';
 import { ApiHttpError, buildAuditInsert, executeAtomicBatch, requireDb } from '../lib/d1.js';
 import { assertTenantWriteEntitled } from '../lib/entitlement-service.js';
 import {

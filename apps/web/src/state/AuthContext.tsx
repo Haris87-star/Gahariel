@@ -7,7 +7,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import type { AuthMeResponse, MembershipSummary, UserProfile } from '@nirmaan/schemas';
+import type { AuthMeResponse, MembershipSummary, UserProfile } from '@gahariel/schemas';
 import { z } from 'zod';
 import { apiRequest, clearApiCache, ClientApiError, fetchAuthMe } from '../lib/apiClient.js';
 import { usePreferences } from './PreferencesContext.js';

@@ -1,4 +1,4 @@
-import type { QuotationTaxMode } from '@nirmaan/schemas';
+import type { QuotationTaxMode } from '@gahariel/schemas';
 import { assertSafePaise, FinancialOverflowError, mulDivHalfUp } from './money.js';
 
 export class DomainRuleError extends Error {

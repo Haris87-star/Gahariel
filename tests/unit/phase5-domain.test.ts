@@ -9,7 +9,7 @@ import {
   computeDailySiteWorkQuantities,
   DomainRuleError,
   normalizePublicBusinessSlug,
-} from '@nirmaan/domain';
+} from '@gahariel/domain';
 
 describe('Phase 5 ClientConnect & LeadConnect Domain Engine', () => {
   it('computes customer PayTrack summary without blending pending payments, refunds, or inflating contract with stage requests', () => {

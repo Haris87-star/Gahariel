@@ -5,7 +5,7 @@ import type {
   HealthResponseData,
   StorageCapabilities,
   VersionResponseData,
-} from '@nirmaan/schemas';
+} from '@gahariel/schemas';
 import {
   Button,
   ContrastToggle,
@@ -15,7 +15,7 @@ import {
   GaharielWordmark,
   StatusIndicator,
   SurfaceCard,
-} from '@nirmaan/ui';
+} from '@gahariel/ui';
 import { localizeApiError } from '../i18n/errorMessages.js';
 import { humanizeStatus } from '../i18n/statusLabels.js';
 import { fetchApiHealth, fetchApiVersion, fetchStorageStatus } from '../lib/apiClient.js';

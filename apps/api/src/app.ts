@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
-import { DomainRuleError, FinancialOverflowError } from '@nirmaan/domain';
-import { healthResponseDataSchema, versionResponseDataSchema } from '@nirmaan/schemas';
+import { DomainRuleError, FinancialOverflowError } from '@gahariel/domain';
+import { healthResponseDataSchema, versionResponseDataSchema } from '@gahariel/schemas';
 import { ApiHttpError } from './lib/d1.js';
 import { ApiValidationError } from './lib/validation.js';
 import { attachOptionalSession } from './middleware/auth.js';
@@ -131,7 +131,7 @@ export function createApp(): Hono<AppEnv> {
     }
 
     const payload = healthResponseDataSchema.parse({
-      service: 'nirmaan-nexus-api',
+      service: 'gahariel-api',
       status: dbStatus === 'error' ? 'degraded' : 'ok',
       environment,
       timestamp: new Date().toISOString(),
@@ -156,7 +156,7 @@ export function createApp(): Hono<AppEnv> {
   // 7. Version & runtime metadata endpoint
   app.get('/api/v1/version', (c) => {
     const payload = versionResponseDataSchema.parse({
-      service: 'nirmaan-nexus-api',
+      service: 'gahariel-api',
       version: c.env?.APP_VERSION ?? '0.10.0-phase10',
       phase: 'phase-10',
       runtime: 'cloudflare-workers',

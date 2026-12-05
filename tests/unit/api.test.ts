@@ -34,7 +34,7 @@ describe('Nirmaan Nexus Hono Worker API', () => {
     }>();
 
     expect(body.ok).toBe(true);
-    expect(body.data.service).toBe('nirmaan-nexus-api');
+    expect(body.data.service).toBe('gahariel-api');
     expect(body.data.status).toBe('ok');
     expect(body.data.storage_mode).toBe('deferred');
     expect(body.data.database.configured).toBe(false);

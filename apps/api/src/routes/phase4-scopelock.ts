@@ -9,7 +9,7 @@ import {
   type PaymentRecordInput,
   type ScopeLockActorRole,
   type ScopeLockState,
-} from '@nirmaan/domain';
+} from '@gahariel/domain';
 import {
   createChangeRequestSchema,
   createMaterialRecoverySchema,
@@ -19,7 +19,7 @@ import {
   updateChangeRequestSchema,
   verifyMaterialRecoverySchema,
   type ChangeRequestItemInput,
-} from '@nirmaan/schemas';
+} from '@gahariel/schemas';
 import { ApiHttpError, buildAuditInsert, executeAtomicBatch, requireDb } from '../lib/d1.js';
 import {
   buildNotificationInsert,

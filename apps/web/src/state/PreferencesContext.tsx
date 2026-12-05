@@ -7,7 +7,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import type { ContrastMode, Locale } from '@nirmaan/schemas';
+import type { ContrastMode, Locale } from '@gahariel/schemas';
 import { en } from '../i18n/en.js';
 import { kn } from '../i18n/kn.js';
 import type { TranslationDictionary } from '../i18n/types.js';

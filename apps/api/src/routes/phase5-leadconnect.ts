@@ -4,12 +4,12 @@ import {
   leadUpdateSchema,
   publicEnquiryCreateSchema,
   publicProfileUpsertSchema,
-} from '@nirmaan/schemas';
+} from '@gahariel/schemas';
 import {
   calculateLeadConnectMetrics,
   normalizePublicBusinessSlug,
   type LeadWorkflowStatus,
-} from '@nirmaan/domain';
+} from '@gahariel/domain';
 import { ApiHttpError, buildAuditInsert, executeAtomicBatch, requireDb } from '../lib/d1.js';
 import {
   assertTenantWriteEntitled,

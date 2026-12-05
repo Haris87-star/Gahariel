@@ -6,13 +6,13 @@ import {
   competitiveQuotePatchSchema,
   documentTemplateCreateSchema,
   documentTemplatePatchSchema,
-} from '@nirmaan/schemas';
+} from '@gahariel/schemas';
 import {
   assertCompetitiveBidTransition,
   calculateCompetitiveBidEconomics,
   calculateQuotationTotals,
   type CompetitiveBidLifecycleStatus,
-} from '@nirmaan/domain';
+} from '@gahariel/domain';
 import { sha256Hex } from '../lib/crypto.js';
 import { ApiHttpError, buildAuditInsert, executeAtomicBatch, requireDb } from '../lib/d1.js';
 import { prepareProjectQuotaReservationStatements } from '../lib/entitlement-service.js';

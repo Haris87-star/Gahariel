@@ -1,11 +1,11 @@
 import { Hono, type Context } from 'hono';
-import { buildOtpHmacPayload, normalizeE164Phone, normalizeEmailContact } from '@nirmaan/domain';
+import { buildOtpHmacPayload, normalizeE164Phone, normalizeEmailContact } from '@gahariel/domain';
 import {
   contactLinkRequestSchema,
   contactLinkVerifySchema,
   otpRequestSchema,
   otpVerifySchema,
-} from '@nirmaan/schemas';
+} from '@gahariel/schemas';
 import { setSessionCookie } from '../lib/cookies.js';
 import { constantTimeEqual, randomTokenBase64Url, sha256Hex } from '../lib/crypto.js';
 import { ApiHttpError, buildAuditInsert, executeAtomicBatch, requireDb } from '../lib/d1.js';

@@ -7,7 +7,7 @@ import {
   versionResponseDataSchema,
   type AuthMeResponse,
   type FounderBootstrapStatus,
-} from '@nirmaan/schemas';
+} from '@gahariel/schemas';
 import { z } from 'zod';
 
 export class ClientApiError extends Error {

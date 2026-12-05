@@ -1,4 +1,4 @@
-import type { VoiceLocale } from '@nirmaan/schemas';
+import type { VoiceLocale } from '@gahariel/schemas';
 
 const DB_NAME = 'nirmaan_voice_offline_v1';
 const STORE_NAME = 'offline_voice_drafts';

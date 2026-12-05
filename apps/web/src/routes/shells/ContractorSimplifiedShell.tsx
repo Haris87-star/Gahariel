@@ -9,7 +9,7 @@ import {
   SurfaceCard,
   useToast,
   type NavItem,
-} from '@nirmaan/ui';
+} from '@gahariel/ui';
 import { usePreferences } from '../../state/PreferencesContext.js';
 import { RoleShellLayout } from './RoleShellLayout.js';
 

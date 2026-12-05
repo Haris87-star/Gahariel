@@ -1,5 +1,5 @@
 {
-  "name": "@nirmaan/ui",
+  "name": "@gahariel/ui",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -15,8 +15,8 @@
     "@fontsource/cormorant-garamond": "5.3.0",
     "@fontsource/manrope": "5.3.0",
     "@fontsource/noto-sans-kannada": "5.3.0",
-    "@nirmaan/domain": "workspace:*",
-    "@nirmaan/schemas": "workspace:*",
+    "@gahariel/domain": "workspace:*",
+    "@gahariel/schemas": "workspace:*",
     "lucide-react": "1.86.0",
     "motion": "14.14.0"
   },

@@ -1,4 +1,4 @@
-import { RESERVED_PUBLIC_SLUGS } from '@nirmaan/schemas';
+import { RESERVED_PUBLIC_SLUGS } from '@gahariel/schemas';
 import { assertSafePaise, mulDivHalfUp } from './money.js';
 import {
   calculateQuotationTotals,

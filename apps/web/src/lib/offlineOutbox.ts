@@ -1,5 +1,5 @@
 import Dexie, { type Table } from 'dexie';
-import type { OfflineSyncOp } from '@nirmaan/schemas';
+import type { OfflineSyncOp } from '@gahariel/schemas';
 
 export type OfflineQueueStatus =
   | 'draft'

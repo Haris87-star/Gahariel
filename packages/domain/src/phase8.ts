@@ -1,4 +1,4 @@
-import type { DependencyType, InspectionOutcome, TaskStatus } from '@nirmaan/schemas';
+import type { DependencyType, InspectionOutcome, TaskStatus } from '@gahariel/schemas';
 import { DomainRuleError } from './phase3.js';
 
 export const MAX_PROJECT_TASKS = 500;

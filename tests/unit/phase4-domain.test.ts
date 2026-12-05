@@ -12,7 +12,7 @@ import {
   validateScopeLockTransition,
   type ProfitGuardMetrics,
   type ScopeLockState,
-} from '@nirmaan/domain';
+} from '@gahariel/domain';
 
 function createPrng(seed: number): () => number {
   let s = seed >>> 0;

@@ -10,7 +10,7 @@ import {
   sanitizeArchivePath,
   sanitizeExportFilename,
   validatePurchaseBillArithmetic,
-} from '@nirmaan/domain';
+} from '@gahariel/domain';
 
 describe('Phase 9B MaterialPulse Bill Intelligence & Data Freedom Export Domain', () => {
   it('validates exact printed-bill arithmetic with discount, transport, and tax, and supports total-only mode', () => {

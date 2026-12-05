@@ -48,15 +48,15 @@ _(Will be activated only after founder approves deployment and configures secret
 Run manually only with an authenticated `wrangler` session (`wrangler login` or `CLOUDFLARE_API_TOKEN`):
 
 ```powershell
-pnpm --filter @nirmaan/api exec wrangler whoami
-pnpm --filter @nirmaan/api exec wrangler d1 create nirmaan-nexus-staging
+pnpm --filter @gahariel/api exec wrangler whoami
+pnpm --filter @gahariel/api exec wrangler d1 create nirmaan-nexus-staging
 # Set database_id in [env.staging] of apps/api/wrangler.toml, then apply migrations:
-pnpm --filter @nirmaan/api exec wrangler d1 migrations apply nirmaan-nexus-staging --env staging --remote
+pnpm --filter @gahariel/api exec wrangler d1 migrations apply nirmaan-nexus-staging --env staging --remote
 # Set hashed secrets (generate SHA-256 of offline high-entropy tokens, never commit plaintext):
-pnpm --filter @nirmaan/api exec wrangler secret put FOUNDER_BOOTSTRAP_TOKEN_SHA256 --env staging
-pnpm --filter @nirmaan/api exec wrangler secret put TESTER_ACCESS_CODE_SHA256 --env staging
+pnpm --filter @gahariel/api exec wrangler secret put FOUNDER_BOOTSTRAP_TOKEN_SHA256 --env staging
+pnpm --filter @gahariel/api exec wrangler secret put TESTER_ACCESS_CODE_SHA256 --env staging
 pnpm build
-pnpm --filter @nirmaan/api exec wrangler deploy --env staging
+pnpm --filter @gahariel/api exec wrangler deploy --env staging
 ```
 
 ---

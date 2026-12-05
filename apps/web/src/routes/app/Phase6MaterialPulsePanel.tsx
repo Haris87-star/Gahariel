@@ -8,7 +8,7 @@ import {
   StatusIndicator,
   SurfaceCard,
   useToast,
-} from '@nirmaan/ui';
+} from '@gahariel/ui';
 import { z } from 'zod';
 import { localizeApiErrorToast } from '../../i18n/errorMessages.js';
 import { humanizeStatus } from '../../i18n/statusLabels.js';

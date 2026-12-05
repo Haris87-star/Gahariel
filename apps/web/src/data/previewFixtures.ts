@@ -1,4 +1,4 @@
-import type { ScopeLockState } from '@nirmaan/schemas';
+import type { ScopeLockState } from '@gahariel/schemas';
 
 /**
  * STRICTLY FICTIONAL DEVELOPMENT PREVIEW FIXTURES.

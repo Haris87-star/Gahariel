@@ -13,7 +13,7 @@ import {
   StatusIndicator,
   SurfaceCard,
   useToast,
-} from '@nirmaan/ui';
+} from '@gahariel/ui';
 import { z } from 'zod';
 import { localizeApiError } from '../../i18n/errorMessages.js';
 import { apiRequest, ClientApiError, webauthnOptionsResponseSchema } from '../../lib/apiClient.js';

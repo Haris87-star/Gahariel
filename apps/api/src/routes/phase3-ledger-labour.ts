@@ -10,7 +10,7 @@ import {
   wageLedgerEntryCreateSchema,
   workerCreateSchema,
   workerUpdateSchema,
-} from '@nirmaan/schemas';
+} from '@gahariel/schemas';
 import {
   assertSafePaise,
   calculateWageAccrualPaise,
@@ -19,7 +19,7 @@ import {
   summarizeWorkerWages,
   type PaymentRecordInput,
   type WageLedgerEntryInput,
-} from '@nirmaan/domain';
+} from '@gahariel/domain';
 import { ApiHttpError, buildAuditInsert, executeAtomicBatch, requireDb } from '../lib/d1.js';
 import { buildNotificationInsert, listProjectCustomerUserIds } from '../lib/notifications.js';
 import {

@@ -15,7 +15,7 @@ import {
   recoveryRedeemRequestSchema,
   registerOptionsRequestSchema,
   webauthnVerifyBodySchema,
-} from '@nirmaan/schemas';
+} from '@gahariel/schemas';
 import { parseValidatedJson } from '../lib/validation.js';
 import { clearSessionCookie, setSessionCookie } from '../lib/cookies.js';
 import {

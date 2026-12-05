@@ -1,4 +1,4 @@
-import type { Locale } from '@nirmaan/schemas';
+import type { Locale } from '@gahariel/schemas';
 import { ClientApiError } from '../lib/apiClient.js';
 
 const ERROR_CODE_KN: Record<string, string> = {

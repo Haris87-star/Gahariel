@@ -19,7 +19,7 @@ import {
   Wallet,
   X,
 } from 'lucide-react';
-import { Button, Dialog, MoneyAmount, SurfaceCard, useToast } from '@nirmaan/ui';
+import { Button, Dialog, MoneyAmount, SurfaceCard, useToast } from '@gahariel/ui';
 import { z } from 'zod';
 import { localizeApiErrorToast } from '../../i18n/errorMessages.js';
 import { apiRequest } from '../../lib/apiClient.js';

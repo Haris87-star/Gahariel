@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Button, InputField, StatusIndicator, SurfaceCard, useToast } from '@nirmaan/ui';
+import { Button, InputField, StatusIndicator, SurfaceCard, useToast } from '@gahariel/ui';
 import { z } from 'zod';
 import { apiRequest } from '../../lib/apiClient.js';
 import { useAuth } from '../../state/AuthContext.js';

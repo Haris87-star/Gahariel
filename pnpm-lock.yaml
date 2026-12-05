@@ -56,10 +56,10 @@ importers:
 
   apps/api:
     dependencies:
-      '@nirmaan/domain':
+      '@gahariel/domain':
         specifier: workspace:*
         version: link:../../packages/domain
-      '@nirmaan/schemas':
+      '@gahariel/schemas':
         specifier: workspace:*
         version: link:../../packages/schemas
       '@simplewebauthn/server':
@@ -81,13 +81,13 @@ importers:
 
   apps/web:
     dependencies:
-      '@nirmaan/domain':
+      '@gahariel/domain':
         specifier: workspace:*
         version: link:../../packages/domain
-      '@nirmaan/schemas':
+      '@gahariel/schemas':
         specifier: workspace:*
         version: link:../../packages/schemas
-      '@nirmaan/ui':
+      '@gahariel/ui':
         specifier: workspace:*
         version: link:../../packages/ui
       '@simplewebauthn/browser':
@@ -136,7 +136,7 @@ importers:
 
   packages/domain:
     dependencies:
-      '@nirmaan/schemas':
+      '@gahariel/schemas':
         specifier: workspace:*
         version: link:../schemas
 
@@ -157,10 +157,10 @@ importers:
       '@fontsource/noto-sans-kannada':
         specifier: 5.3.0
         version: 5.3.0
-      '@nirmaan/domain':
+      '@gahariel/domain':
         specifier: workspace:*
         version: link:../domain
-      '@nirmaan/schemas':
+      '@gahariel/schemas':
         specifier: workspace:*
         version: link:../schemas
       lucide-react:
@@ -194,19 +194,19 @@ importers:
       '@cloudflare/workers-types':
         specifier: 5.20261201.1
         version: 5.20261201.1
-      '@nirmaan/api':
+      '@gahariel/api':
         specifier: workspace:*
         version: link:../apps/api
-      '@nirmaan/domain':
+      '@gahariel/domain':
         specifier: workspace:*
         version: link:../packages/domain
-      '@nirmaan/schemas':
+      '@gahariel/schemas':
         specifier: workspace:*
         version: link:../packages/schemas
-      '@nirmaan/ui':
+      '@gahariel/ui':
         specifier: workspace:*
         version: link:../packages/ui
-      '@nirmaan/web':
+      '@gahariel/web':
         specifier: workspace:*
         version: link:../apps/web
       '@playwright/test':

@@ -5,12 +5,12 @@ import {
   type ProfitGuardMetrics,
   type ScopeLockState,
   type WageLedgerEntryInput,
-} from '@nirmaan/domain';
+} from '@gahariel/domain';
 import {
   createCommitmentSchema,
   updateCommitmentSchema,
   upsertProjectBudgetSchema,
-} from '@nirmaan/schemas';
+} from '@gahariel/schemas';
 import { ApiHttpError, buildAuditInsert, executeAtomicBatch, requireDb } from '../lib/d1.js';
 import { verifyProjectAccess } from '../lib/phase3-helpers.js';
 import { parseValidatedJson } from '../lib/validation.js';

@@ -6,7 +6,7 @@ import {
   StatusIndicator,
   SurfaceCard,
   type NavItem,
-} from '@nirmaan/ui';
+} from '@gahariel/ui';
 import {
   FICTIONAL_SCOPELOCK_ITEMS,
   FICTIONAL_SITES,

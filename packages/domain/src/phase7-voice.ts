@@ -3,7 +3,7 @@ import type {
   VoiceIntentType,
   VoiceLocale,
   VoiceParsedIntent,
-} from '@nirmaan/schemas';
+} from '@gahariel/schemas';
 import { formatInrFromPaise } from './money.js';
 
 export interface VoiceConfirmationFact {

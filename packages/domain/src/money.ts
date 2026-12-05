@@ -1,4 +1,4 @@
-import { MAX_ABS_PAISE } from '@nirmaan/schemas';
+import { MAX_ABS_PAISE } from '@gahariel/schemas';
 
 /**
  * Thrown when an exact-integer financial computation exceeds commercial or JS safe bounds.

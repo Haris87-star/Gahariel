@@ -6,8 +6,8 @@ import {
   type ExpenseLedgerInput,
   type PaymentRecordInput,
   type WageLedgerEntryInput,
-} from '@nirmaan/domain';
-import type { TenantRole } from '@nirmaan/schemas';
+} from '@gahariel/domain';
+import type { TenantRole } from '@gahariel/schemas';
 import { sha256Hex } from './crypto.js';
 import { ApiHttpError } from './d1.js';
 import type { AppEnv } from '../types.js';

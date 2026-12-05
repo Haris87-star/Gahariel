@@ -7,7 +7,7 @@ import {
   doBufferedIntervalsConflict,
   DomainRuleError,
   validatePoDeliveryItem,
-} from '@nirmaan/domain';
+} from '@gahariel/domain';
 
 describe('Phase 6 Workforce Scheduling, Settlements & MaterialPulse Domain Math', () => {
   it('computes cross-midnight overnight duration (8 PM Dec 10 -> 4 AM Dec 11 = 480 min) & rest/travel buffer conflicts', () => {

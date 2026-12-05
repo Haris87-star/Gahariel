@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { adminStatusUpdateSchema, founderBrandPublishUpdateSchema } from '@nirmaan/schemas';
+import { adminStatusUpdateSchema, founderBrandPublishUpdateSchema } from '@gahariel/schemas';
 import { ApiHttpError, buildAuditInsert, executeAtomicBatch, requireDb } from '../lib/d1.js';
 import { parseValidatedJson } from '../lib/validation.js';
 import {

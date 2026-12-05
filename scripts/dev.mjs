@@ -30,8 +30,8 @@ console.log('[dev] Starting Nirmaan Nexus local stack:');
 console.log('[dev]   API -> http://127.0.0.1:8787/api/v1/health');
 console.log('[dev]   Web -> http://127.0.0.1:5173');
 
-const apiProc = startService('api', '@nirmaan/api');
-const webProc = startService('web', '@nirmaan/web');
+const apiProc = startService('api', '@gahariel/api');
+const webProc = startService('web', '@gahariel/web');
 
 let shuttingDown = false;
 function shutdown(signal) {

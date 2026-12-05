@@ -1,5 +1,5 @@
 import { Check, Contrast, Globe, Mic, X } from 'lucide-react';
-import type { ContrastMode, Locale } from '@nirmaan/schemas';
+import type { ContrastMode, Locale } from '@gahariel/schemas';
 import { Button } from './Button.js';
 
 export function LanguageSelector({

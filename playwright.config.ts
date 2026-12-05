@@ -20,13 +20,13 @@ export default defineConfig({
       timeout: 90_000,
     },
     {
-      command: 'pnpm --filter @nirmaan/web dev',
+      command: 'pnpm --filter @gahariel/web dev',
       url: 'http://localhost:5173',
       reuseExistingServer: !process.env['CI'],
       timeout: 60_000,
     },
     {
-      command: 'pnpm --filter @nirmaan/web preview -- --strictPort',
+      command: 'pnpm --filter @gahariel/web preview -- --strictPort',
       url: 'http://127.0.0.1:4173',
       reuseExistingServer: !process.env['CI'],
       timeout: 60_000,

@@ -26,9 +26,9 @@ import {
   StatusIndicator,
   SurfaceCard,
   useToast,
-} from '@nirmaan/ui';
+} from '@gahariel/ui';
 import { z } from 'zod';
-import { formatIndiaDate } from '@nirmaan/domain';
+import { formatIndiaDate } from '@gahariel/domain';
 import { localizeApiError, localizeApiErrorToast } from '../../i18n/errorMessages.js';
 import { Phase6MaterialPulsePanel } from './Phase6MaterialPulsePanel.js';
 import { apiRequest } from '../../lib/apiClient.js';

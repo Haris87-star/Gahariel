@@ -20,10 +20,10 @@ import {
   StatusIndicator,
   SurfaceCard,
   useToast,
-} from '@nirmaan/ui';
+} from '@gahariel/ui';
 import { z } from 'zod';
-import { formatIndiaDate } from '@nirmaan/domain';
-import type { Locale } from '@nirmaan/schemas';
+import { formatIndiaDate } from '@gahariel/domain';
+import type { Locale } from '@gahariel/schemas';
 import { localizeApiErrorToast } from '../../i18n/errorMessages.js';
 import { humanizeStatus } from '../../i18n/statusLabels.js';
 import { apiRequest } from '../../lib/apiClient.js';

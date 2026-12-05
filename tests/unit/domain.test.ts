@@ -13,8 +13,8 @@ import {
   summarizeContractorFinances,
   summarizeProjectPayments,
   summarizeWorkerWages,
-} from '@nirmaan/domain';
-import { MAX_ABS_PAISE } from '@nirmaan/schemas';
+} from '@gahariel/domain';
+import { MAX_ABS_PAISE } from '@gahariel/schemas';
 
 describe('ProfitGuard exact integer & INR formatting helpers', () => {
   it('formats paise in en-IN Indian numbering conventions without float drift', () => {

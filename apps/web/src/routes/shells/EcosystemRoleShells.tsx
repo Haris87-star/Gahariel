@@ -9,7 +9,7 @@ import {
   Truck,
   Wallet,
 } from 'lucide-react';
-import { EmptyState, MoneyAmount, StatusIndicator, SurfaceCard, type NavItem } from '@nirmaan/ui';
+import { EmptyState, MoneyAmount, StatusIndicator, SurfaceCard, type NavItem } from '@gahariel/ui';
 import { usePreferences } from '../../state/PreferencesContext.js';
 import { RoleShellLayout } from './RoleShellLayout.js';
 

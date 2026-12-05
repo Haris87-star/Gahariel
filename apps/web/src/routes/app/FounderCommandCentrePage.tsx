@@ -12,9 +12,9 @@ import {
   SurfaceCard,
   useToast,
   type NavItem,
-} from '@nirmaan/ui';
+} from '@gahariel/ui';
 import { z } from 'zod';
-import { formatIndiaDate } from '@nirmaan/domain';
+import { formatIndiaDate } from '@gahariel/domain';
 import { localizeApiError } from '../../i18n/errorMessages.js';
 import { apiRequest, ClientApiError, webauthnOptionsResponseSchema } from '../../lib/apiClient.js';
 import { humanizeRole, humanizeStatus } from '../../i18n/statusLabels.js';

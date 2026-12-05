@@ -1,5 +1,5 @@
 {
-  "name": "@nirmaan/api",
+  "name": "@gahariel/api",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -14,8 +14,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@nirmaan/domain": "workspace:*",
-    "@nirmaan/schemas": "workspace:*",
+    "@gahariel/domain": "workspace:*",
+    "@gahariel/schemas": "workspace:*",
     "@simplewebauthn/server": "14.1.0",
     "hono": "4.13.23",
     "zod": "4.6.7"

@@ -10,13 +10,13 @@ import {
   sanitizeExportFilename,
   summarizeSupplierLedger,
   validatePurchaseBillArithmetic,
-} from '@nirmaan/domain';
+} from '@gahariel/domain';
 import {
   billIntelligenceDuplicateCheckSchema,
   billIntelligenceRecordSchema,
   universalExportRequestSchema,
   type TenantRole,
-} from '@nirmaan/schemas';
+} from '@gahariel/schemas';
 import { ApiHttpError, buildAuditInsert, executeAtomicBatch, requireDb } from '../lib/d1.js';
 import { assertTenantWriteEntitled } from '../lib/entitlement-service.js';
 import {

@@ -7,7 +7,7 @@ import {
   supportGrantCreateSchema,
   switchWorkspaceRequestSchema,
   tenantRoleSchema,
-} from '@nirmaan/schemas';
+} from '@gahariel/schemas';
 import { setSessionCookie } from '../lib/cookies.js';
 import { randomTokenBase64Url, sha256Hex, slugifyBusinessName } from '../lib/crypto.js';
 import { ApiHttpError, buildAuditInsert, executeAtomicBatch, requireDb } from '../lib/d1.js';

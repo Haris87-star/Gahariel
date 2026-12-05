@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { formatInrFromPaise } from '@nirmaan/domain';
+import { formatInrFromPaise } from '@gahariel/domain';
 
 export interface MoneyAmountProps {
   paise: number;

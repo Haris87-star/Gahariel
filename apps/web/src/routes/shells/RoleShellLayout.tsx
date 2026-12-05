@@ -6,7 +6,7 @@ import {
   LanguageSelector,
   StatusIndicator,
   type NavItem,
-} from '@nirmaan/ui';
+} from '@gahariel/ui';
 import { isDevPreviewsEnabled } from '../../config/devMode.js';
 import { usePreferences } from '../../state/PreferencesContext.js';
 import ProductionBlockedPage from './ProductionBlockedPage.js';

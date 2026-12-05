@@ -7,13 +7,13 @@ import {
   materialRequestDecisionSchema,
   materialTransferCreateSchema,
   purchaseOrderCreateSchema,
-} from '@nirmaan/schemas';
+} from '@gahariel/schemas';
 import {
   applyMaterialMovementDelta,
   assertSafePaise,
   mulDivHalfUp,
   validatePoDeliveryItem,
-} from '@nirmaan/domain';
+} from '@gahariel/domain';
 import { ApiHttpError, executeAtomicBatch, requireDb } from '../lib/d1.js';
 import {
   buildIdempotencyInsert,

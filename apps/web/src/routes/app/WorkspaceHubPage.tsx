@@ -1,7 +1,7 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router';
 import { Building2, Plus, ShieldCheck } from 'lucide-react';
-import { Button, InputField, StatusIndicator, SurfaceCard } from '@nirmaan/ui';
+import { Button, InputField, StatusIndicator, SurfaceCard } from '@gahariel/ui';
 import { z } from 'zod';
 import { localizeApiError } from '../../i18n/errorMessages.js';
 import { humanizeRole, humanizeStatus } from '../../i18n/statusLabels.js';

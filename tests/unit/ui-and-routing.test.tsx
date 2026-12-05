@@ -22,7 +22,7 @@ import {
   StatusIndicator,
   ToastProvider,
   VoiceControlButton,
-} from '@nirmaan/ui';
+} from '@gahariel/ui';
 import { PreferencesProvider } from '../../apps/web/src/state/PreferencesContext.js';
 import { AuthProvider } from '../../apps/web/src/state/AuthContext.js';
 import { humanizeRole, humanizeStatus } from '../../apps/web/src/i18n/statusLabels.js';

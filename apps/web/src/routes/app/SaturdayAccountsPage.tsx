@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { Calendar, Check, Plus, Volume2, Wallet } from 'lucide-react';
-import { Button, MoneyAmount } from '@nirmaan/ui';
+import { Button, MoneyAmount } from '@gahariel/ui';
 import { z } from 'zod';
 import { OfflineOutboxPanel } from '../../components/OfflineOutboxPanel.js';
 import { localizeApiErrorToast } from '../../i18n/errorMessages.js';

@@ -1,6 +1,6 @@
 import { Link } from 'react-router';
 import { Lock } from 'lucide-react';
-import { NirmaanWordmark, SurfaceCard } from '@nirmaan/ui';
+import { NirmaanWordmark, SurfaceCard } from '@gahariel/ui';
 import { usePreferences } from '../../state/PreferencesContext.js';
 
 export default function ProductionBlockedPage() {

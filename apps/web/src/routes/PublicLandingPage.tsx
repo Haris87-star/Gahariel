@@ -11,7 +11,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { ContrastToggle, LanguageSelector, GaharielMonogram, GaharielWordmark } from '@nirmaan/ui';
+import { ContrastToggle, LanguageSelector, GaharielMonogram, GaharielWordmark } from '@gahariel/ui';
 import { isDevPreviewsEnabled } from '../config/devMode.js';
 import { useAuth } from '../state/AuthContext.js';
 import { usePreferences } from '../state/PreferencesContext.js';

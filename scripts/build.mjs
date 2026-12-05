@@ -2,12 +2,12 @@ import { spawnSync } from 'node:child_process';
 
 const isWindows = process.platform === 'win32';
 const buildOrder = [
-  '@nirmaan/schemas',
-  '@nirmaan/domain',
-  '@nirmaan/ui',
-  '@nirmaan/web',
-  '@nirmaan/api',
-  '@nirmaan/tests',
+  '@gahariel/schemas',
+  '@gahariel/domain',
+  '@gahariel/ui',
+  '@gahariel/web',
+  '@gahariel/api',
+  '@gahariel/tests',
 ];
 
 for (const pkg of buildOrder) {

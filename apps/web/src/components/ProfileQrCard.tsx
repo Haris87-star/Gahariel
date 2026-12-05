@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { QrCode } from 'lucide-react';
-import type { Locale } from '@nirmaan/schemas';
+import type { Locale } from '@gahariel/schemas';
 import { buildQrMatrix } from '../lib/qrSvg.js';
 
 interface ProfileQrCardProps {

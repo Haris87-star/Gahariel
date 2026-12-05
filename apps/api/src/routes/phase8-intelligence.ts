@@ -3,7 +3,7 @@ import {
   MAX_PROJECT_DEPENDENCIES,
   MAX_PROJECT_TASKS,
   wouldCreateDependencyCycle,
-} from '@nirmaan/domain';
+} from '@gahariel/domain';
 import {
   hiddenWorkCreateSchema,
   inspectionCreateSchema,
@@ -12,7 +12,7 @@ import {
   workTaskCreateSchema,
   workTaskPatchSchema,
   type TenantRole,
-} from '@nirmaan/schemas';
+} from '@gahariel/schemas';
 import { ApiHttpError, buildAuditInsert, executeAtomicBatch, requireDb } from '../lib/d1.js';
 import {
   buildIdempotencyInsert,

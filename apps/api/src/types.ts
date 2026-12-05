@@ -1,4 +1,4 @@
-import type { MembershipSummary, UserProfile } from '@nirmaan/schemas';
+import type { MembershipSummary, UserProfile } from '@gahariel/schemas';
 
 export interface ApiBindings {
   APP_ENV?: string;

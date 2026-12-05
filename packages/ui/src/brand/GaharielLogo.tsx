@@ -1,5 +1,5 @@
 import type { SVGProps } from 'react';
-import { BRAND_CONFIG } from '@nirmaan/schemas';
+import { BRAND_CONFIG } from '@gahariel/schemas';
 
 export type BrandVariant = 'bronze' | 'metallic' | 'ivory' | 'black' | 'high-contrast' | 'current';
 

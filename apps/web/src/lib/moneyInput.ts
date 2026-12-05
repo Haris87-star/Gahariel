@@ -1,4 +1,4 @@
-import type { Locale } from '@nirmaan/schemas';
+import type { Locale } from '@gahariel/schemas';
 
 /** Exact string-to-paise parser supporting optional 2 decimal digits without floating-point arithmetic. */
 export function parseRupeesToPaise(raw: string): number | null {

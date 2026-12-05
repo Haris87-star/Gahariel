@@ -84,7 +84,7 @@ test.describe('Nirmaan Nexus Phase 1 End-to-End, Accessibility & Visual Audit', 
     // 3. Live API Health, Version & Unknown Route JSON 404 via Vite proxy + Worker
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/system-status');
-    await expect(page.getByText('nirmaan-nexus-api')).toBeVisible();
+    await expect(page.getByText('gahariel-api')).toBeVisible();
     await expect(page.getByText('connected')).toBeVisible();
     await expect(page.getByText('cloudflare-workers')).toBeVisible();
 

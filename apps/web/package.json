@@ -1,5 +1,5 @@
 {
-  "name": "@nirmaan/web",
+  "name": "@gahariel/web",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -10,9 +10,9 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@nirmaan/domain": "workspace:*",
-    "@nirmaan/schemas": "workspace:*",
-    "@nirmaan/ui": "workspace:*",
+    "@gahariel/domain": "workspace:*",
+    "@gahariel/schemas": "workspace:*",
+    "@gahariel/ui": "workspace:*",
     "@simplewebauthn/browser": "14.0.0",
     "dexie": "4.4.7",
     "lucide-react": "1.86.0",

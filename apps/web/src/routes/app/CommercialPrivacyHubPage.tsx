@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { ArrowLeft, Download, FileText, ShieldCheck, Trash2 } from 'lucide-react';
-import { Button, StatusIndicator, SurfaceCard, useToast } from '@nirmaan/ui';
+import { Button, StatusIndicator, SurfaceCard, useToast } from '@gahariel/ui';
 import { z } from 'zod';
 import { OfflineOutboxPanel } from '../../components/OfflineOutboxPanel.js';
 import { localizeApiErrorToast } from '../../i18n/errorMessages.js';

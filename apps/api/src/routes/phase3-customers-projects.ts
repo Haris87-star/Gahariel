@@ -5,8 +5,11 @@ import {
   milestoneCreateSchema,
   milestoneUpdateSchema,
   projectUpdateSchema,
-} from '@nirmaan/schemas';
-import { ACTIVE_QUOTA_CONSUMING_PROJECT_STATUSES, calculateProjectProgress } from '@nirmaan/domain';
+} from '@gahariel/schemas';
+import {
+  ACTIVE_QUOTA_CONSUMING_PROJECT_STATUSES,
+  calculateProjectProgress,
+} from '@gahariel/domain';
 import { ApiHttpError, buildAuditInsert, executeAtomicBatch, requireDb } from '../lib/d1.js';
 import {
   assertTenantWriteEntitled,

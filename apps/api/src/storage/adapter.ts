@@ -1,4 +1,4 @@
-import type { StorageCapabilities } from '@nirmaan/schemas';
+import type { StorageCapabilities } from '@gahariel/schemas';
 
 export interface MediaPutRequest {
   objectKey: string;

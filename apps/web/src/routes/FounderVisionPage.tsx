@@ -7,7 +7,7 @@ import {
   GaharielMonogram,
   GaharielWordmark,
   SurfaceCard,
-} from '@nirmaan/ui';
+} from '@gahariel/ui';
 import { z } from 'zod';
 import { apiRequest } from '../lib/apiClient.js';
 import { usePreferences } from '../state/PreferencesContext.js';

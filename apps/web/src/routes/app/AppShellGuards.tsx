@@ -8,9 +8,9 @@ import {
   LanguageSelector,
   LoadingState,
   type NavItem,
-} from '@nirmaan/ui';
+} from '@gahariel/ui';
 import { z } from 'zod';
-import type { ContrastMode, Locale } from '@nirmaan/schemas';
+import type { ContrastMode, Locale } from '@gahariel/schemas';
 import { apiRequest, clearApiCache } from '../../lib/apiClient.js';
 import { humanizeRole } from '../../i18n/statusLabels.js';
 import { useAuth } from '../../state/AuthContext.js';

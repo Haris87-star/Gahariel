@@ -1,5 +1,5 @@
-import type { Locale } from '@nirmaan/schemas';
-import type { StatusTone } from '@nirmaan/ui';
+import type { Locale } from '@gahariel/schemas';
+import type { StatusTone } from '@gahariel/ui';
 
 interface HumanStatus {
   label: string;
@@ -280,8 +280,8 @@ const STATUS_LABELS: Record<string, { en: HumanStatus; kn: HumanStatus }> = {
     kn: { label: 'ಎಂಜಿನಿಯರ್ ದೃಢೀಕರಿಸಿದ್ದು', tone: 'verified' },
   },
   nirmaan_recorded: {
-    en: { label: 'Recorded on Nirmaan Nexus', tone: 'verified' },
-    kn: { label: 'ನಿರ್ಮಾಣ್ ನೆಕ್ಸಸ್‌ನಲ್ಲಿ ದಾಖಲಾಗಿದೆ', tone: 'verified' },
+    en: { label: 'Recorded on Gahariel', tone: 'verified' },
+    kn: { label: 'ಗಹಾರಿಯೆಲ್‌ನಲ್ಲಿ ದಾಖಲಾಗಿದೆ', tone: 'verified' },
   },
   ongoing: {
     en: { label: 'Ongoing site work', tone: 'bronze' },

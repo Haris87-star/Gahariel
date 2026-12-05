@@ -1,4 +1,4 @@
-name: Nirmaan Nexus CI
+name: Gahariel CI
 
 on:
   push:

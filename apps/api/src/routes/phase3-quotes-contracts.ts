@@ -5,8 +5,8 @@ import {
   contractUpdateDraftSchema,
   quotationCreateSchema,
   quotationUpdateDraftSchema,
-} from '@nirmaan/schemas';
-import { calculateQuotationTotals } from '@nirmaan/domain';
+} from '@gahariel/schemas';
+import { calculateQuotationTotals } from '@gahariel/domain';
 import { sha256Hex } from '../lib/crypto.js';
 import { ApiHttpError, buildAuditInsert, executeAtomicBatch, requireDb } from '../lib/d1.js';
 import { buildNotificationInsert, listProjectCustomerUserIds } from '../lib/notifications.js';

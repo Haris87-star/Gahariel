@@ -2,8 +2,8 @@ import {
   resolveEffectiveEntitlement,
   type EffectiveEntitlementResult,
   type EntitlementSnapshotInput,
-} from '@nirmaan/domain';
-import type { BillingChannel, EntitlementState, PlanCode } from '@nirmaan/schemas';
+} from '@gahariel/domain';
+import type { BillingChannel, EntitlementState, PlanCode } from '@gahariel/schemas';
 import { ApiHttpError } from './d1.js';
 import { recordSecurityEvent } from './security-events.js';
 

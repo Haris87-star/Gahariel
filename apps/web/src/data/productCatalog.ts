@@ -1,4 +1,4 @@
-import type { ScopeLockState } from '@nirmaan/schemas';
+import type { ScopeLockState } from '@gahariel/schemas';
 
 export const SCOPELOCK_FSM_STATES: readonly ScopeLockState[] = [
   'draft',

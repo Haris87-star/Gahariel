@@ -3,7 +3,7 @@ import type {
   ChangeRequestType,
   MaterialRecoveryStatus,
   MaterialRecoveryType,
-} from '@nirmaan/schemas';
+} from '@gahariel/schemas';
 import { assertSafePaise, mulDivHalfUp } from './money.js';
 import { DomainRuleError, summarizeWorkerWages, type WageLedgerEntryInput } from './phase3.js';
 

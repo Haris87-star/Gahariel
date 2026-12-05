@@ -3,9 +3,9 @@ import { Link, useNavigate } from 'react-router';
 import { startRegistration } from '@simplewebauthn/browser';
 import type { PublicKeyCredentialCreationOptionsJSON } from '@simplewebauthn/browser';
 import { Check, Copy, KeyRound, Lock, ShieldCheck } from 'lucide-react';
-import { Button, InputField, LoadingState, StatusIndicator } from '@nirmaan/ui';
+import { Button, InputField, LoadingState, StatusIndicator } from '@gahariel/ui';
 import { z } from 'zod';
-import type { FounderBootstrapStatus } from '@nirmaan/schemas';
+import type { FounderBootstrapStatus } from '@gahariel/schemas';
 import { localizeApiError } from '../../i18n/errorMessages.js';
 import {
   apiRequest,

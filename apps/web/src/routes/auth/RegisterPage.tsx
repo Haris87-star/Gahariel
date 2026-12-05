@@ -3,7 +3,7 @@ import { Link, Navigate, useNavigate } from 'react-router';
 import { startRegistration } from '@simplewebauthn/browser';
 import type { PublicKeyCredentialCreationOptionsJSON } from '@simplewebauthn/browser';
 import { Check, Copy, KeyRound, ShieldAlert } from 'lucide-react';
-import { Button, InputField, LoadingState } from '@nirmaan/ui';
+import { Button, InputField, LoadingState } from '@gahariel/ui';
 import { z } from 'zod';
 import { localizeApiError } from '../../i18n/errorMessages.js';
 import { apiRequest, webauthnOptionsResponseSchema } from '../../lib/apiClient.js';

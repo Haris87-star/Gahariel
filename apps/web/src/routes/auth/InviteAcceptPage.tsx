@@ -12,7 +12,7 @@ import {
   Package,
   Wallet,
 } from 'lucide-react';
-import { Button, InputField, LoadingState, StatusIndicator } from '@nirmaan/ui';
+import { Button, InputField, LoadingState, StatusIndicator } from '@gahariel/ui';
 import { z } from 'zod';
 import { localizeApiError } from '../../i18n/errorMessages.js';
 import { humanizeRole } from '../../i18n/statusLabels.js';

@@ -12,8 +12,8 @@ import {
   WifiOff,
   X,
 } from 'lucide-react';
-import type { VoiceAmbiguityFlag, VoiceLocale, VoiceParsedIntent } from '@nirmaan/schemas';
-import { Button } from '@nirmaan/ui';
+import type { VoiceAmbiguityFlag, VoiceLocale, VoiceParsedIntent } from '@gahariel/schemas';
+import { Button } from '@gahariel/ui';
 import { z } from 'zod';
 import { localizeApiErrorToast } from '../../i18n/errorMessages.js';
 import { apiRequest } from '../../lib/apiClient.js';

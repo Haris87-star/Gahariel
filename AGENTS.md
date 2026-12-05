@@ -1,6 +1,6 @@
-# AGENTS.md: Nirmaan Nexus Engineering Constitution
+# AGENTS.md: Gahariel Engineering Constitution
 
-This file establishes mandatory, persistent rules for all future engineering sessions (human and AI) working on Nirmaan Nexus. Every rule below overrides convenience shortcuts.
+This file establishes mandatory, persistent rules for all future engineering sessions (human and AI) working on Gahariel. Every rule below overrides convenience shortcuts.
 
 ---
 

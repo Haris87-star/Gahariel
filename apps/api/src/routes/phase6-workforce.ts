@@ -14,7 +14,7 @@ import {
   workerAvailabilityCreateSchema,
   workerLinkAccountSchema,
   workerProfilePhase6PatchSchema,
-} from '@nirmaan/schemas';
+} from '@gahariel/schemas';
 import {
   assertSafePaise,
   calculateAttendanceCorrectionDelta,
@@ -22,7 +22,7 @@ import {
   computeShiftWindow,
   mulDivHalfUp,
   summarizeWorkerWages,
-} from '@nirmaan/domain';
+} from '@gahariel/domain';
 import { ApiHttpError, buildAuditInsert, executeAtomicBatch, requireDb } from '../lib/d1.js';
 import { buildNotificationInsert } from '../lib/notifications.js';
 import {

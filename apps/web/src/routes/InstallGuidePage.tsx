@@ -1,6 +1,6 @@
 import { Link } from 'react-router';
 import { ArrowLeft, Download, QrCode, ShieldCheck, Smartphone } from 'lucide-react';
-import { SurfaceCard } from '@nirmaan/ui';
+import { SurfaceCard } from '@gahariel/ui';
 import { buildQrMatrix } from '../lib/qrSvg.js';
 import { usePreferences } from '../state/PreferencesContext.js';
 
