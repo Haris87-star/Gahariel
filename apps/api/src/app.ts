@@ -26,6 +26,7 @@ import { createPhase9CommercialRoutes } from './routes/phase9-commercial.js';
 import { createPhase9IdentityOtpRoutes } from './routes/phase9-identity-otp.js';
 import { createPhase9PrivacyAnalyticsRoutes } from './routes/phase9-privacy-analytics.js';
 import { createPhase9SyncRoutes } from './routes/phase9-sync.js';
+import { createPhase11LifecycleRoutes } from './routes/phase11-lifecycle.js';
 import { createWorkspaceRoutes } from './routes/workspaces.js';
 import { resolveStorageAdapter, StorageDeferredError } from './storage/adapter.js';
 import type { AppEnv } from './types.js';
@@ -157,8 +158,8 @@ export function createApp(): Hono<AppEnv> {
   app.get('/api/v1/version', (c) => {
     const payload = versionResponseDataSchema.parse({
       service: 'gahariel-api',
-      version: c.env?.APP_VERSION ?? '0.10.0-phase10',
-      phase: 'phase-10',
+      version: c.env?.APP_VERSION ?? '0.11.0-phase11',
+      phase: 'phase-11',
       runtime: 'cloudflare-workers',
       environment: c.env?.APP_ENV ?? 'development',
     });
@@ -202,6 +203,7 @@ export function createApp(): Hono<AppEnv> {
   app.route('/api/v1', createPhase9SyncRoutes());
   app.route('/api/v1', createPhase9IdentityOtpRoutes());
   app.route('/api/v1', createPhase9PrivacyAnalyticsRoutes());
+  app.route('/api/v1', createPhase11LifecycleRoutes());
   app.route('/api/v1/admin', createAdminRoutes());
 
   // 10. Unknown API routes MUST return JSON 404, never frontend HTML

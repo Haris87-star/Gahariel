@@ -1,6 +1,6 @@
 @import 'tailwindcss';
 @source "../../../../packages/ui/src";
-@import '@nirmaan/ui/styles.css';
+@import '@gahariel/ui/styles.css';
 
 @media print {
   body {

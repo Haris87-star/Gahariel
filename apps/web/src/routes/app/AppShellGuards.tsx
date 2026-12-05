@@ -12,6 +12,7 @@ import {
 import { z } from 'zod';
 import type { ContrastMode, Locale } from '@gahariel/schemas';
 import { apiRequest, clearApiCache } from '../../lib/apiClient.js';
+import { listPendingOutboxMutations } from '../../lib/offlineOutbox.js';
 import { humanizeRole } from '../../i18n/statusLabels.js';
 import { useAuth } from '../../state/AuthContext.js';
 import { usePreferences } from '../../state/PreferencesContext.js';
@@ -128,6 +129,19 @@ export function AuthenticatedShell({ roleLabel, navItems, children }: Authentica
   }
 
   async function handleSignOut() {
+    if (user?.id && activeMembership?.tenantId) {
+      const pending = await listPendingOutboxMutations(user.id, activeMembership.tenantId).catch(
+        () => [],
+      );
+      if (pending.length > 0) {
+        const confirmed = window.confirm(
+          locale === 'kn'
+            ? `ನಿಮ್ಮಲ್ಲಿ ${pending.length} ಸಿಂಕ್ ಆಗದ ಆಫ್‌ಲೈನ್ ಡ್ರಾಫ್ಟ್(ಗಳು) ಇವೆ. ಸೈನ್ ಔಟ್ ಮಾಡಿದರೆ ಗೌಪ್ಯತೆಗಾಗಿ ಅವು ಈ ಸಾಧನದಿಂದ ಶಾಶ್ವತವಾಗಿ ಅಳಿಸಲ್ಪಡುತ್ತವೆ. ಆದರೂ ಸೈನ್ ಔಟ್ ಮಾಡಬೇಕೇ?`
+            : `You have ${pending.length} unsynchronized offline draft(s). Signing out will permanently erase unsynced local drafts on this device for privacy. Sign out anyway?`,
+        );
+        if (!confirmed) return;
+      }
+    }
     await logout();
     void navigate('/login', { replace: true });
   }

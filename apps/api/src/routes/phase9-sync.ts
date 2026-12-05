@@ -380,8 +380,9 @@ export function createPhase9SyncRoutes(): Hono<AppEnv> {
               db
                 .prepare(
                   `SELECT id FROM leave_requests
-                   WHERE tenant_id = ?1 AND worker_id = ?2 AND leave_date = ?3
-                     AND status = 'approved' AND is_paid_leave = 1`,
+                   WHERE tenant_id = ?1 AND worker_id = ?2
+                     AND start_date <= ?3 AND end_date >= ?3
+                     AND status = 'approved' AND pay_mode = 'paid_configured'`,
                 )
                 .bind(active.tenantId, worker.id, item.businessDate)
                 .first<{ id: string }>(),
@@ -922,6 +923,13 @@ export function createPhase9SyncRoutes(): Hono<AppEnv> {
         } catch (err) {
           failedIds.add(item.clientMutationId);
           const apiErr = err instanceof ApiHttpError ? err : null;
+          if (!apiErr) {
+            console.error(
+              '[sync_batch_err]',
+              item.operation,
+              err instanceof Error ? err.message : String(err),
+            );
+          }
           const isConflict =
             apiErr?.status === 409 ||
             apiErr?.code === 'IDEMPOTENCY_KEY_REUSE_MISMATCH' ||

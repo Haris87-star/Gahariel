@@ -127,7 +127,7 @@ test.describe('Phase 10 Slow-3G Laboratory Performance & Multi-Workflow Offline 
     await ctx.close();
   });
 
-  test('2. Verifies multi-workflow offline persistence, dependency-safe sync & exact-once effects across Expense, Attendance & Worker Advance', async ({
+  test('2. Verifies multi-workflow offline persistence, dependency-safe sync & exact-once effects across all 5 workflows (Expense, Attendance, Worker Advance, Supplier Purchase, Supplier Payment)', async ({
     browser,
   }) => {
     test.setTimeout(180_000);
@@ -188,6 +188,17 @@ test.describe('Phase 10 Slow-3G Laboratory Performance & Multi-Workflow Offline 
     });
     expect(wRes.status()).toBe(201);
 
+    const sRes = await page.request.post('/api/v1/suppliers', {
+      headers: { 'X-CSRF-Token': csrf },
+      data: {
+        displayName: `Offline Hardware ${suffix}`,
+        clientMutationId: `p11_sup_${suffix}`,
+      },
+    });
+    expect(sRes.status()).toBe(201);
+    const sJson = (await sRes.json()) as { data: { supplier: { id: string } } };
+    const supplierId = sJson.data.supplier.id;
+
     // 1. Go offline on /app/contractor/expenses and queue Expense
     await page.goto('/app/contractor/expenses');
     await expect(page.getByTestId('offline-outbox-panel')).toBeVisible({ timeout: 15_000 });
@@ -212,13 +223,20 @@ test.describe('Phase 10 Slow-3G Laboratory Performance & Multi-Workflow Offline 
     await page2.getByRole('button', { name: /Sync Now/i }).click();
     await expect(page2.getByText('Synced to Server').first()).toBeVisible({ timeout: 15_000 });
 
-    // 2. Navigate to /app/contractor/labour, go offline, queue Attendance, close & reopen, then sync
+    // 2. Navigate to /app/contractor/labour, go offline, queue Attendance & Worker Advance, close & reopen, then sync
     await page2.goto('/app/contractor/labour');
     await expect(page2.getByTestId('offline-outbox-panel')).toBeVisible({ timeout: 15_000 });
     await ctx.setOffline(true);
     await page2.getByRole('button', { name: /Record Attendance/i }).click();
     await expect(
       page2.getByTestId('offline-outbox-panel').getByText('attendance_record'),
+    ).toBeVisible({ timeout: 10_000 });
+
+    await page2.getByLabel('Entry Type').selectOption('advance');
+    await page2.getByLabel('Amount (₹)').fill('1500');
+    await page2.getByRole('button', { name: /Record Wage Entry/i }).click();
+    await expect(
+      page2.getByTestId('offline-outbox-panel').getByText('worker_advance_create'),
     ).toBeVisible({ timeout: 10_000 });
 
     await page2.close();
@@ -228,12 +246,53 @@ test.describe('Phase 10 Slow-3G Laboratory Performance & Multi-Workflow Offline 
     await expect(
       page3.getByTestId('offline-outbox-panel').getByText('attendance_record'),
     ).toBeVisible({ timeout: 15_000 });
+    await expect(
+      page3.getByTestId('offline-outbox-panel').getByText('worker_advance_create'),
+    ).toBeVisible({ timeout: 15_000 });
     await page3.getByRole('button', { name: /Sync Now/i }).click();
-    await expect(page3.getByText('Synced to Server').first()).toBeVisible({ timeout: 15_000 });
+    await expect(
+      page3.getByTestId('offline-outbox-panel').getByText('Synced to Server'),
+    ).toHaveCount(3, { timeout: 15_000 });
 
-    // Verify exact-once effect on server
+    // 3. Navigate to /app/contractor/accounts, go offline, queue Supplier Purchase & Supplier Payment, close & reopen, then sync
+    await page3.goto('/app/contractor/accounts');
+    await expect(page3.getByTestId('offline-outbox-panel')).toBeVisible({ timeout: 15_000 });
+    await ctx.setOffline(true);
+
+    await page3.getByPlaceholder('Total amount (₹)').fill('10000');
+    await page3.getByPlaceholder('Paid now (₹, 0 for credit)').fill('0');
+    await page3
+      .getByPlaceholder('Description (e.g., 70 bags cement)')
+      .fill(`Offline Cement ${suffix}`);
+    await page3.getByRole('button', { name: /Save Material Purchase/i }).click();
+    await expect(
+      page3.getByTestId('offline-outbox-panel').getByText('supplier_purchase_create'),
+    ).toBeVisible({ timeout: 10_000 });
+
+    await page3.getByPlaceholder('Payment amount (₹)').fill('4000');
+    await page3.getByRole('button', { name: /Pay Supplier/i }).click();
+    await expect(
+      page3.getByTestId('offline-outbox-panel').getByText('supplier_payment_create'),
+    ).toBeVisible({ timeout: 10_000 });
+
+    await page3.close();
+    const page4 = await ctx.newPage();
+    await ctx.setOffline(false);
+    await page4.goto('/app/contractor/accounts');
+    await expect(
+      page4.getByTestId('offline-outbox-panel').getByText('supplier_purchase_create'),
+    ).toBeVisible({ timeout: 15_000 });
+    await expect(
+      page4.getByTestId('offline-outbox-panel').getByText('supplier_payment_create'),
+    ).toBeVisible({ timeout: 15_000 });
+    await page4.getByRole('button', { name: /Sync Now/i }).click();
+    await expect(
+      page4.getByTestId('offline-outbox-panel').getByText('Synced to Server'),
+    ).toHaveCount(5, { timeout: 15_000 });
+
+    // Verify exact-once effects on server across all 5 workflows
     const expList = (await (
-      await page3.request.get(`/api/v1/expenses?projectId=${projectId}`)
+      await page4.request.get(`/api/v1/expenses?projectId=${projectId}`)
     ).json()) as {
       data: { expenses: Array<{ description: string; totalPaise?: number; total_paise?: number }> };
     };
@@ -243,10 +302,29 @@ test.describe('Phase 10 Slow-3G Laboratory Performance & Multi-Workflow Offline 
     expect(matching.length).toBe(1);
     expect(matching[0]!.totalPaise ?? matching[0]!.total_paise).toBe(420_000);
 
+    const supList = (await (await page4.request.get('/api/v1/suppliers')).json()) as {
+      data: {
+        suppliers: Array<{
+          id: string;
+          summary: {
+            incurredMaterialCostPaise: number;
+            totalCashPaidPaise: number;
+            outstandingPayablePaise: number;
+          };
+        }>;
+      };
+    };
+    const sup = supList.data.suppliers.find((s) => s.id === supplierId);
+    expect(sup).toBeTruthy();
+    expect(sup!.summary.incurredMaterialCostPaise).toBe(1_000_000);
+    expect(sup!.summary.totalCashPaidPaise).toBe(400_000);
+    expect(sup!.summary.outstandingPayablePaise).toBe(600_000);
+
     // Logout clears private IndexedDB stores
-    await page3.getByRole('button', { name: /Sign Out/i }).click();
-    await expect(page3).toHaveURL(/\/login|\/$/, { timeout: 10_000 });
-    const remainingPrivateDbs = await page3.evaluate(async () => {
+    await page4.goto('/app/contractor/labour');
+    await page4.getByRole('button', { name: /Sign Out/i }).click();
+    await expect(page4).toHaveURL(/\/login|\/$/, { timeout: 10_000 });
+    const remainingPrivateDbs = await page4.evaluate(async () => {
       if (typeof indexedDB.databases !== 'function') return [];
       const dbs = await indexedDB.databases();
       return dbs.map((d) => d.name ?? '').filter((n) => n.startsWith('nirmaan_nexus_v1_'));

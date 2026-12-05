@@ -91,4 +91,18 @@ pnpm --filter @gahariel/api exec wrangler deploy --env staging
   - **No Paid Developer Account or APK in Phase 9:** PWA (`/install` + local SVG QR) remains the zero-cost primary channel.
   - **Future Requirements (Post-Pilot):** Google Play Console registration, Android Developer Identity Verification, Digital Asset Links (`/.well-known/assetlinks.json` bound to release signing key SHA-256), release signing key management, Play App Signing, R8 shrinking, Play Integrity API (server-side verdict verification as a supplementary signal, never blocking accessibility or ordinary browser PWA access), and Google Play Billing / user-choice compliance review. Note that TWA wraps the web origin and does **not** make downloaded web assets confidential.
 
-- **Additive Closure Migrations (`0016` & `0017`):** Pre-migration D1 Time Travel bookmarks captured before applying `0016_phase9_bill_intelligence_exports.sql` and `0017_phase9_closure_safeguards.sql` to `nirmaan-nexus-staging`. Existing users, tenants, `platform_bootstrap_lock`, restricted registration, disabled billing, disabled live OTP, and deferred media/OCR remain preserved at `₹0` additional expenditure.
+- **Additive Closure Migrations (`0016`, `0017` & `0018`):** Pre-migration D1 Time Travel bookmarks captured before applying `0016_phase9_bill_intelligence_exports.sql`, `0017_phase9_closure_safeguards.sql`, and `0018_phase11_building_lifecycle.sql` to `nirmaan-nexus-staging`. Existing users, tenants, `platform_bootstrap_lock`, restricted registration, disabled billing, disabled live OTP, and deferred media/OCR remain preserved at `₹0` additional expenditure.
+
+---
+
+## 6. Phase 11 Private-Pilot Founder Operations & Backup Runbook
+
+1. **Before Every Schema Change or Pilot Milestone:**
+   - Record D1 Time Travel bookmark: `npx wrangler d1 time-travel info nirmaan-nexus-staging --env staging --remote`.
+   - Take an encrypted offline SQLite export (`npx wrangler d1 export nirmaan-nexus-staging --env staging --remote --output <private-off-repo-backup.sql>`) stored strictly outside `.git`, CI artifacts, and public URLs.
+2. **Rollback Procedure:**
+   - Code rollback: `npx wrangler rollback --env staging`.
+   - Data rollback (only if emergency recovery is authorized): `npx wrangler d1 time-travel restore nirmaan-nexus-staging --env staging --remote --bookmark=<bookmark_id>` followed by `/api/v1/health` and `/api/v1/version` verification.
+3. **Zero-Cost Guardrails:**
+   - Billing/AutoPay, paid SMS/Email OTP, external OCR, Cloudflare R2, and paid custom domains remain **disabled** until explicit founder authorization.
+   - Do not expose `/founder-setup` (`platform_bootstrap_lock` remains locked) or enable open registration (`REGISTRATION_MODE = "restricted"`).

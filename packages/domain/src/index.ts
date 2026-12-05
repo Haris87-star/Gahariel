@@ -181,3 +181,12 @@ export {
   type ExistingPurchaseCandidate,
   type MaterialPricePoint,
 } from './phase9-bills-exports.js';
+
+export {
+  summarizeBuildingEngagements,
+  computeProjectLifecycleStates,
+  type BuildingEngagementLedgerInput,
+  type BuildingAggregationSummary,
+  type ProjectLifecycleStateInput,
+  type ProjectLifecycleStates,
+} from './phase11.js';

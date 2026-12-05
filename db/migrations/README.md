@@ -8,5 +8,5 @@ Authoritative SQLite / Cloudflare D1 schema migrations:
 Apply locally in order:
 
 ```powershell
-pnpm --filter @nirmaan/api exec wrangler d1 migrations apply nirmaan-nexus-local --local
+pnpm --filter @gahariel/api exec wrangler d1 migrations apply nirmaan-nexus-local --local
 ```

@@ -7,6 +7,7 @@ import { OfflineOutboxPanel } from '../../components/OfflineOutboxPanel.js';
 import { localizeApiErrorToast } from '../../i18n/errorMessages.js';
 import { apiRequest } from '../../lib/apiClient.js';
 import { parseRupeesToPaise, todayIsoIst } from '../../lib/moneyInput.js';
+import { enqueueOfflineMutation, isOfflineNetworkError } from '../../lib/offlineOutbox.js';
 import { useAuth } from '../../state/AuthContext.js';
 import { usePreferences } from '../../state/PreferencesContext.js';
 import { speakStrictlyInLocale } from '../../voice/speechAdapters.js';
@@ -88,9 +89,10 @@ type SaturdaySummaryData = z.infer<typeof saturdaySummarySchema>;
 type SaturdayReportData = z.infer<typeof saturdayReportSchema>;
 
 export function SaturdayAccountsPage() {
-  const { csrfToken } = useAuth();
+  const { csrfToken, user, activeMembership } = useAuth();
   const { locale } = usePreferences();
   const isKn = locale === 'kn';
+  const [outboxRefresh, setOutboxRefresh] = useState(0);
 
   const today = todayIsoIst();
   const [reportPeriod, setReportPeriod] = useState<
@@ -282,71 +284,115 @@ export function SaturdayAccountsPage() {
     setDuplicateWarning(null);
     try {
       if (!acknowledgePossibleDuplicate) {
-        const dupRes = await apiRequest(
-          '/api/v1/purchases/bill-intelligence/check-duplicate',
-          z.object({
-            possible_duplicate: z.boolean().optional(),
-            matches: z.array(z.object({ id: z.string() })).optional(),
-          }),
+        try {
+          const dupRes = await apiRequest(
+            '/api/v1/purchases/bill-intelligence/check-duplicate',
+            z.object({
+              possible_duplicate: z.boolean().optional(),
+              matches: z.array(z.object({ id: z.string() })).optional(),
+            }),
+            {
+              method: 'POST',
+              csrfToken,
+              body: {
+                supplierId: purchaseSupplierId,
+                purchaseDate: endDate,
+                totalAmountPaise: totalPaise,
+                ...(purchaseBillNo.trim() ? { billNumber: purchaseBillNo.trim() } : {}),
+              },
+            },
+          );
+          if (dupRes.data.possible_duplicate || (dupRes.data.matches?.length ?? 0) > 0) {
+            setDuplicateWarning(
+              isKn
+                ? 'ಇದೇ ದಿನಾಂಕ/ಮೊತ್ತದ ಖರೀದಿ ಈಗಾಗಲೇ ಇದೆ. ಇದು ಬೇರೆ ಬಿಲ್ ಆಗಿದ್ದರೆ ಮಾತ್ರ "ಹೌದು, ಪ್ರತ್ಯೇಕ ಬಿಲ್ ಉಳಿಸಿ" ಒತ್ತಿರಿ.'
+                : 'Possible duplicate purchase detected for this supplier/date/amount. Confirm only if this is a separate legitimate bill.',
+            );
+            setBusy(false);
+            return;
+          }
+        } catch (dupErr) {
+          if (!isOfflineNetworkError(dupErr)) throw dupErr;
+        }
+      }
+
+      const clientMutationId = `spu_${crypto.randomUUID()}`;
+      try {
+        await apiRequest(
+          '/api/v1/purchases/bill-intelligence/record',
+          z.object({ id: z.string() }),
           {
             method: 'POST',
             csrfToken,
             body: {
+              projectId: purchaseProjectId,
               supplierId: purchaseSupplierId,
               purchaseDate: endDate,
-              totalAmountPaise: totalPaise,
+              recordingPathway: purchasePathway,
+              shopkeeperConsentRecorded:
+                purchasePathway === 'shopkeeper_assisted_voice' ? shopkeeperConsent : false,
               ...(purchaseBillNo.trim() ? { billNumber: purchaseBillNo.trim() } : {}),
+              isTotalOnlyBreakdown: purchaseTotalOnly,
+              totalAmountPaise: totalPaise,
+              paidAtPurchasePaise: paidPaise,
+              description: purchaseDesc.trim(),
+              items: [],
+              confirmedByUser: true,
+              acknowledgePossibleDuplicate,
+              clientMutationId,
             },
           },
         );
-        if (dupRes.data.possible_duplicate || (dupRes.data.matches?.length ?? 0) > 0) {
-          setDuplicateWarning(
+        if (purchasePathway !== 'manual') {
+          void speakStrictlyInLocale(
             isKn
-              ? 'ಇದೇ ದಿನಾಂಕ/ಮೊತ್ತದ ಖರೀದಿ ಈಗಾಗಲೇ ಇದೆ. ಇದು ಬೇರೆ ಬಿಲ್ ಆಗಿದ್ದರೆ ಮಾತ್ರ "ಹೌದು, ಪ್ರತ್ಯೇಕ ಬಿಲ್ ಉಳಿಸಿ" ಒತ್ತಿರಿ.'
-              : 'Possible duplicate purchase detected for this supplier/date/amount. Confirm only if this is a separate legitimate bill.',
+              ? `ಖರೀದಿ ದಾಖಲಾಗಿದೆ: ಒಟ್ಟು ₹${purchaseTotalRupees}, ಪಾವತಿ ₹${purchasePaidRupees || '0'}.`
+              : `Purchase recorded: total rupees ${purchaseTotalRupees}, paid ${purchasePaidRupees || '0'}.`,
+            isKn ? 'kn-IN' : 'en-IN',
           );
-          setBusy(false);
-          return;
+        }
+        setPurchaseTotalRupees('');
+        setPurchasePaidRupees('0');
+        setPurchaseDesc('');
+        setPurchaseBillNo('');
+        setShopkeeperConsent(false);
+        setDuplicateWarning(null);
+        setStatusMsg(isKn ? 'ಖರೀದಿ ಬಿಲ್ ದಾಖಲಾಗಿದೆ.' : 'Material purchase bill recorded.');
+        await refreshData();
+      } catch (innerErr) {
+        if (isOfflineNetworkError(innerErr) && user?.id && activeMembership?.tenantId) {
+          await enqueueOfflineMutation({
+            clientMutationId,
+            userId: user.id,
+            tenantId: activeMembership.tenantId,
+            projectId: purchaseProjectId,
+            operation: 'supplier_purchase_create',
+            schemaVersion: 1,
+            confirmedByUser: true,
+            status: 'queued',
+            businessDate: endDate,
+            payload: {
+              supplierId: purchaseSupplierId,
+              totalAmountPaise: totalPaise,
+              paidAtPurchasePaise: paidPaise,
+              applyAdvancePaise: 0,
+              description: purchaseDesc.trim(),
+            },
+          });
+          setPurchaseTotalRupees('');
+          setPurchasePaidRupees('0');
+          setPurchaseDesc('');
+          setPurchaseBillNo('');
+          setOutboxRefresh((n) => n + 1);
+          setStatusMsg(
+            isKn
+              ? 'ಆಫ್‌ಲೈನ್‌ನಲ್ಲಿ ಉಳಿಸಲಾಗಿದೆ — ನೆಟ್‌ವರ್ಕ್ ಬಂದಾಗ ಸಿಂಕ್ ಆಗುತ್ತದೆ.'
+              : 'Saved offline — queued for server sync when online.',
+          );
+        } else {
+          throw innerErr;
         }
       }
-
-      await apiRequest('/api/v1/purchases/bill-intelligence/record', z.object({ id: z.string() }), {
-        method: 'POST',
-        csrfToken,
-        body: {
-          projectId: purchaseProjectId,
-          supplierId: purchaseSupplierId,
-          purchaseDate: endDate,
-          recordingPathway: purchasePathway,
-          shopkeeperConsentRecorded:
-            purchasePathway === 'shopkeeper_assisted_voice' ? shopkeeperConsent : false,
-          ...(purchaseBillNo.trim() ? { billNumber: purchaseBillNo.trim() } : {}),
-          isTotalOnlyBreakdown: purchaseTotalOnly,
-          totalAmountPaise: totalPaise,
-          paidAtPurchasePaise: paidPaise,
-          description: purchaseDesc.trim(),
-          items: [],
-          confirmedByUser: true,
-          acknowledgePossibleDuplicate,
-          clientMutationId: `spu_${crypto.randomUUID()}`,
-        },
-      });
-      if (purchasePathway !== 'manual') {
-        void speakStrictlyInLocale(
-          isKn
-            ? `ಖರೀದಿ ದಾಖಲಾಗಿದೆ: ಒಟ್ಟು ₹${purchaseTotalRupees}, ಪಾವತಿ ₹${purchasePaidRupees || '0'}.`
-            : `Purchase recorded: total rupees ${purchaseTotalRupees}, paid ${purchasePaidRupees || '0'}.`,
-          isKn ? 'kn-IN' : 'en-IN',
-        );
-      }
-      setPurchaseTotalRupees('');
-      setPurchasePaidRupees('0');
-      setPurchaseDesc('');
-      setPurchaseBillNo('');
-      setShopkeeperConsent(false);
-      setDuplicateWarning(null);
-      setStatusMsg(isKn ? 'ಖರೀದಿ ಬಿಲ್ ದಾಖಲಾಗಿದೆ.' : 'Material purchase bill recorded.');
-      await refreshData();
     } catch (err) {
       showErr(err, isKn ? 'ಖರೀದಿ ದಾಖಲಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.' : 'Could not record purchase.');
     } finally {
@@ -360,6 +406,7 @@ export function SaturdayAccountsPage() {
     if (!target || !amountPaise || amountPaise <= 0) return;
     setBusy(true);
     setErrorMsg(null);
+    const clientMutationId = `spy_${crypto.randomUUID()}`;
     try {
       await apiRequest('/api/v1/suppliers/payments', z.object({ supplierVersion: z.number() }), {
         method: 'POST',
@@ -372,13 +419,40 @@ export function SaturdayAccountsPage() {
           paymentKind: 'purchase_settlement',
           allocationMode: 'oldest_first',
           expectedSupplierVersion: target.version,
-          clientMutationId: `spy_${crypto.randomUUID()}`,
+          clientMutationId,
         },
       });
       setPayRupees('');
       setStatusMsg(isKn ? 'ಸಪ್ಲೈಯರ್ ಪಾವತಿ ದಾಖಲಾಗಿದೆ.' : 'Supplier payment recorded.');
       await refreshData();
     } catch (err) {
+      if (isOfflineNetworkError(err) && user?.id && activeMembership?.tenantId) {
+        await enqueueOfflineMutation({
+          clientMutationId,
+          userId: user.id,
+          tenantId: activeMembership.tenantId,
+          projectId: purchaseProjectId || projects[0]?.id || 'tenant_wide',
+          operation: 'supplier_payment_create',
+          schemaVersion: 1,
+          confirmedByUser: true,
+          status: 'queued',
+          businessDate: endDate,
+          payload: {
+            supplierId: target.id,
+            amountPaise,
+            paymentKind: 'purchase_settlement',
+            paymentMethod: 'cash',
+          },
+        });
+        setPayRupees('');
+        setOutboxRefresh((n) => n + 1);
+        setStatusMsg(
+          isKn
+            ? 'ಆಫ್‌ಲೈನ್‌ನಲ್ಲಿ ಉಳಿಸಲಾಗಿದೆ — ನೆಟ್‌ವರ್ಕ್ ಬಂದಾಗ ಸಿಂಕ್ ಆಗುತ್ತದೆ.'
+            : 'Saved offline — queued for server sync when online.',
+        );
+        return;
+      }
       showErr(err, isKn ? 'ಪಾವತಿ ದಾಖಲಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.' : 'Could not record supplier payment.');
     } finally {
       setBusy(false);
@@ -915,7 +989,7 @@ export function SaturdayAccountsPage() {
         </div>
       </section>
 
-      <OfflineOutboxPanel onSynced={() => void refreshData()} />
+      <OfflineOutboxPanel refreshTrigger={outboxRefresh} onSynced={() => void refreshData()} />
     </div>
   );
 }

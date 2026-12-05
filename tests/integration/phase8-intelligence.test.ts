@@ -343,8 +343,8 @@ describe('Phase 8 Construction Intelligence, HiddenWorks, BuildingLife & Media â
         cookie: contractorACookie,
         csrf: contractorACsrf,
         body: {
-          predecessorTaskId: t2Id,
-          successorTaskId: t1Id,
+          predecessorTaskId: t1Id,
+          successorTaskId: t2Id,
           dependencyType: 'FS',
           expectedGraphVersion: 1,
         },

@@ -326,7 +326,7 @@ describe('Phase 2 D1 Migrations, Concurrency Triggers, WebAuthn Auth & Multi-Ten
         `SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%'`,
       )
       .all<{ name: string }>();
-    expect(tables.results.length).toBe(110);
+    expect(tables.results.length).toBe(112);
   });
 
   it('blocks duplicate/cross-tenant project membership FK via trigger and composite key', async () => {

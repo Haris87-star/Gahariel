@@ -26,7 +26,7 @@ function startService(name, filter) {
   return child;
 }
 
-console.log('[dev] Starting Nirmaan Nexus local stack:');
+console.log('[dev] Starting Gahariel local stack:');
 console.log('[dev]   API -> http://127.0.0.1:8787/api/v1/health');
 console.log('[dev]   Web -> http://127.0.0.1:5173');
 
