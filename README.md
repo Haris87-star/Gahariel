@@ -1,8 +1,7 @@
-# Nirmaan Nexus
+# Gahariel
 
 **The Art of Building Better**
-
-Nirmaan Nexus is a multi-tenant, Kannada-first, voice-enabled Construction Operating System built for residential and commercial building contractors, their customers, site engineers, supervisors, workers, subcontractors, suppliers, and accountants.
+Gahariel is a multi-tenant, Kannada-first, voice-enabled Construction Operating System built for residential and commercial building contractors, their customers, site engineers, supervisors, workers, subcontractors, suppliers, and accountants.
 
 > **Current Stage:** Phase 1 — Imperial Noir Design System & Runnable Engineering Foundation *(Complete & Verified locally)*.
 > Authentication, D1 database persistence, ScopeLock/ProfitGuard server workflows, and cloud deployment begin in Phase 2+.
