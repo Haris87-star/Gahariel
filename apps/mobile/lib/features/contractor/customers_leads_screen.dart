@@ -94,13 +94,28 @@ class _CustomersLeadsScreenState extends ConsumerState<CustomersLeadsScreen> {
       ),
     );
     if (ok != true) return;
+    final displayName = nameCtrl.text.trim();
+    if (displayName.length < 2) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              isKn
+                  ? 'ದಯವಿಟ್ಟು ಕನಿಷ್ಠ 2 ಅಕ್ಷರಗಳ ಹೆಸರನ್ನು ನಮೂದಿಸಿ.'
+                  : 'Please enter a customer name (at least 2 characters).',
+            ),
+          ),
+        );
+      }
+      return;
+    }
     try {
       await ref
           .read(apiClientProvider)
           .post(
             '/api/v1/customers',
             body: {
-              'displayName': nameCtrl.text.trim(),
+              'displayName': displayName,
               if (phoneCtrl.text.trim().isNotEmpty)
                 'phone': phoneCtrl.text.trim(),
             },
@@ -164,16 +179,38 @@ class _CustomersLeadsScreenState extends ConsumerState<CustomersLeadsScreen> {
       ),
     );
     if (ok != true) return;
+    final code = codeCtrl.text.trim();
+    final name = nameCtrl.text.trim();
+    if (code.length < 2 || name.length < 2) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              isKn
+                  ? 'ದಯವಿಟ್ಟು ಸೈಟ್ ಕೋಡ್ ಮತ್ತು ಹೆಸರನ್ನು ನಮೂದಿಸಿ.'
+                  : 'Please enter both a Site Code and Site Name.',
+            ),
+          ),
+        );
+      }
+      return;
+    }
+    final city = cityCtrl.text.trim().isEmpty
+        ? 'Bengaluru'
+        : cityCtrl.text.trim();
+    final siteAddress = addrCtrl.text.trim().length >= 3
+        ? addrCtrl.text.trim()
+        : '$name, $city';
     try {
       await ref
           .read(apiClientProvider)
           .post(
             '/api/v1/projects',
             body: {
-              'code': codeCtrl.text.trim(),
-              'name': nameCtrl.text.trim(),
-              'siteAddress': addrCtrl.text.trim(),
-              'city': cityCtrl.text.trim(),
+              'code': code,
+              'name': name,
+              'siteAddress': siteAddress,
+              'city': city,
             },
           );
       await widget.onProjectCreated();

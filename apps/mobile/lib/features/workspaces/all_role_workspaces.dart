@@ -203,6 +203,209 @@ class _GenericRoleWorkspaceScreenState
     }
   }
 
+  List<Widget> _buildRoleCards(
+    BuildContext context,
+    AppLocale locale,
+    ColorScheme cs,
+  ) {
+    final isKn = locale == AppLocale.kn;
+    final cards = <Widget>[];
+
+    if (widget.roleCode == 'supervisor_engineer' ||
+        widget.roleCode == 'contractor_manager') {
+      final projects = ((_data['projects'] as List<dynamic>?) ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .toList();
+      cards.add(
+        Card(
+          child: ListTile(
+            leading: Icon(Icons.engineering, color: cs.primary),
+            title: Text(
+              isKn
+                  ? 'ಪೂರ್ಣ ಸೈಟ್ ಮತ್ತು ಕಾರ್ಮಿಕ ಕಾರ್ಯಸ್ಥಳ ತೆರೆಯಿರಿ'
+                  : 'Open Full Operations Workspace',
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+            subtitle: Text(
+              '${projects.length} ${isKn ? 'ಸೈಟ್‌ಗಳು ಲಭ್ಯವಿವೆ' : 'assigned sites available'}',
+            ),
+            trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+            onTap: () => context.go('/contractor'),
+          ),
+        ),
+      );
+      for (final p in projects) {
+        cards.add(
+          Card(
+            child: ListTile(
+              title: Text(p['name'] as String? ?? 'Site'),
+              subtitle: Text(
+                '${p['code'] ?? ''} · ${humanizeStatus(p['status'] as String? ?? 'active', locale)}',
+              ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.go('/contractor/projects/${p['id']}'),
+            ),
+          ),
+        );
+      }
+      return cards;
+    }
+
+    if (widget.roleCode == 'accountant') {
+      final stmt = _data['statement'] as Map<String, dynamic>?;
+      cards.add(
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  isKn
+                      ? 'ಲೆಕ್ಕಪರಿಶೋಧಕ ವಾರದ ಸಾರಾಂಶ'
+                      : 'Accountant Weekly Summary',
+                  style: TextStyle(
+                    color: cs.primary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  '${isKn ? 'ಗ್ರಾಹಕ ಹಣ:' : 'Customer Receipts:'} ${formatOptionalInrFromPaise((stmt?['customerInflowPaise'] as num?)?.toInt())}',
+                ),
+                Text(
+                  '${isKn ? 'ನಗದು ವೆಚ್ಚ:' : 'Total Outflow:'} ${formatOptionalInrFromPaise((stmt?['totalConstructionCashOutflowPaise'] as num?)?.toInt())}',
+                ),
+                Text(
+                  '${isKn ? 'ನಿವ್ವಳ ನಗದು ಹರಿವು:' : 'Net Cashflow:'} ${formatOptionalInrFromPaise((stmt?['netConstructionCashflowPaise'] as num?)?.toInt())}',
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      cards.add(
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: ElevatedButton.icon(
+            onPressed: () => context.go('/contractor'),
+            icon: const Icon(Icons.account_balance_wallet_outlined),
+            label: Text(
+              isKn ? 'ಲೆಡ್ಜರ್ ಮತ್ತು ರಫ್ತು ತೆರೆಯಿರಿ' : 'Open Ledgers & Exports',
+            ),
+          ),
+        ),
+      );
+      return cards;
+    }
+
+    if (widget.roleCode == 'worker_subcontractor') {
+      final wages = _data['wageSummary'] as Map<String, dynamic>?;
+      cards.add(
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  isKn ? 'ಕಾರ್ಮಿಕರ ಕೂಲಿ ಸಾರಾಂಶ' : 'Worker Wage Summary',
+                  style: TextStyle(
+                    color: cs.primary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  '${isKn ? 'ಬಾಕಿ ಕೂಲಿ:' : 'Net Payable:'} ${formatOptionalInrFromPaise((wages?['netPayablePaise'] as num?)?.toInt())}',
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      return cards;
+    }
+
+    if (widget.roleCode == 'supplier') {
+      final suppliers = ((_data['suppliers'] as List<dynamic>?) ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .toList();
+      if (suppliers.isEmpty) {
+        cards.add(
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text(
+                isKn
+                    ? 'ಯಾವುದೇ ಸಪ್ಲೈಯರ್ ದಾಖಲೆಗಳಿಲ್ಲ.'
+                    : 'No supplier records linked yet.',
+              ),
+            ),
+          ),
+        );
+      } else {
+        for (final s in suppliers) {
+          cards.add(
+            Card(
+              child: ListTile(
+                title: Text(s['displayName'] as String? ?? 'Supplier'),
+                subtitle: Text(
+                  '${isKn ? 'ಬಾಕಿ:' : 'Outstanding:'} ${formatOptionalInrFromPaise((s['outstandingBalancePaise'] as num?)?.toInt())}',
+                ),
+              ),
+            ),
+          );
+        }
+      }
+      return cards;
+    }
+
+    for (final e in _data.entries) {
+      if (e.value is Map || e.value is List) {
+        final count = e.value is List
+            ? (e.value as List).length
+            : (e.value as Map).length;
+        cards.add(
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Card(
+              child: ListTile(
+                title: Text(
+                  humanizeStatus(e.key, locale),
+                  style: TextStyle(
+                    color: cs.primary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                trailing: Text('$count'),
+              ),
+            ),
+          ),
+        );
+      } else {
+        cards.add(
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Card(
+              child: ListTile(
+                title: Text(
+                  humanizeStatus(e.key, locale),
+                  style: TextStyle(
+                    color: cs.primary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                subtitle: Text(e.value.toString()),
+              ),
+            ),
+          ),
+        );
+      }
+    }
+    return cards;
+  }
+
   @override
   Widget build(BuildContext context) {
     final locale = ref.watch(localeProvider);
@@ -249,25 +452,7 @@ class _GenericRoleWorkspaceScreenState
               onRefresh: _load,
               child: ListView(
                 padding: const EdgeInsets.all(16),
-                children: _data.entries
-                    .map(
-                      (e) => Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
-                        child: Card(
-                          child: ListTile(
-                            title: Text(
-                              humanizeStatus(e.key, locale),
-                              style: TextStyle(
-                                color: cs.primary,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            subtitle: Text(e.value.toString()),
-                          ),
-                        ),
-                      ),
-                    )
-                    .toList(),
+                children: _buildRoleCards(context, locale, cs),
               ),
             ),
     );

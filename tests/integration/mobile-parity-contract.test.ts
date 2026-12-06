@@ -518,4 +518,160 @@ describe('Mobile-to-Web API Parity, Cross-Platform Persistence & Local Load Benc
     });
     expect(corrRes.status).toBe(200);
   });
+
+  it('verifies customer, payment, supplier credit ledger, quotation, SmartContract & Kannada VoiceOS contracts', async () => {
+    const today = new Date().toISOString().slice(0, 10);
+
+    // 1. Customer creation
+    const custRes = await api('POST', '/api/v1/customers', {
+      cookie: contractor.cookie,
+      csrf: contractor.csrf,
+      body: {
+        displayName: 'Ananya Rao',
+        phone: '+919845098765',
+      },
+    });
+    expect(custRes.status).toBe(201);
+
+    // 2. Customer payment recording
+    const payRes = await api('POST', `/api/v1/projects/${contractor.projectId}/payments`, {
+      cookie: contractor.cookie,
+      csrf: contractor.csrf,
+      body: {
+        projectId: contractor.projectId,
+        direction: 'customer_payment',
+        paymentKind: 'progress',
+        method: 'upi',
+        status: 'confirmed',
+        amountPaise: 2500000,
+        receivedAt: today,
+        confirmedByUser: true,
+        clientMutationId: `mob_cpay_${Date.now()}`,
+      },
+    });
+    expect(payRes.status).toBe(201);
+
+    // 3. Supplier + Credit Purchase + Supplier Payment
+    const supRes = await api('POST', '/api/v1/suppliers', {
+      cookie: contractor.cookie,
+      csrf: contractor.csrf,
+      body: {
+        displayName: 'Kaveri Hardware & Cement',
+        phone: '+919845011111',
+        notes: 'Cement & Steel',
+        clientMutationId: `mob_sup_${Date.now()}`,
+      },
+    });
+    expect(supRes.status).toBe(201);
+    const supJson: { data: { supplier: { id: string; version: number } } } = await supRes.json();
+    const supplierId = supJson.data.supplier.id;
+
+    const purRes = await api('POST', '/api/v1/suppliers/purchases', {
+      cookie: contractor.cookie,
+      csrf: contractor.csrf,
+      body: {
+        projectId: contractor.projectId,
+        supplierId,
+        purchaseDate: today,
+        totalAmountPaise: 1500000,
+        paidAtPurchasePaise: 500000,
+        paymentMethod: 'cash',
+        description: '50 bags cement',
+        clientMutationId: `mob_spu_${Date.now()}`,
+      },
+    });
+    expect(purRes.status).toBe(201);
+
+    const spayRes = await api('POST', '/api/v1/suppliers/payments', {
+      cookie: contractor.cookie,
+      csrf: contractor.csrf,
+      body: {
+        supplierId,
+        paymentDate: today,
+        paymentMethod: 'upi',
+        amountPaise: 500000,
+        paymentKind: 'purchase_settlement',
+        allocationMode: 'oldest_first',
+        expectedSupplierVersion: supJson.data.supplier.version + 1,
+        clientMutationId: `mob_spy_${Date.now()}`,
+      },
+    });
+    expect(spayRes.status).toBe(201);
+
+    // 4. Quotation create & send
+    const qtRes = await api('POST', `/api/v1/projects/${contractor.projectId}/quotations`, {
+      cookie: contractor.cookie,
+      csrf: contractor.csrf,
+      body: {
+        workDescription: 'Ground floor plastering and painting',
+        items: [
+          {
+            category: 'work_item',
+            description: 'Plastering & Painting',
+            unit: 'lump_sum',
+            quantityMilli: 1000,
+            unitRatePaise: 12000000,
+          },
+        ],
+      },
+    });
+    expect(qtRes.status).toBe(201);
+    const qtJson: { data: { quotation: { id: string; version: number } } } = await qtRes.json();
+    const qtSend = await api('POST', `/api/v1/quotations/${qtJson.data.quotation.id}/send`, {
+      cookie: contractor.cookie,
+      csrf: contractor.csrf,
+      body: { expectedVersion: qtJson.data.quotation.version },
+    });
+    expect(qtSend.status).toBe(200);
+
+    // 5. SmartContract create & issue
+    const ctRes = await api('POST', `/api/v1/projects/${contractor.projectId}/contracts`, {
+      cookie: contractor.cookie,
+      csrf: contractor.csrf,
+      body: {
+        title: 'Main Structure Contract',
+        scopeSummary: 'Complete RCC and masonry works',
+        materialResponsibility: 'Contractor supplied as per BOQ',
+        labourResponsibility: 'Contractor managed',
+        agreedAmountPaise: 12000000,
+        termsText: 'Standard Gahariel ScopeLock milestone terms.',
+      },
+    });
+    expect(ctRes.status).toBe(201);
+    const ctJson: { data: { contract: { id: string; version: number } } } = await ctRes.json();
+    const ctIssue = await api('POST', `/api/v1/contracts/${ctJson.data.contract.id}/finalize`, {
+      cookie: contractor.cookie,
+      csrf: contractor.csrf,
+      body: {
+        expectedVersion: ctJson.data.contract.version,
+        action: 'issue',
+      },
+    });
+    expect(ctIssue.status).toBe(200);
+
+    // 6. Kannada VoiceOS shorthand: "ಸಿಮೆಂಟ್ 5000", "ಗಾಜು 8000"
+    for (const [knText, expectedPaise] of [
+      ['ಸಿಮೆಂಟ್ 5000', 500000],
+      ['ಗಾಜು 8000', 800000],
+    ] as const) {
+      const vRes = await api('POST', '/api/v1/voice/interpret', {
+        cookie: contractor.cookie,
+        csrf: contractor.csrf,
+        body: {
+          projectId: contractor.projectId,
+          transcriptText: knText,
+          locale: 'kn-IN',
+          inputMode: 'manual_text',
+          referenceDate: today,
+          clientMutationId: `mob_vkn_${expectedPaise}_${Date.now()}`,
+        },
+      });
+      expect(vRes.status).toBe(201);
+      const vJson: {
+        data: { draft: { parsedIntent: { intentType: string; amountPaise?: number } } };
+      } = await vRes.json();
+      expect(vJson.data.draft.parsedIntent.intentType).toBe('record_expense');
+      expect(vJson.data.draft.parsedIntent.amountPaise).toBe(expectedPaise);
+    }
+  });
 });

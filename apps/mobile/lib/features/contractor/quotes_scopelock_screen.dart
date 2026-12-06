@@ -2,11 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/i18n/app_strings.dart';
+import '../../core/network/api_client.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/theme/imperial_noir_theme.dart';
 
 class QuotesScopeLockScreen extends ConsumerStatefulWidget {
-  const QuotesScopeLockScreen({super.key});
+  const QuotesScopeLockScreen({super.key, this.projects = const []});
+
+  final List<Map<String, dynamic>> projects;
 
   @override
   ConsumerState<QuotesScopeLockScreen> createState() =>
@@ -16,12 +19,15 @@ class QuotesScopeLockScreen extends ConsumerStatefulWidget {
 class _QuotesScopeLockScreenState extends ConsumerState<QuotesScopeLockScreen> {
   bool _loading = true;
   Map<String, dynamic>? _portfolio;
+  List<Map<String, dynamic>> _projects = const [];
+  List<Map<String, dynamic>> _quotations = const [];
   List<Map<String, dynamic>> _bids = const [];
   List<Map<String, dynamic>> _contracts = const [];
 
   @override
   void initState() {
     super.initState();
+    _projects = widget.projects;
     Future.microtask(_load);
   }
 
@@ -30,11 +36,23 @@ class _QuotesScopeLockScreenState extends ConsumerState<QuotesScopeLockScreen> {
     final api = ref.read(apiClientProvider);
     try {
       final pf = await api.get('/api/v1/profitguard/portfolio');
+      final qt = await api.get('/api/v1/quotations');
       final bd = await api.get('/api/v1/competitive-quotes');
       final ct = await api.get('/api/v1/contracts');
+      var projects = _projects;
+      if (projects.isEmpty) {
+        final pr = await api.get('/api/v1/projects');
+        projects = ((pr['projects'] as List<dynamic>?) ?? const [])
+            .whereType<Map<String, dynamic>>()
+            .toList();
+      }
       if (mounted) {
         setState(() {
           _portfolio = pf;
+          _projects = projects;
+          _quotations = ((qt['quotations'] as List<dynamic>?) ?? const [])
+              .whereType<Map<String, dynamic>>()
+              .toList();
           _bids =
               ((bd['quotes'] as List<dynamic>?) ??
                       (bd['bids'] as List<dynamic>?) ??
@@ -52,9 +70,270 @@ class _QuotesScopeLockScreenState extends ConsumerState<QuotesScopeLockScreen> {
     }
   }
 
+  Future<void> _createQuotation() async {
+    final isKn = ref.read(localeProvider) == AppLocale.kn;
+    final defaultProj = pickDefaultProject(_projects);
+    if (defaultProj == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            isKn ? 'ಮೊದಲು ಕನಿಷ್ಠ ಒಂದು ಸೈಟ್ ರಚಿಸಿ.' : 'Create a site first.',
+          ),
+        ),
+      );
+      return;
+    }
+    String projectId = defaultProj['id'] as String;
+    final workCtrl = TextEditingController();
+    final itemCtrl = TextEditingController();
+    final rateCtrl = TextEditingController();
+
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDlgState) => AlertDialog(
+          title: Text(isKn ? 'ಹೊಸ ಕೊಟೇಶನ್' : 'Create Quotation'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                DropdownButtonFormField<String>(
+                  initialValue: projectId,
+                  isExpanded: true,
+                  decoration: InputDecoration(
+                    labelText: isKn ? 'ಸೈಟ್' : 'Site',
+                  ),
+                  items: _projects
+                      .map(
+                        (p) => DropdownMenuItem(
+                          value: p['id'] as String,
+                          child: Text(p['name'] as String? ?? 'Site'),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: (v) {
+                    if (v != null) setDlgState(() => projectId = v);
+                  },
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: workCtrl,
+                  decoration: InputDecoration(
+                    labelText: isKn ? 'ಕಾಮಗಾರಿ ವಿವರ' : 'Work Description',
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: itemCtrl,
+                  decoration: InputDecoration(
+                    labelText: isKn ? 'ಮುಖ್ಯ ಐಟಂ' : 'Primary Line Item',
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: rateCtrl,
+                  keyboardType: TextInputType.number,
+                  decoration: InputDecoration(
+                    labelText: isKn ? 'ಒಟ್ಟು ದರ (₹)' : 'Total Amount (₹)',
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(isKn ? 'ರದ್ದು' : 'Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(isKn ? 'ರಚಿಸಿ' : 'Create'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (ok != true) return;
+    final rupees = int.tryParse(rateCtrl.text.trim()) ?? 0;
+    if (rupees <= 0 || workCtrl.text.trim().length < 3) return;
+
+    try {
+      await ref
+          .read(apiClientProvider)
+          .post(
+            '/api/v1/projects/$projectId/quotations',
+            body: {
+              'workDescription': workCtrl.text.trim(),
+              'items': [
+                {
+                  'category': 'work_item',
+                  'description': itemCtrl.text.trim().length >= 2
+                      ? itemCtrl.text.trim()
+                      : workCtrl.text.trim(),
+                  'unit': 'lump_sum',
+                  'quantityMilli': 1000,
+                  'unitRatePaise': rupees * 100,
+                },
+              ],
+            },
+          );
+      await _load();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e is ApiException ? e.message : e.toString())),
+        );
+      }
+    }
+  }
+
+  Future<void> _sendQuotation(Map<String, dynamic> q) async {
+    try {
+      await ref
+          .read(apiClientProvider)
+          .post(
+            '/api/v1/quotations/${q['id']}/send',
+            body: {'expectedVersion': (q['version'] as num?)?.toInt() ?? 1},
+          );
+      await _load();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e is ApiException ? e.message : e.toString())),
+        );
+      }
+    }
+  }
+
+  Future<void> _createSmartContract() async {
+    final isKn = ref.read(localeProvider) == AppLocale.kn;
+    final defaultProj = pickDefaultProject(_projects);
+    if (defaultProj == null) return;
+    String projectId = defaultProj['id'] as String;
+    final titleCtrl = TextEditingController();
+    final scopeCtrl = TextEditingController();
+    final amtCtrl = TextEditingController();
+
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDlgState) => AlertDialog(
+          title: Text(isKn ? 'ಹೊಸ SmartContract' : 'Create SmartContract'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                DropdownButtonFormField<String>(
+                  initialValue: projectId,
+                  isExpanded: true,
+                  decoration: InputDecoration(
+                    labelText: isKn ? 'ಸೈಟ್' : 'Site',
+                  ),
+                  items: _projects
+                      .map(
+                        (p) => DropdownMenuItem(
+                          value: p['id'] as String,
+                          child: Text(p['name'] as String? ?? 'Site'),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: (v) {
+                    if (v != null) setDlgState(() => projectId = v);
+                  },
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: titleCtrl,
+                  decoration: InputDecoration(
+                    labelText: isKn ? 'ಒಪ್ಪಂದದ ಶೀರ್ಷಿಕೆ' : 'Contract Title',
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: scopeCtrl,
+                  decoration: InputDecoration(
+                    labelText: isKn ? 'ಕೆಲಸದ ವ್ಯಾಪ್ತಿ' : 'Scope Summary',
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: amtCtrl,
+                  keyboardType: TextInputType.number,
+                  decoration: InputDecoration(
+                    labelText: isKn ? 'ಒಪ್ಪಂದ ಮೊತ್ತ (₹)' : 'Agreed Amount (₹)',
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(isKn ? 'ರದ್ದು' : 'Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(isKn ? 'ರಚಿಸಿ' : 'Create'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (ok != true) return;
+    final rupees = int.tryParse(amtCtrl.text.trim()) ?? 0;
+    if (titleCtrl.text.trim().length < 3 || scopeCtrl.text.trim().length < 5) {
+      return;
+    }
+
+    try {
+      await ref
+          .read(apiClientProvider)
+          .post(
+            '/api/v1/projects/$projectId/contracts',
+            body: {
+              'title': titleCtrl.text.trim(),
+              'scopeSummary': scopeCtrl.text.trim(),
+              'materialResponsibility': 'Contractor supplied as per BOQ',
+              'labourResponsibility': 'Contractor managed',
+              if (rupees > 0) 'agreedAmountPaise': rupees * 100,
+              'termsText': 'Standard Gahariel ScopeLock milestone terms.',
+            },
+          );
+      await _load();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e is ApiException ? e.message : e.toString())),
+        );
+      }
+    }
+  }
+
+  Future<void> _issueContract(Map<String, dynamic> c) async {
+    try {
+      await ref
+          .read(apiClientProvider)
+          .post(
+            '/api/v1/contracts/${c['id']}/finalize',
+            body: {
+              'expectedVersion': (c['version'] as num?)?.toInt() ?? 1,
+              'action': 'issue',
+            },
+          );
+      await _load();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e is ApiException ? e.message : e.toString())),
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final isKn = ref.watch(localeProvider) == AppLocale.kn;
+    final locale = ref.watch(localeProvider);
+    final isKn = locale == AppLocale.kn;
     final totals = _portfolio?['totals'] as Map<String, dynamic>?;
     return Scaffold(
       appBar: AppBar(
@@ -98,15 +377,76 @@ class _QuotesScopeLockScreenState extends ConsumerState<QuotesScopeLockScreen> {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  Card(
-                    child: ListTile(
-                      title: Text(
-                        isKn ? 'ಒಪ್ಪಂದಗಳು (SmartContract)' : 'SmartContracts',
+                  Row(
+                    children: [
+                      Expanded(
+                        child: ElevatedButton.icon(
+                          onPressed: _createQuotation,
+                          icon: const Icon(Icons.note_add_outlined, size: 18),
+                          label: Text(isKn ? 'ಹೊಸ ಕೊಟೇಶನ್' : 'New Quotation'),
+                        ),
                       ),
-                      trailing: Text('${_contracts.length}'),
-                    ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: _createSmartContract,
+                          icon: const Icon(Icons.gavel_outlined, size: 18),
+                          label: Text(isKn ? 'ಹೊಸ ಒಪ್ಪಂದ' : 'New Contract'),
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 14),
+                  Text(
+                    '${isKn ? 'ಕೊಟೇಶನ್‌ಗಳು' : 'Quotations'} (${_quotations.length})',
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 6),
+                  ..._quotations.map((q) {
+                    final status = q['status'] as String? ?? 'draft';
+                    return Card(
+                      child: ListTile(
+                        title: Text(
+                          q['workDescription'] as String? ??
+                              q['quoteNumber'] as String? ??
+                              'Quotation',
+                        ),
+                        subtitle: Text(
+                          '${humanizeStatus(status, locale)} · ${formatOptionalInrFromPaise((q['grandTotalPaise'] as num?)?.toInt())}',
+                        ),
+                        trailing: status == 'draft'
+                            ? TextButton(
+                                onPressed: () => _sendQuotation(q),
+                                child: Text(isKn ? 'ಕಳುಹಿಸಿ' : 'Send'),
+                              )
+                            : null,
+                      ),
+                    );
+                  }),
+                  const SizedBox(height: 12),
+                  Text(
+                    '${isKn ? 'ಒಪ್ಪಂದಗಳು (SmartContract)' : 'SmartContracts'} (${_contracts.length})',
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 6),
+                  ..._contracts.map((c) {
+                    final stage = c['stage'] as String? ?? 'draft';
+                    return Card(
+                      child: ListTile(
+                        title: Text(c['title'] as String? ?? 'SmartContract'),
+                        subtitle: Text(
+                          '${humanizeStatus(stage, locale)} · ${formatOptionalInrFromPaise((c['agreedAmountPaise'] as num?)?.toInt())}',
+                        ),
+                        trailing: stage == 'draft'
+                            ? TextButton(
+                                onPressed: () => _issueContract(c),
+                                child: Text(isKn ? 'ನೀಡಿ' : 'Issue'),
+                              )
+                            : null,
+                      ),
+                    );
+                  }),
+                  const SizedBox(height: 12),
                   Card(
                     child: ListTile(
                       title: Text(

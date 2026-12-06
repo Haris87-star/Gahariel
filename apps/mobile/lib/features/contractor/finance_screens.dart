@@ -9,6 +9,8 @@ import '../../core/i18n/app_strings.dart';
 import '../../core/network/api_client.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/theme/imperial_noir_theme.dart';
+import 'quotes_scopelock_screen.dart';
+import 'suppliers_sheet.dart';
 
 class FinanceOverviewScreen extends ConsumerStatefulWidget {
   const FinanceOverviewScreen({super.key, required this.projects});
@@ -276,6 +278,163 @@ class _FinanceOverviewScreenState extends ConsumerState<FinanceOverviewScreen> {
     await _load();
   }
 
+  Future<void> _recordCustomerPaymentOfflineSafe() async {
+    final isKn = ref.read(localeProvider) == AppLocale.kn;
+    final defaultProj = pickDefaultProject(widget.projects);
+    if (defaultProj == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            isKn
+                ? 'ಪಾವತಿ ದಾಖಲಿಸಲು ಮೊದಲು ಕನಿಷ್ಠ ಒಂದು ಸೈಟ್ ರಚಿಸಿ.'
+                : 'Create at least one site before recording a payment.',
+          ),
+        ),
+      );
+      return;
+    }
+
+    String projectId = defaultProj['id'] as String;
+    final amtCtrl = TextEditingController();
+    final refCtrl = TextEditingController();
+    String method = 'upi';
+
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDlgState) => AlertDialog(
+          title: Text(
+            isKn ? 'ಗ್ರಾಹಕರ ಪಾವತಿ ದಾಖಲಿಸಿ' : 'Record Customer Payment',
+          ),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                DropdownButtonFormField<String>(
+                  initialValue: projectId,
+                  isExpanded: true,
+                  decoration: InputDecoration(
+                    labelText: isKn ? 'ಸೈಟ್' : 'Site',
+                  ),
+                  items: widget.projects
+                      .map(
+                        (p) => DropdownMenuItem(
+                          value: p['id'] as String,
+                          child: Text(p['name'] as String? ?? 'Site'),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: (v) {
+                    if (v != null) setDlgState(() => projectId = v);
+                  },
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: amtCtrl,
+                  keyboardType: TextInputType.number,
+                  decoration: InputDecoration(
+                    labelText: isKn ? 'ಮೊತ್ತ (₹)' : 'Amount Received (₹)',
+                  ),
+                ),
+                const SizedBox(height: 10),
+                DropdownButtonFormField<String>(
+                  initialValue: method,
+                  decoration: InputDecoration(
+                    labelText: isKn ? 'ಪಾವತಿ ವಿಧಾನ' : 'Payment Method',
+                  ),
+                  items: const [
+                    DropdownMenuItem(value: 'upi', child: Text('UPI')),
+                    DropdownMenuItem(value: 'cash', child: Text('Cash')),
+                    DropdownMenuItem(
+                      value: 'bank_transfer',
+                      child: Text('Bank Transfer'),
+                    ),
+                    DropdownMenuItem(value: 'cheque', child: Text('Cheque')),
+                  ],
+                  onChanged: (v) {
+                    if (v != null) setDlgState(() => method = v);
+                  },
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: refCtrl,
+                  decoration: InputDecoration(
+                    labelText: isKn
+                        ? 'ಟಿಪ್ಪಣಿ / ಉಲ್ಲೇಖ (ಐಚ್ಛಿಕ)'
+                        : 'Reference / Notes (optional)',
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(isKn ? 'ರದ್ದು' : 'Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(isKn ? 'ದಾಖಲಿಸಿ' : 'Save'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (ok != true) return;
+    final rupees = int.tryParse(amtCtrl.text.trim()) ?? 0;
+    if (rupees <= 0) return;
+
+    final today = DateTime.now().toIso8601String().substring(0, 10);
+    final mutId = 'mob_pay_${DateTime.now().millisecondsSinceEpoch}';
+    final payload = {
+      'projectId': projectId,
+      'direction': 'customer_payment',
+      'paymentKind': 'progress',
+      'method': method,
+      'status': 'confirmed',
+      'amountPaise': rupees * 100,
+      'receivedAt': today,
+      if (refCtrl.text.trim().isNotEmpty) 'referenceNo': refCtrl.text.trim(),
+      'confirmedByUser': true,
+      'clientMutationId': mutId,
+    };
+
+    final auth = ref.read(authControllerProvider);
+    try {
+      await ref
+          .read(apiClientProvider)
+          .post('/api/v1/projects/$projectId/payments', body: payload);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              isKn ? 'ಗ್ರಾಹಕರ ಪಾವತಿ ದಾಖಲಾಗಿದೆ' : 'Customer payment recorded',
+            ),
+          ),
+        );
+      }
+    } on ApiException catch (e) {
+      final isTrueOffline = e.code == 'NETWORK_ERROR' && e.statusCode == 0;
+      if (isTrueOffline && auth.user != null && auth.activeMembership != null) {
+        await ref
+            .read(localDbProvider)
+            .enqueueMutation(
+              id: mutId,
+              tenantId: auth.activeMembership!.tenantId,
+              userId: auth.user!.id,
+              clientMutationId: mutId,
+              operationType: 'customer_payment',
+              payload: payload,
+            );
+      } else if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('${e.message} (${e.statusCode})')),
+        );
+      }
+    }
+    await _load();
+  }
+
   Future<void> _exportAndShareReport() async {
     final locale = ref.read(localeProvider);
     final isKn = locale == AppLocale.kn;
@@ -387,16 +546,22 @@ class _FinanceOverviewScreenState extends ConsumerState<FinanceOverviewScreen> {
                 child: ElevatedButton.icon(
                   onPressed: _recordExpenseOfflineSafe,
                   icon: const Icon(Icons.receipt_long_outlined, size: 18),
-                  label: Text(isKn ? 'ಖರ್ಚು ದಾಖಲಿಸಿ' : 'Record Expense'),
+                  label: Text(isKn ? 'ಖರ್ಚು ದಾಖಲಿಸಿ' : 'Expense'),
                 ),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 8),
               Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: _exportAndShareReport,
-                  icon: const Icon(Icons.ios_share, size: 18),
-                  label: Text(isKn ? 'ಡೇಟಾ ಹಂಚಿ' : 'Export & Share'),
+                child: ElevatedButton.icon(
+                  onPressed: _recordCustomerPaymentOfflineSafe,
+                  icon: const Icon(Icons.payments_outlined, size: 18),
+                  label: Text(isKn ? 'ಪಾವತಿ ಸ್ವೀಕಾರ' : 'Payment'),
                 ),
+              ),
+              const SizedBox(width: 8),
+              OutlinedButton.icon(
+                onPressed: _exportAndShareReport,
+                icon: const Icon(Icons.ios_share, size: 18),
+                label: Text(isKn ? 'ರಫ್ತು' : 'Export'),
               ),
             ],
           ),
@@ -514,6 +679,17 @@ class _FinanceOverviewScreenState extends ConsumerState<FinanceOverviewScreen> {
                 subtitle: Text(
                   '${_suppliers.length} ${isKn ? 'ಸಕ್ರಿಯ ಸಪ್ಲೈಯರ್‌ಗಳು' : 'active suppliers'}',
                 ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () {
+                  showModalBottomSheet<void>(
+                    context: context,
+                    isScrollControlled: true,
+                    builder: (_) => SuppliersSheet(
+                      projects: widget.projects,
+                      onMutated: _load,
+                    ),
+                  );
+                },
               ),
             ),
             const SizedBox(height: 10),
@@ -527,6 +703,16 @@ class _FinanceOverviewScreenState extends ConsumerState<FinanceOverviewScreen> {
                 subtitle: Text(
                   '${_quotes.length} ${isKn ? 'ಕೊಟೇಶನ್‌ಗಳು' : 'quotations'}',
                 ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () async {
+                  await Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) =>
+                          QuotesScopeLockScreen(projects: widget.projects),
+                    ),
+                  );
+                  await _load();
+                },
               ),
             ),
             if (_expenses.isNotEmpty) ...[
