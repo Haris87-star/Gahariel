@@ -163,6 +163,35 @@ class WorkspaceHubScreen extends ConsumerWidget {
               isKn ? 'ಕಾರ್ಯಕ್ಷೇತ್ರ ತೆರೆಯಿರಿ' : 'Open Authorized Workspace',
             ),
           ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              OutlinedButton.icon(
+                onPressed: () => context.push('/app/notifications'),
+                icon: const Icon(Icons.notifications_outlined),
+                label: Text(isKn ? 'ಸೂಚನೆಗಳು' : 'Notifications'),
+              ),
+              OutlinedButton.icon(
+                onPressed: () => context.push('/app/security'),
+                icon: const Icon(Icons.security),
+                label: Text(isKn ? 'ಭದ್ರತೆ' : 'Security'),
+              ),
+              OutlinedButton.icon(
+                onPressed: () => context.push('/app/commercial-privacy'),
+                icon: const Icon(Icons.policy_outlined),
+                label: Text(isKn ? 'ಚಂದಾದಾರಿಕೆ / ಗೌಪ್ಯತೆ' : 'Plan & Privacy'),
+              ),
+              OutlinedButton.icon(
+                onPressed: () => context.push('/app/contractor/quotes'),
+                icon: const Icon(Icons.analytics_outlined),
+                label: Text(
+                  isKn ? 'ProfitGuard / ಒಪ್ಪಂದ' : 'ProfitGuard & Bids',
+                ),
+              ),
+            ],
+          ),
         ],
       ),
     );

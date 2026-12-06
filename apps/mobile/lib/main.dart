@@ -8,6 +8,8 @@ import 'core/providers/app_providers.dart';
 import 'core/theme/imperial_noir_theme.dart';
 import 'features/auth/auth_screens.dart';
 import 'features/contractor/project_detail_screen.dart';
+import 'features/contractor/quotes_scopelock_screen.dart';
+import 'features/settings/utility_screens.dart';
 import 'features/workspaces/all_role_workspaces.dart';
 import 'features/workspaces/contractor_workspace.dart';
 import 'features/workspaces/role_shell.dart';
@@ -34,6 +36,27 @@ final _routerProvider = Provider<GoRouter>((ref) {
         builder: (_, state) => ProjectDetailScreen(
           projectId: state.pathParameters['projectId'] ?? '',
         ),
+      ),
+      GoRoute(
+        path: '/app/contractor/quotes',
+        builder: (_, _) => const QuotesScopeLockScreen(),
+      ),
+      GoRoute(
+        path: '/app/notifications',
+        builder: (_, _) => const NotificationsScreen(),
+      ),
+      GoRoute(
+        path: '/app/security',
+        builder: (_, _) => const SecuritySettingsScreen(),
+      ),
+      GoRoute(
+        path: '/app/commercial-privacy',
+        builder: (_, _) => const CommercialPrivacyScreen(),
+      ),
+      GoRoute(
+        path: '/invite/:token',
+        builder: (_, state) =>
+            InviteAcceptScreen(token: state.pathParameters['token'] ?? ''),
       ),
       GoRoute(
         path: '/app/customer',

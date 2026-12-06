@@ -11,7 +11,7 @@ class AppEnvironment {
 
   static const String defaultBaseUrl = String.fromEnvironment(
     'GAHARIEL_API_ORIGIN',
-    defaultValue: brandedOrigin,
+    defaultValue: stagingOrigin,
   );
 }
 
