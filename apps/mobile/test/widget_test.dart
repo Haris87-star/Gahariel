@@ -194,37 +194,37 @@ void main() {
     },
   );
 
-  test('VoiceDraftState parses backend draft and detects blocking ambiguities', () {
-    final draft = VoiceDraftState.fromJson({
-      'id': 'vdr_1',
-      'version': 2,
-      'parsedIntent': {
-        'intentType': 'record_expense',
-        'amountPaise': 500000,
-      },
-      'ambiguityFlags': [
-        {
-          'field': 'projectId',
-          'reasonCode': 'multiple_candidates',
-          'messageEn': 'Select project',
-          'messageKn': 'ಪ್ರಾಜೆಕ್ಟ್ ಆಯ್ಕೆಮಾಡಿ',
-        },
-      ],
-      'confirmationSummary': {'titleEn': 'Expense', 'bodyEn': '₹5,000'},
-    });
-    expect(draft.id, 'vdr_1');
-    expect(draft.version, 2);
-    expect(draft.hasBlockingAmbiguity, isTrue);
+  test(
+    'VoiceDraftState parses backend draft and detects blocking ambiguities',
+    () {
+      final draft = VoiceDraftState.fromJson({
+        'id': 'vdr_1',
+        'version': 2,
+        'parsedIntent': {'intentType': 'record_expense', 'amountPaise': 500000},
+        'ambiguityFlags': [
+          {
+            'field': 'projectId',
+            'reasonCode': 'multiple_candidates',
+            'messageEn': 'Select project',
+            'messageKn': 'ಪ್ರಾಜೆಕ್ಟ್ ಆಯ್ಕೆಮಾಡಿ',
+          },
+        ],
+        'confirmationSummary': {'titleEn': 'Expense', 'bodyEn': '₹5,000'},
+      });
+      expect(draft.id, 'vdr_1');
+      expect(draft.version, 2);
+      expect(draft.hasBlockingAmbiguity, isTrue);
 
-    final clear = VoiceDraftState.fromJson({
-      'id': 'vdr_2',
-      'version': 1,
-      'parsedIntent': {'intentType': 'query_saturday_accounts'},
-      'ambiguityFlags': const [],
-      'confirmationSummary': {'titleEn': 'Saturday Accounts'},
-    });
-    expect(clear.hasBlockingAmbiguity, isFalse);
-  });
+      final clear = VoiceDraftState.fromJson({
+        'id': 'vdr_2',
+        'version': 1,
+        'parsedIntent': {'intentType': 'query_saturday_accounts'},
+        'ambiguityFlags': const [],
+        'confirmationSummary': {'titleEn': 'Saturday Accounts'},
+      });
+      expect(clear.hasBlockingAmbiguity, isFalse);
+    },
+  );
 
   test('humanizeStatus and formatOptionalInrFromPaise avoid raw enums and fabricated zeros', () {
     expect(humanizeStatus('not_started', AppLocale.en), 'Not Started');

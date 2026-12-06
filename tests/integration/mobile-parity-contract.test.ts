@@ -1,0 +1,435 @@
+// @vitest-environment node
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { getPlatformProxy, unstable_splitSqlQuery, type PlatformProxy } from 'wrangler';
+import { createApp } from '../../apps/api/src/app.js';
+
+async function applySqlFile(db: D1Database, filePath: string): Promise<void> {
+  const raw = fs.readFileSync(filePath, 'utf8');
+  for (const stmt of unstable_splitSqlQuery(raw)) {
+    const trimmed = stmt.trim();
+    if (!trimmed || trimmed.toUpperCase().startsWith('PRAGMA')) continue;
+    await db.prepare(trimmed).run();
+  }
+}
+
+function toBase64Url(bytes: Uint8Array): string {
+  return btoa(String.fromCharCode(...bytes))
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/g, '');
+}
+function fromBase64Url(str: string): Uint8Array {
+  const padded = str.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((str.length + 3) % 4);
+  return Uint8Array.from(atob(padded), (ch) => ch.charCodeAt(0));
+}
+function concatBytes(parts: Uint8Array[]): Uint8Array {
+  const total = parts.reduce((sum, p) => sum + p.length, 0);
+  const out = new Uint8Array(total);
+  let offset = 0;
+  for (const p of parts) {
+    out.set(p, offset);
+    offset += p.length;
+  }
+  return out;
+}
+function uint32BE(n: number): Uint8Array {
+  const b = new Uint8Array(4);
+  new DataView(b.buffer).setUint32(0, n, false);
+  return b;
+}
+
+function createVirtualPasskey() {
+  const { publicKey, privateKey } = crypto.generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+  const jwk = publicKey.export({ format: 'jwk' }) as { x: string; y: string };
+  const credIdBytes = crypto.randomBytes(32);
+  const credId = toBase64Url(credIdBytes);
+  const xBytes = fromBase64Url(jwk.x);
+  const yBytes = fromBase64Url(jwk.y);
+  const coseKey = new Uint8Array([
+    0xa5,
+    0x01,
+    0x02,
+    0x03,
+    0x26,
+    0x20,
+    0x01,
+    0x21,
+    0x58,
+    0x20,
+    ...xBytes,
+    0x22,
+    0x58,
+    0x20,
+    ...yBytes,
+  ]);
+  return {
+    credId,
+    makeRegistrationResponse(challengeB64Url: string, rpId: string, origin: string) {
+      const rpHash = new Uint8Array(crypto.createHash('sha256').update(rpId).digest());
+      const aaguid = new Uint8Array(16);
+      const lenBytes = new Uint8Array([0, credIdBytes.length]);
+      const authData = concatBytes([
+        rpHash,
+        new Uint8Array([0x45]),
+        uint32BE(0),
+        aaguid,
+        lenBytes,
+        credIdBytes,
+        coseKey,
+      ]);
+      const attestationObj = concatBytes([
+        new Uint8Array([0xa3]),
+        new Uint8Array([0x63, 0x66, 0x6d, 0x74]),
+        new Uint8Array([0x64, 0x6e, 0x6f, 0x6e, 0x65]),
+        new Uint8Array([0x67, 0x61, 0x74, 0x74, 0x53, 0x74, 0x6d, 0x74]),
+        new Uint8Array([0xa0]),
+        new Uint8Array([0x68, 0x61, 0x75, 0x74, 0x68, 0x44, 0x61, 0x74, 0x61]),
+        new Uint8Array([0x59, (authData.length >> 8) & 0xff, authData.length & 0xff]),
+        authData,
+      ]);
+      const clientDataJSON = toBase64Url(
+        new TextEncoder().encode(
+          JSON.stringify({ type: 'webauthn.create', challenge: challengeB64Url, origin }),
+        ),
+      );
+      return {
+        id: credId,
+        rawId: credId,
+        type: 'public-key',
+        response: {
+          clientDataJSON,
+          attestationObject: toBase64Url(attestationObj),
+          transports: ['internal'],
+        },
+        clientExtensionResults: {},
+        authenticatorAttachment: 'platform',
+      };
+    },
+    privateKey,
+  };
+}
+
+describe('Mobile-to-Web API Parity, Cross-Platform Persistence & Local Load Benchmark', () => {
+  let platform: PlatformProxy;
+  let db: D1Database;
+  let tempDir: string;
+  const app = createApp();
+  const origin = 'http://127.0.0.1:5173';
+  const testerCode = 'pilot-test-secret-code';
+  const testerHash = crypto.createHash('sha256').update(testerCode).digest('hex');
+
+  function envBase() {
+    return {
+      DB: db,
+      APP_ENV: 'development',
+      APP_VERSION: '0.12.5-mobile-beta',
+      STORAGE_MODE: 'deferred',
+      PUBLIC_PROFILES_ENABLED: 'true',
+      ALLOWED_ORIGIN: origin,
+      EXPECTED_ORIGIN: origin,
+      RP_ID: '127.0.0.1',
+      RP_NAME: 'Gahariel',
+      REGISTRATION_MODE: 'restricted',
+      TESTER_ACCESS_CODE_SHA256: testerHash,
+    };
+  }
+
+  async function api(
+    method: string,
+    urlPath: string,
+    opts?: { cookie?: string; csrf?: string; body?: unknown },
+  ) {
+    const headers: Record<string, string> = { Origin: origin };
+    if (opts?.cookie) headers.Cookie = opts.cookie;
+    if (opts?.csrf) headers['X-CSRF-Token'] = opts.csrf;
+    if (opts?.body !== undefined) headers['Content-Type'] = 'application/json';
+    return app.request(
+      `http://127.0.0.1${urlPath}`,
+      {
+        method,
+        headers,
+        body: opts?.body !== undefined ? JSON.stringify(opts.body) : null,
+      },
+      envBase(),
+    );
+  }
+
+  function extractAuth(res: Response) {
+    const raw = res.headers.get('set-cookie') ?? '';
+    const session = raw.match(/nn_session=[^;]+/)?.[0] ?? '';
+    const csrfCookie = raw.match(/nn_csrf=[^;]+/)?.[0] ?? '';
+    return { cookie: [session, csrfCookie].filter(Boolean).join('; ') };
+  }
+
+  let contractor = { cookie: '', csrf: '', tenantId: '', projectId: '' };
+
+  beforeAll(async () => {
+    tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gahariel-mob-parity-'));
+    platform = await getPlatformProxy({
+      configPath: path.resolve(process.cwd(), 'apps/api/wrangler.toml'),
+      persist: { path: tempDir },
+    });
+    db = platform.env.DB as D1Database;
+    const migrationsDir = path.resolve(process.cwd(), 'db/migrations');
+    for (const f of fs
+      .readdirSync(migrationsDir)
+      .filter((n) => n.endsWith('.sql'))
+      .sort()) {
+      await applySqlFile(db, path.join(migrationsDir, f));
+    }
+
+    const passkey = createVirtualPasskey();
+    const regOpt = await api('POST', '/api/v1/auth/register/options', {
+      body: {
+        email: 'mobile-parity@gahariel.test',
+        displayName: 'Parity Contractor',
+        businessName: 'Parity Builders',
+        businessCity: 'Bengaluru',
+        testerAccessCode: testerCode,
+      },
+    });
+    expect(regOpt.status).toBe(200);
+    const optBody: { data: { challengeId: string; options: { challenge: string } } } =
+      await regOpt.json();
+    const optData = optBody.data;
+    const att = passkey.makeRegistrationResponse(optData.options.challenge, '127.0.0.1', origin);
+    const regVer = await api('POST', '/api/v1/auth/register/verify', {
+      body: {
+        challengeId: optData.challengeId,
+        credential: att,
+        businessName: 'Parity Builders',
+        businessCity: 'Bengaluru',
+      },
+    });
+    expect(regVer.status).toBe(201);
+    const auth = extractAuth(regVer);
+    const meRes = await api('GET', '/api/v1/auth/me', { cookie: auth.cookie });
+    const meBody: {
+      data: { csrfToken: string; activeMembership: { tenantId: string } };
+    } = await meRes.json();
+    const meData = meBody.data;
+
+    const trialRes = await api('POST', '/api/v1/billing/trial/activate', {
+      cookie: auth.cookie,
+      csrf: meData.csrfToken,
+      body: {
+        confirmedByUser: true,
+        clientMutationId: `mob_tr_${Date.now()}`,
+      },
+    });
+    expect(trialRes.status).toBe(201);
+
+    const projRes = await api('POST', '/api/v1/projects', {
+      cookie: auth.cookie,
+      csrf: meData.csrfToken,
+      body: {
+        code: 'IND-01',
+        name: 'Indiranagar Residence',
+        siteAddress: '100 Feet Road, Indiranagar',
+        city: 'Bengaluru',
+      },
+    });
+    expect(projRes.status).toBe(201);
+    const projBody: {
+      data: { id?: string; projectId?: string; project?: { id: string } };
+    } = await projRes.json();
+    const projId = projBody.data.project?.id ?? projBody.data.projectId ?? projBody.data.id ?? '';
+    expect(projId.length).toBeGreaterThan(0);
+
+    contractor = {
+      cookie: auth.cookie,
+      csrf: meData.csrfToken,
+      tenantId: meData.activeMembership.tenantId,
+      projectId: projId,
+    };
+  });
+
+  afterAll(async () => {
+    await platform.dispose();
+    fs.rmSync(tempDir, { recursive: true, force: true });
+  });
+
+  it('verifies exact Flutter expense, saturday-summary, export, VoiceOS, sync/batch & directory parity', async () => {
+    const today = new Date().toISOString().slice(0, 10);
+
+    // 1. Mobile-exact expense creation
+    const expRes = await api('POST', '/api/v1/expenses', {
+      cookie: contractor.cookie,
+      csrf: contractor.csrf,
+      body: {
+        projectId: contractor.projectId,
+        expenseScope: 'project',
+        category: 'steel',
+        description: 'Steel bars',
+        paymentMethod: 'cash',
+        amountPaise: 120000,
+        taxPaise: 0,
+        expenseDate: today,
+        paymentState: 'paid',
+        confirmedByUser: true,
+        clientMutationId: `mob_exp_${Date.now()}`,
+      },
+    });
+    expect(expRes.status).toBe(201);
+
+    // 2. Mobile-exact Saturday summary parsing (statement.*)
+    const satRes = await api(
+      'GET',
+      `/api/v1/accounts/saturday-summary?startDate=${today}&endDate=${today}`,
+      { cookie: contractor.cookie },
+    );
+    expect(satRes.status).toBe(200);
+    const satJson: {
+      data: {
+        statement: {
+          customerInflowPaise: number;
+          totalConstructionCashOutflowPaise: number;
+          netConstructionCashflowPaise: number;
+        };
+      };
+    } = await satRes.json();
+    expect(satJson.data.statement.totalConstructionCashOutflowPaise).toBeGreaterThanOrEqual(120000);
+    expect(typeof satJson.data.statement.netConstructionCashflowPaise).toBe('number');
+
+    // 3. Mobile-exact Export & Share (POST /api/v1/exports/generate)
+    const exportRes = await api('POST', '/api/v1/exports/generate', {
+      cookie: contractor.cookie,
+      csrf: contractor.csrf,
+      body: {
+        category: 'saturday_accounts',
+        format: 'csv',
+        locale: 'en',
+        period: 'weekly',
+        limit: 200,
+        offset: 0,
+      },
+    });
+    expect(exportRes.status).toBe(200);
+    const csvText = await exportRes.text();
+    expect(csvText.length).toBeGreaterThan(20);
+
+    // 4. Mobile-exact VoiceOS interpret + confirm
+    const vInt = await api('POST', '/api/v1/voice/interpret', {
+      cookie: contractor.cookie,
+      csrf: contractor.csrf,
+      body: {
+        locale: 'en-IN',
+        inputMode: 'browser_asr',
+        transcriptText: 'Add a cement expense of 5000 rupees',
+        projectId: contractor.projectId,
+        referenceDate: today,
+        clientMutationId: `mob_voi_${Date.now()}`,
+      },
+    });
+    expect(vInt.status).toBe(201);
+    const vIntBody: { data: { draft: { id: string; version: number } } } = await vInt.json();
+    const vDraft = vIntBody.data.draft;
+    const vConf = await api('POST', `/api/v1/voice/drafts/${vDraft.id}/confirm`, {
+      cookie: contractor.cookie,
+      csrf: contractor.csrf,
+      body: {
+        expectedVersion: vDraft.version,
+        confirmedByUser: true,
+        clientMutationId: `mob_vcf_${Date.now()}`,
+      },
+    });
+    expect(vConf.status).toBe(200);
+
+    // 5. Mobile-exact offline sync/batch schema
+    const syncMutId = `mob_sync_${Date.now()}`;
+    const syncRes = await api('POST', '/api/v1/sync/batch', {
+      cookie: contractor.cookie,
+      csrf: contractor.csrf,
+      body: {
+        items: [
+          {
+            clientMutationId: syncMutId,
+            projectId: contractor.projectId,
+            operation: 'expense_create',
+            schemaVersion: 1,
+            businessDate: today,
+            confirmedByUser: true,
+            payload: {
+              projectId: contractor.projectId,
+              expenseScope: 'project',
+              category: 'sand',
+              description: 'Offline Sand',
+              paymentMethod: 'cash',
+              amountPaise: 300000,
+              taxPaise: 0,
+              expenseDate: today,
+            },
+          },
+        ],
+      },
+    });
+    expect(syncRes.status).toBe(200);
+    const syncJson: {
+      data: { results: Array<{ status: string }> };
+    } = await syncRes.json();
+    expect(syncJson.data.results[0]?.status).toBe('synced');
+
+    // 6. All repaired mobile directory routes return 200
+    for (const route of [
+      '/api/v1/leads',
+      '/api/v1/competitive-quotes',
+      '/api/v1/suppliers',
+      '/api/v1/projects',
+    ]) {
+      const r = await api('GET', route, { cookie: contractor.cookie });
+      expect(r.status).toBe(200);
+    }
+  });
+
+  it('measures local Miniflare D1 concurrent load benchmark (60 requests, concurrency 10)', async () => {
+    const totalRequests = 60;
+    const concurrency = 10;
+    const latenciesMs: number[] = [];
+    let failures = 0;
+
+    const started = performance.now();
+    let idx = 0;
+    async function worker() {
+      while (idx < totalRequests) {
+        const myIdx = idx++;
+        const t0 = performance.now();
+        const pathUrl =
+          myIdx % 3 === 0
+            ? '/api/v1/health'
+            : myIdx % 3 === 1
+              ? '/api/v1/projects'
+              : '/api/v1/suppliers';
+        const res = await api('GET', pathUrl, { cookie: contractor.cookie });
+        latenciesMs.push(performance.now() - t0);
+        if (res.status !== 200) failures++;
+      }
+    }
+    await Promise.all(Array.from({ length: concurrency }, () => worker()));
+    const elapsedSec = (performance.now() - started) / 1000;
+    latenciesMs.sort((a, b) => a - b);
+    const p50 = latenciesMs[Math.floor(latenciesMs.length * 0.5)] ?? 0;
+    const p95 = latenciesMs[Math.floor(latenciesMs.length * 0.95)] ?? 0;
+    const p99 = latenciesMs[Math.floor(latenciesMs.length * 0.99)] ?? 0;
+    const rps = totalRequests / elapsedSec;
+
+    console.log(
+      JSON.stringify({
+        localLoadBenchmark: {
+          totalRequests,
+          concurrency,
+          failures,
+          rps: Number(rps.toFixed(1)),
+          p50Ms: Number(p50.toFixed(2)),
+          p95Ms: Number(p95.toFixed(2)),
+          p99Ms: Number(p99.toFixed(2)),
+        },
+      }),
+    );
+    expect(failures).toBe(0);
+    expect(p95).toBeLessThan(2500);
+  });
+});

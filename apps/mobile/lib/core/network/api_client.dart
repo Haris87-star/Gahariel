@@ -185,6 +185,51 @@ class ApiClient {
     Map<String, String>? extraHeaders,
   }) => request('POST', path, body: body, extraHeaders: extraHeaders);
 
+  Future<List<int>> postBytes(String path, {Map<String, dynamic>? body}) async {
+    final cookieHeader = await _buildCookieHeader();
+    final csrfToken = await _storage.read(key: _csrfHeaderKey);
+    final headers = <String, dynamic>{
+      'Origin': baseUrl,
+      'Cookie': ?cookieHeader,
+      if (csrfToken != null && csrfToken.isNotEmpty) 'X-CSRF-Token': csrfToken,
+      if (body != null) 'Content-Type': 'application/json',
+    };
+
+    final Response<List<int>> response;
+    try {
+      response = await _dio.post<List<int>>(
+        path,
+        data: body != null ? jsonEncode(body) : null,
+        options: Options(headers: headers, responseType: ResponseType.bytes),
+      );
+    } on DioException catch (e) {
+      throw ApiException(
+        statusCode: e.response?.statusCode ?? 0,
+        code: 'NETWORK_ERROR',
+        message: e.message ?? 'Network request failed.',
+      );
+    }
+
+    await _captureSetCookie(response.headers);
+    final status = response.statusCode ?? 500;
+    final bytes = response.data ?? const <int>[];
+    if (status >= 200 && status < 300) {
+      return bytes;
+    }
+
+    String msg = 'Request failed ($status)';
+    String code = 'HTTP_$status';
+    try {
+      final decoded = jsonDecode(utf8.decode(bytes));
+      if (decoded is Map<String, dynamic>) {
+        final errObj = decoded['error'] as Map<String, dynamic>?;
+        code = errObj?['code'] as String? ?? code;
+        msg = errObj?['message'] as String? ?? msg;
+      }
+    } catch (_) {}
+    throw ApiException(statusCode: status, code: code, message: msg);
+  }
+
   Future<Map<String, dynamic>> patch(
     String path, {
     Map<String, dynamic>? body,

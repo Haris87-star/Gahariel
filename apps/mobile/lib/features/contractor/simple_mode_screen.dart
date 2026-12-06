@@ -480,7 +480,7 @@ class _SimpleModeScreenState extends ConsumerState<SimpleModeScreen> {
                             final expPayload = {
                               'projectId': projectId,
                               'expenseScope': 'project',
-                              'category': 'material',
+                              'category': 'other',
                               'description': isKn
                                   ? 'ಸೈಟ್ ಖರ್ಚು'
                                   : 'Site Expense',

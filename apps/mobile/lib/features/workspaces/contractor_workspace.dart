@@ -285,6 +285,7 @@ class _OperationsTab extends ConsumerWidget {
   Future<void> _showNewSiteDialog(BuildContext context, WidgetRef ref) async {
     final codeCtrl = TextEditingController();
     final nameCtrl = TextEditingController();
+    final addrCtrl = TextEditingController();
     final cityCtrl = TextEditingController(text: 'Bengaluru');
     final isKn = locale == AppLocale.kn;
 
@@ -313,6 +314,13 @@ class _OperationsTab extends ConsumerWidget {
             ),
             const SizedBox(height: 10),
             TextField(
+              controller: addrCtrl,
+              decoration: InputDecoration(
+                labelText: isKn ? 'ಸೈಟ್ ವಿಳಾಸ' : 'Site Address',
+              ),
+            ),
+            const SizedBox(height: 10),
+            TextField(
               controller: cityCtrl,
               decoration: InputDecoration(labelText: isKn ? 'ನಗರ' : 'City'),
             ),
@@ -333,6 +341,13 @@ class _OperationsTab extends ConsumerWidget {
     if (ok != true) return;
     if (codeCtrl.text.trim().isEmpty || nameCtrl.text.trim().isEmpty) return;
 
+    final city = cityCtrl.text.trim().isEmpty
+        ? 'Bengaluru'
+        : cityCtrl.text.trim();
+    final siteAddress = addrCtrl.text.trim().length >= 3
+        ? addrCtrl.text.trim()
+        : '${nameCtrl.text.trim()}, $city';
+
     try {
       await ref
           .read(apiClientProvider)
@@ -341,9 +356,8 @@ class _OperationsTab extends ConsumerWidget {
             body: {
               'code': codeCtrl.text.trim(),
               'name': nameCtrl.text.trim(),
-              'city': cityCtrl.text.trim().isEmpty
-                  ? 'Bengaluru'
-                  : cityCtrl.text.trim(),
+              'siteAddress': siteAddress,
+              'city': city,
             },
           );
       await onRefresh();

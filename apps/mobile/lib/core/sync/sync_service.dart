@@ -29,7 +29,10 @@ class SyncService {
     }
 
     final payloadItems = items.map((item) {
-      final p = item.payloadMap;
+      final p = Map<String, dynamic>.from(item.payloadMap);
+      if (p['category'] == 'material') {
+        p['category'] = 'other';
+      }
       final projectId = (p['projectId'] as String?) ?? '';
       final businessDate =
           (p['expenseDate'] as String?) ??
