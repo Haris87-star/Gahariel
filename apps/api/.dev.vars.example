@@ -7,7 +7,7 @@ STORAGE_MODE=deferred
 # CORS & WebAuthn relying party binding for local Vite / Wrangler
 ALLOWED_ORIGIN=http://localhost:5173
 RP_ID=localhost
-RP_NAME="Nirmaan Nexus"
+RP_NAME="Gahariel"
 EXPECTED_ORIGIN=http://localhost:5173
 
 # Registration control: "open" (dev), "restricted" (staging with TESTER_ACCESS_CODE_SHA256), or "disabled"

@@ -48,15 +48,15 @@ class OutboxMutation {
 }
 
 class LocalDb {
-  LocalDb({String? customPath}) : _customPath = customPath;
+  LocalDb({this.customPath});
 
-  final String? _customPath;
+  final String? customPath;
   Database? _db;
 
   Future<Database> get database async {
     if (_db != null && _db!.isOpen) return _db!;
     final dbPath =
-        _customPath ?? p.join(await getDatabasesPath(), 'gahariel_mobile.db');
+        customPath ?? p.join(await getDatabasesPath(), 'gahariel_mobile.db');
     _db = await openDatabase(
       dbPath,
       version: 1,

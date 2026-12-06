@@ -5,13 +5,13 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 class AppEnvironment {
   static const String stagingOrigin =
-      'https://nirmaan-nexus-staging.nirmaan-api.workers.dev';
+      'https://nirmaan-nexus-staging.gahariel-api.workers.dev';
   static const String brandedOrigin =
       'https://gahariel.gahariel-api.workers.dev';
 
   static const String defaultBaseUrl = String.fromEnvironment(
     'GAHARIEL_API_ORIGIN',
-    defaultValue: stagingOrigin,
+    defaultValue: brandedOrigin,
   );
 }
 

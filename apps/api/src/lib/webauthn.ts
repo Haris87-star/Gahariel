@@ -10,6 +10,6 @@ export function resolveWebAuthnConfig(c: Context<AppEnv>): {
   const urlOrigin = new URL(c.req.url).origin;
   const expectedOrigin = env?.EXPECTED_ORIGIN || urlOrigin;
   const rpID = env?.RP_ID || new URL(expectedOrigin).hostname;
-  const rpName = env?.RP_NAME || 'Nirmaan Nexus';
+  const rpName = env?.RP_NAME || 'Gahariel';
   return { rpID, rpName, expectedOrigin };
 }

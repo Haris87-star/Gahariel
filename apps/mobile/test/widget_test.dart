@@ -6,10 +6,13 @@ import 'package:gahariel_mobile/core/network/api_client.dart';
 import 'package:gahariel_mobile/core/theme/imperial_noir_theme.dart';
 import 'package:gahariel_mobile/features/auth/auth_screens.dart';
 import 'package:gahariel_mobile/features/contractor/simple_mode_screen.dart';
+import 'package:gahariel_mobile/features/workspaces/all_role_workspaces.dart';
 
 void main() {
   test('Construction trade catalogue includes all 27 trades and preserves steel_fixer', () {
     expect(kConstructionTrades.length, 27);
+    final codes = kConstructionTrades.map((t) => t.code).toSet();
+    expect(codes.length, 27);
     final steelFixer = kConstructionTrades.firstWhere(
       (t) => t.code == 'steel_fixer',
     );
@@ -26,30 +29,20 @@ void main() {
     },
   );
 
-  test(
-    'ApiEnvironment preserves stagingOrigin while brandedOrigin is centralized',
-    () {
-      expect(AppEnvironment.defaultBaseUrl, AppEnvironment.stagingOrigin);
-      expect(
-        AppEnvironment.brandedOrigin,
-        'https://gahariel.gahariel-api.workers.dev',
-      );
-    },
-  );
-
-  test(
-    'ApiEnvironment preserves stagingOrigin while brandedOrigin is centralized',
-    () {
-      expect(AppEnvironment.defaultBaseUrl, AppEnvironment.stagingOrigin);
-      expect(
-        AppEnvironment.brandedOrigin,
-        'https://gahariel.gahariel-api.workers.dev',
-      );
-    },
-  );
+  test('AppEnvironment defaults to official branded origin https://gahariel.gahariel-api.workers.dev', () {
+    expect(
+      AppEnvironment.brandedOrigin,
+      'https://gahariel.gahariel-api.workers.dev',
+    );
+    expect(
+      AppEnvironment.stagingOrigin,
+      'https://nirmaan-nexus-staging.gahariel-api.workers.dev',
+    );
+    expect(AppEnvironment.defaultBaseUrl, AppEnvironment.brandedOrigin);
+  });
 
   testWidgets(
-    'LoginScreen renders Imperial Noir passkey sign-in in Kannada & English',
+    'LoginScreen renders approved GH emblem and Imperial Noir passkey sign-in in Kannada & English',
     (tester) async {
       await tester.pumpWidget(
         ProviderScope(
@@ -60,6 +53,7 @@ void main() {
         ),
       );
       expect(find.text('ಗಹಾರಿಯೆಲ್'), findsWidgets);
+      expect(find.byType(Image), findsOneWidget);
       await tester.tap(find.text('EN'));
       await tester.pumpAndSettle();
       expect(find.text('Sign in with Passkey'), findsOneWidget);
@@ -67,30 +61,27 @@ void main() {
   );
 
   testWidgets(
-    'SimpleModeScreen renders Kannada guided touch actions & mic control',
+    'RegisterScreen and RecoverScreen render passkey & 128-bit recovery workflows',
     (tester) async {
       await tester.pumpWidget(
         ProviderScope(
           child: MaterialApp(
             theme: buildImperialNoirTheme(),
-            home: Scaffold(
-              body: SimpleModeScreen(
-                projects: const [
-                  {'id': 'prj_1', 'name': 'Jayanagar Site'},
-                ],
-                workers: const [
-                  {'id': 'wrk_1', 'displayName': 'Raju'},
-                ],
-                onMutated: () async {},
-              ),
-            ),
+            home: const RegisterScreen(),
           ),
         ),
       );
-      expect(find.text('ಮಾತನಾಡಿ (ಕನ್ನಡ / EN)'), findsOneWidget);
-      expect(find.text('ಖರ್ಚು ದಾಖಲಿಸಿ'), findsOneWidget);
-      expect(find.text('ಬಂದ ಹಣ'), findsOneWidget);
-      expect(find.text('ವಾರಂಟಿ / ದೋಷ (₹0)'), findsOneWidget);
+      expect(find.byType(TextField), findsWidgets);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            theme: buildImperialNoirTheme(),
+            home: const RecoverScreen(),
+          ),
+        ),
+      );
+      expect(find.byType(TextField), findsWidgets);
     },
   );
 
@@ -119,6 +110,29 @@ void main() {
       expect(find.text('ಖರ್ಚು ದಾಖಲಿಸಿ'), findsOneWidget);
       expect(find.text('ಬಂದ ಹಣ'), findsOneWidget);
       expect(find.text('ವಾರಂಟಿ / ದೋಷ (₹0)'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'All role workspaces render cleanly for worker, supervisor, supplier, accountant, and platform_admin',
+    (tester) async {
+      for (final roleCode in const [
+        'worker_subcontractor',
+        'supervisor_engineer',
+        'supplier',
+        'accountant',
+        'platform_admin',
+      ]) {
+        await tester.pumpWidget(
+          ProviderScope(
+            child: MaterialApp(
+              theme: buildImperialNoirTheme(),
+              home: GenericRoleWorkspaceScreen(roleCode: roleCode),
+            ),
+          ),
+        );
+        expect(find.byType(Scaffold), findsOneWidget);
+      }
     },
   );
 }

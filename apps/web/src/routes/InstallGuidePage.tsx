@@ -62,8 +62,8 @@ export default function InstallGuidePage() {
               </h1>
               <p className="mt-1 text-sm text-[#929395]">
                 {locale === 'kn'
-                  ? 'Chrome ಅಥವಾ ಬ್ರೌಸರ್ ಅವಲಂಬನೆಯಿಲ್ಲದ ಸ್ವತಂತ್ರ Android ಆ್ಯಪ್ (v0.12.0-mobile-beta).'
-                  : 'Standalone native Android application (v0.12.0-mobile-beta) — operates independently without Chrome.'}
+                  ? 'Chrome ಅಥವಾ ಬ್ರೌಸರ್ ಅವಲಂಬನೆಯಿಲ್ಲದ ಸ್ವತಂತ್ರ Android ಆ್ಯಪ್ (v0.12.1-mobile-beta).'
+                  : 'Standalone native Android application (v0.12.1-mobile-beta) — operates independently without Chrome.'}
               </p>
             </div>
           </div>
@@ -71,7 +71,7 @@ export default function InstallGuidePage() {
           <div className="mt-5 rounded-xl border border-[rgba(198,164,119,0.35)] bg-[#101113] p-4 text-sm">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-semibold text-[#F1EDE6]">
-                com.gahariel.app · v0.12.0-mobile-beta (Build 1200)
+                com.gahariel.app · v0.12.1-mobile-beta (Build 1201)
               </span>
               <span className="rounded bg-[#C6A477] px-2.5 py-0.5 text-xs font-bold text-[#101113]">
                 {locale === 'kn' ? 'ಖಾಸಗಿ ಬೀಟಾ' : 'Private Beta'}
@@ -79,16 +79,16 @@ export default function InstallGuidePage() {
             </div>
             <p className="mt-2 text-xs text-[#d4d2cc]">
               {locale === 'kn'
-                ? 'ಬಿಡುಗಡೆ ದಿನಾಂಕ: 2026-12-06 · ಗಾತ್ರ: 53.8 MB (56,442,751 ಬೈಟ್ಸ್) · Android 7.0+ (Target API 35)'
-                : 'Release Date: 2026-12-06 · Size: 53.8 MB (56,442,751 bytes) · Android 7.0+ (Target API 35)'}
+                ? 'ಬಿಡುಗಡೆ ದಿನಾಂಕ: 2026-12-06 · ಗಾತ್ರ: 53.8 MB (56,442,747 ಬೈಟ್ಸ್) · Android 7.0+ (Target API 35)'
+                : 'Release Date: 2026-12-06 · Size: 53.8 MB (56,442,747 bytes) · Android 7.0+ (Target API 35)'}
             </p>
             <p className="mt-1 break-all font-mono text-[11px] text-[#929395]">
-              SHA-256: 4EF2508A14883AA6F61AF390C75EDD64F3A156C259835DE61AFA0660AA682DF2
+              SHA-256: EF61C9437B281EF8167D6124C5F108466DF30250838BEA3343BA9B4F7176C96B
             </p>
             <p className="mt-2 text-xs text-[#929395]">
               {locale === 'kn'
-                ? 'ವಿತರಣೆ: ಖಾಸಗಿ ಬೀಟಾ APK ವಿತರಣಾ ರೆಪೊಸಿಟರಿ (GitHub Releases) ಮೂಲಕ ಲಭ್ಯವಿದೆ; ಸಾರ್ವಜನಿಕ ಪ್ಲೇ ಸ್ಟೋರ್ ಪ್ರಕಟಣೆ ಇನ್ನೂ ಆರಂಭವಾಗಿಲ್ಲ.'
-                : 'Distribution: Hosted for authorized pilot testers via the separate private-beta distribution GitHub Releases repository; public Play Store launch is not yet active.'}
+                ? 'ವಿತರಣೆ ಮತ್ತು ಪ್ರವೇಶ ನಿಯಮ: ಮೂಲ ಕೋಡ್ ರೆಪೊಸಿಟರಿ ಖಾಸಗಿಯಾಗಿ ಉಳಿಯುತ್ತದೆ. ಅನುಮೋದಿತ ಪೈಲಟ್ ಬಳಕೆದಾರರಿಗೆ ಮಾತ್ರ ಪ್ರತ್ಯೇಕ ಖಾಸಗಿ ಬೀಟಾ ಬಿಡುಗಡೆ ಮೂಲಕ APK ಹಂಚಲಾಗುತ್ತದೆ; ಸಾರ್ವಜನಿಕ ಪ್ಲೇ ಸ್ಟೋರ್ ಪ್ರಕಟಣೆ ಇನ್ನೂ ಆರಂಭವಾಗಿಲ್ಲ.'
+                : 'Distribution & Access: Source code repository remains private. Signed APKs are distributed strictly to authorized pilot testers via the dedicated private-beta release channel (no public Play Store launch yet).'}
             </p>
           </div>
 

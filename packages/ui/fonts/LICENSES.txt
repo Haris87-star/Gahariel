@@ -1,4 +1,4 @@
-Nirmaan Nexus — Locally Bundled Typography License Notices
+Gahariel — Locally Bundled Typography License Notices
 
 All fonts bundled in @gahariel/ui are open-source fonts licensed under the
 SIL Open Font License, Version 1.1 (OFL-1.1), allowing free commercial use,

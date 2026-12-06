@@ -185,11 +185,12 @@ class _GenericRoleWorkspaceScreenState
     };
     try {
       final resp = await api.get(endpoint);
-      if (mounted)
+      if (mounted) {
         setState(() {
           _data = resp;
           _loading = false;
         });
+      }
     } catch (_) {
       if (mounted) setState(() => _loading = false);
     }
