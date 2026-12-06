@@ -490,7 +490,7 @@ export function VoiceOSPage() {
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[#34363B] pb-4">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#C6A477]">
-            Nirmaan VoiceOS
+            Gahariel VoiceOS
           </p>
           <h1 className="text-2xl font-bold text-[#F1EDE6]">
             {isKn ? 'ಧ್ವನಿ ಮತ್ತು ಕೀಪ್ಯಾಡ್ ಸಹಾಯಕ' : 'Voice & Keypad Assistant'}

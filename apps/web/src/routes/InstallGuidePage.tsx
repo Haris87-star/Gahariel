@@ -9,7 +9,7 @@ export default function InstallGuidePage() {
   const officialOrigin =
     typeof window !== 'undefined'
       ? window.location.origin
-      : 'https://nirmaan-nexus-staging.nirmaan-api.workers.dev';
+      : 'https://gahariel.gahariel-api.workers.dev';
   const qr = buildQrMatrix(officialOrigin);
   const quiet = 2;
   const viewSize = qr.size + quiet * 2;

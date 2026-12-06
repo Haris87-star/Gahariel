@@ -161,7 +161,7 @@ export default function NotificationsPage() {
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[rgba(198,164,119,0.22)] pb-4">
           <div>
             <p className="text-xs font-semibold tracking-widest text-[#C6A477] uppercase">
-              {activeMembership?.tenantName ?? 'Nirmaan Nexus'}
+              {activeMembership?.tenantName ?? 'Gahariel'}
             </p>
             <h1 className="mt-1 font-editorial text-3xl font-semibold text-[#F1EDE6]">
               {locale === 'kn' ? 'ಸೂಚನೆಗಳು ಮತ್ತು ನವೀಕರಣಗಳು' : 'Notification Centre'}
