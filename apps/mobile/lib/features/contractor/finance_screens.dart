@@ -192,74 +192,130 @@ class _FinanceOverviewScreenState extends ConsumerState<FinanceOverviewScreen> {
   Widget build(BuildContext context) {
     final locale = ref.watch(localeProvider);
     final isKn = locale == AppLocale.kn;
-    final cashInHand =
-        (_saturday?['closingCashBalancePaise'] as num?)?.toInt() ?? 0;
+    final cs = Theme.of(context).colorScheme;
+    final cashInHandPaise = (_saturday?['closingCashBalancePaise'] as num?)
+        ?.toInt();
+    final totalIncomePaise = (_saturday?['totalReceiptsPaise'] as num?)
+        ?.toInt();
+    final totalExpensePaise = (_saturday?['totalExpensesPaise'] as num?)
+        ?.toInt();
 
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
         children: [
           Row(
             children: [
               Expanded(
                 child: ElevatedButton.icon(
                   onPressed: _recordExpenseOfflineSafe,
-                  icon: const Icon(Icons.receipt_long),
-                  label: Text(isKn ? '+ ಖರ್ಚು' : '+ Expense'),
+                  icon: const Icon(Icons.receipt_long_outlined, size: 18),
+                  label: Text(isKn ? 'ಖರ್ಚು ದಾಖಲಿಸಿ' : 'Record Expense'),
                 ),
               ),
               const SizedBox(width: 10),
               Expanded(
                 child: OutlinedButton.icon(
                   onPressed: _exportAndShareJson,
-                  icon: const Icon(Icons.share),
+                  icon: const Icon(Icons.ios_share, size: 18),
                   label: Text(isKn ? 'ಡೇಟಾ ಹಂಚಿ' : 'Export & Share'),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
           if (_loading)
-            const Center(child: CircularProgressIndicator())
+            const Padding(
+              padding: EdgeInsets.all(32),
+              child: Center(child: CircularProgressIndicator()),
+            )
           else ...[
             Card(
-              child: ListTile(
-                title: Text(
-                  isKn ? 'ಶನಿವಾರ ವಾರದ ಲೆಕ್ಕ' : 'Saturday Weekly Accounts',
-                ),
-                subtitle: Text(
-                  isKn ? 'ಅಂದಾಜು ಮುಕ್ತಾಯ ಬಾಕಿ' : 'Weekly cash closing balance',
-                ),
-                trailing: Text(
-                  formatInrFromPaise(cashInHand),
-                  style: const TextStyle(
-                    color: ImperialNoirColors.champagneGold,
-                    fontWeight: FontWeight.w700,
-                  ),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      isKn ? 'ಶನಿವಾರ ವಾರದ ಲೆಕ್ಕ' : 'Weekly Accounts (Saturday)',
+                      style: TextStyle(
+                        color: cs.primary,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      formatOptionalInrFromPaise(cashInHandPaise),
+                      style: TextStyle(
+                        fontSize: 26,
+                        fontWeight: FontWeight.w800,
+                        color: cs.onSurface,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      cashInHandPaise == null
+                          ? (isKn
+                                ? 'ವಾರದ ಲೆಕ್ಕ ಇನ್ನೂ ಲಭ್ಯವಿಲ್ಲ'
+                                : 'Weekly cash closing balance unavailable')
+                          : (isKn
+                                ? 'ವಾರದ ಮುಕ್ತಾಯ ನಗದು ಬಾಕಿ'
+                                : 'Weekly closing cash balance'),
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: cs.onSurface.withValues(alpha: 0.65),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _FinanceMetric(
+                            label: isKn ? 'ಆದಾಯ' : 'Receipts',
+                            value: formatOptionalInrFromPaise(totalIncomePaise),
+                            color: ImperialNoirColors.verifiedGreen,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: _FinanceMetric(
+                            label: isKn ? 'ವೆಚ್ಚ' : 'Expenses',
+                            value: formatOptionalInrFromPaise(
+                              totalExpensePaise,
+                            ),
+                            color: ImperialNoirColors.attentionAmber,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
               ),
             ),
             const SizedBox(height: 10),
             Card(
               child: ListTile(
+                leading: Icon(Icons.local_shipping_outlined, color: cs.primary),
                 title: Text(
                   isKn
-                      ? 'ಸಪ್ಲೈಯರ್‌ಗಳು (MaterialPulse)'
+                      ? 'ಸಪ್ಲೈಯರ್‌ಗಳು ಮತ್ತು ಕ್ರೆಡಿಟ್'
                       : 'Suppliers & Credit Ledger',
+                  style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
                 subtitle: Text(
-                  '${_suppliers.length} ${isKn ? 'ಸಪ್ಲೈಯರ್‌ಗಳು' : 'suppliers'}',
+                  '${_suppliers.length} ${isKn ? 'ಸಕ್ರಿಯ ಸಪ್ಲೈಯರ್‌ಗಳು' : 'active suppliers'}',
                 ),
               ),
             ),
             const SizedBox(height: 10),
             Card(
               child: ListTile(
+                leading: Icon(Icons.description_outlined, color: cs.primary),
                 title: Text(
-                  isKn
-                      ? 'ಕೊಟೇಶನ್ ಮತ್ತು ಒಪ್ಪಂದಗಳು'
-                      : 'Quotations & SmartContracts',
+                  isKn ? 'ಕೊಟೇಶನ್ ಮತ್ತು ಒಪ್ಪಂದಗಳು' : 'Quotations & Contracts',
+                  style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
                 subtitle: Text(
                   '${_quotes.length} ${isKn ? 'ಕೊಟೇಶನ್‌ಗಳು' : 'quotations'}',
@@ -267,6 +323,51 @@ class _FinanceOverviewScreenState extends ConsumerState<FinanceOverviewScreen> {
               ),
             ),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+class _FinanceMetric extends StatelessWidget {
+  const _FinanceMetric({
+    required this.label,
+    required this.value,
+    required this.color,
+  });
+
+  final String label;
+  final String value;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: cs.surfaceContainerHighest.withValues(alpha: 0.5),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 11,
+              color: cs.onSurface.withValues(alpha: 0.65),
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w800,
+              color: color,
+            ),
+          ),
         ],
       ),
     );

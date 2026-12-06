@@ -62,8 +62,8 @@ export default function InstallGuidePage() {
               </h1>
               <p className="mt-1 text-sm text-[#929395]">
                 {locale === 'kn'
-                  ? 'Chrome ಅಥವಾ ಬ್ರೌಸರ್ ಅವಲಂಬನೆಯಿಲ್ಲದ ಸ್ವತಂತ್ರ Android ಆ್ಯಪ್ (v0.12.2-mobile-beta).'
-                  : 'Standalone native Android application (v0.12.2-mobile-beta) — operates independently without Chrome.'}
+                  ? 'Chrome ಅಥವಾ ಬ್ರೌಸರ್ ಅವಲಂಬನೆಯಿಲ್ಲದ ಸ್ವತಂತ್ರ Android ಆ್ಯಪ್ (v0.12.3-mobile-beta).'
+                  : 'Standalone native Android application (v0.12.3-mobile-beta) — operates independently without Chrome.'}
               </p>
             </div>
           </div>
@@ -71,7 +71,7 @@ export default function InstallGuidePage() {
           <div className="mt-5 rounded-xl border border-[rgba(198,164,119,0.35)] bg-[#101113] p-4 text-sm">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-semibold text-[#F1EDE6]">
-                com.gahariel.app · v0.12.2-mobile-beta (Build 1202)
+                com.gahariel.app · v0.12.3-mobile-beta (Build 1203)
               </span>
               <span className="rounded bg-[#C6A477] px-2.5 py-0.5 text-xs font-bold text-[#101113]">
                 {locale === 'kn' ? 'ಖಾಸಗಿ ಬೀಟಾ' : 'Private Beta'}
@@ -79,11 +79,11 @@ export default function InstallGuidePage() {
             </div>
             <p className="mt-2 text-xs text-[#d4d2cc]">
               {locale === 'kn'
-                ? 'ಬಿಡುಗಡೆ ದಿನಾಂಕ: 2026-12-06 · ಗಾತ್ರ: 53.9 MB (56,524,719 ಬೈಟ್ಸ್) · Android 7.0+ (Target API 35)'
-                : 'Release Date: 2026-12-06 · Size: 53.9 MB (56,524,719 bytes) · Android 7.0+ (Target API 35)'}
+                ? 'ಬಿಡುಗಡೆ ದಿನಾಂಕ: 2026-12-06 · ಗಾತ್ರ: 54.1 MB (56,771,599 ಬೈಟ್ಸ್) · Android 7.0+ (Target API 35)'
+                : 'Release Date: 2026-12-06 · Size: 54.1 MB (56,771,599 bytes) · Android 7.0+ (Target API 35)'}
             </p>
             <p className="mt-1 break-all font-mono text-[11px] text-[#929395]">
-              SHA-256: EF4980A06BAE81DE0C1BACA563863B130EF3DDAA25FF5B63D42B290B21223378
+              SHA-256: 1692CAEAFAD988BFE3B0A688371E4DB5D2A0F3183A211BDE8D11342C5F145355
             </p>
             <p className="mt-2 text-xs text-[#929395]">
               {locale === 'kn'

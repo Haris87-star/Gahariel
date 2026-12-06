@@ -25,8 +25,8 @@ android {
         applicationId = "com.gahariel.app"
         minSdk = 24
         targetSdk = 35
-        versionCode = 1202
-        versionName = "0.12.2-mobile-beta"
+        versionCode = 1203
+        versionName = "0.12.3-mobile-beta"
     }
 
     signingConfigs {

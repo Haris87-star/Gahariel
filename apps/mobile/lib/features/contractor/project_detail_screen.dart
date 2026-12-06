@@ -287,13 +287,13 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
                           ),
                           const SizedBox(height: 10),
                           Text(
-                            '${isKn ? 'ಕಾಮಗಾರಿ:' : 'Construction:'} ${states?['physicalConstruction'] ?? 'active'}',
+                            '${isKn ? 'ಕಾಮಗಾರಿ:' : 'Construction:'} ${humanizeStatus((states?['physicalConstruction'] as String?) ?? 'active', locale)}',
                           ),
                           Text(
-                            '${isKn ? 'ಹಸ್ತಾಂತರ:' : 'Handover:'} ${states?['customerHandover'] ?? 'not_started'}',
+                            '${isKn ? 'ಹಸ್ತಾಂತರ:' : 'Handover:'} ${humanizeStatus((states?['customerHandover'] as String?) ?? 'not_started', locale)}',
                           ),
                           Text(
-                            '${isKn ? 'ಗ್ರಾಹಕ ಬಾಕಿ:' : 'Customer Due:'} ${formatInrFromPaise((states?['customerOutstandingPaise'] as num?)?.toInt() ?? 0)}',
+                            '${isKn ? 'ಗ್ರಾಹಕ ಬಾಕಿ:' : 'Customer Due:'} ${formatOptionalInrFromPaise((states?['customerOutstandingPaise'] as num?)?.toInt())}',
                           ),
                           const SizedBox(height: 12),
                           if (states?['physicalConstruction'] != 'completed')
@@ -414,7 +414,12 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
                               (t) => ListTile(
                                 contentPadding: EdgeInsets.zero,
                                 title: Text(t['title'] as String? ?? ''),
-                                subtitle: Text(t['status'] as String? ?? ''),
+                                subtitle: Text(
+                                  humanizeStatus(
+                                    (t['status'] as String?) ?? '',
+                                    locale,
+                                  ),
+                                ),
                               ),
                             ),
                           ],

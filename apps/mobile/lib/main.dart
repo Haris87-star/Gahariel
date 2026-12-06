@@ -98,12 +98,15 @@ class GaharielApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final locale = ref.watch(localeProvider);
     final highContrast = ref.watch(highContrastProvider);
+    final themeMode = ref.watch(themeModeProvider);
     final router = ref.watch(_routerProvider);
 
     return MaterialApp.router(
       title: locale == AppLocale.kn ? 'ಗಹಾರಿಯೆಲ್' : 'Gahariel',
       debugShowCheckedModeBanner: false,
-      theme: buildImperialNoirTheme(highContrast: highContrast),
+      theme: buildImperialLightTheme(highContrast: highContrast),
+      darkTheme: buildImperialNoirTheme(highContrast: highContrast),
+      themeMode: themeMode,
       locale: Locale(locale == AppLocale.kn ? 'kn' : 'en'),
       supportedLocales: const [Locale('kn'), Locale('en')],
       localizationsDelegates: const [

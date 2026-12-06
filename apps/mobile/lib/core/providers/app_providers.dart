@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
@@ -34,6 +35,7 @@ final syncServiceProvider = Provider<SyncService>((ref) {
 
 final localeProvider = StateProvider<AppLocale>((_) => AppLocale.kn);
 final highContrastProvider = StateProvider<bool>((_) => false);
+final themeModeProvider = StateProvider<ThemeMode>((_) => ThemeMode.dark);
 
 final isOnlineProvider = StreamProvider<bool>((ref) async* {
   final conn = Connectivity();

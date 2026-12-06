@@ -137,6 +137,54 @@ String formatInrFromPaise(int paise) {
   return '${negative ? '-' : ''}₹$buf';
 }
 
+String formatOptionalInrFromPaise(int? paise) {
+  if (paise == null) return '—';
+  return formatInrFromPaise(paise);
+}
+
+String humanizeStatus(String raw, AppLocale locale) {
+  final isKn = locale == AppLocale.kn;
+  switch (raw.trim().toLowerCase()) {
+    case 'not_started':
+      return isKn ? 'ಪ್ರಾರಂಭವಾಗಿಲ್ಲ' : 'Not Started';
+    case 'planning':
+    case 'planned':
+      return isKn ? 'ಯೋಜನೆ ಹಂತ' : 'Planning';
+    case 'active':
+    case 'in_progress':
+    case 'ongoing':
+      return isKn ? 'ಪ್ರಗತಿಯಲ್ಲಿದೆ' : 'In Progress';
+    case 'on_hold':
+    case 'paused':
+      return isKn ? 'ತಡೆಹಿಡಿಯಲಾಗಿದೆ' : 'On Hold';
+    case 'completed':
+    case 'construction_completed':
+      return isKn ? 'ನಿರ್ಮಾಣ ಪೂರ್ಣ' : 'Completed';
+    case 'contractor_reported':
+      return isKn ? 'ಗುತ್ತಿಗೆದಾರರ ವರದಿ' : 'Reported for Handover';
+    case 'customer_acknowledged':
+    case 'handed_over':
+      return isKn ? 'ಗ್ರಾಹಕರಿಂದ ಸ್ವೀಕೃತ' : 'Handed Over';
+    case 'settled':
+    case 'closed':
+      return isKn ? 'ಪೂರ್ಣ ಇತ್ಯರ್ಥ' : 'Settled';
+    case 'warranty_open':
+      return isKn ? 'ವಾರಂಟಿ ಚಾಲ್ತಿಯಲ್ಲಿದೆ' : 'Warranty Active';
+    case 'warranty_closed':
+      return isKn ? 'ವಾರಂಟಿ ಮುಕ್ತಾಯ' : 'Warranty Closed';
+    case 'pending':
+      return isKn ? 'ಬಾಕಿ ಇದೆ' : 'Pending';
+    case 'approved':
+      return isKn ? 'ಅನುಮೋದಿತ' : 'Approved';
+    case 'issued':
+      return isKn ? 'ನೀಡಲಾಗಿದೆ' : 'Issued';
+    case 'draft':
+      return isKn ? 'ಕರಡು' : 'Draft';
+    default:
+      return raw.replaceAll('_', ' ');
+  }
+}
+
 class S {
   static String t(AppLocale locale, String kn, String en) =>
       locale == AppLocale.kn ? kn : en;

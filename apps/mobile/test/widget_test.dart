@@ -161,54 +161,64 @@ void main() {
     );
   });
 
-  test(
-    'formatAuthError maps native passkey & API errors to user-friendly EN/KN messages',
-    () {
-      expect(
-        formatAuthError(
-          PlatformException(code: 'PASSKEY_NOT_FOUND'),
-          AppLocale.en,
+  test('humanizeStatus and formatOptionalInrFromPaise avoid raw enums and fabricated zeros', () {
+    expect(humanizeStatus('not_started', AppLocale.en), 'Not Started');
+    expect(humanizeStatus('not_started', AppLocale.kn), 'ಪ್ರಾರಂಭವಾಗಿಲ್ಲ');
+    expect(
+      humanizeStatus('customer_acknowledged', AppLocale.en),
+      'Handed Over',
+    );
+    expect(formatOptionalInrFromPaise(null), '—');
+    expect(formatOptionalInrFromPaise(50000), '₹500');
+    expect(buildImperialLightTheme().brightness, Brightness.light);
+    expect(buildImperialNoirTheme().brightness, Brightness.dark);
+  });
+
+  test('formatAuthError maps native passkey & API errors to user-friendly EN/KN messages', () {
+    expect(
+      formatAuthError(
+        PlatformException(code: 'PASSKEY_NOT_FOUND'),
+        AppLocale.en,
+      ),
+      contains('128-bit code'),
+    );
+    expect(
+      formatAuthError(
+        PlatformException(code: 'PASSKEY_NOT_FOUND'),
+        AppLocale.kn,
+      ),
+      contains('ರಿಕವರಿ ಕೋಡ್'),
+    );
+    expect(
+      formatAuthError(
+        PlatformException(code: 'PASSKEY_CANCELLED'),
+        AppLocale.en,
+      ),
+      isNot(contains('PlatformException')),
+    );
+    expect(
+      formatAuthError(
+        ApiException(
+          statusCode: 0,
+          code: 'NETWORK_ERROR',
+          message: 'SocketException',
         ),
-        contains('128-bit code'),
-      );
-      expect(
-        formatAuthError(
-          PlatformException(code: 'PASSKEY_NOT_FOUND'),
-          AppLocale.kn,
+        AppLocale.kn,
+      ),
+      contains('ಇಂಟರ್ನೆಟ್'),
+    );
+    expect(
+      formatAuthError(
+        ApiException(
+          statusCode: 401,
+          code: 'INVALID_RECOVERY_CODE',
+          message: 'invalid',
         ),
-        contains('ರಿಕವರಿ ಕೋಡ್'),
-      );
-      expect(
-        formatAuthError(
-          PlatformException(code: 'PASSKEY_CANCELLED'),
-          AppLocale.en,
-        ),
-        isNot(contains('PlatformException')),
-      );
-      expect(
-        formatAuthError(
-          ApiException(
-            statusCode: 0,
-            code: 'NETWORK_ERROR',
-            message: 'SocketException',
-          ),
-          AppLocale.kn,
-        ),
-        contains('ಇಂಟರ್ನೆಟ್'),
-      );
-      expect(
-        formatAuthError(
-          ApiException(
-            statusCode: 401,
-            code: 'INVALID_RECOVERY_CODE',
-            message: 'invalid',
-          ),
-          AppLocale.en,
-        ),
-        contains('unused 128-bit code'),
-      );
-    },
-  );
+        AppLocale.en,
+      ),
+      contains('unused 128-bit code'),
+    );
+  });
 
   testWidgets(
     'All role workspaces render cleanly for worker, supervisor, supplier, accountant, and platform_admin',

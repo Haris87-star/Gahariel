@@ -347,22 +347,23 @@ class _BigTouchCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(12),
       child: Card(
         child: Padding(
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.all(14),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, size: 30, color: ImperialNoirColors.champagneGold),
+              Icon(icon, size: 32, color: cs.primary),
               const SizedBox(height: 8),
               Text(
                 label,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: ImperialNoirColors.pearlIvory,
+                style: TextStyle(
+                  color: cs.onSurface,
                   fontWeight: FontWeight.w700,
                   fontSize: 13,
                 ),

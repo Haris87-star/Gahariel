@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/i18n/app_strings.dart';
 import '../../core/network/api_client.dart';
 import '../../core/providers/app_providers.dart';
-import '../../core/theme/imperial_noir_theme.dart';
 
 class CustomersLeadsScreen extends ConsumerStatefulWidget {
   const CustomersLeadsScreen({super.key, required this.onProjectCreated});
@@ -18,6 +17,8 @@ class CustomersLeadsScreen extends ConsumerStatefulWidget {
 
 class _CustomersLeadsScreenState extends ConsumerState<CustomersLeadsScreen> {
   bool _loading = true;
+  String _query = '';
+  int _segment = 0; // 0 = Clients, 1 = Enquiries
   List<Map<String, dynamic>> _customers = const [];
   List<Map<String, dynamic>> _enquiries = const [];
 
@@ -187,71 +188,175 @@ class _CustomersLeadsScreenState extends ConsumerState<CustomersLeadsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isKn = ref.watch(localeProvider) == AppLocale.kn;
+    final locale = ref.watch(localeProvider);
+    final isKn = locale == AppLocale.kn;
+    final cs = Theme.of(context).colorScheme;
+    final filteredCustomers = _customers.where((c) {
+      if (_query.trim().isEmpty) return true;
+      final q = _query.trim().toLowerCase();
+      final name = (c['displayName'] as String? ?? '').toLowerCase();
+      final phone = (c['phone'] as String? ?? '').toLowerCase();
+      return name.contains(q) || phone.contains(q);
+    }).toList();
+
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
         children: [
           Row(
             children: [
               Expanded(
                 child: ElevatedButton.icon(
                   onPressed: _createSite,
-                  icon: const Icon(Icons.add_business),
-                  label: Text(isKn ? '+ ಹೊಸ ಸೈಟ್' : '+ New Site'),
+                  icon: const Icon(Icons.add_business_outlined, size: 18),
+                  label: Text(isKn ? 'ಹೊಸ ಸೈಟ್' : 'New Site'),
                 ),
               ),
               const SizedBox(width: 10),
               Expanded(
                 child: OutlinedButton.icon(
                   onPressed: _addCustomer,
-                  icon: const Icon(Icons.person_add),
-                  label: Text(isKn ? '+ ಗ್ರಾಹಕ' : '+ Customer'),
+                  icon: const Icon(Icons.person_add_outlined, size: 18),
+                  label: Text(isKn ? 'ಹೊಸ ಗ್ರಾಹಕ' : 'Add Client'),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 16),
-          if (_loading)
-            const Center(child: CircularProgressIndicator())
-          else ...[
-            Text(
-              isKn ? 'ಗ್ರಾಹಕರು' : 'Customers',
-              style: const TextStyle(
-                color: ImperialNoirColors.champagneGold,
-                fontWeight: FontWeight.w700,
-              ),
+          const SizedBox(height: 12),
+          TextField(
+            onChanged: (v) => setState(() => _query = v),
+            decoration: InputDecoration(
+              prefixIcon: const Icon(Icons.search),
+              hintText: isKn
+                  ? 'ಗ್ರಾಹಕರ ಹೆಸರು ಅಥವಾ ಫೋನ್ ಹುಡುಕಿ...'
+                  : 'Search client name or phone...',
             ),
-            const SizedBox(height: 8),
-            ..._customers.map(
-              (c) => Card(
-                child: ListTile(
-                  title: Text(c['displayName'] as String? ?? ''),
-                  subtitle: Text(c['phone'] as String? ?? ''),
+          ),
+          const SizedBox(height: 12),
+          SegmentedButton<int>(
+            segments: [
+              ButtonSegment<int>(
+                value: 0,
+                label: Text(
+                  isKn
+                      ? 'ಗ್ರಾಹಕರು (${_customers.length})'
+                      : 'Clients (${_customers.length})',
                 ),
               ),
-            ),
-            const SizedBox(height: 14),
-            Text(
-              isKn ? 'LeadConnect ವಿಚಾರಣೆಗಳು' : 'LeadConnect Enquiries',
-              style: const TextStyle(
-                color: ImperialNoirColors.champagneGold,
-                fontWeight: FontWeight.w700,
+              ButtonSegment<int>(
+                value: 1,
+                label: Text(
+                  isKn
+                      ? 'ವಿಚಾರಣೆಗಳು (${_enquiries.length})'
+                      : 'Enquiries (${_enquiries.length})',
+                ),
               ),
-            ),
-            const SizedBox(height: 8),
+            ],
+            selected: {_segment},
+            onSelectionChanged: (sel) => setState(() => _segment = sel.first),
+          ),
+          const SizedBox(height: 14),
+          if (_loading)
+            const Padding(
+              padding: EdgeInsets.all(32),
+              child: Center(child: CircularProgressIndicator()),
+            )
+          else if (_segment == 0) ...[
+            if (filteredCustomers.isEmpty)
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    children: [
+                      Icon(Icons.people_outline, size: 36, color: cs.primary),
+                      const SizedBox(height: 8),
+                      Text(
+                        isKn
+                            ? 'ಯಾವುದೇ ಗ್ರಾಹಕರು ಕಂಡುಬಂದಿಲ್ಲ. ಹೊಸ ಗ್ರಾಹಕರನ್ನು ಸೇರಿಸಿ.'
+                            : 'No clients found. Add a client to link sites, contracts, and payments.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: cs.onSurface.withValues(alpha: 0.72),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              )
+            else
+              ...filteredCustomers.map((c) {
+                final name = c['displayName'] as String? ?? 'Client';
+                final phone = c['phone'] as String? ?? '';
+                final initials = name
+                    .trim()
+                    .split(RegExp(r'\s+'))
+                    .take(2)
+                    .map((s) => s.isNotEmpty ? s[0].toUpperCase() : '')
+                    .join();
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Card(
+                    child: ListTile(
+                      leading: CircleAvatar(
+                        backgroundColor: cs.primary.withValues(alpha: 0.16),
+                        child: Text(
+                          initials.isEmpty ? 'C' : initials,
+                          style: TextStyle(
+                            color: cs.primary,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                      title: Text(
+                        name,
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      subtitle: Text(
+                        phone.isNotEmpty
+                            ? phone
+                            : (isKn ? 'ಫೋನ್ ಸಂಖ್ಯೆ ಇಲ್ಲ' : 'No phone recorded'),
+                      ),
+                    ),
+                  ),
+                );
+              }),
+          ] else ...[
             if (_enquiries.isEmpty)
-              Text(
-                isKn ? 'ಯಾವುದೇ ವಿಚಾರಣೆಗಳಿಲ್ಲ.' : 'No enquiries yet.',
-                style: const TextStyle(color: ImperialNoirColors.platinumGrey),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    children: [
+                      Icon(Icons.inbox_outlined, size: 36, color: cs.primary),
+                      const SizedBox(height: 8),
+                      Text(
+                        isKn ? 'ಇನ್ನೂ ಯಾವುದೇ ವಿಚಾರಣೆಗಳಿಲ್ಲ.' : 'No client enquiries yet. Share your public profile to receive new work leads.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: cs.onSurface.withValues(alpha: 0.72),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               )
             else
               ..._enquiries.map(
-                (e) => Card(
-                  child: ListTile(
-                    title: Text(e['inquirerName'] as String? ?? ''),
-                    subtitle: Text(e['projectSummary'] as String? ?? ''),
+                (e) => Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Card(
+                    child: ListTile(
+                      leading: Icon(
+                        Icons.mark_email_unread_outlined,
+                        color: cs.primary,
+                      ),
+                      title: Text(
+                        e['inquirerName'] as String? ?? '',
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      subtitle: Text(e['projectSummary'] as String? ?? ''),
+                    ),
                   ),
                 ),
               ),
