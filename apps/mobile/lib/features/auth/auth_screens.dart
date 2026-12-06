@@ -82,16 +82,48 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           padding: const EdgeInsets.all(20),
           children: [
             const SizedBox(height: 12),
-            Text(
-              isKn ? 'ಗಹಾರಿಯೆಲ್' : 'GAHARIEL',
-              style: const TextStyle(
-                color: ImperialNoirColors.champagneGold,
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 2.2,
-              ),
+            Row(
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(14),
+                  child: Image.asset(
+                    'assets/branding/gahariel_gh_master.png',
+                    width: 60,
+                    height: 60,
+                    fit: BoxFit.cover,
+                    semanticLabel: isKn
+                        ? 'ಗಹಾರಿಯೆಲ್ ಲಾಂಛನ'
+                        : 'Gahariel GH Emblem',
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      isKn ? 'ಗಹಾರಿಯೆಲ್' : 'GAHARIEL',
+                      style: const TextStyle(
+                        color: ImperialNoirColors.champagneGold,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 2.2,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      isKn
+                          ? 'ನಿರ್ಮಾಣ ಆಪರೇಟಿಂಗ್ ಸಿಸ್ಟಮ್'
+                          : 'Construction Operating System',
+                      style: const TextStyle(
+                        color: ImperialNoirColors.platinumGrey,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 16),
             Text(
               isKn
                   ? 'ಪಾಸ್‌ಕೀ (ಬೆರಳಚ್ಚು / ಫೋನ್ ಲಾಕ್) ಮೂಲಕ ಪ್ರವೇಶಿಸಿ'

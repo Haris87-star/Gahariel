@@ -79,11 +79,11 @@ export default function InstallGuidePage() {
             </div>
             <p className="mt-2 text-xs text-[#d4d2cc]">
               {locale === 'kn'
-                ? 'ಬಿಡುಗಡೆ ದಿನಾಂಕ: 2026-12-06 · ಗಾತ್ರ: 52.5 MB (55,039,645 ಬೈಟ್ಸ್) · Android 7.0+ (Target API 35)'
-                : 'Release Date: 2026-12-06 · Size: 52.5 MB (55,039,645 bytes) · Android 7.0+ (Target API 35)'}
+                ? 'ಬಿಡುಗಡೆ ದಿನಾಂಕ: 2026-12-06 · ಗಾತ್ರ: 53.8 MB (56,442,751 ಬೈಟ್ಸ್) · Android 7.0+ (Target API 35)'
+                : 'Release Date: 2026-12-06 · Size: 53.8 MB (56,442,751 bytes) · Android 7.0+ (Target API 35)'}
             </p>
             <p className="mt-1 break-all font-mono text-[11px] text-[#929395]">
-              SHA-256: F9ED33A33B88971A5C2BE09268F50CBF4F94E9577B1FD686EC5CF95025F64EC
+              SHA-256: 4EF2508A14883AA6F61AF390C75EDD64F3A156C259835DE61AFA0660AA682DF2
             </p>
             <p className="mt-2 text-xs text-[#929395]">
               {locale === 'kn'

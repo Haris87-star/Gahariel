@@ -1,84 +1,38 @@
-import type { SVGProps } from 'react';
+import type { ImgHTMLAttributes } from 'react';
 import { BRAND_CONFIG } from '@gahariel/schemas';
 
 export type BrandVariant = 'bronze' | 'metallic' | 'ivory' | 'black' | 'high-contrast' | 'current';
 
-const VARIANT_COLORS: Record<BrandVariant, { primary: string; secondary: string; frame: string }> =
-  {
-    bronze: { primary: '#C6A477', secondary: '#F1EDE6', frame: '#C6A477' },
-    metallic: { primary: 'url(#gahariel-bronze-grad)', secondary: '#F1EDE6', frame: '#C6A477' },
-    ivory: { primary: '#F1EDE6', secondary: '#C6A477', frame: '#F1EDE6' },
-    black: { primary: '#101113', secondary: '#101113', frame: '#101113' },
-    'high-contrast': { primary: '#F1EDE6', secondary: '#F1EDE6', frame: '#C6A477' },
-    current: { primary: 'currentColor', secondary: 'currentColor', frame: 'currentColor' },
-  };
-
-export interface MonogramProps extends SVGProps<SVGSVGElement> {
+export interface MonogramProps extends Omit<
+  ImgHTMLAttributes<HTMLImageElement>,
+  'src' | 'width' | 'height' | 'alt'
+> {
   size?: number;
   variant?: BrandVariant;
   title?: string;
 }
 
 /**
- * Architectural GH Monogram ("Growth and Harmony"):
- * Interlocking structural G and load-bearing H geometry over a strong architectural plinth.
- * Uses clean, lightweight vector geometry without drafting-guide clutter so it remains crisp at 16px-512px.
+ * Approved Architectural GH Monogram ("Growth and Harmony"):
+ * Renders the master metallic gold interlocking GH emblem on obsidian black.
  */
 export function GaharielMonogram({
   size = 36,
-  variant = 'bronze',
+  variant: _variant = 'bronze',
   title = `${BRAND_CONFIG.name} GH Monogram`,
+  className = '',
   ...props
 }: MonogramProps) {
-  const palette = VARIANT_COLORS[variant];
-
   return (
-    <svg
+    <img
+      src="/icons/icon-192.png"
+      alt={title}
       width={size}
       height={size}
-      viewBox="0 0 64 64"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      role="img"
-      aria-label={title}
+      decoding="async"
+      className={`inline-block shrink-0 rounded-xl object-cover select-none ${className}`}
       {...props}
-    >
-      {variant === 'metallic' && (
-        <defs>
-          <linearGradient
-            id="gahariel-bronze-grad"
-            x1="8"
-            y1="8"
-            x2="56"
-            y2="56"
-            gradientUnits="userSpaceOnUse"
-          >
-            <stop offset="0%" stopColor="#DFC298" />
-            <stop offset="50%" stopColor="#C6A477" />
-            <stop offset="100%" stopColor="#9A794F" />
-          </linearGradient>
-        </defs>
-      )}
-      <rect x="4" y="4" width="56" height="56" rx="4" stroke={palette.frame} strokeWidth="2.2" />
-      {/* Architectural G — outer structural C-frame + inward crossbar */}
-      <path
-        d="M36 17H19V47H35V33H27"
-        stroke={palette.primary}
-        strokeWidth="3.6"
-        strokeLinecap="square"
-        strokeLinejoin="miter"
-      />
-      {/* Interlocking H — twin load-bearing vertical columns + shared lintel */}
-      <path
-        d="M35 17V47M47 17V47M35 32H47"
-        stroke={palette.secondary}
-        strokeWidth="3.6"
-        strokeLinecap="square"
-        strokeLinejoin="miter"
-      />
-      {/* Strong architectural foundation plinth */}
-      <line x1="15" y1="52" x2="49" y2="52" stroke={palette.frame} strokeWidth="2" />
-    </svg>
+    />
   );
 }
 
