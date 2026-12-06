@@ -37,7 +37,9 @@ class _AttendanceSheetState extends ConsumerState<AttendanceSheet> {
   @override
   void initState() {
     super.initState();
-    _projectId = pickDefaultProject(widget.projects)?['id'] as String?;
+    _projectId = widget.projects.length == 1
+        ? widget.projects.first['id'] as String?
+        : null;
     _workerId =
         widget.initialWorkerId ??
         (widget.workers.isNotEmpty
@@ -177,26 +179,44 @@ class _AttendanceSheetState extends ConsumerState<AttendanceSheet> {
                 items: [
                   DropdownMenuItem(
                     value: 'present',
-                    child: Text(isKn ? 'ಹಾಜರು' : 'Present'),
+                    child: Text(isKn ? 'ಹಾಜರು (1.0x)' : 'Present (1.0x)'),
+                  ),
+                  DropdownMenuItem(
+                    value: 'overtime',
+                    child: Text(isKn ? 'ಓವರ್‌ಟೈಮ್ (1.5x)' : 'Overtime (1.5x)'),
+                  ),
+                  DropdownMenuItem(
+                    value: 'double_shift',
+                    child: Text(
+                      isKn ? 'ಡಬಲ್ ಶಿಫ್ಟ್ (2.0x)' : 'Double Shift (2.0x)',
+                    ),
                   ),
                   DropdownMenuItem(
                     value: 'half_day',
-                    child: Text(isKn ? 'ಅರ್ಧ ದಿನ' : 'Half Day'),
+                    child: Text(isKn ? 'ಅರ್ಧ ದಿನ (0.5x)' : 'Half Day (0.5x)'),
                   ),
                   DropdownMenuItem(
                     value: 'absent',
-                    child: Text(isKn ? 'ಗೈರು' : 'Absent'),
+                    child: Text(isKn ? 'ಗೈರು (0x)' : 'Absent (0x)'),
                   ),
                 ],
                 onChanged: (v) {
                   if (v == null) return;
                   setDlg(() {
-                    nextStatus = v;
-                    nextShift = v == 'absent'
-                        ? 0
-                        : v == 'half_day'
-                        ? 500
-                        : 1000;
+                    if (v == 'overtime') {
+                      nextStatus = 'present';
+                      nextShift = 1500;
+                    } else if (v == 'double_shift') {
+                      nextStatus = 'present';
+                      nextShift = 2000;
+                    } else {
+                      nextStatus = v;
+                      nextShift = v == 'absent'
+                          ? 0
+                          : v == 'half_day'
+                          ? 500
+                          : 1000;
+                    }
                   });
                 },
               ),
@@ -257,7 +277,7 @@ class _AttendanceSheetState extends ConsumerState<AttendanceSheet> {
     final dailyRatePaise = selectedWorker.isNotEmpty
         ? ((selectedWorker.first['dailyRatePaise'] as num?)?.toInt() ?? 0)
         : 0;
-    final accruedPaise = (dailyRatePaise * _shiftUnitsMilli) ~/ 1000;
+    final accruedPaise = (dailyRatePaise * _shiftUnitsMilli + 500) ~/ 1000;
 
     return SafeArea(
       child: DraggableScrollableSheet(
@@ -297,6 +317,9 @@ class _AttendanceSheetState extends ConsumerState<AttendanceSheet> {
                 isExpanded: true,
                 decoration: InputDecoration(
                   labelText: isKn ? 'ಸೈಟ್ ಆಯ್ಕೆಮಾಡಿ' : 'Select Site',
+                ),
+                hint: Text(
+                  isKn ? 'ಸೈಟ್ ಆಯ್ಕೆಮಾಡಿ...' : 'Select Target Site...',
                 ),
                 items: widget.projects.map((p) {
                   final name = p['name'] as String? ?? 'Site';
@@ -358,6 +381,14 @@ class _AttendanceSheetState extends ConsumerState<AttendanceSheet> {
                     onSelected: (_) => setState(() {
                       _status = 'present';
                       _shiftUnitsMilli = 1500;
+                    }),
+                  ),
+                  ChoiceChip(
+                    label: Text(isKn ? 'ಡಬಲ್ ಶಿಫ್ಟ್ (2.0x)' : 'Double (2.0x)'),
+                    selected: _status == 'present' && _shiftUnitsMilli == 2000,
+                    onSelected: (_) => setState(() {
+                      _status = 'present';
+                      _shiftUnitsMilli = 2000;
                     }),
                   ),
                   ChoiceChip(

@@ -111,7 +111,9 @@ class _FinanceOverviewScreenState extends ConsumerState<FinanceOverviewScreen> {
       return;
     }
 
-    final projectId = defaultProj['id'] as String;
+    String? selectedProjectId = widget.projects.length == 1
+        ? widget.projects.first['id'] as String?
+        : null;
     final descCtrl = TextEditingController();
     final amtCtrl = TextEditingController();
     String selectedCategory = 'cement';
@@ -141,45 +143,70 @@ class _FinanceOverviewScreenState extends ConsumerState<FinanceOverviewScreen> {
                 ? 'ಖರ್ಚು ದಾಖಲಿಸಿ (ಆಫ್‌ಲೈನ್ ಸುರಕ್ಷಿತ)'
                 : 'Record Expense (Offline-Safe)',
           ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              DropdownButtonFormField<String>(
-                initialValue: selectedCategory,
-                isExpanded: true,
-                decoration: InputDecoration(
-                  labelText: isKn ? 'ವರ್ಗ' : 'Category',
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                DropdownButtonFormField<String>(
+                  initialValue: selectedProjectId,
+                  isExpanded: true,
+                  decoration: InputDecoration(
+                    labelText: isKn ? 'ಸೈಟ್ ಆಯ್ಕೆಮಾಡಿ' : 'Target Site',
+                  ),
+                  hint: Text(
+                    isKn ? 'ಸೈಟ್ ಆಯ್ಕೆಮಾಡಿ...' : 'Select Target Site...',
+                  ),
+                  items: widget.projects.map((p) {
+                    final st = (p['status'] as String? ?? 'active')
+                        .toLowerCase();
+                    final tag = isProjectActive(p)
+                        ? ''
+                        : ' (${humanizeStatus(st, ref.read(localeProvider))})';
+                    return DropdownMenuItem(
+                      value: p['id'] as String,
+                      child: Text('${p['name'] as String? ?? 'Site'}$tag'),
+                    );
+                  }).toList(),
+                  onChanged: (v) => setDlgState(() => selectedProjectId = v),
                 ),
-                items: categories
-                    .map(
-                      (c) => DropdownMenuItem(
-                        value: c.$1,
-                        child: Text(isKn ? c.$3 : c.$2),
-                      ),
-                    )
-                    .toList(),
-                onChanged: (v) {
-                  if (v != null) setDlgState(() => selectedCategory = v);
-                },
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: descCtrl,
-                decoration: InputDecoration(
-                  labelText: isKn
-                      ? 'ವಿವರ (ಕನಿಷ್ಠ 2 ಅಕ್ಷರ)'
-                      : 'Description (min 2 chars)',
+                const SizedBox(height: 10),
+                DropdownButtonFormField<String>(
+                  initialValue: selectedCategory,
+                  isExpanded: true,
+                  decoration: InputDecoration(
+                    labelText: isKn ? 'ವರ್ಗ' : 'Category',
+                  ),
+                  items: categories
+                      .map(
+                        (c) => DropdownMenuItem(
+                          value: c.$1,
+                          child: Text(isKn ? c.$3 : c.$2),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: (v) {
+                    if (v != null) setDlgState(() => selectedCategory = v);
+                  },
                 ),
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: amtCtrl,
-                keyboardType: TextInputType.number,
-                decoration: InputDecoration(
-                  labelText: isKn ? 'ಮೊತ್ತ (₹)' : 'Amount (₹)',
+                const SizedBox(height: 10),
+                TextField(
+                  controller: descCtrl,
+                  decoration: InputDecoration(
+                    labelText: isKn
+                        ? 'ವಿವರ (ಕನಿಷ್ಠ 2 ಅಕ್ಷರ)'
+                        : 'Description (min 2 chars)',
+                  ),
                 ),
-              ),
-            ],
+                const SizedBox(height: 10),
+                TextField(
+                  controller: amtCtrl,
+                  keyboardType: TextInputType.number,
+                  decoration: InputDecoration(
+                    labelText: isKn ? 'ಮೊತ್ತ (₹)' : 'Amount (₹)',
+                  ),
+                ),
+              ],
+            ),
           ),
           actions: [
             TextButton(
@@ -195,7 +222,22 @@ class _FinanceOverviewScreenState extends ConsumerState<FinanceOverviewScreen> {
       ),
     );
     if (ok != true) return;
+    if (selectedProjectId == null || selectedProjectId!.isEmpty) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              isKn
+                  ? 'ದಯವಿಟ್ಟು ಸೈಟ್ ಆಯ್ಕೆಮಾಡಿ.'
+                  : 'Please select a target site before saving.',
+            ),
+          ),
+        );
+      }
+      return;
+    }
 
+    final projectId = selectedProjectId!;
     final rupees = int.tryParse(amtCtrl.text.trim()) ?? 0;
     if (rupees <= 0) {
       if (mounted) {
@@ -294,7 +336,9 @@ class _FinanceOverviewScreenState extends ConsumerState<FinanceOverviewScreen> {
       return;
     }
 
-    String projectId = defaultProj['id'] as String;
+    String? projectId = widget.projects.length == 1
+        ? widget.projects.first['id'] as String?
+        : null;
     final amtCtrl = TextEditingController();
     final refCtrl = TextEditingController();
     String method = 'upi';
@@ -316,17 +360,21 @@ class _FinanceOverviewScreenState extends ConsumerState<FinanceOverviewScreen> {
                   decoration: InputDecoration(
                     labelText: isKn ? 'ಸೈಟ್' : 'Site',
                   ),
-                  items: widget.projects
-                      .map(
-                        (p) => DropdownMenuItem(
-                          value: p['id'] as String,
-                          child: Text(p['name'] as String? ?? 'Site'),
-                        ),
-                      )
-                      .toList(),
-                  onChanged: (v) {
-                    if (v != null) setDlgState(() => projectId = v);
-                  },
+                  hint: Text(
+                    isKn ? 'ಸೈಟ್ ಆಯ್ಕೆಮಾಡಿ...' : 'Select Target Site...',
+                  ),
+                  items: widget.projects.map((p) {
+                    final st = (p['status'] as String? ?? 'active')
+                        .toLowerCase();
+                    final tag = isProjectActive(p)
+                        ? ''
+                        : ' (${humanizeStatus(st, ref.read(localeProvider))})';
+                    return DropdownMenuItem(
+                      value: p['id'] as String,
+                      child: Text('${p['name'] as String? ?? 'Site'}$tag'),
+                    );
+                  }).toList(),
+                  onChanged: (v) => setDlgState(() => projectId = v),
                 ),
                 const SizedBox(height: 10),
                 TextField(
@@ -381,13 +429,28 @@ class _FinanceOverviewScreenState extends ConsumerState<FinanceOverviewScreen> {
       ),
     );
     if (ok != true) return;
+    if (projectId == null || projectId!.isEmpty) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              isKn
+                  ? 'ದಯವಿಟ್ಟು ಸೈಟ್ ಆಯ್ಕೆಮಾಡಿ.'
+                  : 'Please select a target site.',
+            ),
+          ),
+        );
+      }
+      return;
+    }
+    final selectedProjId = projectId!;
     final rupees = int.tryParse(amtCtrl.text.trim()) ?? 0;
     if (rupees <= 0) return;
 
     final today = DateTime.now().toIso8601String().substring(0, 10);
     final mutId = 'mob_pay_${DateTime.now().millisecondsSinceEpoch}';
     final payload = {
-      'projectId': projectId,
+      'projectId': selectedProjId,
       'direction': 'customer_payment',
       'paymentKind': 'progress',
       'method': method,
@@ -403,7 +466,7 @@ class _FinanceOverviewScreenState extends ConsumerState<FinanceOverviewScreen> {
     try {
       await ref
           .read(apiClientProvider)
-          .post('/api/v1/projects/$projectId/payments', body: payload);
+          .post('/api/v1/projects/$selectedProjId/payments', body: payload);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(

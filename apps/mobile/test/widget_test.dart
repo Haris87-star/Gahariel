@@ -358,7 +358,33 @@ void main() {
       expect(find.text('Present (1.0x)'), findsOneWidget);
       expect(find.text('Half Day (0.5x)'), findsOneWidget);
       expect(find.text('Overtime (1.5x)'), findsOneWidget);
+      expect(find.text('Double (2.0x)'), findsOneWidget);
       expect(find.textContaining('₹800'), findsWidgets);
+    },
+  );
+
+  testWidgets(
+    'SimpleModeScreen does not silently pick a site when multiple sites exist',
+    (tester) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [localeProvider.overrideWith((ref) => AppLocale.en)],
+          child: MaterialApp(
+            theme: buildImperialNoirTheme(),
+            home: Scaffold(
+              body: SimpleModeScreen(
+                projects: const [
+                  {'id': 'p1', 'name': 'Site One', 'status': 'active'},
+                  {'id': 'p2', 'name': 'Site Two', 'status': 'active'},
+                ],
+                workers: const [],
+                onMutated: () async {},
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(find.text('Select Target Site'), findsOneWidget);
     },
   );
 }

@@ -52,25 +52,6 @@ class SyncService {
     return ids;
   }
 
-  Future<String?> _resolveFallbackProjectId() async {
-    try {
-      final resp = await api.get('/api/v1/projects');
-      final projects = ((resp['projects'] as List<dynamic>?) ?? const [])
-          .whereType<Map<String, dynamic>>()
-          .toList();
-      if (projects.isEmpty) return null;
-      for (final p in projects) {
-        final st = (p['status'] as String? ?? 'active').toLowerCase();
-        if (st != 'completed' && st != 'archived' && st != 'cancelled') {
-          return p['id']?.toString();
-        }
-      }
-      return projects.first['id']?.toString();
-    } catch (_) {
-      return null;
-    }
-  }
-
   Future<SyncResult> syncPending({
     required String tenantId,
     required String userId,
@@ -83,37 +64,42 @@ class SyncService {
       return const SyncResult(syncedCount: 0, failedCount: 0);
     }
 
-    // 1. Reconcile legacy/pending outbox items against live server records first.
+    // 1. Reconcile pending outbox items against live server records first.
     final serverMutationIds = await _fetchExistingMutationIds();
     var reconciledCount = 0;
+    var failedCount = 0;
+    final errors = <String>[];
     final itemsToReplay = <OutboxMutation>[];
+
     for (final item in allItems) {
       if (serverMutationIds.contains(item.clientMutationId)) {
         await localDb.deleteOutboxItem(item.id);
         reconciledCount++;
-      } else {
-        itemsToReplay.add(item);
+        continue;
       }
+      final pid = item.payloadMap['projectId']?.toString() ?? '';
+      if (pid.isEmpty) {
+        // Never silently reassign a transaction to another project.
+        const msg =
+            'Missing site selection (projectId). Re-record on the intended site or confirm discard.';
+        await localDb.markOutboxFailed(item.id, msg);
+        failedCount++;
+        errors.add(msg);
+        continue;
+      }
+      itemsToReplay.add(item);
     }
 
     if (itemsToReplay.isEmpty) {
       return SyncResult(
         syncedCount: 0,
         reconciledCount: reconciledCount,
-        failedCount: 0,
+        failedCount: failedCount,
+        errors: errors,
       );
     }
 
-    String? fallbackProjectId;
-    final needsFallbackProject = itemsToReplay.any((item) {
-      final pid = item.payloadMap['projectId']?.toString() ?? '';
-      return pid.isEmpty;
-    });
-    if (needsFallbackProject) {
-      fallbackProjectId = await _resolveFallbackProjectId();
-    }
-
-    // 2. Normalize legacy v0.12.4 payloads safely before batch replay.
+    // 2. Normalize legacy v0.12.4 payloads safely without altering target projectId.
     final payloadItems = itemsToReplay.map((item) {
       final p = Map<String, dynamic>.from(item.payloadMap);
       if (p['category'] == 'material') {
@@ -124,13 +110,7 @@ class SyncService {
         p['paymentMethod'] ??= 'cash';
         p['paymentState'] ??= 'paid';
       }
-      final rawProjectId = (p['projectId'] as String?) ?? '';
-      final projectId = rawProjectId.isNotEmpty
-          ? rawProjectId
-          : (fallbackProjectId ?? '');
-      if (projectId.isNotEmpty) {
-        p['projectId'] = projectId;
-      }
+      final projectId = p['projectId'] as String;
       final businessDate =
           (p['expenseDate'] as String?) ??
           (p['workDate'] as String?) ??
@@ -154,9 +134,6 @@ class SyncService {
     final results = (resp['results'] as List<dynamic>?) ?? const [];
 
     var syncedCount = 0;
-    var failedCount = 0;
-    final errors = <String>[];
-
     for (var i = 0; i < itemsToReplay.length; i++) {
       final item = itemsToReplay[i];
       final res = i < results.length

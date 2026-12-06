@@ -47,7 +47,10 @@ class _SimpleModeScreenState extends ConsumerState<SimpleModeScreen> {
         if (p['id']?.toString() == _selectedProjectId) return p;
       }
     }
-    return pickDefaultProject(widget.projects);
+    if (widget.projects.length == 1) {
+      return widget.projects.first;
+    }
+    return null;
   }
 
   @override
@@ -225,9 +228,7 @@ class _SimpleModeScreenState extends ConsumerState<SimpleModeScreen> {
 
     try {
       final service = VoiceOsService(api: ref.read(apiClientProvider));
-      final defaultProjectId = widget.projects.length == 1
-          ? widget.projects.first['id'] as String?
-          : null;
+      final defaultProjectId = _targetProject()?['id'] as String?;
       final draft = await service.interpret(
         transcriptText: text,
         locale: locale,
@@ -361,9 +362,13 @@ class _SimpleModeScreenState extends ConsumerState<SimpleModeScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            isKn
-                ? 'ಮೊದಲು ಕನಿಷ್ಠ ಒಂದು ಸೈಟ್ ರಚಿಸಿ.'
-                : 'Please create at least one site first.',
+            widget.projects.isEmpty
+                ? (isKn
+                      ? 'ಮೊದಲು ಕನಿಷ್ಠ ಒಂದು ಸೈಟ್ ರಚಿಸಿ.'
+                      : 'Please create at least one site first.')
+                : (isKn
+                      ? 'ದಯವಿಟ್ಟು ಮೇಲ್ಭಾಗದಲ್ಲಿ ಗುರಿ ಸೈಟ್ ಆಯ್ಕೆಮಾಡಿ.'
+                      : 'Please select a Target Site above first.'),
           ),
         ),
       );
@@ -409,6 +414,15 @@ class _SimpleModeScreenState extends ConsumerState<SimpleModeScreen> {
                       color: Theme.of(ctx).colorScheme.primary,
                       fontWeight: FontWeight.w700,
                       fontSize: 16,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '${isKn ? 'ಸೈಟ್:' : 'Site:'} ${defaultProj['name'] ?? ''}',
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      color: Theme.of(ctx).colorScheme.onSurface
+                          .withValues(alpha: 0.7),
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -632,16 +646,17 @@ class _SimpleModeScreenState extends ConsumerState<SimpleModeScreen> {
                 ),
               ),
             ),
-          if (targetProject != null)
+          if (widget.projects.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(bottom: 12),
               child: DropdownButtonFormField<String>(
-                initialValue: targetProject['id']?.toString(),
+                initialValue: targetProject?['id']?.toString(),
                 decoration: InputDecoration(
                   isDense: true,
                   labelText: isKn ? 'ಗುರಿ ಸೈಟ್' : 'Target Site',
                   prefixIcon: const Icon(Icons.domain_outlined, size: 18),
                 ),
+                hint: Text(isKn ? 'ಗುರಿ ಸೈಟ್ ಆಯ್ಕೆಮಾಡಿ' : 'Select Target Site'),
                 items: widget.projects.map((p) {
                   final id = p['id']?.toString() ?? '';
                   final name = p['name'] as String? ?? 'Site';

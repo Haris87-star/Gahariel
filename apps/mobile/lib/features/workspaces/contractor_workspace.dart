@@ -203,6 +203,38 @@ class _ContractorWorkspaceScreenState
                               color: ImperialNoirColors.criticalRed,
                             ),
                             onPressed: () async {
+                              final confirm = await showDialog<bool>(
+                                context: ctx,
+                                builder: (dlgCtx) => AlertDialog(
+                                  title: Text(
+                                    isKn
+                                        ? 'ಸಿಂಕ್ ಆಗದ ದಾಖಲೆಯನ್ನು ಅಳಿಸುವುದೇ?'
+                                        : 'Discard Pending Transaction?',
+                                  ),
+                                  content: Text(
+                                    isKn
+                                        ? '${item.operationType} ಇನ್ನೂ ಸರ್ವರ್‌ಗೆ ಸಿಂಕ್ ಆಗಿಲ್ಲ. ಇದನ್ನು ಅಳಿಸುವುದನ್ನು ದೃಢೀಕರಿಸಿ.'
+                                        : '${item.operationType} has not synced to the server. Confirm discard only if you already verified or no longer want this entry.',
+                                  ),
+                                  actions: [
+                                    TextButton(
+                                      onPressed: () =>
+                                          Navigator.pop(dlgCtx, false),
+                                      child: Text(isKn ? 'ರದ್ದು' : 'Cancel'),
+                                    ),
+                                    ElevatedButton(
+                                      onPressed: () =>
+                                          Navigator.pop(dlgCtx, true),
+                                      child: Text(
+                                        isKn
+                                            ? 'ದೃಢೀಕರಿಸಿ ಅಳಿಸಿ'
+                                            : 'Confirm Discard',
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              );
+                              if (confirm != true) return;
                               await db.deleteOutboxItem(item.id);
                               setSheetState(() => items.removeAt(idx));
                               await _loadData();
