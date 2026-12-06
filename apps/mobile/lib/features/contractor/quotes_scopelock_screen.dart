@@ -30,14 +30,17 @@ class _QuotesScopeLockScreenState extends ConsumerState<QuotesScopeLockScreen> {
     final api = ref.read(apiClientProvider);
     try {
       final pf = await api.get('/api/v1/profitguard/portfolio');
-      final bd = await api.get('/api/v1/competitive-bids');
+      final bd = await api.get('/api/v1/competitive-quotes');
       final ct = await api.get('/api/v1/contracts');
       if (mounted) {
         setState(() {
           _portfolio = pf;
-          _bids = ((bd['bids'] as List<dynamic>?) ?? const [])
-              .whereType<Map<String, dynamic>>()
-              .toList();
+          _bids =
+              ((bd['quotes'] as List<dynamic>?) ??
+                      (bd['bids'] as List<dynamic>?) ??
+                      const [])
+                  .whereType<Map<String, dynamic>>()
+                  .toList();
           _contracts = ((ct['contracts'] as List<dynamic>?) ?? const [])
               .whereType<Map<String, dynamic>>()
               .toList();
@@ -85,10 +88,10 @@ class _QuotesScopeLockScreenState extends ConsumerState<QuotesScopeLockScreen> {
                           ),
                           const SizedBox(height: 8),
                           Text(
-                            '${isKn ? 'ಒಪ್ಪಂದ ಮೌಲ್ಯ:' : 'Agreed:'} ${formatInrFromPaise((totals?['totalAgreedContractPaise'] as num?)?.toInt() ?? 0)}',
+                            '${isKn ? 'ಒಪ್ಪಂದ ಮೌಲ್ಯ:' : 'Agreed:'} ${formatOptionalInrFromPaise((totals?['totalAgreedContractPaise'] as num?)?.toInt())}',
                           ),
                           Text(
-                            '${isKn ? 'ನಿಜವಾದ ವೆಚ್ಚ:' : 'Actual Cost:'} ${formatInrFromPaise((totals?['totalActualCostPaise'] as num?)?.toInt() ?? 0)}',
+                            '${isKn ? 'ನಿಜವಾದ ವೆಚ್ಚ:' : 'Actual Cost:'} ${formatOptionalInrFromPaise((totals?['totalActualCostPaise'] as num?)?.toInt())}',
                           ),
                         ],
                       ),

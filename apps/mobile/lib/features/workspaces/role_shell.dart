@@ -100,15 +100,16 @@ class WorkspaceHubScreen extends ConsumerWidget {
                   Text(
                     auth.user?.displayName ?? '',
                     style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      color: ImperialNoirColors.pearlIvory,
+                      color: Theme.of(context).colorScheme.onSurface,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    '${active?.tenantName ?? ''} · ${active?.roleCode ?? ''}',
-                    style: const TextStyle(
-                      color: ImperialNoirColors.champagneGold,
+                    '${active?.tenantName ?? ''} · ${humanizeStatus(active?.roleCode ?? '', locale)}',
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.primary,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ],

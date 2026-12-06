@@ -1,7 +1,7 @@
 name: gahariel_mobile
 description: "Gahariel — Intelligence. Integrity. Infinity. Standalone Native Construction OS."
 publish_to: 'none'
-version: 0.12.3+1203
+version: 0.12.4+1204
 
 environment:
   sdk: ^3.14.2

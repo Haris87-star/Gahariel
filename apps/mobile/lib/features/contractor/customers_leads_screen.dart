@@ -35,8 +35,8 @@ class _CustomersLeadsScreenState extends ConsumerState<CustomersLeadsScreen> {
       final cust = await api.get('/api/v1/customers');
       List<Map<String, dynamic>> enqList = const [];
       try {
-        final enq = await api.get('/api/v1/leadconnect/enquiries');
-        enqList = ((enq['enquiries'] as List<dynamic>?) ?? const [])
+        final enq = await api.get('/api/v1/leads');
+        enqList = ((enq['leads'] as List<dynamic>?) ?? const [])
             .whereType<Map<String, dynamic>>()
             .toList();
       } catch (_) {}

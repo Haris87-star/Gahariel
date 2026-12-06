@@ -6,6 +6,7 @@ import 'package:gahariel_mobile/core/auth/auth_error_messages.dart';
 import 'package:gahariel_mobile/core/i18n/app_strings.dart';
 import 'package:gahariel_mobile/core/network/api_client.dart';
 import 'package:gahariel_mobile/core/theme/imperial_noir_theme.dart';
+import 'package:gahariel_mobile/core/voice/voice_os_controller.dart';
 import 'package:gahariel_mobile/features/auth/auth_screens.dart';
 import 'package:gahariel_mobile/features/contractor/simple_mode_screen.dart';
 import 'package:gahariel_mobile/features/workspaces/all_role_workspaces.dart';
@@ -159,6 +160,70 @@ void main() {
       ),
       contains('unused 128-bit code'),
     );
+  });
+
+  test(
+    'VoiceDraftState parses backend draft and detects blocking ambiguities',
+    () {
+      final draft = VoiceDraftState.fromJson({
+        'id': 'vdr_1',
+        'version': 2,
+        'parsedIntent': {'intentType': 'record_expense', 'amountPaise': 500000},
+        'ambiguityFlags': [
+          {
+            'field': 'projectId',
+            'reasonCode': 'multiple_candidates',
+            'messageEn': 'Select project',
+            'messageKn': 'ಪ್ರಾಜೆಕ್ಟ್ ಆಯ್ಕೆಮಾಡಿ',
+          },
+        ],
+        'confirmationSummary': {'titleEn': 'Expense', 'bodyEn': '₹5,000'},
+      });
+      expect(draft.id, 'vdr_1');
+      expect(draft.version, 2);
+      expect(draft.hasBlockingAmbiguity, isTrue);
+
+      final clear = VoiceDraftState.fromJson({
+        'id': 'vdr_2',
+        'version': 1,
+        'parsedIntent': {'intentType': 'query_saturday_accounts'},
+        'ambiguityFlags': const [],
+        'confirmationSummary': {'titleEn': 'Saturday Accounts'},
+      });
+      expect(clear.hasBlockingAmbiguity, isFalse);
+    },
+  );
+
+  test('VoiceDraftState parses backend draft and detects blocking ambiguities', () {
+    final draft = VoiceDraftState.fromJson({
+      'id': 'vdr_1',
+      'version': 2,
+      'parsedIntent': {
+        'intentType': 'record_expense',
+        'amountPaise': 500000,
+      },
+      'ambiguityFlags': [
+        {
+          'field': 'projectId',
+          'reasonCode': 'multiple_candidates',
+          'messageEn': 'Select project',
+          'messageKn': 'ಪ್ರಾಜೆಕ್ಟ್ ಆಯ್ಕೆಮಾಡಿ',
+        },
+      ],
+      'confirmationSummary': {'titleEn': 'Expense', 'bodyEn': '₹5,000'},
+    });
+    expect(draft.id, 'vdr_1');
+    expect(draft.version, 2);
+    expect(draft.hasBlockingAmbiguity, isTrue);
+
+    final clear = VoiceDraftState.fromJson({
+      'id': 'vdr_2',
+      'version': 1,
+      'parsedIntent': {'intentType': 'query_saturday_accounts'},
+      'ambiguityFlags': const [],
+      'confirmationSummary': {'titleEn': 'Saturday Accounts'},
+    });
+    expect(clear.hasBlockingAmbiguity, isFalse);
   });
 
   test('humanizeStatus and formatOptionalInrFromPaise avoid raw enums and fabricated zeros', () {

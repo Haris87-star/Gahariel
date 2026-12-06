@@ -28,19 +28,28 @@ class SyncService {
       return const SyncResult(syncedCount: 0, failedCount: 0);
     }
 
-    final operations = items
-        .map(
-          (item) => {
-            'clientMutationId': item.clientMutationId,
-            'operationType': item.operationType,
-            'payload': item.payloadMap,
-          },
-        )
-        .toList();
+    final payloadItems = items.map((item) {
+      final p = item.payloadMap;
+      final projectId = (p['projectId'] as String?) ?? '';
+      final businessDate =
+          (p['expenseDate'] as String?) ??
+          (p['workDate'] as String?) ??
+          (p['receivedAt'] as String?) ??
+          item.createdAt.substring(0, 10);
+      return {
+        'clientMutationId': item.clientMutationId,
+        'projectId': projectId,
+        'operation': item.operationType,
+        'schemaVersion': 1,
+        'businessDate': businessDate,
+        'confirmedByUser': true,
+        'payload': p,
+      };
+    }).toList();
 
     final resp = await api.post(
       '/api/v1/sync/batch',
-      body: {'operations': operations},
+      body: {'items': payloadItems},
     );
     final results = (resp['results'] as List<dynamic>?) ?? const [];
 
@@ -53,14 +62,14 @@ class SyncService {
       final res = i < results.length
           ? results[i] as Map<String, dynamic>?
           : null;
-      final ok = res?['ok'] == true;
-      if (ok) {
+      final status = res?['status'] as String?;
+      if (status == 'synced') {
         await localDb.deleteOutboxItem(item.id);
         syncedCount++;
       } else {
         final errMsg =
-            (res?['error'] as Map<String, dynamic>?)?['message'] as String? ??
-            'Sync failed for ${item.operationType}';
+            (res?['message'] as String?) ??
+            'Sync failed for ${item.operationType} ($status)';
         await localDb.markOutboxFailed(item.id, errMsg);
         failedCount++;
         errors.add(errMsg);

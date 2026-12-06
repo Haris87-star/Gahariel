@@ -164,6 +164,7 @@ class GenericRoleWorkspaceScreen extends ConsumerStatefulWidget {
 class _GenericRoleWorkspaceScreenState
     extends ConsumerState<GenericRoleWorkspaceScreen> {
   bool _loading = true;
+  String? _error;
   Map<String, dynamic> _data = const {};
 
   @override
@@ -177,8 +178,9 @@ class _GenericRoleWorkspaceScreenState
     final api = ref.read(apiClientProvider);
     final endpoint = switch (widget.roleCode) {
       'worker_subcontractor' => '/api/v1/worker/overview',
-      'supervisor_engineer' => '/api/v1/supervisor/overview',
-      'supplier' => '/api/v1/supplier/overview',
+      'supervisor_engineer' => '/api/v1/projects',
+      'contractor_manager' => '/api/v1/projects',
+      'supplier' => '/api/v1/suppliers',
       'accountant' => '/api/v1/accounts/saturday-summary',
       'platform_admin' => '/api/v1/admin/overview',
       _ => '/api/v1/auth/me',
@@ -191,42 +193,77 @@ class _GenericRoleWorkspaceScreenState
           _loading = false;
         });
       }
-    } catch (_) {
-      if (mounted) setState(() => _loading = false);
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _error = e is ApiException ? e.message : e.toString();
+          _loading = false;
+        });
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final isKn = ref.watch(localeProvider) == AppLocale.kn;
+    final locale = ref.watch(localeProvider);
+    final isKn = locale == AppLocale.kn;
+    final cs = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(
-        title: Text('${isKn ? 'ಗಹಾರಿಯೆಲ್' : 'Gahariel'} · ${widget.roleCode}'),
+        title: Text(
+          '${isKn ? 'ಗಹಾರಿಯೆಲ್' : 'Gahariel'} · ${humanizeStatus(widget.roleCode, locale)}',
+        ),
         actions: [
           IconButton(
             onPressed: () => context.go('/app'),
-            icon: const Icon(Icons.swap_horiz),
+            icon: const Icon(Icons.apps_outlined),
           ),
         ],
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
+          : _error != null
+          ? Center(
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      _error!,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: ImperialNoirColors.criticalRed,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    ElevatedButton(
+                      onPressed: _load,
+                      child: Text(isKn ? 'ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ' : 'Retry'),
+                    ),
+                  ],
+                ),
+              ),
+            )
           : RefreshIndicator(
               onRefresh: _load,
               child: ListView(
                 padding: const EdgeInsets.all(16),
                 children: _data.entries
                     .map(
-                      (e) => Card(
-                        child: ListTile(
-                          title: Text(
-                            e.key,
-                            style: const TextStyle(
-                              color: ImperialNoirColors.champagneGold,
-                              fontWeight: FontWeight.w600,
+                      (e) => Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: Card(
+                          child: ListTile(
+                            title: Text(
+                              humanizeStatus(e.key, locale),
+                              style: TextStyle(
+                                color: cs.primary,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
+                            subtitle: Text(e.value.toString()),
                           ),
-                          subtitle: Text(e.value.toString()),
                         ),
                       ),
                     )

@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_tts/flutter_tts.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 
 import '../../core/i18n/app_strings.dart';
+import '../../core/network/api_client.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/theme/imperial_noir_theme.dart';
+import '../../core/voice/voice_os_controller.dart';
 
 class SimpleModeScreen extends ConsumerStatefulWidget {
   const SimpleModeScreen({
@@ -26,41 +29,318 @@ class SimpleModeScreen extends ConsumerStatefulWidget {
 class _SimpleModeScreenState extends ConsumerState<SimpleModeScreen> {
   final SpeechToText _stt = SpeechToText();
   final FlutterTts _tts = FlutterTts();
-  bool _listening = false;
-  bool _speechAvailable = true;
-  String _transcript = '';
+  final TextEditingController _commandCtrl = TextEditingController();
+  final TextEditingController _amountFixCtrl = TextEditingController();
 
-  Future<void> _toggleMic() async {
-    if (_listening) {
-      await _stt.stop();
-      setState(() => _listening = false);
-      return;
-    }
-    final ready = await _stt.initialize();
-    if (!ready) {
-      setState(() => _speechAvailable = false);
-      return;
-    }
-    final locale = ref.read(localeProvider);
-    setState(() => _listening = true);
-    await _stt.listen(
-      listenOptions: SpeechListenOptions(
-        localeId: locale == AppLocale.kn ? 'kn_IN' : 'en_IN',
-      ),
-      onResult: (res) => setState(() => _transcript = res.recognizedWords),
-    );
+  VoiceOsPhase _phase = VoiceOsPhase.idle;
+  String _transcript = '';
+  String? _statusMessage;
+  bool _micPermanentlyDenied = false;
+  VoiceDraftState? _draft;
+  String? _spokenResult;
+
+  @override
+  void dispose() {
+    _stt.cancel();
+    _tts.stop();
+    _commandCtrl.dispose();
+    _amountFixCtrl.dispose();
+    super.dispose();
   }
 
   Future<void> _speak(String kn, String en) async {
+    try {
+      final isKn = ref.read(localeProvider) == AppLocale.kn;
+      await _tts.setLanguage(isKn ? 'kn-IN' : 'en-IN');
+      await _tts.speak(isKn ? kn : en);
+    } catch (_) {
+      // TTS engine optional on headless/test environments
+    }
+  }
+
+  String _pickBestLocaleId(List<LocaleName> locales, AppLocale desired) {
+    final target = desired == AppLocale.kn ? 'kn' : 'en';
+    for (final l in locales) {
+      if (l.localeId.toLowerCase().startsWith('${target}_in') ||
+          l.localeId.toLowerCase().startsWith('$target-in')) {
+        return l.localeId;
+      }
+    }
+    for (final l in locales) {
+      if (l.localeId.toLowerCase().startsWith(target)) {
+        return l.localeId;
+      }
+    }
+    return desired == AppLocale.kn ? 'kn_IN' : 'en_IN';
+  }
+
+  Future<void> _toggleMic() async {
     final isKn = ref.read(localeProvider) == AppLocale.kn;
-    await _tts.setLanguage(isKn ? 'kn-IN' : 'en-IN');
-    await _tts.speak(isKn ? kn : en);
+
+    if (_phase == VoiceOsPhase.listening) {
+      await _stt.stop();
+      if (_transcript.trim().isNotEmpty) {
+        await _interpretTranscript(
+          _transcript.trim(),
+          inputMode: 'browser_asr',
+        );
+      } else {
+        setState(() => _phase = VoiceOsPhase.idle);
+      }
+      return;
+    }
+
+    var perm = await Permission.microphone.status;
+    if (!perm.isGranted) {
+      perm = await Permission.microphone.request();
+    }
+    if (!perm.isGranted) {
+      setState(() {
+        _phase = VoiceOsPhase.error;
+        _micPermanentlyDenied = perm.isPermanentlyDenied;
+        _statusMessage = isKn
+            ? 'ಮೈಕ್ರೊಫೋನ್ ಅನುಮತಿ ನಿರಾಕರಿಸಲಾಗಿದೆ. ದಯವಿಟ್ಟು ಸೆಟ್ಟಿಂಗ್‌ಗಳಲ್ಲಿ ಅನುಮತಿಸಿ ಅಥವಾ ಕೆಳಗಿನ ಟಚ್ ಬಟನ್ ಬಳಸಿ.'
+            : 'Microphone permission denied. Allow microphone access in Settings or use the guided buttons below.';
+      });
+      return;
+    }
+
+    final ready = await _stt.initialize(
+      onStatus: (status) {
+        if (!mounted) return;
+        if ((status == 'done' || status == 'notListening') &&
+            _phase == VoiceOsPhase.listening) {
+          if (_transcript.trim().isNotEmpty) {
+            _interpretTranscript(_transcript.trim(), inputMode: 'browser_asr');
+          } else {
+            setState(() {
+              _phase = VoiceOsPhase.idle;
+              _statusMessage = isKn
+                  ? 'ಯಾವುದೇ ಧ್ವನಿ ಕೇಳಿಸಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.'
+                  : 'No speech detected. Tap the mic to try again.';
+            });
+          }
+        }
+      },
+      onError: (err) {
+        if (!mounted) return;
+        setState(() {
+          _phase = VoiceOsPhase.error;
+          _statusMessage = isKn
+              ? 'ಧ್ವನಿ ಗುರುತಿಸುವಿಕೆ ಲಭ್ಯವಿಲ್ಲ ಅಥವಾ ತೊಂದರೆಯಾಗಿದೆ (${err.errorMsg}). ಕೆಳಗಿನ ಟೈಪ್ ಅಥವಾ ಟಚ್ ಬಟನ್ ಬಳಸಿ.'
+              : 'Speech recognition unavailable or interrupted (${err.errorMsg}). Use text command or touch buttons below.';
+        });
+      },
+    );
+
+    if (!ready) {
+      setState(() {
+        _phase = VoiceOsPhase.error;
+        _statusMessage = isKn
+            ? 'ಈ ಫೋನ್‌ನಲ್ಲಿ ಧ್ವನಿ ಗುರುತಿಸುವಿಕೆ ಸೇವೆ ಲಭ್ಯವಿಲ್ಲ. ದಯವಿಟ್ಟು Google Speech Services ಸಕ್ರಿಯಗೊಳಿಸಿ ಅಥವಾ ಕೆಳಗಿನ ಬಟನ್ ಬಳಸಿ.'
+            : 'Speech recognition service is unavailable on this phone. Enable Speech Services by Google or use text/touch actions below.';
+      });
+      return;
+    }
+
+    final locales = await _stt.locales();
+    final locale = ref.read(localeProvider);
+    final chosenLocaleId = _pickBestLocaleId(locales, locale);
+
+    setState(() {
+      _phase = VoiceOsPhase.listening;
+      _transcript = '';
+      _draft = null;
+      _spokenResult = null;
+      _micPermanentlyDenied = false;
+      _statusMessage = isKn
+          ? 'ಕೇಳಿಸಿಕೊಳ್ಳಲಾಗುತ್ತಿದೆ... ಈಗ ಮಾತನಾಡಿ'
+          : 'Listening... Speak your command now';
+    });
+
+    await _stt.listen(
+      listenOptions: SpeechListenOptions(
+        localeId: chosenLocaleId,
+        listenMode: ListenMode.confirmation,
+      ),
+      onResult: (res) {
+        if (!mounted) return;
+        setState(() {
+          _transcript = res.recognizedWords;
+          _commandCtrl.text = res.recognizedWords;
+        });
+        if (res.finalResult && res.recognizedWords.trim().isNotEmpty) {
+          _interpretTranscript(
+            res.recognizedWords.trim(),
+            inputMode: 'browser_asr',
+          );
+        }
+      },
+    );
+  }
+
+  Future<void> _interpretTranscript(
+    String text, {
+    String inputMode = 'typed_command',
+  }) async {
+    final locale = ref.read(localeProvider);
+    final isKn = locale == AppLocale.kn;
+    if (text.trim().isEmpty) return;
+
+    setState(() {
+      _phase = VoiceOsPhase.processing;
+      _statusMessage = isKn
+          ? 'ಆಜ್ಞೆಯನ್ನು ಅರ್ಥೈಸಲಾಗುತ್ತಿದೆ...'
+          : 'Processing command...';
+      _spokenResult = null;
+    });
+
+    try {
+      final service = VoiceOsService(api: ref.read(apiClientProvider));
+      final defaultProjectId = widget.projects.length == 1
+          ? widget.projects.first['id'] as String?
+          : null;
+      final draft = await service.interpret(
+        transcriptText: text,
+        locale: locale,
+        projectId: defaultProjectId,
+        inputMode: inputMode,
+      );
+      if (!mounted) return;
+      if (draft.intentType == 'unknown_or_clarify') {
+        setState(() {
+          _draft = draft;
+          _phase = VoiceOsPhase.error;
+          _statusMessage = isKn
+              ? 'ಆಜ್ಞೆ ಸ್ಪಷ್ಟವಾಗಿಲ್ಲ. ಉದಾ: "ಸಿಮೆಂಟ್ ಖರ್ಚು 5000 ರೂಪಾಯಿ ಸೇರಿಸು" ಅಥವಾ "ಇವತ್ತಿನ ಖರ್ಚು ಎಷ್ಟು?".'
+              : 'Command not understood. Try e.g. "Add cement expense 5000 rupees" or "Read today\'s expenses".';
+        });
+        await _speak(
+          'ಆಜ್ಞೆ ಸ್ಪಷ್ಟವಾಗಿಲ್ಲ, ದಯವಿಟ್ಟು ಮತ್ತೆ ಹೇಳಿ.',
+          'Command not understood. Please try again.',
+        );
+        return;
+      }
+
+      setState(() {
+        _draft = draft;
+        _phase = draft.hasBlockingAmbiguity
+            ? VoiceOsPhase.clarifying
+            : VoiceOsPhase.confirming;
+        _statusMessage = null;
+      });
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _phase = VoiceOsPhase.error;
+        _statusMessage = e.code == 'NETWORK_ERROR'
+            ? (isKn
+                  ? 'ಇಂಟರ್ನೆಟ್ ಇಲ್ಲ. ಆಫ್‌ಲೈನ್ ಖರ್ಚು ದಾಖಲಿಸಲು ಕೆಳಗಿನ ಟಚ್ ಬಟನ್ ಬಳಸಿ.'
+                  : 'Offline: live voice interpretation requires internet. Use the offline-safe touch buttons below.')
+            : (isKn && e.messageKn != null ? e.messageKn! : e.message);
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _phase = VoiceOsPhase.error;
+        _statusMessage = e.toString();
+      });
+    }
+  }
+
+  Future<void> _resolveCandidate({
+    String? projectId,
+    String? workerId,
+    int? amountPaise,
+  }) async {
+    final draft = _draft;
+    if (draft == null) return;
+    setState(() => _phase = VoiceOsPhase.processing);
+    try {
+      final service = VoiceOsService(api: ref.read(apiClientProvider));
+      final updated = await service.resolveDraft(
+        draft: draft,
+        projectId: projectId,
+        workerId: workerId,
+        amountPaise: amountPaise,
+      );
+      if (!mounted) return;
+      setState(() {
+        _draft = updated;
+        _phase = updated.hasBlockingAmbiguity
+            ? VoiceOsPhase.clarifying
+            : VoiceOsPhase.confirming;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _phase = VoiceOsPhase.error;
+        _statusMessage = e is ApiException ? e.message : e.toString();
+      });
+    }
+  }
+
+  Future<void> _confirmDraft() async {
+    final draft = _draft;
+    if (draft == null) return;
+    final isKn = ref.read(localeProvider) == AppLocale.kn;
+    setState(() => _phase = VoiceOsPhase.processing);
+    try {
+      final service = VoiceOsService(api: ref.read(apiClientProvider));
+      final res = await service.confirmDraft(draft);
+      final readOnly = res['readOnlyResult'] as Map<String, dynamic>?;
+      final summaryText =
+          (readOnly?[isKn ? 'summaryKn' : 'summaryEn'] as String?) ??
+          (readOnly?['summaryText'] as String?) ??
+          (isKn ? 'ಯಶಸ್ವಿಯಾಗಿ ಪೂರ್ಣಗೊಂಡಿದೆ.' : 'Completed and saved.');
+      if (!mounted) return;
+      setState(() {
+        _phase = VoiceOsPhase.completed;
+        _spokenResult = summaryText;
+        _draft = null;
+        _commandCtrl.clear();
+      });
+      await _speak(summaryText, summaryText);
+      await widget.onMutated();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _phase = VoiceOsPhase.error;
+        _statusMessage = e is ApiException ? e.message : e.toString();
+      });
+    }
+  }
+
+  Future<void> _discardDraft() async {
+    final draft = _draft;
+    setState(() {
+      _draft = null;
+      _phase = VoiceOsPhase.idle;
+      _statusMessage = null;
+    });
+    if (draft != null) {
+      try {
+        await VoiceOsService(api: ref.read(apiClientProvider))
+            .discardDraft(draft.id);
+      } catch (_) {}
+    }
   }
 
   Future<void> _openKeypadFlow(String kind) async {
-    if (widget.projects.isEmpty) return;
-    final projectId = widget.projects.first['id'] as String;
     final isKn = ref.read(localeProvider) == AppLocale.kn;
+    if (widget.projects.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            isKn
+                ? 'ಮೊದಲು ಕನಿಷ್ಠ ಒಂದು ಸೈಟ್ ರಚಿಸಿ.'
+                : 'Please create at least one site first.',
+          ),
+        ),
+      );
+      return;
+    }
+    final projectId = widget.projects.first['id'] as String;
     var digits = '';
 
     await showModalBottomSheet<void>(
@@ -96,10 +376,10 @@ class _SimpleModeScreenState extends ConsumerState<SimpleModeScreen> {
                         : kind == 'payment'
                         ? (isKn ? 'ಬಂದ ಹಣ (₹)' : 'Payment Received (₹)')
                         : (isKn ? 'ಖರ್ಚು ಮೊತ್ತ (₹)' : 'Expense Amount (₹)'),
-                    style: const TextStyle(
-                      color: ImperialNoirColors.champagneGold,
-                      fontSize: 18,
+                    style: TextStyle(
+                      color: Theme.of(ctx).colorScheme.primary,
                       fontWeight: FontWeight.w700,
+                      fontSize: 16,
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -107,20 +387,16 @@ class _SimpleModeScreenState extends ConsumerState<SimpleModeScreen> {
                     width: double.infinity,
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      color: ImperialNoirColors.imperialBlack,
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(
-                        color: ImperialNoirColors.champagneGold,
-                        width: 1.5,
-                      ),
+                      color: Theme.of(ctx).colorScheme.surfaceContainerHighest,
+                      borderRadius: BorderRadius.circular(10),
                     ),
                     child: Text(
-                      '₹${digits.isEmpty ? '0' : digits}',
+                      digits.isEmpty ? '₹0' : '₹$digits',
                       textAlign: TextAlign.right,
-                      style: const TextStyle(
-                        fontSize: 30,
-                        fontWeight: FontWeight.w700,
-                        color: ImperialNoirColors.pearlIvory,
+                      style: TextStyle(
+                        fontSize: 28,
+                        fontWeight: FontWeight.w800,
+                        color: Theme.of(ctx).colorScheme.onSurface,
                       ),
                     ),
                   ),
@@ -128,25 +404,29 @@ class _SimpleModeScreenState extends ConsumerState<SimpleModeScreen> {
                   GridView.count(
                     shrinkWrap: true,
                     crossAxisCount: 3,
-                    childAspectRatio: 2.0,
+                    childAspectRatio: 2.2,
                     mainAxisSpacing: 8,
                     crossAxisSpacing: 8,
                     children: keys.map((k) {
-                      return ElevatedButton(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: ImperialNoirColors.surfaceDark,
-                          foregroundColor: ImperialNoirColors.pearlIvory,
-                        ),
-                        onPressed: () => setSheetState(() {
-                          if (k == '⌫') {
-                            if (digits.isNotEmpty) {
-                              digits = digits.substring(0, digits.length - 1);
+                      return OutlinedButton(
+                        onPressed: () {
+                          setSheetState(() {
+                            if (k == '⌫') {
+                              if (digits.isNotEmpty) {
+                                digits = digits.substring(0, digits.length - 1);
+                              }
+                            } else if (digits.length < 8) {
+                              digits += k;
                             }
-                          } else if (digits.length < 8) {
-                            digits = digits == '0' ? k : '$digits$k';
-                          }
-                        }),
-                        child: Text(k, style: const TextStyle(fontSize: 20)),
+                          });
+                        },
+                        child: Text(
+                          k,
+                          style: const TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
                       );
                     }).toList(),
                   ),
@@ -158,7 +438,7 @@ class _SimpleModeScreenState extends ConsumerState<SimpleModeScreen> {
                         final rupees = int.tryParse(digits) ?? 0;
                         if (rupees <= 0 && kind != 'warranty') return;
                         final mutId =
-                            'mob_sim_${DateTime.now().millisecondsSinceEpoch}';
+                            'mob_${kind}_${DateTime.now().millisecondsSinceEpoch}';
                         final today = DateTime.now()
                             .toIso8601String()
                             .substring(0, 10);
@@ -170,8 +450,6 @@ class _SimpleModeScreenState extends ConsumerState<SimpleModeScreen> {
                                 .post(
                                   '/api/v1/projects/$projectId/warranty-defects',
                                   body: {
-                                    'recordKind':
-                                        'contractor_defect_correction',
                                     'description': isKn
                                         ? 'ಸೈಟ್ ದೋಷ ಸರಿಪಡಿಸುವಿಕೆ'
                                         : 'Site defect rectification',
@@ -217,8 +495,9 @@ class _SimpleModeScreenState extends ConsumerState<SimpleModeScreen> {
                               await ref
                                   .read(apiClientProvider)
                                   .post('/api/v1/expenses', body: expPayload);
-                            } catch (_) {
-                              if (auth.user != null &&
+                            } on ApiException catch (e) {
+                              if (e.code == 'NETWORK_ERROR' &&
+                                  auth.user != null &&
                                   auth.activeMembership != null) {
                                 await ref
                                     .read(localDbProvider)
@@ -230,12 +509,24 @@ class _SimpleModeScreenState extends ConsumerState<SimpleModeScreen> {
                                       operationType: 'expense_create',
                                       payload: expPayload,
                                     );
+                              } else {
+                                rethrow;
                               }
                             }
                           }
                           if (ctx.mounted) Navigator.pop(ctx);
                           await widget.onMutated();
-                        } catch (_) {}
+                        } catch (e) {
+                          if (mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  e is ApiException ? e.message : e.toString(),
+                                ),
+                              ),
+                            );
+                          }
+                        }
                       },
                       icon: const Icon(Icons.check),
                       label: Text(isKn ? 'ದೃಢೀಕರಿಸಿ ಉಳಿಸಿ' : 'Confirm & Save'),
@@ -253,45 +544,289 @@ class _SimpleModeScreenState extends ConsumerState<SimpleModeScreen> {
   @override
   Widget build(BuildContext context) {
     final isKn = ref.watch(localeProvider) == AppLocale.kn;
+    final cs = Theme.of(context).colorScheme;
+    final isListening = _phase == VoiceOsPhase.listening;
 
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
       children: [
         Center(
-          child: ElevatedButton.icon(
-            style: ElevatedButton.styleFrom(
-              minimumSize: const Size(240, 64),
-              shape: const StadiumBorder(),
-            ),
-            onPressed: _toggleMic,
-            icon: Icon(_listening ? Icons.stop : Icons.mic, size: 28),
-            label: Text(
-              _listening
-                  ? (isKn ? 'ನಿಲ್ಲಿಸಿ' : 'Stop Listening')
-                  : (isKn ? 'ಮಾತನಾಡಿ (ಕನ್ನಡ / EN)' : 'Speak (Kannada / EN)'),
-            ),
-          ),
-        ),
-        if (!_speechAvailable)
-          Padding(
-            padding: const EdgeInsets.only(top: 10),
-            child: Text(
-              isKn
-                  ? 'ಧ್ವನಿ ಸೇವೆ ಲಭ್ಯವಿಲ್ಲ — ಕೆಳಗಿನ ದೊಡ್ಡ ಟಚ್ ಬಟನ್‌ಗಳನ್ನು ಬಳಸಿ.'
-                  : 'Speech service unavailable — use the guided touch actions below.',
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: ImperialNoirColors.attentionAmber,
-                fontSize: 12,
+          child: GestureDetector(
+            onTap: _phase == VoiceOsPhase.processing ? null : _toggleMic,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              width: 112,
+              height: 112,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: isListening
+                    ? ImperialNoirColors.criticalRed
+                    : cs.primary,
+                boxShadow: [
+                  BoxShadow(
+                    color:
+                        (isListening
+                                ? ImperialNoirColors.criticalRed
+                                : cs.primary)
+                            .withValues(alpha: 0.28),
+                    blurRadius: 18,
+                    spreadRadius: 2,
+                  ),
+                ],
+              ),
+              child: Icon(
+                isListening ? Icons.stop_rounded : Icons.mic_rounded,
+                size: 52,
+                color: cs.onPrimary,
               ),
             ),
           ),
-        if (_transcript.isNotEmpty) ...[
-          const SizedBox(height: 12),
+        ),
+        const SizedBox(height: 10),
+        Center(
+          child: Text(
+            isListening
+                ? (isKn
+                      ? 'ಕೇಳಿಸಿಕೊಳ್ಳಲಾಗುತ್ತಿದೆ... ನಿಲ್ಲಿಸಲು ಒತ್ತಿರಿ'
+                      : 'Listening... Tap to stop')
+                : (isKn
+                      ? 'ಮಾತನಾಡಿ (ಕನ್ನಡ / EN)'
+                      : 'Tap to Speak (Kannada / EN)'),
+            style: TextStyle(
+              color: cs.primary,
+              fontWeight: FontWeight.w700,
+              fontSize: 15,
+            ),
+          ),
+        ),
+        if (_statusMessage != null) ...[
+          const SizedBox(height: 10),
           Card(
             child: Padding(
               padding: const EdgeInsets.all(12),
-              child: Text(_transcript),
+              child: Column(
+                children: [
+                  Text(
+                    _statusMessage!,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: _phase == VoiceOsPhase.error
+                          ? ImperialNoirColors.attentionAmber
+                          : cs.onSurface,
+                      fontSize: 13,
+                    ),
+                  ),
+                  if (_micPermanentlyDenied) ...[
+                    const SizedBox(height: 8),
+                    OutlinedButton.icon(
+                      onPressed: openAppSettings,
+                      icon: const Icon(Icons.settings_outlined, size: 18),
+                      label: Text(
+                        isKn
+                            ? 'ಆ್ಯಪ್ ಸೆಟ್ಟಿಂಗ್ಸ್ ತೆರೆಯಿರಿ'
+                            : 'Open App Settings',
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ],
+        if (_transcript.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Text(
+            '“$_transcript”',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontStyle: FontStyle.italic,
+              color: cs.onSurface.withValues(alpha: 0.78),
+            ),
+          ),
+        ],
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              child: TextField(
+                controller: _commandCtrl,
+                textInputAction: TextInputAction.send,
+                onSubmitted: (v) =>
+                    _interpretTranscript(v, inputMode: 'typed_command'),
+                decoration: InputDecoration(
+                  hintText: isKn
+                      ? 'ಅಥವಾ ಆಜ್ಞೆ ಟೈಪ್ ಮಾಡಿ (ಉದಾ: ಸಿಮೆಂಟ್ 5000)...'
+                      : 'Or type command (e.g. cement expense 5000)...',
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            IconButton.filled(
+              onPressed: _phase == VoiceOsPhase.processing
+                  ? null
+                  : () => _interpretTranscript(
+                      _commandCtrl.text,
+                      inputMode: 'typed_command',
+                    ),
+              icon: const Icon(Icons.send_rounded),
+              tooltip: isKn ? 'ಕಳುಹಿಸಿ' : 'Run Command',
+            ),
+          ],
+        ),
+        if (_draft != null && _phase == VoiceOsPhase.clarifying) ...[
+          const SizedBox(height: 12),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    isKn ? 'ಹೆಚ್ಚಿನ ಮಾಹಿತಿ ಬೇಕಿದೆ' : 'More Information Needed',
+                    style: TextStyle(
+                      color: cs.primary,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  ..._draft!.ambiguityFlags.map((flag) {
+                    final msg = isKn
+                        ? (flag['messageKn'] as String? ?? '')
+                        : (flag['messageEn'] as String? ?? '');
+                    final field = flag['field'] as String? ?? '';
+                    final cands =
+                        ((flag['candidates'] as List<dynamic>?) ?? const [])
+                            .whereType<Map<String, dynamic>>()
+                            .toList();
+                    return Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(msg),
+                          if (cands.isNotEmpty) ...[
+                            const SizedBox(height: 6),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 6,
+                              children: cands.map((c) {
+                                final id = c['id'] as String? ?? '';
+                                final label = c['label'] as String? ?? id;
+                                return ActionChip(
+                                  label: Text(label),
+                                  onPressed: () {
+                                    if (field == 'projectId') {
+                                      _resolveCandidate(projectId: id);
+                                    } else if (field == 'workerId') {
+                                      _resolveCandidate(workerId: id);
+                                    }
+                                  },
+                                );
+                              }).toList(),
+                            ),
+                          ],
+                          if (field == 'amountPaise') ...[
+                            const SizedBox(height: 8),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: TextField(
+                                    controller: _amountFixCtrl,
+                                    keyboardType: TextInputType.number,
+                                    decoration: InputDecoration(
+                                      labelText: isKn
+                                          ? 'ಮೊತ್ತ (₹)'
+                                          : 'Amount (₹)',
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                ElevatedButton(
+                                  onPressed: () {
+                                    final r =
+                                        int.tryParse(
+                                          _amountFixCtrl.text.trim(),
+                                        ) ??
+                                        0;
+                                    if (r > 0) {
+                                      _resolveCandidate(amountPaise: r * 100);
+                                    }
+                                  },
+                                  child: Text(isKn ? 'ಸೇರಿಸಿ' : 'Set'),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ],
+                      ),
+                    );
+                  }),
+                ],
+              ),
+            ),
+          ),
+        ],
+        if (_draft != null && _phase == VoiceOsPhase.confirming) ...[
+          const SizedBox(height: 12),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    (_draft!.confirmationSummary[isKn ? 'titleKn' : 'titleEn']
+                            as String?) ??
+                        (isKn ? 'ದೃಢೀಕರಣ ಬೇಕಿದೆ' : 'Confirm Action'),
+                    style: TextStyle(
+                      color: cs.primary,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 16,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    (_draft!.confirmationSummary[isKn ? 'bodyKn' : 'bodyEn']
+                            as String?) ??
+                        _draft!.intentType,
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: _discardDraft,
+                          child: Text(isKn ? 'ರದ್ದು' : 'Cancel'),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: ElevatedButton.icon(
+                          onPressed: _confirmDraft,
+                          icon: const Icon(Icons.check),
+                          label: Text(isKn ? 'ದೃಢೀಕರಿಸಿ' : 'Confirm'),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+        if (_spokenResult != null) ...[
+          const SizedBox(height: 12),
+          Card(
+            child: ListTile(
+              leading: const Icon(
+                Icons.check_circle,
+                color: ImperialNoirColors.verifiedGreen,
+              ),
+              title: Text(_spokenResult!),
+              trailing: IconButton(
+                icon: Icon(Icons.volume_up, color: cs.primary),
+                onPressed: () => _speak(_spokenResult!, _spokenResult!),
+              ),
             ),
           ),
         ],

@@ -164,7 +164,7 @@ class _FinanceOverviewScreenState extends ConsumerState<FinanceOverviewScreen> {
     try {
       final data = await ref
           .read(apiClientProvider)
-          .get('/api/v1/exports/all?format=json');
+          .post('/api/v1/privacy/export', body: {});
       final dir = await getTemporaryDirectory();
       final file = File(
         '${dir.path}/gahariel-export-${DateTime.now().millisecondsSinceEpoch}.json',
