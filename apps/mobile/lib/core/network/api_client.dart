@@ -169,10 +169,26 @@ class ApiClient {
 
     final errObj = map['error'] as Map<String, dynamic>?;
     final details = errObj?['details'] as Map<String, dynamic>?;
+    var msg = errObj?['message'] as String? ?? 'Request failed ($status)';
+    final issues = details?['issues'];
+    if (issues is List && issues.isNotEmpty) {
+      final first = issues.first;
+      if (first is Map<String, dynamic>) {
+        final pathStr = (first['path'] is List)
+            ? (first['path'] as List).join('.')
+            : '';
+        final issueMsg = first['message'] as String? ?? '';
+        if (issueMsg.isNotEmpty) {
+          msg = pathStr.isNotEmpty
+              ? '$msg ($pathStr: $issueMsg)'
+              : '$msg ($issueMsg)';
+        }
+      }
+    }
     throw ApiException(
       statusCode: status,
       code: errObj?['code'] as String? ?? 'HTTP_$status',
-      message: errObj?['message'] as String? ?? 'Request failed ($status)',
+      message: msg,
       messageKn: details?['messageKn'] as String?,
     );
   }

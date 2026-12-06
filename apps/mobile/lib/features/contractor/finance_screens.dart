@@ -95,7 +95,8 @@ class _FinanceOverviewScreenState extends ConsumerState<FinanceOverviewScreen> {
 
   Future<void> _recordExpenseOfflineSafe() async {
     final isKn = ref.read(localeProvider) == AppLocale.kn;
-    if (widget.projects.isEmpty) {
+    final defaultProj = pickDefaultProject(widget.projects);
+    if (defaultProj == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
@@ -108,7 +109,7 @@ class _FinanceOverviewScreenState extends ConsumerState<FinanceOverviewScreen> {
       return;
     }
 
-    final projectId = widget.projects.first['id'] as String;
+    final projectId = defaultProj['id'] as String;
     final descCtrl = TextEditingController();
     final amtCtrl = TextEditingController();
     String selectedCategory = 'cement';

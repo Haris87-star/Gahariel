@@ -38,6 +38,17 @@ class _SimpleModeScreenState extends ConsumerState<SimpleModeScreen> {
   bool _micPermanentlyDenied = false;
   VoiceDraftState? _draft;
   String? _spokenResult;
+  String? _selectedProjectId;
+
+  Map<String, dynamic>? _targetProject() {
+    if (widget.projects.isEmpty) return null;
+    if (_selectedProjectId != null) {
+      for (final p in widget.projects) {
+        if (p['id']?.toString() == _selectedProjectId) return p;
+      }
+    }
+    return pickDefaultProject(widget.projects);
+  }
 
   @override
   void dispose() {
@@ -181,11 +192,28 @@ class _SimpleModeScreenState extends ConsumerState<SimpleModeScreen> {
 
   Future<void> _interpretTranscript(
     String text, {
-    String inputMode = 'typed_command',
+    String inputMode = 'manual_text',
   }) async {
     final locale = ref.read(localeProvider);
     final isKn = locale == AppLocale.kn;
-    if (text.trim().isEmpty) return;
+    final trimmed = text.trim();
+    if (trimmed.isEmpty) return;
+
+    final lower = trimmed.toLowerCase();
+    if (RegExp(r'^(hi|hello|hey|namaste|namaskara|ನಮಸ್ಕಾರ|ಹಲೋ)[!.\s]*$')
+        .hasMatch(lower)) {
+      const replyKn =
+          'ನಮಸ್ಕಾರ! ಉದಾಹರಣೆಗೆ ಹೇಳಿ: "ಸಿಮೆಂಟ್ 5000", "ಇವತ್ತಿನ ಖರ್ಚು ಎಷ್ಟು?", ಅಥವಾ "ಕಮಲೇಶ್ ಹಾಜರಾತಿ".';
+      const replyEn =
+          'Hello! Try saying: "Cement 5000", "Today\'s expenses", or "Kamlesh present".';
+      setState(() {
+        _phase = VoiceOsPhase.completed;
+        _spokenResult = isKn ? replyKn : replyEn;
+        _statusMessage = null;
+      });
+      await _speak(replyKn, replyEn);
+      return;
+    }
 
     setState(() {
       _phase = VoiceOsPhase.processing;
@@ -328,7 +356,8 @@ class _SimpleModeScreenState extends ConsumerState<SimpleModeScreen> {
 
   Future<void> _openKeypadFlow(String kind) async {
     final isKn = ref.read(localeProvider) == AppLocale.kn;
-    if (widget.projects.isEmpty) {
+    final defaultProj = _targetProject();
+    if (defaultProj == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
@@ -340,7 +369,7 @@ class _SimpleModeScreenState extends ConsumerState<SimpleModeScreen> {
       );
       return;
     }
-    final projectId = widget.projects.first['id'] as String;
+    final projectId = defaultProj['id'] as String;
     var digits = '';
 
     await showModalBottomSheet<void>(
@@ -546,10 +575,90 @@ class _SimpleModeScreenState extends ConsumerState<SimpleModeScreen> {
     final isKn = ref.watch(localeProvider) == AppLocale.kn;
     final cs = Theme.of(context).colorScheme;
     final isListening = _phase == VoiceOsPhase.listening;
+    final targetProject = _targetProject();
+    final hasActiveSite = widget.projects.any(isProjectActive);
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
       children: [
+        if (widget.projects.isEmpty)
+          Card(
+            color: ImperialNoirColors.attentionAmber.withValues(alpha: 0.12),
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Text(
+                isKn
+                    ? 'ಯಾವುದೇ ಸೈಟ್‌ಗಳಿಲ್ಲ. ಮೊದಲು ಸೈಟ್‌ಗಳು ಟ್ಯಾಬ್‌ನಲ್ಲಿ ಹೊಸ ಸೈಟ್ ರಚಿಸಿ.'
+                    : 'No construction sites yet. Create a site in the Sites tab first.',
+                style: const TextStyle(
+                  color: ImperialNoirColors.attentionAmber,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          )
+        else ...[
+          if (!hasActiveSite)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Card(
+                color: ImperialNoirColors.attentionAmber.withValues(
+                  alpha: 0.12,
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.info_outline,
+                        color: ImperialNoirColors.attentionAmber,
+                        size: 20,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          isKn
+                              ? 'ಪ್ರಸ್ತುತ ಸೈಟ್‌ಗಳು ಪೂರ್ಣಗೊಂಡಿವೆ. ಹೊಸ ಕೆಲಸಕ್ಕಾಗಿ ಸೈಟ್‌ಗಳು ಟ್ಯಾಬ್‌ನಲ್ಲಿ ಸಕ್ರಿಯ ಸೈಟ್ ರಚಿಸಿ.'
+                              : 'All existing sites are marked Completed. Create an active site in Sites for new work, or confirm below.',
+                          style: TextStyle(
+                            color: cs.onSurface,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          if (targetProject != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: DropdownButtonFormField<String>(
+                initialValue: targetProject['id']?.toString(),
+                decoration: InputDecoration(
+                  isDense: true,
+                  labelText: isKn ? 'ಗುರಿ ಸೈಟ್' : 'Target Site',
+                  prefixIcon: const Icon(Icons.domain_outlined, size: 18),
+                ),
+                items: widget.projects.map((p) {
+                  final id = p['id']?.toString() ?? '';
+                  final name = p['name'] as String? ?? 'Site';
+                  final status = (p['status'] as String? ?? 'active')
+                      .toLowerCase();
+                  final tag = isProjectActive(p)
+                      ? ''
+                      : ' (${status == 'completed' ? (isKn ? 'ಪೂರ್ಣ' : 'Completed') : status})';
+                  return DropdownMenuItem<String>(
+                    value: id,
+                    child: Text('$name$tag', overflow: TextOverflow.ellipsis),
+                  );
+                }).toList(),
+                onChanged: (val) => setState(() => _selectedProjectId = val),
+              ),
+            ),
+        ],
         Center(
           child: GestureDetector(
             onTap: _phase == VoiceOsPhase.processing ? null : _toggleMic,
@@ -652,7 +761,7 @@ class _SimpleModeScreenState extends ConsumerState<SimpleModeScreen> {
                 controller: _commandCtrl,
                 textInputAction: TextInputAction.send,
                 onSubmitted: (v) =>
-                    _interpretTranscript(v, inputMode: 'typed_command'),
+                    _interpretTranscript(v, inputMode: 'manual_text'),
                 decoration: InputDecoration(
                   hintText: isKn
                       ? 'ಅಥವಾ ಆಜ್ಞೆ ಟೈಪ್ ಮಾಡಿ (ಉದಾ: ಸಿಮೆಂಟ್ 5000)...'
@@ -666,7 +775,7 @@ class _SimpleModeScreenState extends ConsumerState<SimpleModeScreen> {
                   ? null
                   : () => _interpretTranscript(
                       _commandCtrl.text,
-                      inputMode: 'typed_command',
+                      inputMode: 'manual_text',
                     ),
               icon: const Icon(Icons.send_rounded),
               tooltip: isKn ? 'ಕಳುಹಿಸಿ' : 'Run Command',

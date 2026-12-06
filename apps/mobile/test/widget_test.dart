@@ -5,9 +5,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gahariel_mobile/core/auth/auth_error_messages.dart';
 import 'package:gahariel_mobile/core/i18n/app_strings.dart';
 import 'package:gahariel_mobile/core/network/api_client.dart';
+import 'package:gahariel_mobile/core/providers/app_providers.dart';
 import 'package:gahariel_mobile/core/theme/imperial_noir_theme.dart';
 import 'package:gahariel_mobile/core/voice/voice_os_controller.dart';
 import 'package:gahariel_mobile/features/auth/auth_screens.dart';
+import 'package:gahariel_mobile/features/contractor/attendance_sheet.dart';
 import 'package:gahariel_mobile/features/contractor/simple_mode_screen.dart';
 import 'package:gahariel_mobile/features/workspaces/all_role_workspaces.dart';
 
@@ -305,6 +307,58 @@ void main() {
         );
         expect(find.byType(Scaffold), findsOneWidget);
       }
+    },
+  );
+
+  test(
+    'pickDefaultProject prioritizes active projects over completed projects',
+    () {
+      final completedOnly = [
+        {'id': 'p1', 'name': 'Indiranagar', 'status': 'completed'},
+      ];
+      expect(pickDefaultProject(completedOnly)?['id'], 'p1');
+      expect(isProjectActive(completedOnly.first), isFalse);
+
+      final mixed = [
+        {'id': 'p1', 'name': 'Indiranagar', 'status': 'completed'},
+        {'id': 'p2', 'name': 'Whitefield', 'status': 'active'},
+      ];
+      expect(pickDefaultProject(mixed)?['id'], 'p2');
+      expect(isProjectActive(mixed.last), isTrue);
+    },
+  );
+
+  testWidgets(
+    'AttendanceSheet renders project/worker selectors, shift chips, and wage preview',
+    (tester) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [localeProvider.overrideWith((ref) => AppLocale.en)],
+          child: MaterialApp(
+            theme: buildImperialNoirTheme(),
+            home: Scaffold(
+              body: AttendanceSheet(
+                projects: const [
+                  {'id': 'p2', 'name': 'Whitefield Villa', 'status': 'active'},
+                ],
+                workers: const [
+                  {
+                    'id': 'w1',
+                    'displayName': 'Ramesh',
+                    'dailyRatePaise': 80000,
+                  },
+                ],
+                onSaved: () async {},
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(find.text('Worker Attendance & Daily Wages'), findsOneWidget);
+      expect(find.text('Present (1.0x)'), findsOneWidget);
+      expect(find.text('Half Day (0.5x)'), findsOneWidget);
+      expect(find.text('Overtime (1.5x)'), findsOneWidget);
+      expect(find.textContaining('₹800'), findsWidgets);
     },
   );
 }

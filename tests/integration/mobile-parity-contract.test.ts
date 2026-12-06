@@ -432,4 +432,90 @@ describe('Mobile-to-Web API Parity, Cross-Platform Persistence & Local Load Benc
     expect(failures).toBe(0);
     expect(p95).toBeLessThan(2500);
   });
+
+  it('reproduces and verifies P0-01..P0-04 VoiceOS shorthand, worker trades, attendance & correction contracts', async () => {
+    const today = new Date().toISOString().slice(0, 10);
+
+    // 1. VoiceOS manual_text shorthand: "glass 8000", "cement 5000", "Received 50000"
+    for (const [utterance, expectedIntent, expectedPaise] of [
+      ['glass 8000', 'record_expense', 800000],
+      ['cement 5000', 'record_expense', 500000],
+      ['Received 50000', 'record_customer_payment', 5000000],
+    ] as const) {
+      const voiceRes = await api('POST', '/api/v1/voice/interpret', {
+        cookie: contractor.cookie,
+        csrf: contractor.csrf,
+        body: {
+          projectId: contractor.projectId,
+          transcriptText: utterance,
+          locale: 'en-IN',
+          inputMode: 'manual_text',
+          referenceDate: today,
+          clientMutationId: `mob_voi_p0_${utterance.replace(/\s+/g, '_')}_${Date.now()}`,
+        },
+      });
+      expect(voiceRes.status).toBe(201);
+      const voiceJson: {
+        data: {
+          draft: {
+            parsedIntent: {
+              intentType: string;
+              amountPaise?: number;
+            };
+          };
+        };
+      } = await voiceRes.json();
+      expect(voiceJson.data.draft.parsedIntent.intentType).toBe(expectedIntent);
+      expect(voiceJson.data.draft.parsedIntent.amountPaise).toBe(expectedPaise);
+    }
+
+    // 2. Worker creation with tradeCode, customTradeLabel, secondaryTrades
+    const workerRes = await api('POST', '/api/v1/workers', {
+      cookie: contractor.cookie,
+      csrf: contractor.csrf,
+      body: {
+        displayName: 'Ramesh Naik',
+        phone: '+919845012345',
+        tradeType: 'custom',
+        customTradeLabel: 'Heritage Stone Mason',
+        customTradeLabelKn: 'ಕಲ್ಲು ಮೇಸ್ತ್ರಿ',
+        secondaryTrades: ['tile_worker', 'painter'],
+        dailyRatePaise: 95000,
+      },
+    });
+    expect(workerRes.status).toBe(201);
+    const workerJson: { data: { worker: { id: string } } } = await workerRes.json();
+    const workerId = workerJson.data.worker.id;
+    expect(workerId.length).toBeGreaterThan(0);
+
+    // 3. Record attendance (Present 1.0x)
+    const attRes = await api('POST', `/api/v1/projects/${contractor.projectId}/attendance`, {
+      cookie: contractor.cookie,
+      csrf: contractor.csrf,
+      body: {
+        workerId,
+        workDate: today,
+        attendanceStatus: 'present',
+        shiftUnitsMilli: 1000,
+        clientMutationId: `mob_att_${Date.now()}`,
+      },
+    });
+    expect(attRes.status).toBe(201);
+    const attJson: { data: { attendance: { id: string; wageAccruedPaise: number } } } =
+      await attRes.json();
+    expect(attJson.data.attendance.id.length).toBeGreaterThan(0);
+    expect(attJson.data.attendance.wageAccruedPaise).toBe(95000);
+
+    // 4. Correct attendance (Overtime 1.5x)
+    const corrRes = await api('POST', `/api/v1/attendance/${attJson.data.attendance.id}/correct`, {
+      cookie: contractor.cookie,
+      csrf: contractor.csrf,
+      body: {
+        attendanceStatus: 'present',
+        shiftUnitsMilli: 1500,
+        reason: 'Extended evening concrete pour',
+      },
+    });
+    expect(corrRes.status).toBe(200);
+  });
 });

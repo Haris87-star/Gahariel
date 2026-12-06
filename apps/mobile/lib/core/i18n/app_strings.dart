@@ -137,6 +137,19 @@ String formatInrFromPaise(int paise) {
   return '${negative ? '-' : ''}₹$buf';
 }
 
+bool isProjectActive(Map<String, dynamic> project) {
+  final st = (project['status'] as String? ?? '').toLowerCase();
+  return st == 'active' || st == 'planning' || st == 'in_progress';
+}
+
+Map<String, dynamic>? pickDefaultProject(List<Map<String, dynamic>> projects) {
+  if (projects.isEmpty) return null;
+  for (final p in projects) {
+    if (isProjectActive(p)) return p;
+  }
+  return projects.first;
+}
+
 String formatOptionalInrFromPaise(int? paise) {
   if (paise == null) return '—';
   return formatInrFromPaise(paise);

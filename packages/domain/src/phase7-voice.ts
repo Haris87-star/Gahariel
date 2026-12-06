@@ -657,7 +657,8 @@ export function parseVoiceUtterance(input: {
       normalizedTranscript,
       /\b(?:customer paid|received from|client payment|payment received)\b/,
       ['ಗ್ರಾಹಕ ಪಾವತಿ', 'ಹಣ ಬಂದಿದೆ'],
-    )
+    ) ||
+    (lastNumber !== undefined && /\breceived\b/.test(low) && !/\bbags?\b|\bstock\b/.test(low))
   ) {
     intentType = 'record_customer_payment';
     confidenceBps = 9000;
@@ -720,12 +721,27 @@ export function parseVoiceUtterance(input: {
       'ಕೊಟ್ಟೆ',
     ]) ||
     (lastNumber !== undefined &&
-      hasMatch(low, normalizedTranscript, /\b(?:cement|steel|sand|diesel|transport|bricks)\b/, [
-        'ಸಿಮೆಂಟ್',
-        'ಕಬ್ಬಿಣ',
-        'ಮರಳು',
-        'ಡೀಸೆಲ್',
-      ]))
+      hasMatch(
+        low,
+        normalizedTranscript,
+        /\b(?:cement|steel|sand|diesel|transport|bricks|glass|tiles|tile|paint|wood|plywood|timber|pipe|pipes|wire|wiring|plumbing|electrical|hardware|granite|marble|aggregates|jelly|gravel|stone|blocks|labour|labor|rent|water|centring|shuttering)\b/,
+        [
+          'ಸಿಮೆಂಟ್',
+          'ಕಬ್ಬಿಣ',
+          'ಮರಳು',
+          'ಡೀಸೆಲ್',
+          'ಗಾಜು',
+          'ಟೈಲ್ಸ್',
+          'ಬಣ್ಣ',
+          'ಮರ',
+          'ಪೈಪ್',
+          'ಕಲ್ಲು',
+          'ಜಲ್ಲಿ',
+          'ಇಟ್ಟಿಗೆ',
+          'ಬಾಡಿಗೆ',
+          'ನೀರು',
+        ],
+      ))
   ) {
     intentType = 'record_expense';
     confidenceBps = 8900;

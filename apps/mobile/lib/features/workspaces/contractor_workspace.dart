@@ -6,6 +6,7 @@ import '../../core/i18n/app_strings.dart';
 import '../../core/network/api_client.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/theme/imperial_noir_theme.dart';
+import '../contractor/attendance_sheet.dart';
 import '../contractor/customers_leads_screen.dart';
 import '../contractor/finance_screens.dart';
 import '../contractor/labour_screen.dart';
@@ -118,6 +119,107 @@ class _ContractorWorkspaceScreenState
     }
   }
 
+  Future<void> _showOutboxManager() async {
+    final auth = ref.read(authControllerProvider);
+    final user = auth.user;
+    final active = auth.activeMembership;
+    if (user == null || active == null) return;
+    final db = ref.read(localDbProvider);
+    final items = await db.listOutbox(
+      tenantId: active.tenantId,
+      userId: user.id,
+    );
+    if (!mounted) return;
+    final isKn = ref.read(localeProvider) == AppLocale.kn;
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        isKn
+                            ? 'ಬಾಕಿ ಸಿಂಕ್ ಸರದಿ (${items.length})'
+                            : 'Offline Sync Queue (${items.length})',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 16,
+                        ),
+                      ),
+                    ),
+                    ElevatedButton.icon(
+                      onPressed: () async {
+                        Navigator.pop(ctx);
+                        await _syncNow();
+                      },
+                      icon: const Icon(Icons.sync, size: 18),
+                      label: Text(isKn ? 'ಈಗ ಸಿಂಕ್ ಮಾಡಿ' : 'Sync Now'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                if (items.isEmpty)
+                  Text(isKn ? 'ಯಾವುದೇ ಬಾಕಿ ಐಟಂಗಳಿಲ್ಲ.' : 'No pending items.')
+                else
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxHeight: 320),
+                    child: ListView.separated(
+                      shrinkWrap: true,
+                      itemCount: items.length,
+                      separatorBuilder: (_, _) => const Divider(height: 1),
+                      itemBuilder: (_, idx) {
+                        final item = items[idx];
+                        return ListTile(
+                          dense: true,
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(
+                            '${item.operationType} · ${item.status}',
+                            style: const TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                          subtitle: item.lastError != null
+                              ? Text(
+                                  item.lastError!,
+                                  style: const TextStyle(
+                                    color: ImperialNoirColors.criticalRed,
+                                    fontSize: 12,
+                                  ),
+                                )
+                              : Text(
+                                  'Retries: ${item.retryCount}',
+                                  style: const TextStyle(fontSize: 12),
+                                ),
+                          trailing: IconButton(
+                            tooltip: isKn ? 'ತೆಗೆದುಹಾಕಿ' : 'Discard',
+                            icon: const Icon(
+                              Icons.delete_outline,
+                              color: ImperialNoirColors.criticalRed,
+                            ),
+                            onPressed: () async {
+                              await db.deleteOutboxItem(item.id);
+                              setSheetState(() => items.removeAt(idx));
+                              await _loadData();
+                            },
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Future<void> _syncNow() async {
     final auth = ref.read(authControllerProvider);
     final user = auth.user;
@@ -149,7 +251,7 @@ class _ContractorWorkspaceScreenState
         actions: [
           if (_pendingOutboxCount > 0)
             TextButton.icon(
-              onPressed: _syncNow,
+              onPressed: _showOutboxManager,
               icon: Icon(Icons.sync, color: cs.primary),
               label: Text(
                 '$_pendingOutboxCount',
@@ -225,6 +327,7 @@ class _ContractorWorkspaceScreenState
                 ),
                 CustomersLeadsScreen(onProjectCreated: _loadData),
                 _WorkersTab(
+                  projects: _projects,
                   workers: _workers,
                   locale: locale,
                   onRefresh: _loadData,
@@ -624,11 +727,13 @@ class _KpiTile extends StatelessWidget {
 
 class _WorkersTab extends StatefulWidget {
   const _WorkersTab({
+    required this.projects,
     required this.workers,
     required this.locale,
     required this.onRefresh,
   });
 
+  final List<Map<String, dynamic>> projects;
   final List<Map<String, dynamic>> workers;
   final AppLocale locale;
   final Future<void> Function() onRefresh;
@@ -708,6 +813,27 @@ class _WorkersTabState extends State<_WorkersTab> {
                 label: Text(isKn ? 'ಸೇರಿಸಿ' : 'Add Worker'),
               ),
             ],
+          ),
+          const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: () => showModalBottomSheet<void>(
+                context: context,
+                isScrollControlled: true,
+                builder: (_) => AttendanceSheet(
+                  projects: widget.projects,
+                  workers: widget.workers,
+                  onSaved: widget.onRefresh,
+                ),
+              ),
+              icon: const Icon(Icons.how_to_reg_outlined, size: 18),
+              label: Text(
+                isKn
+                    ? 'ಹಾಜರಾತಿ ಮತ್ತು ಕೂಲಿ ದಾಖಲಿಸಿ'
+                    : 'Mark Attendance & Daily Wages',
+              ),
+            ),
           ),
           const SizedBox(height: 12),
           TextField(
@@ -822,6 +948,26 @@ class _WorkersTabState extends State<_WorkersTab> {
                               style: TextStyle(
                                 fontSize: 11,
                                 color: cs.onSurface.withValues(alpha: 0.6),
+                              ),
+                            ),
+                            IconButton(
+                              tooltip: isKn ? 'ಹಾಜರಾತಿ' : 'Attendance',
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints(),
+                              icon: Icon(
+                                Icons.how_to_reg_outlined,
+                                size: 18,
+                                color: cs.primary,
+                              ),
+                              onPressed: () => showModalBottomSheet<void>(
+                                context: context,
+                                isScrollControlled: true,
+                                builder: (_) => AttendanceSheet(
+                                  projects: widget.projects,
+                                  workers: widget.workers,
+                                  initialWorkerId: w['id'] as String?,
+                                  onSaved: widget.onRefresh,
+                                ),
                               ),
                             ),
                           ],
