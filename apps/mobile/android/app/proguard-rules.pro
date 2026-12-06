@@ -1,0 +1,2 @@
+-keep class androidx.credentials.** { *; }
+-keep class com.gahariel.app.** { *; }

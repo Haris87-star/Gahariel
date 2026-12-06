@@ -53,10 +53,10 @@ test.describe('Phase 9 Commercial Entitlements, PWA Install Guide, Privacy Hub &
     await expect(page.getByRole('img', { name: /QR/i })).toBeVisible({ timeout: 15_000 });
     await page.getByRole('button', { name: 'EN', exact: true }).click();
     await expect(
-      page.getByRole('heading', { name: /Install Gahariel on Your Phone/i }),
+      page.getByRole('heading', { name: /Gahariel Android App Download/i }),
     ).toBeVisible();
     await page.getByRole('button', { name: 'ಕನ್ನಡ', exact: true }).click();
-    await expect(page.getByRole('heading', { name: /ಗಹಾರಿಯೆಲ್ ಆ್ಯಪ್ ಸ್ಥಾಪನೆ ಮಾರ್ಗದರ್ಶಿ/i })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /ಗಹಾರಿಯೆಲ್ ಆಂಡ್ರಾಯ್ಡ್ ಆ್ಯಪ್ ಡೌನ್‌ಲೋಡ್/i })).toBeVisible();
     await page.getByRole('button', { name: 'EN', exact: true }).click();
 
     const axeInstall = await new AxeBuilder({ page })

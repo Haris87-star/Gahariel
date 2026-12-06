@@ -1,0 +1,143 @@
+enum AppLocale { kn, en }
+
+class TradeInfo {
+  const TradeInfo({required this.code, required this.en, required this.kn});
+
+  final String code;
+  final String en;
+  final String kn;
+
+  String label(AppLocale locale) => locale == AppLocale.kn ? kn : en;
+}
+
+const List<TradeInfo> kConstructionTrades = [
+  TradeInfo(code: 'mason', en: 'Mason', kn: 'ಮೇಸ್ತ್ರಿ / ಗಾರೆ ಕೆಲಸಗಾರ'),
+  TradeInfo(code: 'helper', en: 'Helper', kn: 'ಸಹಾಯಕ'),
+  TradeInfo(
+    code: 'maistri',
+    en: 'Maistri / Crew Leader',
+    kn: 'ಮೈಸ್ತ್ರಿ / ತಂಡದ ನಾಯಕ',
+  ),
+  TradeInfo(code: 'carpenter', en: 'Carpenter', kn: 'ಬಡಗಿ'),
+  TradeInfo(
+    code: 'shuttering_carpenter',
+    en: 'Shuttering Carpenter',
+    kn: 'ಶಟರಿಂಗ್ ಬಡಗಿ',
+  ),
+  TradeInfo(
+    code: 'centring_worker',
+    en: 'Centring Worker',
+    kn: 'ಸೆಂಟರಿಂಗ್ ಕೆಲಸಗಾರ',
+  ),
+  TradeInfo(
+    code: 'scaffolder',
+    en: 'Scaffolder',
+    kn: 'ಸ್ಕ್ಯಾಫೋಲ್ಡರ್ / ಅಟ್ಟಣಿಗೆ ಕೆಲಸಗಾರ',
+  ),
+  TradeInfo(
+    code: 'steel_fixer',
+    en: 'Bar Bender / Steel Fixer',
+    kn: 'ಕಬ್ಬಿಣದ ಕೆಲಸಗಾರ / ಬಾರ್ ಬೆಂಡರ್',
+  ),
+  TradeInfo(
+    code: 'concrete_worker',
+    en: 'Concrete Worker',
+    kn: 'ಕಾಂಕ್ರೀಟ್ ಕೆಲಸಗಾರ',
+  ),
+  TradeInfo(
+    code: 'waterproofing_specialist',
+    en: 'Waterproofing Specialist',
+    kn: 'ವಾಟರ್‌ಪ್ರೂಫಿಂಗ್ ತಜ್ಞ',
+  ),
+  TradeInfo(
+    code: 'granite_flooring_worker',
+    en: 'Granite / Flooring Worker',
+    kn: 'ಗ್ರಾನೈಟ್ / ನೆಲಹಾಸು ಕೆಲಸಗಾರ',
+  ),
+  TradeInfo(
+    code: 'pop_gypsum_worker',
+    en: 'POP / Gypsum Worker',
+    kn: 'ಪಿಒಪಿ / ಜಿಪ್ಸಮ್ ಕೆಲಸಗಾರ',
+  ),
+  TradeInfo(
+    code: 'fabricator',
+    en: 'Fabricator',
+    kn: 'ಫ್ಯಾಬ್ರಿಕೇಟರ್ / ಲೋಹ ರಚನೆಗಾರ',
+  ),
+  TradeInfo(
+    code: 'excavation_jcb_operator',
+    en: 'Excavation / JCB Operator',
+    kn: 'ಅಗೆತ / ಜೆಸಿಬಿ ಆಪರೇಟರ್',
+  ),
+  TradeInfo(
+    code: 'hvac_technician',
+    en: 'HVAC Technician',
+    kn: 'ಎಚ್‌ವಿಎಸಿ / ಎಸಿ ತಂತ್ರಜ್ಞ',
+  ),
+  TradeInfo(
+    code: 'aluminium_glass_installer',
+    en: 'Aluminium / Glass Installer',
+    kn: 'ಅಲ್ಯೂಮಿನಿಯಂ / ಗಾಜು ಅಳವಡಿಕೆಗಾರ',
+  ),
+  TradeInfo(
+    code: 'demolition_worker',
+    en: 'Demolition Worker',
+    kn: 'ಕೆಡವುವ ಕೆಲಸಗಾರ',
+  ),
+  TradeInfo(
+    code: 'borewell_worker',
+    en: 'Borewell Worker',
+    kn: 'ಬೋರ್‌ವೆಲ್ ಕೆಲಸಗಾರ',
+  ),
+  TradeInfo(
+    code: 'equipment_operator',
+    en: 'Equipment Operator',
+    kn: 'ಯಂತ್ರೋಪಕರಣ ಆಪರೇಟರ್',
+  ),
+  TradeInfo(
+    code: 'site_security_guard',
+    en: 'Site Security Guard',
+    kn: 'ಸೈಟ್ ಭದ್ರತಾ ಸಿಬ್ಬಂದಿ',
+  ),
+  TradeInfo(code: 'electrician', en: 'Electrician', kn: 'ಎಲೆಕ್ಟ್ರಿಷಿಯನ್'),
+  TradeInfo(code: 'plumber', en: 'Plumber', kn: 'ಪ್ಲಂಬರ್'),
+  TradeInfo(code: 'painter', en: 'Painter', kn: 'ಪೇಂಟರ್'),
+  TradeInfo(code: 'tile_worker', en: 'Tile Worker', kn: 'ಟೈಲ್ಸ್ ಕೆಲಸಗಾರ'),
+  TradeInfo(code: 'welder', en: 'Welder', kn: 'ವೆಲ್ಡರ್'),
+  TradeInfo(
+    code: 'custom',
+    en: 'Custom Trade (Contractor-Defined)',
+    kn: 'ವಿಶೇಷ / ಕಸ್ಟಮ್ ಕೆಲಸ',
+  ),
+  TradeInfo(code: 'other', en: 'Other Trade', kn: 'ಇತರ ಕೆಲಸ'),
+];
+
+String formatInrFromPaise(int paise) {
+  final negative = paise < 0;
+  final absPaise = paise.abs();
+  final rupees = absPaise ~/ 100;
+  final rem = absPaise % 100;
+  final s = rupees.toString();
+  final buf = StringBuffer();
+  if (s.length <= 3) {
+    buf.write(s);
+  } else {
+    final lastThree = s.substring(s.length - 3);
+    final rest = s.substring(0, s.length - 3);
+    final parts = <String>[];
+    for (var i = rest.length; i > 0; i -= 2) {
+      final start = (i - 2) < 0 ? 0 : i - 2;
+      parts.insert(0, rest.substring(start, i));
+    }
+    buf.write('${parts.join(',')},$lastThree');
+  }
+  if (rem > 0) {
+    buf.write('.${rem.toString().padLeft(2, '0')}');
+  }
+  return '${negative ? '-' : ''}₹$buf';
+}
+
+class S {
+  static String t(AppLocale locale, String kn, String en) =>
+      locale == AppLocale.kn ? kn : en;
+}

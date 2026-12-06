@@ -56,39 +56,72 @@ export default function InstallGuidePage() {
             <Smartphone className="mt-1 h-6 w-6 shrink-0 text-[#C6A477]" />
             <div>
               <h1 className="font-serif text-2xl font-semibold text-[#F1EDE6]">
-                {locale === 'kn' ? 'ಗಹಾರಿಯೆಲ್ ಆ್ಯಪ್ ಸ್ಥಾಪನೆ ಮಾರ್ಗದರ್ಶಿ' : 'Install Gahariel on Your Phone'}
+                {locale === 'kn'
+                  ? 'ಗಹಾರಿಯೆಲ್ ಆಂಡ್ರಾಯ್ಡ್ ಆ್ಯಪ್ ಡೌನ್‌ಲೋಡ್ (ಖಾಸಗಿ ಬೀಟಾ)'
+                  : 'Gahariel Android App Download (Private Beta)'}
               </h1>
               <p className="mt-1 text-sm text-[#929395]">
                 {locale === 'kn'
-                  ? 'ಗಹಾರಿಯೆಲ್ ಪ್ಲೇ ಸ್ಟೋರ್ ಇಲ್ಲದೆ ನೇರವಾಗಿ ಅಧಿಕೃತ ವೆಬ್ ವಿಳಾಸದಿಂದ ಸ್ಥಾಪಿಸಬಹುದಾದ PWA ಆಗಿದೆ.'
-                  : 'Gahariel installs directly as a lightweight PWA from the official web origin with automatic cloud updates.'}
+                  ? 'Chrome ಅಥವಾ ಬ್ರೌಸರ್ ಅವಲಂಬನೆಯಿಲ್ಲದ ಸ್ವತಂತ್ರ Android ಆ್ಯಪ್ (v0.12.0-mobile-beta).'
+                  : 'Standalone native Android application (v0.12.0-mobile-beta) — operates independently without Chrome.'}
               </p>
             </div>
+          </div>
+
+          <div className="mt-5 rounded-xl border border-[rgba(198,164,119,0.35)] bg-[#101113] p-4 text-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-semibold text-[#F1EDE6]">
+                com.gahariel.app · v0.12.0-mobile-beta (Build 1200)
+              </span>
+              <span className="rounded bg-[#C6A477] px-2.5 py-0.5 text-xs font-bold text-[#101113]">
+                {locale === 'kn' ? 'ಖಾಸಗಿ ಬೀಟಾ' : 'Private Beta'}
+              </span>
+            </div>
+            <p className="mt-2 text-xs text-[#d4d2cc]">
+              {locale === 'kn'
+                ? 'ಬಿಡುಗಡೆ ದಿನಾಂಕ: 2026-12-06 · ಗಾತ್ರ: 52.3 MB (54,825,917 ಬೈಟ್ಸ್) · Android 7.0+ (Target API 35)'
+                : 'Release Date: 2026-12-06 · Size: 52.3 MB (54,825,917 bytes) · Android 7.0+ (Target API 35)'}
+            </p>
+            <p className="mt-1 break-all font-mono text-[11px] text-[#929395]">
+              SHA-256: B30630AE3DD67AB33BCB88F0F49E81431552C7E4AA377CD0405CD4C6362E0857
+            </p>
+            <p className="mt-2 text-xs text-[#929395]">
+              {locale === 'kn'
+                ? 'ವಿತರಣೆ: ಖಾಸಗಿ ಬೀಟಾ APK ವಿತರಣಾ ರೆಪೊಸಿಟರಿ (GitHub Releases) ಮೂಲಕ ಲಭ್ಯವಿದೆ; ಸಾರ್ವಜನಿಕ ಪ್ಲೇ ಸ್ಟೋರ್ ಪ್ರಕಟಣೆ ಇನ್ನೂ ಆರಂಭವಾಗಿಲ್ಲ.'
+                : 'Distribution: Hosted for authorized pilot testers via the separate private-beta distribution GitHub Releases repository; public Play Store launch is not yet active.'}
+            </p>
           </div>
 
           <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2">
             <div className="space-y-3">
               <h2 className="flex items-center gap-2 text-base font-semibold text-[#F1EDE6]">
                 <Download className="h-4 w-4 text-[#C6A477]" />
-                <span>{locale === 'kn' ? 'Android Chrome ಹಂತಗಳು' : 'Android (Chrome) Steps'}</span>
+                <span>
+                  {locale === 'kn' ? 'ಸ್ಥಾಪನೆ ಮತ್ತು ನವೀಕರಣ ಹಂತಗಳು' : 'Installation & Upgrade Steps'}
+                </span>
               </h2>
               <ol className="list-decimal space-y-2 pl-5 text-sm text-[#F1EDE6]/90">
                 <li>
                   {locale === 'kn'
-                    ? `Chrome ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಅಧಿಕೃತ ವಿಳಾಸ ತೆರೆಯಿರಿ: ${officialOrigin}`
-                    : `Open the official URL in Chrome: ${officialOrigin}`}
+                    ? 'ಅಧಿಕೃತ ಖಾಸಗಿ ಬೀಟಾ ಬಿಡುಗಡೆಯಿಂದ Gahariel.apk ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ ಮತ್ತು SHA-256 ಚೆಕ್‌ಸಮ್ ಪರಿಶೀಲಿಸಿ.'
+                    : 'Download Gahariel.apk from the authorized private-beta release and verify the SHA-256 checksum above.'}
                 </li>
                 <li>
                   {locale === 'kn'
-                    ? 'ಬಲ ಮೇಲ್ಭಾಗದಲ್ಲಿರುವ ಮೆನು (⋮) ಒತ್ತಿ "Add to Home screen" ಅಥವಾ "Install app" ಆಯ್ಕೆಮಾಡಿ.'
-                    : 'Tap the browser menu (⋮) and choose "Install app" or "Add to Home screen".'}
+                    ? 'Android ಸೆಟ್ಟಿಂಗ್‌ಗಳಲ್ಲಿ "Install unknown apps" ಅನುಮತಿಸಿ ಮತ್ತು APK ಸ್ಥಾಪಿಸಿ (ಹಿಂದಿನ ಆವೃತ್ತಿಯಿದ್ದರೆ ನೇರವಾಗಿ ಅಪ್‌ಗ್ರೇಡ್ ಆಗುತ್ತದೆ).'
+                    : 'Allow "Install unknown apps" when prompted and install Gahariel.apk (upgrades cleanly over prior com.gahariel.app builds).'}
                 </li>
                 <li>
                   {locale === 'kn'
-                    ? 'ಲಾಗಿನ್ ಮಾಡಲು ನಿಮ್ಮ ಸಾಧನದ ಫಿಂಗರ್‌ಪ್ರಿಂಟ್ / ಸ್ಕ್ರೀನ್-ಲಾಕ್ ಪಾಸ್‌ಕೀ ಬಳಸಿ.'
-                    : 'Sign in with your device fingerprint or screen-lock passkey.'}
+                    ? 'ಸಾಧನದ ಪಾಸ್‌ಕೀ (ಬೆರಳಚ್ಚು / ಸ್ಕ್ರೀನ್-ಲಾಕ್) ಅಥವಾ 128-ಬಿಟ್ ರಿಕವರಿ ಕೋಡ್ ಬಳಸಿ ಲಾಗಿನ್ ಮಾಡಿ.'
+                    : 'Sign in natively with your device passkey (Android Credential Manager) or 128-bit recovery code.'}
                 </li>
               </ol>
+              <p className="text-xs text-[#929395]">
+                {locale === 'kn'
+                  ? 'ಬೆಂಬಲ ಮತ್ತು ಗೌಪ್ಯತೆ: ಆ್ಯಪ್ ಒಳಗೆ 12 ಕನ್ನಡ/ಇಂಗ್ಲಿಷ್ ಗೌಪ್ಯತಾ ನೀತಿಗಳು ಹಾಗೂ 30-ದಿನದ ಖಾತೆ ಅಳಿಸುವಿಕೆ ಸೌಲಭ್ಯ ಲಭ್ಯವಿದೆ.'
+                  : 'Privacy & Support: 12 bilingual privacy policies and 30-day account deletion are built into the app.'}
+              </p>
             </div>
 
             <div className="flex flex-col items-center justify-center rounded-xl border border-[#242528] bg-[#101113] p-4">
