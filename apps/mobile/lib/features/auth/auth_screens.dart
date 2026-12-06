@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/auth/auth_error_messages.dart';
 import '../../core/i18n/app_strings.dart';
-import '../../core/network/api_client.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/theme/imperial_noir_theme.dart';
 
@@ -37,7 +37,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       if (mounted) context.go('/app');
     } catch (e) {
       setState(() {
-        _error = e is ApiException ? e.message : e.toString();
+        _error = formatAuthError(e, ref.read(localeProvider));
       });
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -126,8 +126,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             const SizedBox(height: 16),
             Text(
               isKn
-                  ? 'ಪಾಸ್‌ಕೀ (ಬೆರಳಚ್ಚು / ಫೋನ್ ಲಾಕ್) ಮೂಲಕ ಪ್ರವೇಶಿಸಿ'
-                  : 'Sign in with Device Passkey',
+                  ? 'ಫೋನ್ ಬೆರಳಚ್ಚು ಅಥವಾ ಸ್ಕ್ರೀನ್ ಲಾಕ್ ಮೂಲಕ ಪ್ರವೇಶಿಸಿ'
+                  : 'Sign in with Phone Fingerprint or Lock',
               style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                 color: ImperialNoirColors.pearlIvory,
                 fontWeight: FontWeight.w700,
@@ -136,8 +136,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             const SizedBox(height: 8),
             Text(
               isKn
-                  ? 'ನಿಮ್ಮ ಫೋನ್‌ನ ಸುರಕ್ಷಿತ ಪಾಸ್‌ಕೀ ಬಳಸಿ ನೇರವಾಗಿ ಲಾಗಿನ್ ಆಗಿ. ಯಾವುದೇ ಬ್ರೌಸರ್ ಅಗತ್ಯವಿಲ್ಲ.'
-                  : 'Authenticate natively using Android Credential Manager. No browser or Chrome required.',
+                  ? 'ನಿಮ್ಮ ಫೋನ್‌ನ ಬೆರಳಚ್ಚು ಅಥವಾ ಪಿನ್ ಬಳಸಿ ಸುರಕ್ಷಿತವಾಗಿ ಲಾಗಿನ್ ಆಗಿ.'
+                  : 'Sign in securely with your phone fingerprint, face, or screen lock.',
               style: const TextStyle(
                 color: ImperialNoirColors.platinumGrey,
                 fontSize: 14,
@@ -250,7 +250,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       setState(() => _recoveryCodes = codes);
     } catch (e) {
       setState(() {
-        _error = e is ApiException ? e.message : e.toString();
+        _error = formatAuthError(e, ref.read(localeProvider));
       });
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -376,6 +376,7 @@ class _RecoverScreenState extends ConsumerState<RecoverScreen> {
   final _emailCtrl = TextEditingController();
   final _codeCtrl = TextEditingController();
   bool _busy = false;
+  bool _recoveredSessionReady = false;
   String? _error;
 
   @override
@@ -397,9 +398,33 @@ class _RecoverScreenState extends ConsumerState<RecoverScreen> {
             email: _emailCtrl.text,
             recoveryCode: _codeCtrl.text,
           );
+      if (mounted) {
+        setState(() => _recoveredSessionReady = true);
+      }
+      await _enrollNewPasskey();
+    } catch (e) {
+      if (mounted) {
+        setState(() => _error = formatAuthError(e, ref.read(localeProvider)));
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _enrollNewPasskey() async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await ref
+          .read(authControllerProvider.notifier)
+          .enrollPasskeyAfterRecovery();
       if (mounted) context.go('/app');
     } catch (e) {
-      setState(() => _error = e is ApiException ? e.message : e.toString());
+      if (mounted) {
+        setState(() => _error = formatAuthError(e, ref.read(localeProvider)));
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -413,37 +438,103 @@ class _RecoverScreenState extends ConsumerState<RecoverScreen> {
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
-          TextField(
-            controller: _emailCtrl,
-            keyboardType: TextInputType.emailAddress,
-            decoration: InputDecoration(
-              labelText: isKn ? 'ಇಮೇಲ್' : 'Email Address',
+          if (!_recoveredSessionReady) ...[
+            Text(
+              isKn
+                  ? 'ನಿಮ್ಮ ಇಮೇಲ್ ಮತ್ತು ಉಳಿಸಿರುವ 128-ಬಿಟ್ ರಿಕವರಿ ಕೋಡ್ ನಮೂದಿಸಿ. ನಂತರ ಈ ಫೋನ್‌ಗೆ ಹೊಸ ಪಾಸ್‌ಕೀ ಸೇರಿಸಲಾಗುತ್ತದೆ.'
+                  : 'Enter your email and one unused 128-bit recovery code. Next, you will create a new passkey on this phone.',
+              style: const TextStyle(color: ImperialNoirColors.platinumGrey),
             ),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _codeCtrl,
-            decoration: InputDecoration(
-              labelText: isKn
-                  ? '128-ಬಿಟ್ ರಿಕವರಿ ಕೋಡ್'
-                  : '128-bit Recovery Code',
-            ),
-          ),
-          const SizedBox(height: 16),
-          if (_error != null)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: Text(
-                _error!,
-                style: const TextStyle(color: ImperialNoirColors.criticalRed),
+            const SizedBox(height: 16),
+            TextField(
+              controller: _emailCtrl,
+              keyboardType: TextInputType.emailAddress,
+              decoration: InputDecoration(
+                labelText: isKn ? 'ಇಮೇಲ್' : 'Email Address',
               ),
             ),
-          ElevatedButton(
-            onPressed: _busy ? null : _redeem,
-            child: Text(
-              isKn ? 'ರಿಕವರಿ ಕೋಡ್ ದೃಢೀಕರಿಸಿ' : 'Redeem Recovery Code',
+            const SizedBox(height: 12),
+            TextField(
+              controller: _codeCtrl,
+              decoration: InputDecoration(
+                labelText: isKn
+                    ? '128-ಬಿಟ್ ರಿಕವರಿ ಕೋಡ್'
+                    : '128-bit Recovery Code',
+              ),
             ),
-          ),
+            const SizedBox(height: 16),
+            if (_error != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Text(
+                  _error!,
+                  style: const TextStyle(color: ImperialNoirColors.criticalRed),
+                ),
+              ),
+            ElevatedButton(
+              onPressed: _busy ? null : _redeem,
+              child: Text(
+                isKn ? 'ರಿಕವರಿ ಕೋಡ್ ದೃಢೀಕರಿಸಿ' : 'Verify Recovery Code',
+              ),
+            ),
+          ] else ...[
+            Icon(
+              Icons.verified_user_outlined,
+              size: 48,
+              color: ImperialNoirColors.champagneGold,
+            ),
+            const SizedBox(height: 12),
+            Text(
+              isKn
+                  ? 'ಖಾತೆ ದೃಢೀಕರಿಸಲಾಗಿದೆ! ಈ ಫೋನ್‌ಗೆ ಹೊಸ ಪಾಸ್‌ಕೀ ಸೇರಿಸಿ'
+                  : 'Account Verified! Create New Passkey on This Phone',
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                color: ImperialNoirColors.pearlIvory,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              isKn
+                  ? 'ನಿಮ್ಮ ಖಾತೆ ಸುರಕ್ಷಿತವಾಗಿದೆ. ಮುಂದೆ ಬೆರಳಚ್ಚು ಅಥವಾ ಫೋನ್ ಲಾಕ್ ಮೂಲಕ ಲಾಗಿನ್ ಆಗಲು ಹೊಸ ಪಾಸ್‌ಕೀ ರಚಿಸಿ. ರದ್ದು ಮಾಡಿದರೂ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಬಹುದು.'
+                  : 'Your account session is active. Create a new passkey for Gahariel so you can sign in with your fingerprint or screen lock. You can retry safely without using another recovery code.',
+              style: const TextStyle(color: ImperialNoirColors.platinumGrey),
+            ),
+            const SizedBox(height: 16),
+            if (_error != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Text(
+                  _error!,
+                  style: const TextStyle(color: ImperialNoirColors.criticalRed),
+                ),
+              ),
+            ElevatedButton.icon(
+              onPressed: _busy ? null : _enrollNewPasskey,
+              icon: _busy
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.fingerprint),
+              label: Text(
+                isKn
+                    ? 'ಈ ಫೋನ್‌ನಲ್ಲಿ ಹೊಸ ಪಾಸ್‌ಕೀ ರಚಿಸಿ'
+                    : 'Create New Passkey on This Phone',
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextButton(
+              onPressed: _busy ? null : () => context.go('/app'),
+              child: Text(
+                isKn
+                    ? 'ನಂತರ ಸೇರಿಸಿ, ಕಾರ್ಯಕ್ಷೇತ್ರ ತೆರೆಯಿರಿ'
+                    : 'Skip for Now & Open Workspace',
+                style: const TextStyle(color: ImperialNoirColors.champagneGold),
+              ),
+            ),
+          ],
         ],
       ),
     );

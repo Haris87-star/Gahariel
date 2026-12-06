@@ -29,7 +29,7 @@ import {
   verifyRecoveryCode,
 } from '../lib/crypto.js';
 import { ApiHttpError, buildAuditInsert, executeAtomicBatch, requireDb } from '../lib/d1.js';
-import { resolveWebAuthnConfig } from '../lib/webauthn.js';
+import { resolveExpectedOrigins, resolveWebAuthnConfig } from '../lib/webauthn.js';
 import {
   checkRateLimit,
   loadSessionContext,
@@ -311,7 +311,7 @@ export function createAuthRoutes(): Hono<AppEnv> {
     const verification = await verifyRegistrationResponse({
       response: body.credential as unknown as RegistrationResponseJSON,
       expectedChallenge: challengeRow.challenge,
-      expectedOrigin: challengeRow.expected_origin,
+      expectedOrigin: resolveExpectedOrigins(challengeRow.expected_origin, c.env),
       expectedRPID: challengeRow.expected_rp_id,
       requireUserVerification: true,
     });
@@ -605,7 +605,7 @@ export function createAuthRoutes(): Hono<AppEnv> {
     const verification = await verifyRegistrationResponse({
       response: body.credential as unknown as RegistrationResponseJSON,
       expectedChallenge: challengeRow.challenge,
-      expectedOrigin: challengeRow.expected_origin,
+      expectedOrigin: resolveExpectedOrigins(challengeRow.expected_origin, c.env),
       expectedRPID: challengeRow.expected_rp_id,
       requireUserVerification: false,
     });
@@ -997,7 +997,7 @@ export function createAuthRoutes(): Hono<AppEnv> {
     const verification = await verifyAuthenticationResponse({
       response: authResponse,
       expectedChallenge: challengeRow.challenge,
-      expectedOrigin: challengeRow.expected_origin,
+      expectedOrigin: resolveExpectedOrigins(challengeRow.expected_origin, c.env),
       expectedRPID: challengeRow.expected_rp_id,
       requireUserVerification: credRow.is_platform_admin === 1,
       credential: {
@@ -1188,7 +1188,7 @@ export function createAuthRoutes(): Hono<AppEnv> {
     const verification = await verifyAuthenticationResponse({
       response: authResponse,
       expectedChallenge: challengeRow.challenge,
-      expectedOrigin: challengeRow.expected_origin,
+      expectedOrigin: resolveExpectedOrigins(challengeRow.expected_origin, c.env),
       expectedRPID: challengeRow.expected_rp_id,
       requireUserVerification: true,
       credential: {
@@ -1478,7 +1478,7 @@ export function createAuthRoutes(): Hono<AppEnv> {
     const verification = await verifyRegistrationResponse({
       response: body.credential as unknown as RegistrationResponseJSON,
       expectedChallenge: challengeRow.challenge,
-      expectedOrigin: challengeRow.expected_origin,
+      expectedOrigin: resolveExpectedOrigins(challengeRow.expected_origin, c.env),
       expectedRPID: challengeRow.expected_rp_id,
       requireUserVerification: user.isPlatformAdmin,
     });

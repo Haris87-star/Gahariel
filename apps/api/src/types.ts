@@ -9,6 +9,7 @@ export interface ApiBindings {
   RP_ID?: string;
   RP_NAME?: string;
   EXPECTED_ORIGIN?: string;
+  ANDROID_APK_KEY_HASHES?: string;
   REGISTRATION_MODE?: string;
   TESTER_ACCESS_CODE_SHA256?: string;
   FOUNDER_BOOTSTRAP_TOKEN_SHA256?: string;

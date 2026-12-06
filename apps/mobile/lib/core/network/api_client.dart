@@ -52,8 +52,12 @@ class ApiClient {
   late final Dio _dio;
 
   static const _sessionCookieKey = 'gahariel_nn_session';
+  static const _sessionCookieNameKey = 'gahariel_nn_session_name';
   static const _csrfCookieKey = 'gahariel_nn_csrf';
   static const _csrfHeaderKey = 'gahariel_csrf_token';
+
+  String get _defaultSessionCookieName =>
+      baseUrl.startsWith('https://') ? '__Host-nn_session' : 'nn_session';
 
   Future<void> setCsrfToken(String token) async {
     await _storage.write(key: _csrfHeaderKey, value: token);
@@ -61,15 +65,21 @@ class ApiClient {
 
   Future<void> clearAuthStorage() async {
     await _storage.delete(key: _sessionCookieKey);
+    await _storage.delete(key: _sessionCookieNameKey);
     await _storage.delete(key: _csrfCookieKey);
     await _storage.delete(key: _csrfHeaderKey);
   }
 
   Future<String?> _buildCookieHeader() async {
     final session = await _storage.read(key: _sessionCookieKey);
+    final sessionName =
+        await _storage.read(key: _sessionCookieNameKey) ??
+        _defaultSessionCookieName;
     final csrf = await _storage.read(key: _csrfCookieKey);
     final parts = <String>[];
-    if (session != null && session.isNotEmpty) parts.add('nn_session=$session');
+    if (session != null && session.isNotEmpty) {
+      parts.add('$sessionName=$session');
+    }
     if (csrf != null && csrf.isNotEmpty) parts.add('nn_csrf=$csrf');
     return parts.isEmpty ? null : parts.join('; ');
   }
@@ -78,16 +88,20 @@ class ApiClient {
     final rawList = headers.map['set-cookie'];
     if (rawList == null) return;
     for (final raw in rawList) {
-      final sessionMatch = RegExp(r'nn_session=([^;]+)').firstMatch(raw);
+      final sessionMatch = RegExp(r'(?:^|,\s*)((?:__Host-)?nn_session)=([^;]*)')
+          .firstMatch(raw);
       if (sessionMatch != null) {
-        final val = sessionMatch.group(1) ?? '';
+        final name = sessionMatch.group(1) ?? _defaultSessionCookieName;
+        final val = sessionMatch.group(2) ?? '';
         if (val.isEmpty) {
           await _storage.delete(key: _sessionCookieKey);
+          await _storage.delete(key: _sessionCookieNameKey);
         } else {
+          await _storage.write(key: _sessionCookieNameKey, value: name);
           await _storage.write(key: _sessionCookieKey, value: val);
         }
       }
-      final csrfMatch = RegExp(r'nn_csrf=([^;]+)').firstMatch(raw);
+      final csrfMatch = RegExp(r'(?:^|,\s*)nn_csrf=([^;]*)').firstMatch(raw);
       if (csrfMatch != null) {
         final val = csrfMatch.group(1) ?? '';
         if (val.isEmpty) {
@@ -116,11 +130,20 @@ class ApiClient {
       ...?extraHeaders,
     };
 
-    final response = await _dio.request<dynamic>(
-      path,
-      data: body != null ? jsonEncode(body) : null,
-      options: Options(method: method, headers: headers),
-    );
+    final Response<dynamic> response;
+    try {
+      response = await _dio.request<dynamic>(
+        path,
+        data: body != null ? jsonEncode(body) : null,
+        options: Options(method: method, headers: headers),
+      );
+    } on DioException catch (e) {
+      throw ApiException(
+        statusCode: e.response?.statusCode ?? 0,
+        code: 'NETWORK_ERROR',
+        message: e.message ?? 'Network request failed.',
+      );
+    }
 
     await _captureSetCookie(response.headers);
 

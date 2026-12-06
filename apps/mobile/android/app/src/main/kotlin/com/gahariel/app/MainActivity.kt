@@ -1,13 +1,21 @@
 package com.gahariel.app
 
-import android.os.Bundle
 import androidx.credentials.CreatePublicKeyCredentialRequest
 import androidx.credentials.CredentialManager
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.GetPublicKeyCredentialOption
 import androidx.credentials.PublicKeyCredential
+import androidx.credentials.exceptions.CreateCredentialCancellationException
 import androidx.credentials.exceptions.CreateCredentialException
+import androidx.credentials.exceptions.CreateCredentialInterruptedException
+import androidx.credentials.exceptions.CreateCredentialProviderConfigurationException
+import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.credentials.exceptions.GetCredentialException
+import androidx.credentials.exceptions.GetCredentialInterruptedException
+import androidx.credentials.exceptions.GetCredentialProviderConfigurationException
+import androidx.credentials.exceptions.NoCredentialException
+import androidx.credentials.exceptions.publickeycredential.CreatePublicKeyCredentialDomException
+import androidx.credentials.exceptions.publickeycredential.GetPublicKeyCredentialDomException
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -46,7 +54,14 @@ class MainActivity : FlutterActivity() {
                                 )
                                 result.success(regJson)
                             } catch (e: CreateCredentialException) {
-                                result.error("PASSKEY_CREATE_FAILED", e.errorMessage?.toString() ?: e.message, null)
+                                val code = when (e) {
+                                    is CreateCredentialCancellationException -> "PASSKEY_CREATE_CANCELLED"
+                                    is CreateCredentialInterruptedException -> "PASSKEY_CREATE_INTERRUPTED"
+                                    is CreateCredentialProviderConfigurationException -> "PASSKEY_PROVIDER_UNAVAILABLE"
+                                    is CreatePublicKeyCredentialDomException -> "PASSKEY_DOMAIN_ERROR"
+                                    else -> "PASSKEY_CREATE_FAILED"
+                                }
+                                result.error(code, e.errorMessage?.toString() ?: e.message, e.type)
                             } catch (e: Exception) {
                                 result.error("PASSKEY_CREATE_ERROR", e.message, null)
                             }
@@ -74,7 +89,15 @@ class MainActivity : FlutterActivity() {
                                     result.error("UNEXPECTED_CREDENTIAL", "Expected PublicKeyCredential", null)
                                 }
                             } catch (e: GetCredentialException) {
-                                result.error("PASSKEY_GET_FAILED", e.errorMessage?.toString() ?: e.message, null)
+                                val code = when (e) {
+                                    is GetCredentialCancellationException -> "PASSKEY_CANCELLED"
+                                    is NoCredentialException -> "PASSKEY_NOT_FOUND"
+                                    is GetCredentialInterruptedException -> "PASSKEY_INTERRUPTED"
+                                    is GetCredentialProviderConfigurationException -> "PASSKEY_PROVIDER_UNAVAILABLE"
+                                    is GetPublicKeyCredentialDomException -> "PASSKEY_DOMAIN_ERROR"
+                                    else -> "PASSKEY_GET_FAILED"
+                                }
+                                result.error(code, e.errorMessage?.toString() ?: e.message, e.type)
                             } catch (e: Exception) {
                                 result.error("PASSKEY_GET_ERROR", e.message, null)
                             }

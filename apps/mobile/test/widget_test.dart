@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gahariel_mobile/core/auth/auth_error_messages.dart';
 import 'package:gahariel_mobile/core/i18n/app_strings.dart';
 import 'package:gahariel_mobile/core/network/api_client.dart';
 import 'package:gahariel_mobile/core/theme/imperial_noir_theme.dart';
@@ -110,6 +112,101 @@ void main() {
       expect(find.text('ಖರ್ಚು ದಾಖಲಿಸಿ'), findsOneWidget);
       expect(find.text('ಬಂದ ಹಣ'), findsOneWidget);
       expect(find.text('ವಾರಂಟಿ / ದೋಷ (₹0)'), findsOneWidget);
+    },
+  );
+
+  test('formatAuthError maps native passkey & API errors to user-friendly EN/KN messages', () {
+    expect(
+      formatAuthError(
+        PlatformException(code: 'PASSKEY_NOT_FOUND'),
+        AppLocale.en,
+      ),
+      contains('128-bit code'),
+    );
+    expect(
+      formatAuthError(
+        PlatformException(code: 'PASSKEY_NOT_FOUND'),
+        AppLocale.kn,
+      ),
+      contains('ರಿಕವರಿ ಕೋಡ್'),
+    );
+    expect(
+      formatAuthError(
+        PlatformException(code: 'PASSKEY_CANCELLED'),
+        AppLocale.en,
+      ),
+      isNot(contains('PlatformException')),
+    );
+    expect(
+      formatAuthError(
+        ApiException(
+          statusCode: 0,
+          code: 'NETWORK_ERROR',
+          message: 'SocketException',
+        ),
+        AppLocale.kn,
+      ),
+      contains('ಇಂಟರ್ನೆಟ್'),
+    );
+    expect(
+      formatAuthError(
+        ApiException(
+          statusCode: 401,
+          code: 'INVALID_RECOVERY_CODE',
+          message: 'invalid',
+        ),
+        AppLocale.en,
+      ),
+      contains('unused 128-bit code'),
+    );
+  });
+
+  test(
+    'formatAuthError maps native passkey & API errors to user-friendly EN/KN messages',
+    () {
+      expect(
+        formatAuthError(
+          PlatformException(code: 'PASSKEY_NOT_FOUND'),
+          AppLocale.en,
+        ),
+        contains('128-bit code'),
+      );
+      expect(
+        formatAuthError(
+          PlatformException(code: 'PASSKEY_NOT_FOUND'),
+          AppLocale.kn,
+        ),
+        contains('ರಿಕವರಿ ಕೋಡ್'),
+      );
+      expect(
+        formatAuthError(
+          PlatformException(code: 'PASSKEY_CANCELLED'),
+          AppLocale.en,
+        ),
+        isNot(contains('PlatformException')),
+      );
+      expect(
+        formatAuthError(
+          ApiException(
+            statusCode: 0,
+            code: 'NETWORK_ERROR',
+            message: 'SocketException',
+          ),
+          AppLocale.kn,
+        ),
+        contains('ಇಂಟರ್ನೆಟ್'),
+      );
+      expect(
+        formatAuthError(
+          ApiException(
+            statusCode: 401,
+            code: 'INVALID_RECOVERY_CODE',
+            message: 'invalid',
+          ),
+          AppLocale.en,
+        ),
+        contains('unused 128-bit code'),
+      );
     },
   );
 

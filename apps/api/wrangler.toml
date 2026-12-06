@@ -43,6 +43,7 @@ ALLOWED_ORIGIN = "https://nirmaan-nexus-staging.gahariel-api.workers.dev"
 RP_ID = "nirmaan-nexus-staging.gahariel-api.workers.dev"
 RP_NAME = "Gahariel"
 EXPECTED_ORIGIN = "https://nirmaan-nexus-staging.gahariel-api.workers.dev"
+ANDROID_APK_KEY_HASHES = "n1v0zm9fmZRE_hTKDKHAJF5ubEBg3VkViINkX1rM7ZI"
 REGISTRATION_MODE = "restricted"
 
 [[env.staging.d1_databases]]
@@ -66,6 +67,7 @@ ALLOWED_ORIGIN = "https://gahariel.gahariel-api.workers.dev"
 RP_ID = "gahariel.gahariel-api.workers.dev"
 RP_NAME = "Gahariel"
 EXPECTED_ORIGIN = "https://gahariel.gahariel-api.workers.dev"
+ANDROID_APK_KEY_HASHES = "n1v0zm9fmZRE_hTKDKHAJF5ubEBg3VkViINkX1rM7ZI"
 REGISTRATION_MODE = "restricted"
 
 [[env.gahariel.d1_databases]]

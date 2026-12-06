@@ -161,6 +161,31 @@ class AuthController extends StateNotifier<AuthSessionState> {
       body: {'email': email.trim(), 'recoveryCode': recoveryCode.trim()},
     );
     await refreshSession();
+    if (!state.isAuthenticated) {
+      throw ApiException(
+        statusCode: 401,
+        code: 'UNAUTHENTICATED',
+        message: 'Recovery verified, but session could not be established.',
+      );
+    }
+  }
+
+  Future<void> enrollPasskeyAfterRecovery({
+    String friendlyName = 'Android Device Passkey',
+  }) async {
+    final opt = await _api.post('/api/v1/auth/passkeys/add/options', body: {});
+    final challengeId = opt['challengeId'] as String;
+    final options = opt['options'] as Map<String, dynamic>;
+    final attestation = await _cred.createPasskey(options);
+    await _api.post(
+      '/api/v1/auth/passkeys/add/verify',
+      body: {
+        'challengeId': challengeId,
+        'credential': attestation,
+        'friendlyName': friendlyName,
+      },
+    );
+    await refreshSession();
   }
 
   Future<void> switchWorkspace(String tenantId) async {
