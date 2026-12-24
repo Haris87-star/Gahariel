@@ -21,8 +21,26 @@ class SyncService {
   final ApiClient api;
   final LocalDb localDb;
 
-  Future<Set<String>> _fetchExistingMutationIds() async {
+  Future<Set<String>> _fetchExistingMutationIds(
+    List<String> candidateIds,
+  ) async {
     final ids = <String>{};
+    if (candidateIds.isEmpty) return ids;
+    try {
+      final resp = await api.post(
+        '/api/v1/sync/reconcile',
+        body: {'clientMutationIds': candidateIds.take(100).toList()},
+      );
+      final rec = resp['reconciledIds'];
+      if (rec is List) {
+        for (final r in rec) {
+          if (r != null) ids.add(r.toString());
+        }
+      }
+      return ids;
+    } catch (_) {
+      // Fallback for older API builds before /sync/reconcile
+    }
     for (final endpoint in const [
       '/api/v1/expenses?limit=50',
       '/api/v1/payments?limit=50',
@@ -65,7 +83,9 @@ class SyncService {
     }
 
     // 1. Reconcile pending outbox items against live server records first.
-    final serverMutationIds = await _fetchExistingMutationIds();
+    final serverMutationIds = await _fetchExistingMutationIds(
+      allItems.map((e) => e.clientMutationId).toList(),
+    );
     var reconciledCount = 0;
     var failedCount = 0;
     final errors = <String>[];

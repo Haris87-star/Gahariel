@@ -230,7 +230,7 @@ class _GenericRoleWorkspaceScreenState
               '${projects.length} ${isKn ? 'ಸೈಟ್‌ಗಳು ಲಭ್ಯವಿವೆ' : 'assigned sites available'}',
             ),
             trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-            onTap: () => context.go('/contractor'),
+            onTap: () => context.go('/app/contractor'),
           ),
         ),
       );
@@ -243,7 +243,7 @@ class _GenericRoleWorkspaceScreenState
                 '${p['code'] ?? ''} · ${humanizeStatus(p['status'] as String? ?? 'active', locale)}',
               ),
               trailing: const Icon(Icons.chevron_right),
-              onTap: () => context.go('/contractor/projects/${p['id']}'),
+              onTap: () => context.go('/app/contractor/projects/${p['id']}'),
             ),
           ),
         );
@@ -288,7 +288,7 @@ class _GenericRoleWorkspaceScreenState
         Padding(
           padding: const EdgeInsets.only(top: 8),
           child: ElevatedButton.icon(
-            onPressed: () => context.go('/contractor'),
+            onPressed: () => context.go('/app/contractor'),
             icon: const Icon(Icons.account_balance_wallet_outlined),
             label: Text(
               isKn ? 'ಲೆಡ್ಜರ್ ಮತ್ತು ರಫ್ತು ತೆರೆಯಿರಿ' : 'Open Ledgers & Exports',

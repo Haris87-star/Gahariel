@@ -673,5 +673,66 @@ describe('Mobile-to-Web API Parity, Cross-Platform Persistence & Local Load Benc
       expect(vJson.data.draft.parsedIntent.intentType).toBe('record_expense');
       expect(vJson.data.draft.parsedIntent.amountPaise).toBe(expectedPaise);
     }
+
+    // 7. /api/v1/sync/reconcile & cross-endpoint idempotency guard
+    const recCmid = `mob_reconcile_exp_${Date.now()}`;
+    const onlineExp = await api('POST', '/api/v1/expenses', {
+      cookie: contractor.cookie,
+      csrf: contractor.csrf,
+      body: {
+        projectId: contractor.projectId,
+        expenseScope: 'project',
+        category: 'sand',
+        description: 'River sand pre-online',
+        paymentMethod: 'cash',
+        amountPaise: 300000,
+        taxPaise: 0,
+        expenseDate: today,
+        paymentState: 'paid',
+        confirmedByUser: true,
+        clientMutationId: recCmid,
+      },
+    });
+    expect(onlineExp.status).toBe(201);
+
+    const recRes = await api('POST', '/api/v1/sync/reconcile', {
+      cookie: contractor.cookie,
+      csrf: contractor.csrf,
+      body: {
+        clientMutationIds: [recCmid, 'non_existent_cmid_99999'],
+      },
+    });
+    expect(recRes.status).toBe(200);
+    const recJson: { data: { reconciledIds: string[] } } = await recRes.json();
+    expect(recJson.data.reconciledIds).toContain(recCmid);
+    expect(recJson.data.reconciledIds).not.toContain('non_existent_cmid_99999');
+
+    // Replaying the online mutation via /api/v1/sync/batch deduplicates without double posting
+    const replayRes = await api('POST', '/api/v1/sync/batch', {
+      cookie: contractor.cookie,
+      csrf: contractor.csrf,
+      body: {
+        items: [
+          {
+            clientMutationId: recCmid,
+            projectId: contractor.projectId,
+            operation: 'expense_create',
+            schemaVersion: 1,
+            businessDate: today,
+            confirmedByUser: true,
+            payload: {
+              category: 'sand',
+              amountPaise: 300000,
+              description: 'River sand pre-online',
+            },
+          },
+        ],
+      },
+    });
+    expect(replayRes.status).toBe(200);
+    const replayJson: { data: { results: Array<{ deduplicated: boolean; status: string }> } } =
+      await replayRes.json();
+    expect(replayJson.data.results[0]?.status).toBe('synced');
+    expect(replayJson.data.results[0]?.deduplicated).toBe(true);
   });
 });

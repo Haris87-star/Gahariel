@@ -149,7 +149,9 @@ class _SuppliersSheetState extends ConsumerState<SuppliersSheet> {
       return;
     }
 
-    String projectId = defaultProj['id'] as String;
+    String? projectId = widget.projects.length == 1
+        ? widget.projects.first['id'] as String?
+        : null;
     final descCtrl = TextEditingController();
     final totalCtrl = TextEditingController();
     final paidCtrl = TextEditingController(text: '0');
@@ -171,6 +173,9 @@ class _SuppliersSheetState extends ConsumerState<SuppliersSheet> {
                   decoration: InputDecoration(
                     labelText: isKn ? 'ಸೈಟ್' : 'Site',
                   ),
+                  hint: Text(
+                    isKn ? 'ಸೈಟ್ ಆಯ್ಕೆಮಾಡಿ...' : 'Select Target Site...',
+                  ),
                   items: widget.projects
                       .map(
                         (p) => DropdownMenuItem(
@@ -179,9 +184,7 @@ class _SuppliersSheetState extends ConsumerState<SuppliersSheet> {
                         ),
                       )
                       .toList(),
-                  onChanged: (v) {
-                    if (v != null) setDlgState(() => projectId = v);
-                  },
+                  onChanged: (v) => setDlgState(() => projectId = v),
                 ),
                 const SizedBox(height: 10),
                 TextField(
@@ -224,7 +227,8 @@ class _SuppliersSheetState extends ConsumerState<SuppliersSheet> {
         ),
       ),
     );
-    if (ok != true) return;
+    if (ok != true || projectId == null || projectId!.isEmpty) return;
+    final selectedProjectId = projectId!;
     final totalRupees = int.tryParse(totalCtrl.text.trim()) ?? 0;
     final paidRupees = int.tryParse(paidCtrl.text.trim()) ?? 0;
     if (totalRupees <= 0) return;
@@ -236,7 +240,7 @@ class _SuppliersSheetState extends ConsumerState<SuppliersSheet> {
           .post(
             '/api/v1/suppliers/purchases',
             body: {
-              'projectId': projectId,
+              'projectId': selectedProjectId,
               'supplierId': supplier['id'],
               'purchaseDate': today,
               'totalAmountPaise': totalRupees * 100,

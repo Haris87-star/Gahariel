@@ -83,7 +83,9 @@ class _QuotesScopeLockScreenState extends ConsumerState<QuotesScopeLockScreen> {
       );
       return;
     }
-    String projectId = defaultProj['id'] as String;
+    String? projectId = _projects.length == 1
+        ? _projects.first['id'] as String?
+        : null;
     final workCtrl = TextEditingController();
     final itemCtrl = TextEditingController();
     final rateCtrl = TextEditingController();
@@ -103,6 +105,9 @@ class _QuotesScopeLockScreenState extends ConsumerState<QuotesScopeLockScreen> {
                   decoration: InputDecoration(
                     labelText: isKn ? 'ಸೈಟ್' : 'Site',
                   ),
+                  hint: Text(
+                    isKn ? 'ಸೈಟ್ ಆಯ್ಕೆಮಾಡಿ...' : 'Select Target Site...',
+                  ),
                   items: _projects
                       .map(
                         (p) => DropdownMenuItem(
@@ -111,9 +116,7 @@ class _QuotesScopeLockScreenState extends ConsumerState<QuotesScopeLockScreen> {
                         ),
                       )
                       .toList(),
-                  onChanged: (v) {
-                    if (v != null) setDlgState(() => projectId = v);
-                  },
+                  onChanged: (v) => setDlgState(() => projectId = v),
                 ),
                 const SizedBox(height: 10),
                 TextField(
@@ -153,7 +156,8 @@ class _QuotesScopeLockScreenState extends ConsumerState<QuotesScopeLockScreen> {
         ),
       ),
     );
-    if (ok != true) return;
+    if (ok != true || projectId == null || projectId!.isEmpty) return;
+    final selectedProjectId = projectId!;
     final rupees = int.tryParse(rateCtrl.text.trim()) ?? 0;
     if (rupees <= 0 || workCtrl.text.trim().length < 3) return;
 
@@ -161,7 +165,7 @@ class _QuotesScopeLockScreenState extends ConsumerState<QuotesScopeLockScreen> {
       await ref
           .read(apiClientProvider)
           .post(
-            '/api/v1/projects/$projectId/quotations',
+            '/api/v1/projects/$selectedProjectId/quotations',
             body: {
               'workDescription': workCtrl.text.trim(),
               'items': [
@@ -209,7 +213,9 @@ class _QuotesScopeLockScreenState extends ConsumerState<QuotesScopeLockScreen> {
     final isKn = ref.read(localeProvider) == AppLocale.kn;
     final defaultProj = pickDefaultProject(_projects);
     if (defaultProj == null) return;
-    String projectId = defaultProj['id'] as String;
+    String? projectId = _projects.length == 1
+        ? _projects.first['id'] as String?
+        : null;
     final titleCtrl = TextEditingController();
     final scopeCtrl = TextEditingController();
     final amtCtrl = TextEditingController();
@@ -229,6 +235,9 @@ class _QuotesScopeLockScreenState extends ConsumerState<QuotesScopeLockScreen> {
                   decoration: InputDecoration(
                     labelText: isKn ? 'ಸೈಟ್' : 'Site',
                   ),
+                  hint: Text(
+                    isKn ? 'ಸೈಟ್ ಆಯ್ಕೆಮಾಡಿ...' : 'Select Target Site...',
+                  ),
                   items: _projects
                       .map(
                         (p) => DropdownMenuItem(
@@ -237,9 +246,7 @@ class _QuotesScopeLockScreenState extends ConsumerState<QuotesScopeLockScreen> {
                         ),
                       )
                       .toList(),
-                  onChanged: (v) {
-                    if (v != null) setDlgState(() => projectId = v);
-                  },
+                  onChanged: (v) => setDlgState(() => projectId = v),
                 ),
                 const SizedBox(height: 10),
                 TextField(
@@ -279,7 +286,8 @@ class _QuotesScopeLockScreenState extends ConsumerState<QuotesScopeLockScreen> {
         ),
       ),
     );
-    if (ok != true) return;
+    if (ok != true || projectId == null || projectId!.isEmpty) return;
+    final selectedProjectId = projectId!;
     final rupees = int.tryParse(amtCtrl.text.trim()) ?? 0;
     if (titleCtrl.text.trim().length < 3 || scopeCtrl.text.trim().length < 5) {
       return;
@@ -289,7 +297,7 @@ class _QuotesScopeLockScreenState extends ConsumerState<QuotesScopeLockScreen> {
       await ref
           .read(apiClientProvider)
           .post(
-            '/api/v1/projects/$projectId/contracts',
+            '/api/v1/projects/$selectedProjectId/contracts',
             body: {
               'title': titleCtrl.text.trim(),
               'scopeSummary': scopeCtrl.text.trim(),

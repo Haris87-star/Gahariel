@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { z } from 'zod';
 import {
   allocateOldestOutstandingFirst,
   assertSafePaise,
@@ -64,6 +65,42 @@ export interface SyncBatchItemResult {
 
 export function createPhase9SyncRoutes(): Hono<AppEnv> {
   const router = new Hono<AppEnv>();
+
+  const reconcileSchema = z.object({
+    clientMutationIds: z.array(z.string().trim().min(8).max(128)).min(1).max(100),
+  });
+
+  router.post(
+    '/sync/reconcile',
+    requireAuth,
+    requireCsrf,
+    requireTenantRole(SYNC_ALLOWED_ROLES),
+    async (c) => {
+      c.header('Cache-Control', 'no-store, private');
+      const db = requireDb(c.env?.DB);
+      const user = c.get('user')!;
+      const active = c.get('activeMembership')!;
+      const body = await parseValidatedJson(c, reconcileSchema);
+      const placeholders = body.clientMutationIds.map((_, idx) => `?${idx + 3}`).join(', ');
+      const rows = await db
+        .prepare(
+          `SELECT DISTINCT client_mutation_id
+           FROM idempotency_keys
+           WHERE tenant_id = ?1 AND user_id = ?2
+             AND response_status BETWEEN 200 AND 299
+             AND client_mutation_id IN (${placeholders})`,
+        )
+        .bind(active.tenantId, user.id, ...body.clientMutationIds)
+        .all<{ client_mutation_id: string }>();
+      return c.json({
+        ok: true,
+        request_id: c.get('requestId'),
+        data: {
+          reconciledIds: (rows.results ?? []).map((r) => r.client_mutation_id),
+        },
+      });
+    },
+  );
 
   router.post(
     '/sync/batch',
@@ -172,6 +209,52 @@ export function createPhase9SyncRoutes(): Hono<AppEnv> {
               deduplicated: true,
               errorCode: null,
               message: 'Already synced on server.',
+            });
+            continue;
+          }
+
+          // Cross-endpoint idempotency check: prevent duplicate ledger rows when an online mutation
+          // with the same clientMutationId is later replayed from a legacy SQLite outbox.
+          const priorDirect = await db
+            .prepare(
+              `SELECT response_body_json FROM idempotency_keys
+               WHERE tenant_id = ?1 AND user_id = ?2 AND client_mutation_id = ?3
+                 AND response_status BETWEEN 200 AND 299
+               LIMIT 1`,
+            )
+            .bind(active.tenantId, user.id, item.clientMutationId)
+            .first<{ response_body_json: string }>();
+          if (priorDirect) {
+            let priorId: string | null = null;
+            try {
+              const parsed = JSON.parse(priorDirect.response_body_json) as {
+                data?: {
+                  id?: string;
+                  serverId?: string;
+                  expense?: { id?: string };
+                  payment?: { id?: string };
+                  attendance?: { id?: string };
+                };
+              };
+              priorId =
+                parsed.data?.serverId ??
+                parsed.data?.id ??
+                parsed.data?.expense?.id ??
+                parsed.data?.payment?.id ??
+                parsed.data?.attendance?.id ??
+                null;
+            } catch {
+              // ignore non-JSON fallback
+            }
+            succeededIds.add(item.clientMutationId);
+            results.push({
+              clientMutationId: item.clientMutationId,
+              operation: item.operation,
+              status: 'synced',
+              serverId: priorId,
+              deduplicated: true,
+              errorCode: null,
+              message: 'Reconciled with existing server record.',
             });
             continue;
           }

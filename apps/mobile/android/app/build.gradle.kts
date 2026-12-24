@@ -25,8 +25,8 @@ android {
         applicationId = "com.gahariel.app"
         minSdk = 24
         targetSdk = 35
-        versionCode = 1206
-        versionName = "0.12.6-mobile-beta"
+        versionCode = 1207
+        versionName = "0.12.7-mobile-beta"
     }
 
     signingConfigs {
@@ -41,6 +41,9 @@ android {
     }
 
     buildTypes {
+        debug {
+            applicationIdSuffix = ".qa"
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -5,7 +7,58 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 
 import 'package:gahariel_mobile/core/network/api_client.dart';
+import 'package:gahariel_mobile/core/storage/local_db.dart';
+import 'package:gahariel_mobile/core/sync/sync_service.dart';
+import 'package:gahariel_mobile/features/contractor/simple_mode_screen.dart';
 import 'package:gahariel_mobile/main.dart';
+
+int _qaPointerId = 50;
+
+Future<void> _tapClean(
+  WidgetTester tester,
+  Finder finder, {
+  bool useLast = false,
+}) async {
+  final target = useLast ? finder.last : finder.first;
+  await tester.ensureVisible(target);
+  await tester.pump();
+  await tester.tapAt(tester.getCenter(target), pointer: _qaPointerId++);
+  await tester.pumpAndSettle(const Duration(milliseconds: 300));
+}
+
+Future<void> _selectSiteIfPrompted(WidgetTester tester, String siteName) async {
+  for (final hint in const [
+    'Select Target Site...',
+    'Select Target Site',
+    'ಸೈಟ್ ಆಯ್ಕೆಮಾಡಿ...',
+    'ಗುರಿ ಸೈಟ್ ಆಯ್ಕೆಮಾಡಿ',
+  ]) {
+    final f = find.text(hint);
+    if (f.evaluate().isNotEmpty) {
+      await _tapClean(tester, f);
+      await tester.pumpAndSettle(const Duration(milliseconds: 300));
+      await _tapClean(tester, find.text(siteName), useLast: true);
+      await tester.pumpAndSettle(const Duration(milliseconds: 300));
+      return;
+    }
+  }
+}
+
+Future<void> _pumpUntilFound(
+  WidgetTester tester,
+  Finder finder, {
+  Duration timeout = const Duration(seconds: 15),
+}) async {
+  final end = DateTime.now().add(timeout);
+  while (DateTime.now().isBefore(end)) {
+    await tester.pump(const Duration(milliseconds: 250));
+    if (finder.evaluate().isNotEmpty) {
+      await tester.pumpAndSettle(const Duration(milliseconds: 300));
+      return;
+    }
+  }
+  await tester.pumpAndSettle();
+}
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -18,9 +71,13 @@ void main() {
     'GAHARIEL_TEST_CSRF',
     defaultValue: '',
   );
+  const rolesJsonRaw = String.fromEnvironment(
+    'GAHARIEL_TEST_ROLES_JSON',
+    defaultValue: '{}',
+  );
 
   testWidgets(
-    'Android Live Integration: HTTPS connectivity, GH Login/Register/Recover screens, and authenticated E2E isolated test-business flows',
+    'Vivo V2348 Physical Android E2E: live HTTPS, Sites, Clients, Workers/27-Trades, Attendance/Overtime, Expenses, Payments, Suppliers, Quotes, SmartContracts, VoiceOS, Offline Sync & 8-Role Boundaries',
     (tester) async {
       const storage = FlutterSecureStorage();
       await storage.deleteAll();
@@ -30,14 +87,16 @@ void main() {
         baseUrl: AppEnvironment.defaultBaseUrl,
       );
 
-      // 1. Live HTTPS health & version from Android device to deployed Cloudflare Worker
+      // 1. Live HTTPS health & version from physical Android device to deployed Cloudflare Worker
       final health = await api.get('/api/v1/health');
       expect(health['status'], 'ok');
       final version = await api.get('/api/v1/version');
-      expect(version['app'], isNotNull);
-      debugPrint('[E2E] Live backend OK: ${AppEnvironment.defaultBaseUrl}');
+      expect(version['service'], 'gahariel-api');
+      debugPrint(
+        '[ANDROID-E2E] Live Cloudflare health=${health['status']} service=${version['service']} version=${version['version']}',
+      );
 
-      // 2. Boot standalone GaharielApp and verify GH logo + EN/KN toggle on LoginScreen
+      // 2. Unauthenticated boot -> verify GH monogram + Kannada & English LoginScreen
       await tester.pumpWidget(const ProviderScope(child: GaharielApp()));
       await tester.pumpAndSettle(const Duration(seconds: 2));
       expect(find.byType(Image), findsWidgets);
@@ -45,119 +104,446 @@ void main() {
 
       final enBtn = find.text('EN');
       if (enBtn.evaluate().isNotEmpty) {
-        await tester.tap(enBtn.first);
-        await tester.pumpAndSettle();
+        await _tapClean(tester, enBtn);
         expect(find.text('Sign in with Passkey'), findsOneWidget);
       }
 
-      // 3. Require isolated authorized test-business session for live mutating E2E
       if (testSession.isEmpty) {
         fail(
-          'GAHARIEL_TEST_SESSION --dart-define is required to run authenticated Android E2E against an isolated test business on ${AppEnvironment.defaultBaseUrl}.',
+          'GAHARIEL_TEST_SESSION must be supplied via --dart-define-from-file for live E2E.',
         );
       }
 
       await storage.write(
         key: 'gahariel_nn_session_name',
-        value: AppEnvironment.defaultBaseUrl.startsWith('https://')
-            ? '__Host-nn_session'
-            : 'nn_session',
+        value: '__Host-nn_session',
       );
       await storage.write(key: 'gahariel_nn_session', value: testSession);
       if (testCsrf.isNotEmpty) {
         await api.setCsrfToken(testCsrf);
       }
 
-      // Verify /api/v1/auth/me works on real device against deployed backend
       final me = await api.get('/api/v1/auth/me');
-      expect(me['user'], isNotNull);
+      final user = me['user'] as Map<String, dynamic>?;
       final membership = me['activeMembership'] as Map<String, dynamic>?;
-      expect(membership, isNotNull);
+      expect(user, isNotNull);
+      expect(membership?['roleCode'], 'contractor_owner');
+      final tenantId = membership?['tenantId'] as String;
+      final userId = user?['id'] as String;
       debugPrint(
-        '[E2E] Authenticated isolated tenant: ${membership?['tenantName']} (${membership?['roleCode']})',
+        '[ANDROID-E2E] Authenticated isolated tenant=$tenantId role=${membership?['roleCode']}',
       );
 
-      // Boot full authenticated app and interact with ContractorWorkspaceScreen tabs
-      await tester.pumpWidget(const ProviderScope(child: GaharielApp()));
-      await tester.pumpAndSettle(const Duration(seconds: 3));
+      // 3. Boot authenticated GaharielApp with UniqueKey -> lands on WorkspaceHubScreen (/app) -> open ContractorWorkspaceScreen
+      await tester.pumpWidget(
+        ProviderScope(key: UniqueKey(), child: const GaharielApp()),
+      );
+      await _pumpUntilFound(tester, find.byIcon(Icons.engineering));
 
-      final tag = DateTime.now().millisecondsSinceEpoch.toString().substring(7);
-
-      // 4. Switch language to EN if still KN for deterministic button finding
+      // Switch to EN for deterministic widget automation
       final enToggle = find.text('EN');
       if (enToggle.evaluate().isNotEmpty) {
-        await tester.tap(enToggle.first);
-        await tester.pumpAndSettle();
+        await _tapClean(tester, enToggle);
       }
 
-      // 5. Real Flutter interaction: New Site creation & verify GET /api/v1/projects persistence
-      await tester.tap(find.text('New Site').first);
-      await tester.pumpAndSettle();
+      await _pumpUntilFound(tester, find.text('Open Authorized Workspace'));
+      await _tapClean(tester, find.text('Open Authorized Workspace'));
+      await _pumpUntilFound(tester, find.text('Sites'));
+      expect(find.byType(NavigationBar), findsOneWidget);
+
+      await _tapClean(tester, find.byTooltip('Switch Theme'));
+      await _tapClean(tester, find.byTooltip('Switch Theme'));
+
+      final tag = DateTime.now().millisecondsSinceEpoch.toString().substring(7);
+      final siteName = 'QA Villa $tag';
+      final siteCode = 'QAV-$tag';
+
+      // 4. Create Construction Site via real UI dialog
+      await _tapClean(tester, find.text('New Site'));
+      await _pumpUntilFound(tester, find.byType(AlertDialog));
       final siteFields = find.descendant(
         of: find.byType(AlertDialog),
         matching: find.byType(TextField),
       );
-      await tester.enterText(siteFields.at(0), 'E2E-$tag');
-      await tester.enterText(siteFields.at(1), 'Android E2E Site $tag');
-      await tester.enterText(siteFields.at(2), 'Whitefield Main Road');
-      await tester.tap(find.text('Create Site'));
-      await tester.pumpAndSettle(const Duration(seconds: 3));
-      expect(find.text('Android E2E Site $tag'), findsWidgets);
+      await tester.enterText(siteFields.at(0), siteCode);
+      await tester.enterText(siteFields.at(1), siteName);
+      await tester.enterText(siteFields.at(2), '42 Whitefield Main Road');
+      await _tapClean(tester, find.text('Create Site'));
+      await _pumpUntilFound(tester, find.text(siteName));
+      expect(find.text(siteName), findsWidgets);
 
-      // 6. Real Flutter interaction: Clients tab -> Add Client
-      await tester.tap(find.text('Clients'));
-      await tester.pumpAndSettle(const Duration(seconds: 2));
-      await tester.tap(find.text('Add Client'));
-      await tester.pumpAndSettle();
+      final projListResp = await api.get('/api/v1/projects');
+      final projList = (projListResp['projects'] as List<dynamic>)
+          .whereType<Map<String, dynamic>>()
+          .toList();
+      final createdProj = projList.firstWhere((p) => p['name'] == siteName);
+      final projectId = createdProj['id'] as String;
+      debugPrint('[ANDROID-E2E] Site persisted in D1 id=$projectId');
+
+      // 5. Clients Tab -> Add Client via real UI
+      await _tapClean(tester, find.text('Clients'));
+      await _pumpUntilFound(tester, find.text('Add Client'));
+      await _tapClean(tester, find.text('Add Client'));
+      await _pumpUntilFound(tester, find.byType(AlertDialog));
       final clientFields = find.descendant(
         of: find.byType(AlertDialog),
         matching: find.byType(TextField),
       );
-      await tester.enterText(clientFields.at(0), 'E2E Client $tag');
+      final clientName = 'Kiran QA $tag';
+      await tester.enterText(clientFields.at(0), clientName);
       await tester.enterText(clientFields.at(1), '+919845000123');
-      await tester.tap(find.text('Save'));
-      await tester.pumpAndSettle(const Duration(seconds: 2));
-      expect(find.text('E2E Client $tag'), findsWidgets);
+      await _tapClean(tester, find.text('Save'));
+      await _pumpUntilFound(tester, find.text(clientName));
+      expect(find.text(clientName), findsWidgets);
+      debugPrint('[ANDROID-E2E] Client persisted in D1');
 
-      // 7. Real Flutter interaction: Labour tab -> Add Worker -> Mark Attendance
-      await tester.tap(find.text('Labour'));
-      await tester.pumpAndSettle(const Duration(seconds: 2));
-      await tester.tap(find.text('Add Worker').first);
-      await tester.pumpAndSettle();
+      // 6. Labour Tab -> Add Worker + Mark Attendance (Overtime 1.5x -> ₹1,500 on ₹1,000 rate)
+      await _tapClean(tester, find.text('Labour'));
+      await _pumpUntilFound(tester, find.text('Add Worker'));
+      await _tapClean(tester, find.text('Add Worker'));
+      await _pumpUntilFound(tester, find.text('Save Worker'));
       final workerFields = find.descendant(
         of: find.byType(BottomSheet),
         matching: find.byType(TextField),
       );
-      await tester.enterText(workerFields.at(0), 'Ramesh E2E $tag');
+      final workerName = 'Mahesh QA $tag';
+      await tester.enterText(workerFields.at(0), workerName);
       await tester.enterText(workerFields.at(1), '+919845000456');
-      await tester.tap(find.textContaining('Save').first);
+      await tester.enterText(workerFields.at(2), '1000');
+      await _tapClean(tester, find.text('Save Worker'));
       await tester.pumpAndSettle(const Duration(seconds: 2));
-      expect(find.text('Ramesh E2E $tag'), findsWidgets);
+      final workersCheck = await api.get('/api/v1/workers');
+      final workersRows = (workersCheck['workers'] as List<dynamic>)
+          .whereType<Map<String, dynamic>>()
+          .toList();
+      expect(workersRows.any((w) => w['displayName'] == workerName), isTrue);
+      debugPrint('[ANDROID-E2E] Worker persisted in D1');
 
-      // Open AttendanceSheet and mark Present (1.0x) or Overtime (1.5x)
-      final attBtn = find.text('Mark Attendance & Daily Wages');
-      if (attBtn.evaluate().isNotEmpty) {
-        await tester.tap(attBtn.first);
-        await tester.pumpAndSettle(const Duration(seconds: 2));
-        await tester.tap(find.text('Overtime (1.5x)'));
-        await tester.pumpAndSettle();
-        final saveAtt = find.textContaining('Record Attendance');
-        if (saveAtt.evaluate().isNotEmpty) {
-          await tester.tap(saveAtt.first);
-          await tester.pumpAndSettle(const Duration(seconds: 2));
+      // Mark Attendance & Overtime 1.5x
+      await _tapClean(tester, find.text('Mark Attendance & Daily Wages'));
+      await _pumpUntilFound(
+        tester,
+        find.text('Worker Attendance & Daily Wages'),
+      );
+      await _selectSiteIfPrompted(tester, siteName);
+      expect(find.text('Overtime (1.5x)'), findsOneWidget);
+      await _tapClean(tester, find.text('Overtime (1.5x)'));
+      expect(find.textContaining('₹1,500'), findsWidgets);
+      await _tapClean(tester, find.text('Record Attendance'));
+      await _pumpUntilFound(tester, find.text('Attendance recorded'));
+      final attCheck = await api.get('/api/v1/attendance?projectId=$projectId');
+      final attRows = (attCheck['attendance'] as List<dynamic>)
+          .whereType<Map<String, dynamic>>()
+          .toList();
+      expect(attRows.any((r) => r['wageAccruedPaise'] == 150000), isTrue);
+      debugPrint(
+        '[ANDROID-E2E] Attendance Overtime 1.5x persisted wageAccruedPaise=150000',
+      );
+      Navigator.of(tester.element(find.text('Worker Attendance & Daily Wages')))
+          .pop();
+      await tester.pumpAndSettle();
+
+      // 7. Money Tab -> Record Expense (Cement ₹5,000) & Customer Payment (₹25,000)
+      await _tapClean(tester, find.text('Money'));
+      await _pumpUntilFound(tester, find.text('Expense'));
+
+      await _tapClean(tester, find.text('Expense'));
+      await _pumpUntilFound(tester, find.byType(AlertDialog));
+      await _selectSiteIfPrompted(tester, siteName);
+      final expFields = find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(TextField),
+      );
+      await tester.enterText(expFields.at(0), 'UltraTech Cement 10 bags');
+      await tester.enterText(expFields.at(1), '5000');
+      await _tapClean(tester, find.text('Save'));
+      await _pumpUntilFound(tester, find.text('Expense recorded'));
+
+      await _tapClean(tester, find.text('Payment'));
+      await _pumpUntilFound(tester, find.byType(AlertDialog));
+      await _selectSiteIfPrompted(tester, siteName);
+      final payFields = find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(TextField),
+      );
+      await tester.enterText(payFields.at(0), '25000');
+      await _tapClean(tester, find.text('Save'));
+      await _pumpUntilFound(tester, find.text('Customer payment recorded'));
+
+      // Verify Saturday Weekly Accounts totals reflect ₹25,000 inflow & ₹5,000 outflow
+      final satResp = await api.get('/api/v1/accounts/saturday-summary');
+      final stmt = satResp['statement'] as Map<String, dynamic>;
+      expect(
+        (stmt['customerInflowPaise'] as num).toInt(),
+        greaterThanOrEqualTo(2500000),
+      );
+      expect(
+        (stmt['totalConstructionCashOutflowPaise'] as num).toInt(),
+        greaterThanOrEqualTo(500000),
+      );
+      debugPrint(
+        '[ANDROID-E2E] Saturday Accounts persisted: inflow=${stmt['customerInflowPaise']} outflow=${stmt['totalConstructionCashOutflowPaise']}',
+      );
+
+      // 8. Suppliers & Credit Ledger UI -> Add Supplier -> Record Purchase
+      await _tapClean(tester, find.text('Suppliers & Credit Ledger'));
+      await _pumpUntilFound(tester, find.text('Add'));
+      await _tapClean(tester, find.text('Add'));
+      await _pumpUntilFound(tester, find.byType(AlertDialog));
+      final supFields = find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(TextField),
+      );
+      final supName = 'Sri Sai Traders $tag';
+      await tester.enterText(supFields.at(0), supName);
+      await tester.enterText(supFields.at(1), '+919845099887');
+      await _tapClean(tester, find.text('Save'));
+      await _pumpUntilFound(tester, find.text(supName));
+      expect(find.text(supName), findsOneWidget);
+      await _tapClean(tester, find.text('Record Purchase'));
+      await _pumpUntilFound(tester, find.byType(AlertDialog));
+      await _selectSiteIfPrompted(tester, siteName);
+      final purFields = find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(TextField),
+      );
+      await tester.enterText(purFields.at(0), 'Bricks 2000 nos');
+      await tester.enterText(purFields.at(1), '5000');
+      await tester.enterText(purFields.at(2), '1000');
+      await _tapClean(tester, find.text('Record'));
+      await _pumpUntilFound(tester, find.textContaining('4,000'));
+      await _tapClean(tester, find.text('Pay'));
+      await _pumpUntilFound(tester, find.byType(AlertDialog));
+      final spayFields = find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(TextField),
+      );
+      await tester.enterText(spayFields.at(0), '1500');
+      await _tapClean(tester, find.text('Pay'), useLast: true);
+      await _pumpUntilFound(tester, find.textContaining('2,500'));
+      debugPrint(
+        '[ANDROID-E2E] Supplier credit purchase (₹5k-₹1k=₹4k) + settlement (₹1.5k -> ₹2.5k due) persisted',
+      );
+      Navigator.of(tester.element(find.text(supName))).pop();
+      await tester.pumpAndSettle();
+
+      // 9. Quotations & SmartContracts UI -> Create Quotation (lump_sum) & Send + Create SmartContract & Issue
+      await _tapClean(tester, find.text('Quotations & Contracts'));
+      await _pumpUntilFound(tester, find.text('New Quotation'));
+      await _tapClean(tester, find.text('New Quotation'));
+      await _pumpUntilFound(tester, find.byType(AlertDialog));
+      await _selectSiteIfPrompted(tester, siteName);
+      final qtFields = find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(TextField),
+      );
+      await tester.enterText(
+        qtFields.at(0),
+        'First floor electrical & plumbing',
+      );
+      await tester.enterText(qtFields.at(1), 'Electrical package');
+      await tester.enterText(qtFields.at(2), '75000');
+      await _tapClean(tester, find.text('Create'));
+      await _pumpUntilFound(tester, find.text('Send'));
+      await _tapClean(tester, find.text('Send'));
+      await tester.pumpAndSettle(const Duration(seconds: 2));
+
+      await _tapClean(tester, find.text('New Contract'));
+      await _pumpUntilFound(tester, find.byType(AlertDialog));
+      await _selectSiteIfPrompted(tester, siteName);
+      final ctFields = find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(TextField),
+      );
+      await tester.enterText(ctFields.at(0), 'QA SmartContract $tag');
+      await tester.enterText(
+        ctFields.at(1),
+        'Full masonry and finishing scope',
+      );
+      await tester.enterText(ctFields.at(2), '120000');
+      await _tapClean(tester, find.text('Create'));
+      await _pumpUntilFound(tester, find.text('Issue'));
+      await _tapClean(tester, find.text('Issue'));
+      await tester.pumpAndSettle(const Duration(seconds: 2));
+      debugPrint(
+        '[ANDROID-E2E] Quotation + SmartContract created & issued on D1',
+      );
+
+      Navigator.of(tester.element(find.text('ProfitGuard, Contracts & Bids')))
+          .pop();
+      await tester.pumpAndSettle();
+
+      // 10. Export CSV bytes verification via real ApiClient
+      final csvBytes = await api.postBytes(
+        '/api/v1/exports/generate',
+        body: {
+          'category': 'saturday_accounts',
+          'format': 'csv',
+          'locale': 'en',
+          'period': 'weekly',
+          'limit': 50,
+          'offset': 0,
+        },
+      );
+      expect(csvBytes.isNotEmpty, isTrue);
+      debugPrint('[ANDROID-E2E] Export CSV bytes=${csvBytes.length}');
+
+      // 11. Simple Mode / VoiceOS -> typed shorthand ("glass 8000" -> Draft Confirm) + "hello" greeting + Kannada "ಸಿಮೆಂಟ್ 5000"
+      await _tapClean(tester, find.text('Simple'));
+      await _pumpUntilFound(tester, find.text('Tap to Speak (Kannada / EN)'));
+      await _selectSiteIfPrompted(tester, siteName);
+      final cmdField = find
+          .descendant(
+            of: find.byType(SimpleModeScreen),
+            matching: find.byType(TextField),
+          )
+          .first;
+      await tester.enterText(cmdField, 'glass 8000');
+      await _tapClean(tester, find.byIcon(Icons.send_rounded));
+      await _pumpUntilFound(tester, find.text('Confirm'));
+      expect(find.text('Confirm'), findsOneWidget);
+      await _tapClean(tester, find.text('Confirm'));
+      await _pumpUntilFound(tester, find.byIcon(Icons.volume_up));
+      debugPrint('[ANDROID-E2E] VoiceOS "glass 8000" confirmed & persisted');
+
+      await tester.enterText(cmdField, 'hello');
+      await _tapClean(tester, find.byIcon(Icons.send_rounded));
+      await _pumpUntilFound(tester, find.textContaining('Hello!'));
+
+      // Kannada shorthand test in KN locale
+      await _tapClean(tester, find.text('ಕನ್ನಡ'));
+      await tester.pumpAndSettle();
+      final knCmdField = find
+          .descendant(
+            of: find.byType(SimpleModeScreen),
+            matching: find.byType(TextField),
+          )
+          .first;
+      await tester.enterText(knCmdField, 'ಸಿಮೆಂಟ್ 5000');
+      await _tapClean(tester, find.byIcon(Icons.send_rounded));
+      for (var w = 0; w < 40; w++) {
+        await tester.pump(const Duration(milliseconds: 250));
+        if (find.text('ದೃಢೀಕರಿಸಿ').evaluate().isNotEmpty) break;
+        final chip = find.descendant(
+          of: find.byType(SimpleModeScreen),
+          matching: find.widgetWithText(ActionChip, siteName),
+        );
+        if (chip.evaluate().isNotEmpty) {
+          await _tapClean(tester, chip);
         }
-        Navigator.of(tester.element(find.byType(Scaffold).last)).pop();
-        await tester.pumpAndSettle();
+      }
+      await _pumpUntilFound(tester, find.text('ದೃಢೀಕರಿಸಿ'));
+      await _tapClean(tester, find.text('ದೃಢೀಕರಿಸಿ'));
+      await _pumpUntilFound(tester, find.byIcon(Icons.volume_up));
+      debugPrint(
+        '[ANDROID-E2E] Kannada VoiceOS "ಸಿಮೆಂಟ್ 5000" confirmed & persisted',
+      );
+
+      // Switch back to EN for Sites navigation
+      await _tapClean(tester, find.text('EN'));
+
+      // 11b. Sites Tab -> Open ProjectDetailScreen & verify Site Tasks / Warranty / BuildingLife
+      await _tapClean(tester, find.text('Sites'));
+      await _pumpUntilFound(tester, find.text(siteName));
+      await _tapClean(tester, find.text(siteName));
+      await _pumpUntilFound(tester, find.textContaining(siteName));
+      debugPrint(
+        '[ANDROID-E2E] ProjectDetailScreen opened cleanly for $siteName',
+      );
+      Navigator.of(tester.element(find.byType(Scaffold).last)).pop();
+      await tester.pumpAndSettle();
+
+      // 12. Offline Sync & Legacy Outbox Reconciliation Test via real LocalDb + SyncService
+      final db = LocalDb();
+      final offMutId = 'mob_off_qa_$tag';
+      await db.enqueueMutation(
+        id: offMutId,
+        tenantId: tenantId,
+        userId: userId,
+        clientMutationId: offMutId,
+        operationType: 'expense_create',
+        payload: {
+          'projectId': projectId,
+          'category': 'sand',
+          'description': 'Offline Sand QA',
+          'amountPaise': 200000,
+          'expenseDate': DateTime.now().toIso8601String().substring(0, 10),
+        },
+      );
+      final syncService = SyncService(api: api, localDb: db);
+      final firstSync = await syncService.syncPending(
+        tenantId: tenantId,
+        userId: userId,
+      );
+      expect(firstSync.syncedCount, 1);
+
+      // Re-enqueue the exact same clientMutationId (simulating legacy SQLite pending item already on server)
+      await db.enqueueMutation(
+        id: 'qa_reconcile_$tag',
+        tenantId: tenantId,
+        userId: userId,
+        clientMutationId: offMutId,
+        operationType: 'expense_create',
+        payload: {'projectId': projectId, 'amountPaise': 200000},
+      );
+      // Also enqueue a legacy mutation WITHOUT projectId to prove SyncService never silently reassigns it!
+      await db.enqueueMutation(
+        id: 'qa_missing_proj_$tag',
+        tenantId: tenantId,
+        userId: userId,
+        clientMutationId: 'qa_missing_proj_$tag',
+        operationType: 'expense_create',
+        payload: {'amountPaise': 100000},
+      );
+      final syncRes = await syncService.syncPending(
+        tenantId: tenantId,
+        userId: userId,
+      );
+      expect(syncRes.reconciledCount, 1);
+      expect(syncRes.failedCount, 1);
+      await db.deleteOutboxItem('qa_missing_proj_$tag');
+      debugPrint(
+        '[ANDROID-E2E] Offline sync & reconciliation verified: firstSync=${firstSync.syncedCount} reconciled=${syncRes.reconciledCount} blocked_missing_site=${syncRes.failedCount}',
+      );
+
+      // 13. Multi-role & Cross-Tenant Negative Authorization Check from Real Android Device
+      final roles = jsonDecode(rolesJsonRaw) as Map<String, dynamic>;
+      for (final entry in roles.entries) {
+        final roleInfo = entry.value as Map<String, dynamic>;
+        await storage.write(
+          key: 'gahariel_nn_session',
+          value: roleInfo['sessionToken'] as String,
+        );
+        await api.setCsrfToken(roleInfo['csrfToken'] as String);
+        final roleMe = await api.get('/api/v1/auth/me');
+        final activeRole =
+            (roleMe['activeMembership'] as Map<String, dynamic>)['roleCode'];
+        expect(activeRole, roleInfo['roleCode']);
+        // Every non-platform role must receive 403 on /api/v1/admin/overview
+        try {
+          await api.get('/api/v1/admin/overview');
+          fail('Expected 403 for $activeRole on /api/v1/admin/overview');
+        } on ApiException catch (e) {
+          expect(e.statusCode, 403);
+        }
+        // Customer/Worker must receive 403 on contractor internal finance /accounts/saturday-summary
+        if (activeRole == 'customer' || activeRole == 'worker_subcontractor') {
+          try {
+            await api.get('/api/v1/accounts/saturday-summary');
+            fail(
+              'Expected 403 for $activeRole on /api/v1/accounts/saturday-summary',
+            );
+          } on ApiException catch (e) {
+            expect(e.statusCode, 403);
+          }
+        }
+        debugPrint(
+          '[ANDROID-E2E] Role session verified on device: $activeRole (RBAC isolation 403 OK)',
+        );
       }
 
-      // 8. Real Flutter interaction: Voice / Simple Mode typed shorthand command "glass 8000"
-      await tester.tap(find.text('Simple'));
-      await tester.pumpAndSettle(const Duration(seconds: 2));
-      final cmdField = find.byType(TextField).first;
-      await tester.enterText(cmdField, 'glass 8000');
-      await tester.tap(find.byIcon(Icons.send));
-      await tester.pumpAndSettle(const Duration(seconds: 3));
-      expect(find.textContaining('8,000'), findsWidgets);
+      // Clean local secure storage after test
+      await storage.deleteAll();
     },
   );
 }

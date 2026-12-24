@@ -486,7 +486,7 @@ class _FinanceOverviewScreenState extends ConsumerState<FinanceOverviewScreen> {
               tenantId: auth.activeMembership!.tenantId,
               userId: auth.user!.id,
               clientMutationId: mutId,
-              operationType: 'customer_payment',
+              operationType: 'customer_receipt_create',
               payload: payload,
             );
       } else if (mounted) {

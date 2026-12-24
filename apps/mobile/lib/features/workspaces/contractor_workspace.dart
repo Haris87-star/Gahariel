@@ -24,6 +24,7 @@ class _ContractorWorkspaceScreenState
     extends ConsumerState<ContractorWorkspaceScreen> {
   int _tabIndex = 0;
   bool _loading = true;
+  bool _hasLoadedOnce = false;
   String? _error;
   List<Map<String, dynamic>> _projects = const [];
   List<Map<String, dynamic>> _workers = const [];
@@ -44,10 +45,12 @@ class _ContractorWorkspaceScreenState
       return;
     }
 
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
+    if (!_hasLoadedOnce) {
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
+    }
 
     final api = ref.read(apiClientProvider);
     final db = ref.read(localDbProvider);
@@ -85,6 +88,7 @@ class _ContractorWorkspaceScreenState
           _workers = workers;
           _pendingOutboxCount = outbox.length;
           _loading = false;
+          _hasLoadedOnce = true;
         });
       }
     } catch (e) {
@@ -114,6 +118,7 @@ class _ContractorWorkspaceScreenState
           _pendingOutboxCount = outbox.length;
           _error = cachedProj == null ? e.toString() : null;
           _loading = false;
+          _hasLoadedOnce = true;
         });
       }
     }
