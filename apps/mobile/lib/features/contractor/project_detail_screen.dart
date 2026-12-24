@@ -7,6 +7,7 @@ import '../../core/i18n/app_strings.dart';
 import '../../core/network/api_client.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/theme/imperial_noir_theme.dart';
+import 'quotes_scopelock_screen.dart';
 
 class ProjectDetailScreen extends ConsumerStatefulWidget {
   const ProjectDetailScreen({super.key, required this.projectId});
@@ -25,6 +26,9 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
   Map<String, dynamic>? _lifecycle;
   Map<String, dynamic>? _buildingSummary;
   List<Map<String, dynamic>> _tasks = const [];
+  List<Map<String, dynamic>> _changeRequests = const [];
+  List<Map<String, dynamic>> _updates = const [];
+  List<Map<String, dynamic>> _materialVariance = const [];
   final _picker = ImagePicker();
   String? _localPhotoPath;
 
@@ -61,12 +65,51 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
             .toList();
       } catch (_) {}
 
+      List<Map<String, dynamic>> changeRequests = const [];
+      try {
+        final crResp = await api.get(
+          '/api/v1/projects/${widget.projectId}/change-requests',
+        );
+        changeRequests =
+            ((crResp['changeRequests'] as List<dynamic>?) ??
+                    (crResp['requests'] as List<dynamic>?) ??
+                    const [])
+                .whereType<Map<String, dynamic>>()
+                .toList();
+      } catch (_) {}
+
+      List<Map<String, dynamic>> updates = const [];
+      try {
+        final uResp = await api.get(
+          '/api/v1/projects/${widget.projectId}/updates',
+        );
+        updates = ((uResp['updates'] as List<dynamic>?) ?? const [])
+            .whereType<Map<String, dynamic>>()
+            .toList();
+      } catch (_) {}
+
+      List<Map<String, dynamic>> variance = const [];
+      try {
+        final mResp = await api.get(
+          '/api/v1/projects/${widget.projectId}/materials/reconciliation',
+        );
+        variance =
+            ((mResp['reconciliation'] as List<dynamic>?) ??
+                    (mResp['items'] as List<dynamic>?) ??
+                    const [])
+                .whereType<Map<String, dynamic>>()
+                .toList();
+      } catch (_) {}
+
       if (mounted) {
         setState(() {
           _summary = sum;
           _lifecycle = lc;
           _buildingSummary = bSum;
           _tasks = tasks;
+          _changeRequests = changeRequests;
+          _updates = updates;
+          _materialVariance = variance;
           _loading = false;
         });
       }
@@ -214,6 +257,218 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
     }
   }
 
+  Future<void> _addDailyUpdate() async {
+    final isKn = ref.read(localeProvider) == AppLocale.kn;
+    final titleCtrl = TextEditingController();
+    final completedCtrl = TextEditingController();
+    final activityCtrl = TextEditingController();
+
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(isKn ? 'ದೈನಂದಿನ ಸೈಟ್ ಲಾಗ್' : 'Add Daily Site Log'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: titleCtrl,
+                decoration: InputDecoration(
+                  labelText: isKn ? 'ಶೀರ್ಷಿಕೆ' : 'Title (min 3 chars)',
+                ),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: completedCtrl,
+                decoration: InputDecoration(
+                  labelText: isKn ? 'ಪೂರ್ಣಗೊಂಡ ಕೆಲಸ' : 'Work Completed',
+                ),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: activityCtrl,
+                decoration: InputDecoration(
+                  labelText: isKn ? 'ಪ್ರಸ್ತುತ ಚಟುವಟಿಕೆ' : 'Current Activity',
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(isKn ? 'ರದ್ದು' : 'Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(isKn ? 'ಉಳಿಸಿ' : 'Save'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    if (titleCtrl.text.trim().length < 3 ||
+        completedCtrl.text.trim().length < 3 ||
+        activityCtrl.text.trim().length < 3) {
+      return;
+    }
+
+    final today = DateTime.now().toIso8601String().substring(0, 10);
+    try {
+      await ref
+          .read(apiClientProvider)
+          .post(
+            '/api/v1/projects/${widget.projectId}/updates',
+            body: {
+              'updateDate': today,
+              'title': titleCtrl.text.trim(),
+              'workCompleted': completedCtrl.text.trim(),
+              'currentActivity': activityCtrl.text.trim(),
+              'clientMutationId':
+                  'mob_upd_${DateTime.now().millisecondsSinceEpoch}',
+            },
+          );
+      await _load();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e is ApiException ? e.message : e.toString())),
+        );
+      }
+    }
+  }
+
+  Future<void> _addChangeRequest() async {
+    final isKn = ref.read(localeProvider) == AppLocale.kn;
+    final titleCtrl = TextEditingController();
+    final descCtrl = TextEditingController();
+    final amtCtrl = TextEditingController();
+
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(
+          isKn ? 'ಹೆಚ್ಚುವರಿ ಕೆಲಸ (ScopeLock)' : 'New ScopeLock Change Request',
+        ),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: titleCtrl,
+                decoration: InputDecoration(
+                  labelText: isKn ? 'ಶೀರ್ಷಿಕೆ' : 'Change Title (min 3 chars)',
+                ),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: descCtrl,
+                decoration: InputDecoration(
+                  labelText: isKn ? 'ವಿವರ' : 'Description (min 5 chars)',
+                ),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: amtCtrl,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(
+                  labelText: isKn ? 'ಅಂದಾಜು ಮೊತ್ತ (₹)' : 'Estimated Value (₹)',
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(isKn ? 'ರದ್ದು' : 'Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(isKn ? 'ರಚಿಸಿ' : 'Create'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    if (titleCtrl.text.trim().length < 3 || descCtrl.text.trim().length < 5) {
+      return;
+    }
+    final rupees = int.tryParse(amtCtrl.text.trim()) ?? 0;
+
+    try {
+      await ref
+          .read(apiClientProvider)
+          .post(
+            '/api/v1/projects/${widget.projectId}/change-requests',
+            body: {
+              'changeType': 'add_work',
+              'title': titleCtrl.text.trim(),
+              'description': descCtrl.text.trim(),
+              'revisedWorkValuePaise': rupees > 0 ? rupees * 100 : 0,
+              'clientMutationId':
+                  'mob_scr_${DateTime.now().millisecondsSinceEpoch}',
+            },
+          );
+      await _load();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e is ApiException ? e.message : e.toString())),
+        );
+      }
+    }
+  }
+
+  Future<void> _addTask() async {
+    final isKn = ref.read(localeProvider) == AppLocale.kn;
+    final titleCtrl = TextEditingController();
+
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(isKn ? 'ಹೊಸ ಕೆಲಸ ಸೇರಿಸಿ' : 'Add Site Task'),
+        content: TextField(
+          controller: titleCtrl,
+          decoration: InputDecoration(
+            labelText: isKn ? 'ಕೆಲಸದ ಹೆಸರು' : 'Task Title (min 2 chars)',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(isKn ? 'ರದ್ದು' : 'Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(isKn ? 'ಸೇರಿಸಿ' : 'Add'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || titleCtrl.text.trim().length < 2) return;
+
+    try {
+      await ref
+          .read(apiClientProvider)
+          .post(
+            '/api/v1/projects/${widget.projectId}/tasks',
+            body: {
+              'title': titleCtrl.text.trim(),
+              'clientMutationId':
+                  'mob_tsk_${DateTime.now().millisecondsSinceEpoch}',
+            },
+          );
+      await _load();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e is ApiException ? e.message : e.toString())),
+        );
+      }
+    }
+  }
+
   Future<void> _captureSitePhoto() async {
     final file = await _picker.pickImage(
       source: ImageSource.camera,
@@ -270,6 +525,38 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
                         subtitle: Text(_localPhotoPath!),
                       ),
                     ),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      OutlinedButton.icon(
+                        onPressed: () {
+                          if (proj == null) return;
+                          Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) =>
+                                  QuotesScopeLockScreen(projects: [proj]),
+                            ),
+                          );
+                        },
+                        icon: const Icon(Icons.description_outlined, size: 16),
+                        label: Text(
+                          isKn ? 'ಕೊಟೇಶನ್ / ಒಪ್ಪಂದ' : 'Quotes & Contracts',
+                        ),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: _addChangeRequest,
+                        icon: const Icon(Icons.rule_folder_outlined, size: 16),
+                        label: Text(isKn ? '+ ScopeLock' : '+ Change Order'),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: _addDailyUpdate,
+                        icon: const Icon(Icons.edit_note, size: 16),
+                        label: Text(isKn ? '+ ದೈನಂದಿನ ಲಾಗ್' : '+ Daily Log'),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
                   Card(
                     child: Padding(
                       padding: const EdgeInsets.all(16),
@@ -306,6 +593,137 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
                                     : 'Complete Construction',
                               ),
                             ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                isKn
+                                    ? 'ScopeLock ಬದಲಾವಣೆಗಳು (${_changeRequests.length})'
+                                    : 'ScopeLock Change Requests (${_changeRequests.length})',
+                                style: const TextStyle(
+                                  color: ImperialNoirColors.champagneGold,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              TextButton(
+                                onPressed: _addChangeRequest,
+                                child: Text(isKn ? '+ ಸೇರಿಸಿ' : '+ Add'),
+                              ),
+                            ],
+                          ),
+                          if (_changeRequests.isEmpty)
+                            Text(
+                              isKn
+                                  ? 'ಯಾವುದೇ ಹೆಚ್ಚುವರಿ ಕೆಲಸದ ವಿನಂತಿಗಳಿಲ್ಲ.'
+                                  : 'No change requests yet.',
+                            )
+                          else
+                            ..._changeRequests.map(
+                              (cr) => ListTile(
+                                contentPadding: EdgeInsets.zero,
+                                title: Text(
+                                  cr['title'] as String? ?? 'Change Request',
+                                ),
+                                subtitle: Text(
+                                  humanizeStatus(
+                                    (cr['state'] as String?) ??
+                                        (cr['status'] as String?) ??
+                                        'draft',
+                                    locale,
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                isKn
+                                    ? 'ದೈನಂದಿನ ಸೈಟ್ ಲಾಗ್‌ಗಳು (${_updates.length})'
+                                    : 'Daily Site Logs (${_updates.length})',
+                                style: const TextStyle(
+                                  color: ImperialNoirColors.champagneGold,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              TextButton(
+                                onPressed: _addDailyUpdate,
+                                child: Text(isKn ? '+ ಸೇರಿಸಿ' : '+ Add'),
+                              ),
+                            ],
+                          ),
+                          if (_updates.isEmpty)
+                            Text(
+                              isKn
+                                  ? 'ಇನ್ನೂ ದೈನಂದಿನ ಲಾಗ್ ದಾಖಲಾಗಿಲ್ಲ.'
+                                  : 'No daily site logs yet.',
+                            )
+                          else
+                            ..._updates
+                                .take(5)
+                                .map(
+                                  (u) => ListTile(
+                                    contentPadding: EdgeInsets.zero,
+                                    title: Text(
+                                      u['title'] as String? ?? 'Update',
+                                    ),
+                                    subtitle: Text(
+                                      u['updateDate'] as String? ??
+                                          u['workCompleted'] as String? ??
+                                          '',
+                                    ),
+                                  ),
+                                ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            isKn
+                                ? 'ಸಾಮಗ್ರಿ ವ್ಯತ್ಯಾಸ (Material Variance)'
+                                : 'Material Reconciliation & Variance',
+                            style: const TextStyle(
+                              color: ImperialNoirColors.champagneGold,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            _materialVariance.isEmpty
+                                ? (isKn
+                                      ? 'ಯಾವುದೇ ಸಾಮಗ್ರಿ ವ್ಯತ್ಯಾಸ ದಾಖಲೆಗಳಿಲ್ಲ.'
+                                      : 'No material variance entries yet.')
+                                : '${_materialVariance.length} ${isKn ? 'ಸಾಮಗ್ರಿ ದಾಖಲೆಗಳು' : 'material records tracked'}',
+                          ),
                         ],
                       ),
                     ),
@@ -393,23 +811,38 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
                       ),
                     ),
                   ),
-                  if (_tasks.isNotEmpty) ...[
-                    const SizedBox(height: 12),
-                    Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
+                  const SizedBox(height: 12),
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                isKn
+                                    ? 'ಕೆಲಸ ಮತ್ತು ತಪಾಸಣೆಗಳು (${_tasks.length})'
+                                    : 'Tasks & Inspections (${_tasks.length})',
+                                style: const TextStyle(
+                                  color: ImperialNoirColors.champagneGold,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              TextButton(
+                                onPressed: _addTask,
+                                child: Text(isKn ? '+ ಸೇರಿಸಿ' : '+ Add'),
+                              ),
+                            ],
+                          ),
+                          if (_tasks.isEmpty)
                             Text(
                               isKn
-                                  ? 'ಕೆಲಸ ಮತ್ತು ತಪಾಸಣೆಗಳು'
-                                  : 'Tasks & Inspections',
-                              style: const TextStyle(
-                                color: ImperialNoirColors.champagneGold,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
+                                  ? 'ಇನ್ನೂ ಯಾವುದೇ ಕೆಲಸಗಳನ್ನು ಸೇರಿಸಲಾಗಿಲ್ಲ.'
+                                  : 'No site tasks added yet.',
+                            )
+                          else
                             ..._tasks.map(
                               (t) => ListTile(
                                 contentPadding: EdgeInsets.zero,
@@ -422,11 +855,10 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
                                 ),
                               ),
                             ),
-                          ],
-                        ),
+                        ],
                       ),
                     ),
-                  ],
+                  ),
                 ],
               ),
             ),
