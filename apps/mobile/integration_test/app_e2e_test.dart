@@ -442,14 +442,116 @@ void main() {
       // Switch back to EN for Sites navigation
       await _tapClean(tester, find.text('EN'));
 
-      // 11b. Sites Tab -> Open ProjectDetailScreen & verify Site Tasks / Warranty / BuildingLife
+      // 11b. Sites Tab -> Open ProjectDetailScreen & verify v0.12.8 ScopeLock Change Order, Daily Log, Material Variance, BuildingLife, Warranty & Defects, Tasks
       await _tapClean(tester, find.text('Sites'));
       await _pumpUntilFound(tester, find.text(siteName));
       await _tapClean(tester, find.text(siteName));
-      await _pumpUntilFound(tester, find.textContaining(siteName));
+      await _pumpUntilFound(tester, find.text('+ Change Order'));
       debugPrint(
         '[ANDROID-E2E] ProjectDetailScreen opened cleanly for $siteName',
       );
+
+      // Add ScopeLock Change Order via real UI
+      final crTitle = 'Extra Balcony $tag';
+      await _tapClean(tester, find.text('+ Change Order'));
+      await _pumpUntilFound(tester, find.text('New ScopeLock Change Request'));
+      final crFields = find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(TextField),
+      );
+      await tester.enterText(crFields.at(0), crTitle);
+      await tester.enterText(crFields.at(1), 'Add reinforced balcony railing');
+      await tester.enterText(crFields.at(2), '18000');
+      await _tapClean(tester, find.text('Create'));
+      await _pumpUntilFound(tester, find.text(crTitle));
+      expect(find.text(crTitle), findsOneWidget);
+      debugPrint('[ANDROID-E2E] ScopeLock Change Order persisted: $crTitle');
+
+      // Add Daily Site Log via real UI
+      final logTitle = 'Pouring Done $tag';
+      await _tapClean(tester, find.text('+ Daily Log'));
+      await _pumpUntilFound(tester, find.text('Add Daily Site Log'));
+      final logFields = find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(TextField),
+      );
+      await tester.enterText(logFields.at(0), logTitle);
+      await tester.enterText(logFields.at(1), 'Ground floor slab completed');
+      await tester.enterText(logFields.at(2), 'Curing in progress');
+      await _tapClean(tester, find.text('Save'));
+      await _pumpUntilFound(tester, find.text(logTitle));
+      expect(find.text(logTitle), findsOneWidget);
+      debugPrint('[ANDROID-E2E] Daily Site Log persisted: $logTitle');
+
+      // Verify Material Reconciliation & Variance card renders
+      await tester.scrollUntilVisible(
+        find.text('Material Reconciliation & Variance'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Material Reconciliation & Variance'), findsOneWidget);
+      debugPrint('[ANDROID-E2E] Material Reconciliation & Variance card OK');
+
+      // Link Permanent Building Identity (BuildingLife)
+      await tester.scrollUntilVisible(
+        find.text('Link Permanent Building Identity'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await _tapClean(tester, find.text('Link Permanent Building Identity'));
+      await _pumpUntilFound(tester, find.textContaining('Lifetime Agreed:'));
+      expect(find.textContaining('Lifetime Agreed:'), findsOneWidget);
+      debugPrint('[ANDROID-E2E] BuildingLife linked & summary rendered');
+
+      // Record Warranty / Defect
+      final defectDesc = 'Hairline crack $tag';
+      await tester.scrollUntilVisible(
+        find.text('+ Record'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await _tapClean(tester, find.text('+ Record'));
+      await _pumpUntilFound(tester, find.text('Record Warranty / Defect'));
+      final wFields = find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(TextField),
+      );
+      await tester.enterText(wFields.at(0), defectDesc);
+      await tester.enterText(wFields.at(1), '1200');
+      await _tapClean(tester, find.text('Save'));
+      await tester.pumpAndSettle(const Duration(seconds: 2));
+      await tester.scrollUntilVisible(
+        find.text(defectDesc),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text(defectDesc), findsOneWidget);
+      debugPrint('[ANDROID-E2E] Warranty & Defect persisted: $defectDesc');
+
+      // Add Site Task via real UI
+      final taskTitle = 'Curing check $tag';
+      await tester.scrollUntilVisible(
+        find.text('Tasks & Inspections (0)'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await _tapClean(tester, find.text('+ Add'), useLast: true);
+      await _pumpUntilFound(tester, find.text('Add Site Task'));
+      final tFields = find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(TextField),
+      );
+      await tester.enterText(tFields.at(0), taskTitle);
+      await _tapClean(tester, find.text('Add'));
+      await tester.pumpAndSettle(const Duration(seconds: 2));
+      await tester.scrollUntilVisible(
+        find.text(taskTitle),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text(taskTitle), findsOneWidget);
+      debugPrint('[ANDROID-E2E] Site Task persisted: $taskTitle');
+
       Navigator.of(tester.element(find.byType(Scaffold).last)).pop();
       await tester.pumpAndSettle();
 
