@@ -833,7 +833,14 @@ describe('Phase 9 Final Closure, Data Freedom & Commercial Integrity — Real Mi
     const supExp = await api('POST', '/api/v1/exports/generate', {
       cookie: supervisorCookie,
       csrf: supervisorCsrf,
-      body: { category: 'customer_receipts', format: 'json', locale: 'en', period: 'weekly' },
+      body: {
+        category: 'customer_receipts',
+        format: 'json',
+        locale: 'en',
+        period: 'custom',
+        startDate: '2026-11-20',
+        endDate: '2026-12-07',
+      },
     });
     expect(supExp.status).toBe(403);
 
@@ -848,7 +855,14 @@ describe('Phase 9 Final Closure, Data Freedom & Commercial Integrity — Real Mi
     const custExp = await api('POST', '/api/v1/exports/generate', {
       cookie: custUserObj.cookie,
       csrf: custUserObj.csrf,
-      body: { category: 'full_business_bundle', format: 'json', locale: 'en', period: 'weekly' },
+      body: {
+        category: 'full_business_bundle',
+        format: 'json',
+        locale: 'en',
+        period: 'custom',
+        startDate: '2026-11-20',
+        endDate: '2026-12-07',
+      },
     });
     expect(custExp.status).toBe(200);
     const custExpJson = await custExp.json<{
@@ -874,7 +888,9 @@ describe('Phase 9 Final Closure, Data Freedom & Commercial Integrity — Real Mi
         category: 'customer_receipts',
         format: 'json',
         locale: 'en',
-        period: 'weekly',
+        period: 'custom',
+        startDate: '2026-11-20',
+        endDate: '2026-12-07',
         projectId: project2Id,
       },
     });
@@ -883,7 +899,14 @@ describe('Phase 9 Final Closure, Data Freedom & Commercial Integrity — Real Mi
     const expGen = await api('POST', '/api/v1/exports/generate', {
       cookie: contractorCookie,
       csrf: contractorCsrf,
-      body: { category: 'full_business_bundle', format: 'json', locale: 'en', period: 'weekly' },
+      body: {
+        category: 'full_business_bundle',
+        format: 'json',
+        locale: 'en',
+        period: 'custom',
+        startDate: '2026-11-20',
+        endDate: '2026-12-07',
+      },
     });
     expect(expGen.status).toBe(200);
     const expJson = await expGen.json<{
