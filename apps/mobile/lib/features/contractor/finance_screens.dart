@@ -647,77 +647,119 @@ class _FinanceOverviewScreenState extends ConsumerState<FinanceOverviewScreen> {
               onRetry: _load,
             )
           else ...[
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      isKn ? 'ಶನಿವಾರ ವಾರದ ಲೆಕ್ಕ' : 'Weekly Accounts (7-Day)',
-                      style: TextStyle(
-                        color: cs.primary,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 13,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      formatOptionalInrFromPaise(netCashflowPaise),
-                      style: TextStyle(
-                        fontSize: 26,
-                        fontWeight: FontWeight.w800,
-                        color: cs.onSurface,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      netCashflowPaise == null
-                          ? (isKn
-                                ? 'ವಾರದ ಲೆಕ್ಕ ಇನ್ನೂ ಲಭ್ಯವಿಲ್ಲ'
-                                : 'Weekly net cashflow unavailable')
-                          : (isKn
-                                ? 'ನಿವ್ವಳ ನಿರ್ಮಾಣ ನಗದು ಹರಿವು'
-                                : 'Net construction cashflow (7-day)'),
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: cs.onSurface.withValues(alpha: 0.65),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _FinanceMetric(
-                            label: isKn ? 'ಗ್ರಾಹಕ ಹಣ' : 'Receipts',
-                            value: formatOptionalInrFromPaise(totalIncomePaise),
-                            color: ImperialNoirColors.verifiedGreen,
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: _FinanceMetric(
-                            label: isKn ? 'ನಗದು ವೆಚ್ಚ' : 'Outflow',
-                            value: formatOptionalInrFromPaise(
-                              totalExpensePaise,
-                            ),
-                            color: ImperialNoirColors.attentionAmber,
-                          ),
-                        ),
-                      ],
-                    ),
-                    if (totalPayablesPaise != null) ...[
-                      const SizedBox(height: 8),
+            Container(
+              decoration: BoxDecoration(
+                color: cs.surface,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: ImperialNoirColors.champagneGold.withValues(
+                    alpha: 0.45,
+                  ),
+                  width: 1.2,
+                ),
+              ),
+              padding: const EdgeInsets.all(18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
                       Text(
-                        '${isKn ? 'ಬಾಕಿ ಪಾವತಿಗಳು:' : 'Outstanding Payables:'} ${formatOptionalInrFromPaise(totalPayablesPaise)}',
+                        isKn ? 'ಶನಿವಾರ ವಾರದ ಲೆಕ್ಕ' : 'WEEKLY ACCOUNTS · 7-DAY',
                         style: TextStyle(
-                          fontSize: 12,
-                          color: cs.onSurface.withValues(alpha: 0.72),
+                          color: cs.primary,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 11,
+                          letterSpacing: 1.1,
+                        ),
+                      ),
+                      Icon(
+                        Icons.account_balance_wallet_outlined,
+                        size: 18,
+                        color: cs.primary,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    formatOptionalInrFromPaise(netCashflowPaise),
+                    style: TextStyle(
+                      fontSize: 32,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.5,
+                      color: cs.onSurface,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    netCashflowPaise == null
+                        ? (isKn
+                              ? 'ವಾರದ ಲೆಕ್ಕ ಇನ್ನೂ ಲಭ್ಯವಿಲ್ಲ'
+                              : 'Weekly net cashflow unavailable')
+                        : (isKn
+                              ? 'ನಿವ್ವಳ ನಿರ್ಮಾಣ ನಗದು ಹರಿವು'
+                              : 'Net construction cashflow (7-day)'),
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: cs.onSurface.withValues(alpha: 0.65),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    child: Divider(
+                      height: 1,
+                      color: ImperialNoirColors.champagneGold.withValues(
+                        alpha: 0.22,
+                      ),
+                    ),
+                  ),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _FinanceMetric(
+                          label: isKn ? 'ಗ್ರಾಹಕ ಹಣ' : 'Receipts',
+                          value: formatOptionalInrFromPaise(totalIncomePaise),
+                          color: ImperialNoirColors.verifiedGreen,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: _FinanceMetric(
+                          label: isKn ? 'ನಗದು ವೆಚ್ಚ' : 'Outflow',
+                          value: formatOptionalInrFromPaise(totalExpensePaise),
+                          color: ImperialNoirColors.attentionAmber,
                         ),
                       ),
                     ],
+                  ),
+                  if (totalPayablesPaise != null) ...[
+                    const SizedBox(height: 10),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: cs.surfaceContainerHighest.withValues(
+                          alpha: 0.5,
+                        ),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        '${isKn ? 'ಬಾಕಿ ಪಾವತಿಗಳು:' : 'Outstanding Payables:'} ${formatOptionalInrFromPaise(totalPayablesPaise)}',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: cs.onSurface.withValues(alpha: 0.85),
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ),
                   ],
-                ),
+                ],
               ),
             ),
             const SizedBox(height: 10),
@@ -731,7 +773,9 @@ class _FinanceOverviewScreenState extends ConsumerState<FinanceOverviewScreen> {
                   style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
                 subtitle: Text(
-                  '${_suppliers.length} ${isKn ? 'ಸಕ್ರಿಯ ಸಪ್ಲೈಯರ್‌ಗಳು' : 'active suppliers'}',
+                  isKn
+                      ? '${_suppliers.length} ಸಕ್ರಿಯ ಸಪ್ಲೈಯರ್‌ಗಳು'
+                      : '${_suppliers.length} active ${_suppliers.length == 1 ? 'supplier' : 'suppliers'}',
                 ),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () {

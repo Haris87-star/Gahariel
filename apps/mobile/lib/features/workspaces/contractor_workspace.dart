@@ -582,111 +582,179 @@ class _OperationsTab extends ConsumerWidget {
               actionLabel: isKn ? 'ಹೊಸ ಸೈಟ್' : 'New Site',
               onAction: () => _showNewSiteDialog(context, ref),
             )
-          else
-            ...projects.map((p) {
-              final name = p['name'] as String? ?? 'Site';
-              final code = p['code'] as String? ?? '';
-              final city = p['city'] as String? ?? '';
-              final statusRaw = p['status'] as String? ?? 'active';
-              final statusText = humanizeStatus(statusRaw, locale);
-              final isDone =
-                  statusRaw == 'completed' ||
-                  statusRaw == 'settled' ||
-                  statusRaw == 'customer_acknowledged';
-              final statusColor = isDone
-                  ? ImperialNoirColors.verifiedGreen
-                  : cs.primary;
+          else ...[
+            Builder(
+              builder: (context) {
+                bool isCompleted(Map<String, dynamic> p) {
+                  final s = p['status'] as String? ?? 'active';
+                  return s == 'completed' ||
+                      s == 'settled' ||
+                      s == 'customer_acknowledged';
+                }
 
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: Card(
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(12),
-                    onTap: () =>
-                        context.push('/app/contractor/projects/${p['id']}'),
-                    child: Padding(
-                      padding: const EdgeInsets.all(14),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 44,
-                            height: 44,
-                            decoration: BoxDecoration(
-                              color: cs.primary.withValues(alpha: 0.14),
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            alignment: Alignment.center,
-                            child: Text(
-                              code.isNotEmpty
-                                  ? code.substring(
-                                      0,
-                                      code.length > 3 ? 3 : code.length,
-                                    )
-                                  : 'GH',
-                              style: TextStyle(
-                                color: cs.primary,
-                                fontWeight: FontWeight.w800,
-                                fontSize: 12,
-                              ),
+                final activeSites = projects
+                    .where((p) => !isCompleted(p))
+                    .toList();
+                final completedSites = projects.where(isCompleted).toList();
+
+                Widget buildSiteCard(Map<String, dynamic> p, bool isDone) {
+                  final name = p['name'] as String? ?? 'Site';
+                  final code = p['code'] as String? ?? '';
+                  final city = p['city'] as String? ?? '';
+                  final statusRaw = p['status'] as String? ?? 'active';
+                  final statusText = humanizeStatus(statusRaw, locale);
+                  final statusColor = isDone
+                      ? ImperialNoirColors.verifiedGreen
+                      : cs.primary;
+                  final accentStripe = isDone
+                      ? ImperialNoirColors.verifiedGreen
+                      : ImperialNoirColors.champagneGold;
+
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Card(
+                      clipBehavior: Clip.antiAlias,
+                      child: InkWell(
+                        onTap: () =>
+                            context.push('/app/contractor/projects/${p['id']}'),
+                        child: Container(
+                          decoration: BoxDecoration(
+                            border: Border(
+                              left: BorderSide(color: accentStripe, width: 3.5),
                             ),
                           ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  name,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 15,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 14,
+                          ),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 44,
+                                height: 44,
+                                decoration: BoxDecoration(
+                                  color: accentStripe.withValues(alpha: 0.14),
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(
+                                    color: accentStripe.withValues(alpha: 0.3),
                                   ),
                                 ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  [
-                                    if (code.isNotEmpty) code,
-                                    if (city.isNotEmpty) city,
-                                  ].join(' · '),
+                                alignment: Alignment.center,
+                                child: Text(
+                                  code.isNotEmpty
+                                      ? code.substring(
+                                          0,
+                                          code.length > 3 ? 3 : code.length,
+                                        )
+                                      : 'GH',
                                   style: TextStyle(
+                                    color: statusColor,
+                                    fontWeight: FontWeight.w800,
                                     fontSize: 12,
-                                    color: cs.onSurface.withValues(alpha: 0.65),
+                                    letterSpacing: 0.4,
                                   ),
                                 ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color: statusColor.withValues(alpha: 0.14),
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: Text(
-                              statusText,
-                              style: TextStyle(
-                                color: statusColor,
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
                               ),
-                            ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      name,
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 15,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 3),
+                                    Text(
+                                      [
+                                        if (code.isNotEmpty) code,
+                                        if (city.isNotEmpty) city,
+                                      ].join(' · '),
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: cs.onSurface.withValues(
+                                          alpha: 0.65,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 9,
+                                  vertical: 4,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: statusColor.withValues(alpha: 0.14),
+                                  borderRadius: BorderRadius.circular(6),
+                                  border: Border.all(
+                                    color: statusColor.withValues(alpha: 0.3),
+                                  ),
+                                ),
+                                child: Text(
+                                  statusText,
+                                  style: TextStyle(
+                                    color: statusColor,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              Icon(
+                                Icons.chevron_right_rounded,
+                                color: cs.onSurface.withValues(alpha: 0.55),
+                              ),
+                            ],
                           ),
-                          const SizedBox(width: 4),
-                          Icon(
-                            Icons.chevron_right,
-                            color: cs.onSurface.withValues(alpha: 0.55),
-                          ),
-                        ],
+                        ),
                       ),
                     ),
+                  );
+                }
+
+                Widget sectionLabel(String text) => Padding(
+                  padding: const EdgeInsets.only(top: 6, bottom: 8),
+                  child: Text(
+                    text,
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 1.1,
+                      color: cs.onSurface.withValues(alpha: 0.58),
+                    ),
                   ),
-                ),
-              );
-            }),
+                );
+
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (activeSites.isNotEmpty) ...[
+                      sectionLabel(
+                        isKn
+                            ? 'ಸಕ್ರಿಯ ಸೈಟ್‌ಗಳು · ${activeSites.length}'
+                            : 'ACTIVE ${activeSites.length == 1 ? 'SITE' : 'SITES'} · ${activeSites.length}',
+                      ),
+                      ...activeSites.map((p) => buildSiteCard(p, false)),
+                    ],
+                    if (completedSites.isNotEmpty) ...[
+                      sectionLabel(
+                        isKn
+                            ? 'ಪೂರ್ಣಗೊಂಡ ಸೈಟ್‌ಗಳು · ${completedSites.length}'
+                            : 'COMPLETED & HANDED OVER · ${completedSites.length}',
+                      ),
+                      ...completedSites.map((p) => buildSiteCard(p, true)),
+                    ],
+                  ],
+                );
+              },
+            ),
+          ],
         ],
       ),
     );
