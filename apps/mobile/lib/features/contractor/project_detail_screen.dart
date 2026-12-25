@@ -7,6 +7,7 @@ import '../../core/i18n/app_strings.dart';
 import '../../core/network/api_client.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/theme/imperial_noir_theme.dart';
+import '../../core/ui/state_views.dart';
 import 'quotes_scopelock_screen.dart';
 
 class ProjectDetailScreen extends ConsumerStatefulWidget {
@@ -504,9 +505,22 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
         ],
       ),
       body: _loading && !_hasLoadedOnce
-          ? const Center(child: CircularProgressIndicator())
+          ? ListView(
+              padding: const EdgeInsets.all(16),
+              children: const [
+                GaharielSkeletonCard(lines: 3),
+                SizedBox(height: 12),
+                GaharielSkeletonCard(lines: 2),
+                SizedBox(height: 12),
+                GaharielSkeletonCard(lines: 2),
+              ],
+            )
           : _error != null
-          ? Center(child: Text(_error!))
+          ? GaharielErrorState(
+              message: _error!,
+              retryLabel: isKn ? 'ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ' : 'Retry',
+              onRetry: _load,
+            )
           : Stack(
               children: [
                 RefreshIndicator(
