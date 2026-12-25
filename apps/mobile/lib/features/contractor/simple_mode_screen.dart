@@ -16,13 +16,11 @@ class SimpleModeScreen extends ConsumerStatefulWidget {
     required this.projects,
     required this.workers,
     required this.onMutated,
-    this.onNavigateTarget,
   });
 
   final List<Map<String, dynamic>> projects;
   final List<Map<String, dynamic>> workers;
   final Future<void> Function() onMutated;
-  final ValueChanged<String>? onNavigateTarget;
 
   @override
   ConsumerState<SimpleModeScreen> createState() => _SimpleModeScreenState();
@@ -38,6 +36,7 @@ class _SimpleModeScreenState extends ConsumerState<SimpleModeScreen> {
   String _transcript = '';
   String? _statusMessage;
   bool _micPermanentlyDenied = false;
+  bool _submittedCurrentListen = false;
   VoiceDraftState? _draft;
   String? _spokenResult;
   String? _selectedProjectId;
@@ -95,12 +94,13 @@ class _SimpleModeScreenState extends ConsumerState<SimpleModeScreen> {
 
     if (_phase == VoiceOsPhase.listening) {
       await _stt.stop();
-      if (_transcript.trim().isNotEmpty) {
+      if (!_submittedCurrentListen && _transcript.trim().isNotEmpty) {
+        _submittedCurrentListen = true;
         await _interpretTranscript(
           _transcript.trim(),
           inputMode: 'browser_asr',
         );
-      } else {
+      } else if (!_submittedCurrentListen) {
         setState(() => _phase = VoiceOsPhase.idle);
       }
       return;
@@ -123,11 +123,13 @@ class _SimpleModeScreenState extends ConsumerState<SimpleModeScreen> {
 
     final ready = await _stt.initialize(
       onStatus: (status) {
-        debugPrint('[VOICEOS-ASR] status=$status');
+        debugPrint('[VOICEOS] stt status=$status');
         if (!mounted) return;
         if ((status == 'done' || status == 'notListening') &&
-            _phase == VoiceOsPhase.listening) {
+            _phase == VoiceOsPhase.listening &&
+            !_submittedCurrentListen) {
           if (_transcript.trim().isNotEmpty) {
+            _submittedCurrentListen = true;
             _interpretTranscript(_transcript.trim(), inputMode: 'browser_asr');
           } else {
             setState(() {
@@ -141,9 +143,10 @@ class _SimpleModeScreenState extends ConsumerState<SimpleModeScreen> {
       },
       onError: (err) {
         debugPrint(
-          '[VOICEOS-ASR] error=${err.errorMsg} permanent=${err.permanent}',
+          '[VOICEOS] stt error=${err.errorMsg} permanent=${err.permanent}',
         );
         if (!mounted) return;
+        if (_submittedCurrentListen) return;
         setState(() {
           _phase = VoiceOsPhase.error;
           _statusMessage = isKn
@@ -167,11 +170,12 @@ class _SimpleModeScreenState extends ConsumerState<SimpleModeScreen> {
     final locale = ref.read(localeProvider);
     final chosenLocaleId = _pickBestLocaleId(locales, locale);
     debugPrint(
-      '[VOICEOS-ASR] listening locale=$chosenLocaleId availableCount=${locales.length}',
+      '[VOICEOS] listening locale=$chosenLocaleId available=${locales.length}',
     );
 
     setState(() {
       _phase = VoiceOsPhase.listening;
+      _submittedCurrentListen = false;
       _transcript = '';
       _draft = null;
       _spokenResult = null;
@@ -182,20 +186,25 @@ class _SimpleModeScreenState extends ConsumerState<SimpleModeScreen> {
     });
 
     await _stt.listen(
+      listenFor: const Duration(seconds: 15),
+      pauseFor: const Duration(seconds: 3),
       listenOptions: SpeechListenOptions(
         localeId: chosenLocaleId,
-        listenMode: ListenMode.confirmation,
+        listenMode: ListenMode.dictation,
       ),
       onResult: (res) {
         debugPrint(
-          '[VOICEOS-ASR] result final=${res.finalResult} text=${res.recognizedWords}',
+          '[VOICEOS] result final=${res.finalResult} len=${res.recognizedWords.length}',
         );
         if (!mounted) return;
         setState(() {
           _transcript = res.recognizedWords;
           _commandCtrl.text = res.recognizedWords;
         });
-        if (res.finalResult && res.recognizedWords.trim().isNotEmpty) {
+        if (res.finalResult &&
+            !_submittedCurrentListen &&
+            res.recognizedWords.trim().isNotEmpty) {
+          _submittedCurrentListen = true;
           _interpretTranscript(
             res.recognizedWords.trim(),
             inputMode: 'browser_asr',
@@ -330,14 +339,10 @@ class _SimpleModeScreenState extends ConsumerState<SimpleModeScreen> {
       final service = VoiceOsService(api: ref.read(apiClientProvider));
       final res = await service.confirmDraft(draft);
       final readOnly = res['readOnlyResult'] as Map<String, dynamic>?;
-      final navTarget = readOnly?['navigationTarget'] as String?;
       final summaryText =
           (readOnly?[isKn ? 'summaryKn' : 'summaryEn'] as String?) ??
           (readOnly?['summaryText'] as String?) ??
           (isKn ? 'ಯಶಸ್ವಿಯಾಗಿ ಪೂರ್ಣಗೊಂಡಿದೆ.' : 'Completed and saved.');
-      debugPrint(
-        '[VOICEOS-CONFIRM] intent=${draft.intentType} nav=$navTarget summary=$summaryText',
-      );
       if (!mounted) return;
       setState(() {
         _phase = VoiceOsPhase.completed;
@@ -347,11 +352,6 @@ class _SimpleModeScreenState extends ConsumerState<SimpleModeScreen> {
       });
       await _speak(summaryText, summaryText);
       await widget.onMutated();
-      if (navTarget != null &&
-          navTarget.isNotEmpty &&
-          widget.onNavigateTarget != null) {
-        widget.onNavigateTarget!(navTarget);
-      }
     } catch (e) {
       if (!mounted) return;
       setState(() {
