@@ -695,39 +695,91 @@ class _SimpleModeScreenState extends ConsumerState<SimpleModeScreen> {
               ),
             ),
         ],
+        const SizedBox(height: 6),
         Center(
-          child: GestureDetector(
-            onTap: _phase == VoiceOsPhase.processing ? null : _toggleMic,
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              width: 112,
-              height: 112,
+          child: Container(
+            width: 196,
+            height: 196,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(
+                color:
+                    (isListening
+                            ? ImperialNoirColors.criticalRed
+                            : ImperialNoirColors.champagneGold)
+                        .withValues(alpha: 0.16),
+                width: 1,
+              ),
+            ),
+            alignment: Alignment.center,
+            child: Container(
+              width: 152,
+              height: 152,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: isListening
-                    ? ImperialNoirColors.criticalRed
-                    : cs.primary,
-                boxShadow: [
-                  BoxShadow(
-                    color:
-                        (isListening
-                                ? ImperialNoirColors.criticalRed
-                                : cs.primary)
-                            .withValues(alpha: 0.28),
-                    blurRadius: 18,
-                    spreadRadius: 2,
-                  ),
-                ],
+                color:
+                    (isListening
+                            ? ImperialNoirColors.criticalRed
+                            : ImperialNoirColors.champagneGold)
+                        .withValues(alpha: 0.06),
+                border: Border.all(
+                  color:
+                      (isListening
+                              ? ImperialNoirColors.criticalRed
+                              : ImperialNoirColors.champagneGold)
+                          .withValues(alpha: 0.34),
+                  width: 1,
+                ),
               ),
-              child: Icon(
-                isListening ? Icons.stop_rounded : Icons.mic_rounded,
-                size: 52,
-                color: cs.onPrimary,
+              alignment: Alignment.center,
+              child: GestureDetector(
+                onTap: _phase == VoiceOsPhase.processing ? null : _toggleMic,
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 220),
+                  width: 108,
+                  height: 108,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: isListening
+                        ? ImperialNoirColors.criticalRed
+                        : ImperialNoirColors.champagneGold,
+                  ),
+                  child: Icon(
+                    isListening ? Icons.stop_rounded : Icons.mic_rounded,
+                    size: 48,
+                    color: ImperialNoirColors.imperialBlack,
+                  ),
+                ),
               ),
             ),
           ),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 14),
+        Center(
+          child: Text(
+            switch (_phase) {
+              VoiceOsPhase.listening => isKn ? 'ಕೇಳುತ್ತಿದೆ' : 'LISTENING',
+              VoiceOsPhase.processing => isKn ? 'ಪ್ರಕ್ರಿಯೆ' : 'PROCESSING',
+              VoiceOsPhase.confirming =>
+                isKn ? 'ದೃಢೀಕರಣ' : 'AWAITING CONFIRMATION',
+              VoiceOsPhase.clarifying =>
+                isKn ? 'ಸ್ಪಷ್ಟೀಕರಣ' : 'NEEDS CLARIFICATION',
+              VoiceOsPhase.completed => isKn ? 'ಪೂರ್ಣ' : 'READY',
+              VoiceOsPhase.error => isKn ? 'ಗಮನಿಸಿ' : 'CHECK INPUT',
+              VoiceOsPhase.idle =>
+                isKn ? 'ಸಿದ್ಧವಾಗಿದೆ' : 'VOICE STUDIO · READY',
+            },
+            style: TextStyle(
+              fontSize: 10.5,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 1.5,
+              color: isListening
+                  ? ImperialNoirColors.criticalRed
+                  : cs.onSurface.withValues(alpha: 0.52),
+            ),
+          ),
+        ),
+        const SizedBox(height: 6),
         Center(
           child: Text(
             isListening
@@ -738,9 +790,10 @@ class _SimpleModeScreenState extends ConsumerState<SimpleModeScreen> {
                       ? 'ಮಾತನಾಡಿ (ಕನ್ನಡ / EN)'
                       : 'Tap to Speak (Kannada / EN)'),
             style: TextStyle(
-              color: cs.primary,
+              color: cs.onSurface,
               fontWeight: FontWeight.w700,
-              fontSize: 15,
+              fontSize: 18,
+              letterSpacing: -0.2,
             ),
           ),
         ),
@@ -789,34 +842,54 @@ class _SimpleModeScreenState extends ConsumerState<SimpleModeScreen> {
             ),
           ),
         ],
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            Expanded(
-              child: TextField(
-                controller: _commandCtrl,
-                textInputAction: TextInputAction.send,
-                onSubmitted: (v) =>
-                    _interpretTranscript(v, inputMode: 'manual_text'),
-                decoration: InputDecoration(
-                  hintText: isKn
-                      ? 'ಅಥವಾ ಆಜ್ಞೆ ಟೈಪ್ ಮಾಡಿ (ಉದಾ: ಸಿಮೆಂಟ್ 5000)...'
-                      : 'Or type command (e.g. cement expense 5000)...',
+        const SizedBox(height: 16),
+        Container(
+          decoration: BoxDecoration(
+            color: Theme.of(context).brightness == Brightness.dark
+                ? const Color(0xFF0B0C0E)
+                : const Color(0xFFECE7DC),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: ImperialNoirColors.champagneGold.withValues(alpha: 0.25),
+            ),
+          ),
+          padding: const EdgeInsets.fromLTRB(14, 4, 6, 4),
+          child: Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _commandCtrl,
+                  textInputAction: TextInputAction.send,
+                  onSubmitted: (v) =>
+                      _interpretTranscript(v, inputMode: 'manual_text'),
+                  decoration: InputDecoration(
+                    filled: false,
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                    hintText: isKn
+                        ? 'ಅಥವಾ ಆಜ್ಞೆ ಟೈಪ್ ಮಾಡಿ (ಉದಾ: ಸಿಮೆಂಟ್ 5000)...'
+                        : 'Or type command (e.g. cement expense 5000)...',
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(width: 8),
-            IconButton.filled(
-              onPressed: _phase == VoiceOsPhase.processing
-                  ? null
-                  : () => _interpretTranscript(
-                      _commandCtrl.text,
-                      inputMode: 'manual_text',
-                    ),
-              icon: const Icon(Icons.send_rounded),
-              tooltip: isKn ? 'ಕಳುಹಿಸಿ' : 'Run Command',
-            ),
-          ],
+              const SizedBox(width: 6),
+              IconButton.filled(
+                style: IconButton.styleFrom(
+                  backgroundColor: ImperialNoirColors.champagneGold,
+                  foregroundColor: ImperialNoirColors.imperialBlack,
+                ),
+                onPressed: _phase == VoiceOsPhase.processing
+                    ? null
+                    : () => _interpretTranscript(
+                        _commandCtrl.text,
+                        inputMode: 'manual_text',
+                      ),
+                icon: const Icon(Icons.send_rounded, size: 19),
+                tooltip: isKn ? 'ಕಳುಹಿಸಿ' : 'Run Command',
+              ),
+            ],
+          ),
         ),
         if (_draft != null && _phase == VoiceOsPhase.clarifying) ...[
           const SizedBox(height: 12),
