@@ -374,6 +374,16 @@ class _ContractorWorkspaceScreenState
                   projects: _projects,
                   workers: _workers,
                   onMutated: _loadData,
+                  onNavigateTarget: (target) {
+                    final idx = switch (target) {
+                      'projects' || 'home' || 'materials' => 0,
+                      'customers' => 1,
+                      'workers' => 2,
+                      'money' => 3,
+                      _ => 4,
+                    };
+                    if (mounted) setState(() => _tabIndex = idx);
+                  },
                 ),
               ],
             ),

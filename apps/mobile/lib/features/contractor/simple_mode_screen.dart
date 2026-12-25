@@ -16,11 +16,13 @@ class SimpleModeScreen extends ConsumerStatefulWidget {
     required this.projects,
     required this.workers,
     required this.onMutated,
+    this.onNavigateTarget,
   });
 
   final List<Map<String, dynamic>> projects;
   final List<Map<String, dynamic>> workers;
   final Future<void> Function() onMutated;
+  final ValueChanged<String>? onNavigateTarget;
 
   @override
   ConsumerState<SimpleModeScreen> createState() => _SimpleModeScreenState();
@@ -121,6 +123,7 @@ class _SimpleModeScreenState extends ConsumerState<SimpleModeScreen> {
 
     final ready = await _stt.initialize(
       onStatus: (status) {
+        debugPrint('[VOICEOS-ASR] status=$status');
         if (!mounted) return;
         if ((status == 'done' || status == 'notListening') &&
             _phase == VoiceOsPhase.listening) {
@@ -137,6 +140,9 @@ class _SimpleModeScreenState extends ConsumerState<SimpleModeScreen> {
         }
       },
       onError: (err) {
+        debugPrint(
+          '[VOICEOS-ASR] error=${err.errorMsg} permanent=${err.permanent}',
+        );
         if (!mounted) return;
         setState(() {
           _phase = VoiceOsPhase.error;
@@ -160,6 +166,9 @@ class _SimpleModeScreenState extends ConsumerState<SimpleModeScreen> {
     final locales = await _stt.locales();
     final locale = ref.read(localeProvider);
     final chosenLocaleId = _pickBestLocaleId(locales, locale);
+    debugPrint(
+      '[VOICEOS-ASR] listening locale=$chosenLocaleId availableCount=${locales.length}',
+    );
 
     setState(() {
       _phase = VoiceOsPhase.listening;
@@ -178,6 +187,9 @@ class _SimpleModeScreenState extends ConsumerState<SimpleModeScreen> {
         listenMode: ListenMode.confirmation,
       ),
       onResult: (res) {
+        debugPrint(
+          '[VOICEOS-ASR] result final=${res.finalResult} text=${res.recognizedWords}',
+        );
         if (!mounted) return;
         setState(() {
           _transcript = res.recognizedWords;
@@ -318,10 +330,14 @@ class _SimpleModeScreenState extends ConsumerState<SimpleModeScreen> {
       final service = VoiceOsService(api: ref.read(apiClientProvider));
       final res = await service.confirmDraft(draft);
       final readOnly = res['readOnlyResult'] as Map<String, dynamic>?;
+      final navTarget = readOnly?['navigationTarget'] as String?;
       final summaryText =
           (readOnly?[isKn ? 'summaryKn' : 'summaryEn'] as String?) ??
           (readOnly?['summaryText'] as String?) ??
           (isKn ? 'ಯಶಸ್ವಿಯಾಗಿ ಪೂರ್ಣಗೊಂಡಿದೆ.' : 'Completed and saved.');
+      debugPrint(
+        '[VOICEOS-CONFIRM] intent=${draft.intentType} nav=$navTarget summary=$summaryText',
+      );
       if (!mounted) return;
       setState(() {
         _phase = VoiceOsPhase.completed;
@@ -331,6 +347,11 @@ class _SimpleModeScreenState extends ConsumerState<SimpleModeScreen> {
       });
       await _speak(summaryText, summaryText);
       await widget.onMutated();
+      if (navTarget != null &&
+          navTarget.isNotEmpty &&
+          widget.onNavigateTarget != null) {
+        widget.onNavigateTarget!(navTarget);
+      }
     } catch (e) {
       if (!mounted) return;
       setState(() {

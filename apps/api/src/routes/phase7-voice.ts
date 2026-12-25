@@ -1514,6 +1514,8 @@ export function createPhase7VoiceRoutes(): Hono<AppEnv> {
             inspectionType: i.inspection_type,
             outcome: i.outcome,
           })),
+          summaryEn: `${activeInspections.length} inspections recorded (${activeInspections.filter((i) => i.outcome === 'passed').length} passed, ${activeInspections.filter((i) => i.outcome === 'failed').length} failed).`,
+          summaryKn: `ಒಟ್ಟು ${activeInspections.length} ತಪಾಸಣೆಗಳು (${activeInspections.filter((i) => i.outcome === 'passed').length} ಉತ್ತೀರ್ಣ, ${activeInspections.filter((i) => i.outcome === 'failed').length} ವಿಫಲ).`,
         };
       } else if (intent.intentType === 'query_project_lifecycle') {
         const proj = await db
@@ -1538,6 +1540,8 @@ export function createPhase7VoiceRoutes(): Hono<AppEnv> {
           handoverStatus: proj?.handover_status ?? 'not_started',
           financialClosureStatus: proj?.financial_closure_status ?? 'open',
           buildingId: proj?.building_id ?? null,
+          summaryEn: `${proj?.name ?? 'Project'}: construction ${proj?.status ?? 'active'}, handover ${proj?.handover_status ?? 'not started'}.`,
+          summaryKn: `${proj?.name ?? 'ಸೈಟ್'}: ಕಾಮಗಾರಿ ${proj?.status ?? 'active'}, ಹಸ್ತಾಂತರ ${proj?.handover_status ?? 'not started'}.`,
         };
       } else {
         const passport = await db
@@ -1564,15 +1568,120 @@ export function createPhase7VoiceRoutes(): Hono<AppEnv> {
           propertyName: passport?.property_name ?? null,
           handoverStatus: passport?.handover_status ?? null,
           visibleEntryCount: entryCount?.cnt ?? 0,
+          summaryEn: passport
+            ? `BuildingLife passport ready for ${passport.property_name} with ${entryCount?.cnt ?? 0} entries.`
+            : 'No BuildingLife passport linked to this project yet.',
+          summaryKn: passport
+            ? `${passport.property_name} ಕಟ್ಟಡ ಪಾಸ್‌ಪೋರ್ಟ್‌ನಲ್ಲಿ ${entryCount?.cnt ?? 0} ದಾಖಲೆಗಳಿವೆ.`
+            : 'ಈ ಸೈಟ್‌ಗೆ ಇನ್ನೂ ಕಟ್ಟಡ ಪಾಸ್‌ಪೋರ್ಟ್ ಜೋಡಿಸಲಾಗಿಲ್ಲ.',
         };
       }
     } else if (READ_ONLY_INTENTS.has(intent.intentType)) {
       executedEntityType = 'read_only_query';
       executedEntityId = draftId;
-      readOnlyResult = {
-        intentType: intent.intentType,
-        navigationTarget: intent.navigationTarget ?? null,
-      };
+      if (intent.intentType === 'navigate_workspace') {
+        const tgt = intent.navigationTarget ?? 'home';
+        const labelsEn: Record<string, string> = {
+          projects: 'Sites',
+          customers: 'Clients',
+          workers: 'Labour',
+          money: 'Money',
+          materials: 'Sites',
+          home: 'Sites',
+        };
+        const labelsKn: Record<string, string> = {
+          projects: 'ಸೈಟ್‌ಗಳು',
+          customers: 'ಗ್ರಾಹಕರು',
+          workers: 'ಕಾರ್ಮಿಕರು',
+          money: 'ಹಣಕಾಸು',
+          materials: 'ಸೈಟ್‌ಗಳು',
+          home: 'ಸೈಟ್‌ಗಳು',
+        };
+        readOnlyResult = {
+          intentType: intent.intentType,
+          navigationTarget: tgt,
+          summaryEn: `Opening ${labelsEn[tgt] ?? 'workspace'}.`,
+          summaryKn: `${labelsKn[tgt] ?? 'ಪುಟ'} ತೆರೆಯಲಾಗುತ್ತಿದೆ.`,
+        };
+      } else if (
+        intent.intentType === 'query_financial_summary' ||
+        intent.intentType === 'evening_briefing' ||
+        intent.intentType === 'query_saturday_accounts'
+      ) {
+        const todayDate = new Date().toISOString().slice(0, 10);
+        const expRow = await db
+          .prepare(
+            `SELECT COALESCE(SUM(total_paise), 0) AS today_paise
+             FROM expenses WHERE tenant_id = ?1 AND expense_date = ?2`,
+          )
+          .bind(active.tenantId, todayDate)
+          .first<{ today_paise: number }>();
+        const payRow = await db
+          .prepare(
+            `SELECT COALESCE(SUM(amount_paise), 0) AS total_in_paise
+             FROM payment_transactions
+             WHERE tenant_id = ?1 AND direction = 'inflow' AND status NOT IN ('reversed', 'failed')`,
+          )
+          .bind(active.tenantId)
+          .first<{ total_in_paise: number }>();
+        const totalExpRow = await db
+          .prepare(
+            `SELECT COALESCE(SUM(total_paise), 0) AS total_exp_paise
+             FROM expenses WHERE tenant_id = ?1`,
+          )
+          .bind(active.tenantId)
+          .first<{ total_exp_paise: number }>();
+        const todayPaise = Number(expRow?.today_paise ?? 0);
+        const totalInPaise = Number(payRow?.total_in_paise ?? 0);
+        const totalExpPaise = Number(totalExpRow?.total_exp_paise ?? 0);
+        readOnlyResult = {
+          intentType: intent.intentType,
+          todayExpensePaise: todayPaise,
+          totalExpensePaise: totalExpPaise,
+          totalCustomerInflowPaise: totalInPaise,
+          summaryEn: `Today's expenses: ${formatInrFromPaise(todayPaise)}. Total expenses: ${formatInrFromPaise(totalExpPaise)}. Total customer receipts: ${formatInrFromPaise(totalInPaise)}.`,
+          summaryKn: `ಇವತ್ತಿನ ಖರ್ಚು: ${formatInrFromPaise(todayPaise)}. ಒಟ್ಟು ಖರ್ಚು: ${formatInrFromPaise(totalExpPaise)}. ಒಟ್ಟು ಬಂದ ಹಣ: ${formatInrFromPaise(totalInPaise)}.`,
+        };
+      } else if (intent.intentType === 'query_supplier_balance') {
+        const supCountRow = await db
+          .prepare(
+            `SELECT COUNT(*) AS cnt FROM suppliers WHERE tenant_id = ?1 AND status = 'active'`,
+          )
+          .bind(active.tenantId)
+          .first<{ cnt: number }>();
+        const purRow = await db
+          .prepare(
+            `SELECT COALESCE(SUM(total_amount_paise - paid_at_purchase_paise - advance_applied_paise - credit_note_paise), 0) AS net_credit_paise
+             FROM supplier_purchases WHERE tenant_id = ?1 AND status != 'cancelled'`,
+          )
+          .bind(active.tenantId)
+          .first<{ net_credit_paise: number }>();
+        const allocRow = await db
+          .prepare(
+            `SELECT COALESCE(SUM(amount_paise), 0) AS paid_paise
+             FROM supplier_payment_allocations WHERE tenant_id = ?1`,
+          )
+          .bind(active.tenantId)
+          .first<{ paid_paise: number }>();
+        const duePaise = Math.max(
+          0,
+          Number(purRow?.net_credit_paise ?? 0) - Number(allocRow?.paid_paise ?? 0),
+        );
+        readOnlyResult = {
+          intentType: intent.intentType,
+          supplierCount: Number(supCountRow?.cnt ?? 0),
+          totalSupplierDuePaise: duePaise,
+          summaryEn: `${Number(supCountRow?.cnt ?? 0)} suppliers tracked. Total supplier balance: ${formatInrFromPaise(duePaise)}.`,
+          summaryKn: `${Number(supCountRow?.cnt ?? 0)} ಪೂರೈಕೆದಾರರು. ಒಟ್ಟು ಬಾಕಿ: ${formatInrFromPaise(duePaise)}.`,
+        };
+      } else {
+        readOnlyResult = {
+          intentType: intent.intentType,
+          navigationTarget: intent.navigationTarget ?? null,
+          summaryEn: 'Done.',
+          summaryKn: 'ಪೂರ್ಣಗೊಂಡಿದೆ.',
+        };
+      }
     } else if (intent.intentType === 'record_warranty_defect') {
       const targetProjectId = intent.projectId ?? projectId;
       if (!targetProjectId) {

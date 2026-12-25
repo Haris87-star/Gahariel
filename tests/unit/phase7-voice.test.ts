@@ -135,4 +135,50 @@ describe('Phase 7 VoiceOS Domain Parser (Kannada & English Only)', () => {
     expect(nav.parsedIntent.navigationTarget).toBe('workers');
     expect(nav.confirmationSummary.requiresExplicitConfirm).toBe(false);
   });
+
+  it('routes EN/KN expense questions to query_financial_summary and supports Kannada navigation & absent attendance', () => {
+    const qEn = parseVoiceUtterance({
+      transcriptText: "How much is today's expense?",
+      locale: 'en-IN',
+      referenceDate: '2026-12-25',
+    });
+    expect(qEn.parsedIntent.intentType).toBe('query_financial_summary');
+
+    const qEn2 = parseVoiceUtterance({
+      transcriptText: "Read today's expenses",
+      locale: 'en-IN',
+      referenceDate: '2026-12-25',
+    });
+    expect(qEn2.parsedIntent.intentType).toBe('query_financial_summary');
+
+    const qKn = parseVoiceUtterance({
+      transcriptText: 'ಇವತ್ತಿನ ಖರ್ಚು ಎಷ್ಟು?',
+      locale: 'kn-IN',
+      referenceDate: '2026-12-25',
+    });
+    expect(qKn.parsedIntent.intentType).toBe('query_financial_summary');
+
+    const navKn = parseVoiceUtterance({
+      transcriptText: 'ಕೆಲಸಗಾರರು ತೆರೆ',
+      locale: 'kn-IN',
+      referenceDate: '2026-12-25',
+    });
+    expect(navKn.parsedIntent.intentType).toBe('navigate_workspace');
+    expect(navKn.parsedIntent.navigationTarget).toBe('workers');
+
+    const satKn = parseVoiceUtterance({
+      transcriptText: 'ಶನಿವಾರ ಲೆಕ್ಕ ತೋರಿಸು',
+      locale: 'kn-IN',
+      referenceDate: '2026-12-25',
+    });
+    expect(satKn.parsedIntent.intentType).toBe('query_saturday_accounts');
+
+    const absKn = parseVoiceUtterance({
+      transcriptText: 'ಕಮಲೇಶ್ ಇವತ್ತು ಕೆಲಸಕ್ಕೆ ಬಂದಿಲ್ಲ',
+      locale: 'kn-IN',
+      referenceDate: '2026-12-25',
+    });
+    expect(absKn.parsedIntent.intentType).toBe('mark_attendance');
+    expect(absKn.parsedIntent.attendanceStatus).toBe('absent');
+  });
 });

@@ -483,7 +483,7 @@ export function parseVoiceUtterance(input: {
       low,
       normalizedTranscript,
       /\b(?:saturday accounts?|this week(?:'s)? accounts?|last week(?:'s)? accounts?|weekly accounts?)\b/,
-      ['ಶನಿವಾರ ಲೆಕ್ಕ', 'ವಾರದ ಲೆಕ್ಕ'],
+      ['ಶನಿವಾರ ಲೆಕ್ಕ', 'ಶನಿವಾರದ ಲೆಕ್ಕ', 'ವಾರದ ಲೆಕ್ಕ', 'ವಾರದ ಹಣಕಾಸು'],
     )
   ) {
     intentType = 'query_saturday_accounts';
@@ -618,15 +618,35 @@ export function parseVoiceUtterance(input: {
     hasMatch(
       low,
       normalizedTranscript,
-      /\b(?:profit|margin|cash inflow|outstanding|how much.*left|summary)\b/,
-      ['ಲಾಭ', 'ಬಾಕಿ', 'ಆದಾಯ', 'ಲೆಕ್ಕ'],
+      /\b(?:profit|margin|cash inflow|outstanding|how much.*(?:left|expense|spent)|today'?s?\s+expenses?|daily\s+expenses?|total\s+expenses?|read\s+(?:today'?s?\s+)?expenses?|show\s+(?:today'?s?\s+)?expenses?|summary)\b/,
+      [
+        'ಲಾಭ',
+        'ಬಾಕಿ',
+        'ಆದಾಯ',
+        'ಲೆಕ್ಕ',
+        'ಖರ್ಚು ಎಷ್ಟು',
+        'ಇವತ್ತಿನ ಖರ್ಚು',
+        'ಒಟ್ಟು ಖರ್ಚು',
+        'ಖರ್ಚು ತೋರಿಸು',
+        'ಖರ್ಚು ಓದು',
+      ],
     )
   ) {
     intentType = 'query_financial_summary';
-    confidenceBps = 9000;
+    confidenceBps = 9100;
   } else if (
-    /\b(?:open|go to|navigate|show)\b/.test(low) &&
-    /\b(?:projects?|workers?|money|customers?|materials?|home)\b/.test(low)
+    hasMatch(low, normalizedTranscript, /\b(?:open|go to|navigate|show)\b/, [
+      'ತೆರೆ',
+      'ತೋರಿಸು',
+      'ಹೋಗು',
+      'ಓಪನ್',
+    ]) &&
+    hasMatch(
+      low,
+      normalizedTranscript,
+      /\b(?:projects?|sites?|workers?|labour|labor|money|finance|clients?|customers?|materials?|home)\b/,
+      ['ಪ್ರಾಜೆಕ್ಟ್', 'ಸೈಟ್', 'ಕೆಲಸಗಾರ', 'ಹಣ', 'ಗ್ರಾಹಕ', 'ಸಾಮಗ್ರಿ', 'ಹೋಮ್', 'ಮನೆ'],
+    )
   ) {
     intentType = 'navigate_workspace';
     confidenceBps = 9200;
@@ -699,6 +719,11 @@ export function parseVoiceUtterance(input: {
     hasMatch(low, normalizedTranscript, /\b(?:attendance|present|half day|absent)\b/, [
       'ಹಾಜರಾತಿ',
       'ಬಂದಿದ್ದಾರೆ',
+      'ಬಂದಿದ್ದಾನೆ',
+      'ಬಂದಿದ್ದಾಳೆ',
+      'ಬಂದಿಲ್ಲ',
+      'ಅರ್ಧ ದಿನ',
+      'ಗೈರು',
     ])
   ) {
     intentType = 'mark_attendance';
@@ -811,11 +836,14 @@ export function parseVoiceUtterance(input: {
     }
   } else if (intentType === 'mark_attendance') {
     parsedIntent.shiftSlot = shiftSlot;
-    parsedIntent.attendanceStatus = /\b(?:half|ಅರ್ಧ)\b/.test(low)
-      ? 'half_day'
-      : /\b(?:absent|ಗೈರು)\b/.test(low)
-        ? 'absent'
-        : 'present';
+    parsedIntent.attendanceStatus =
+      /\b(?:half|ಅರ್ಧ)\b/.test(low) || normalizedTranscript.includes('ಅರ್ಧ')
+        ? 'half_day'
+        : /\b(?:absent|ಗೈರು)\b/.test(low) ||
+            normalizedTranscript.includes('ಬಂದಿಲ್ಲ') ||
+            normalizedTranscript.includes('ಗೈರು')
+          ? 'absent'
+          : 'present';
   } else if (intentType === 'assign_shift') {
     parsedIntent.shiftSlot = shiftSlot;
   } else if (intentType === 'request_leave') {
@@ -843,17 +871,22 @@ export function parseVoiceUtterance(input: {
           ? 'outstanding_payables'
           : 'project_summary';
   } else if (intentType === 'navigate_workspace') {
-    parsedIntent.navigationTarget = /\bworkers?\b/.test(low)
-      ? 'workers'
-      : /\bmoney\b/.test(low)
-        ? 'money'
-        : /\bcustomers?\b/.test(low)
-          ? 'customers'
-          : /\bmaterials?\b/.test(low)
-            ? 'materials'
-            : /\bprojects?\b/.test(low)
-              ? 'projects'
-              : 'home';
+    parsedIntent.navigationTarget =
+      /\bworkers?\b|\blabou?r\b/.test(low) || normalizedTranscript.includes('ಕೆಲಸಗಾರ')
+        ? 'workers'
+        : /\bmoney\b|\bfinance\b/.test(low) ||
+            normalizedTranscript.includes('ಹಣ') ||
+            normalizedTranscript.includes('ಲೆಕ್ಕ')
+          ? 'money'
+          : /\b(?:customers?|clients?)\b/.test(low) || normalizedTranscript.includes('ಗ್ರಾಹಕ')
+            ? 'customers'
+            : /\bmaterials?\b/.test(low) || normalizedTranscript.includes('ಸಾಮಗ್ರಿ')
+              ? 'materials'
+              : /\b(?:projects?|sites?)\b/.test(low) ||
+                  normalizedTranscript.includes('ಸೈಟ್') ||
+                  normalizedTranscript.includes('ಪ್ರಾಜೆಕ್ಟ್')
+                ? 'projects'
+                : 'home';
   } else if (intentType === 'create_quotation_draft') {
     parsedIntent.title = normalizedTranscript.slice(0, 120);
     parsedIntent.targetDocumentLanguage = /\b(?:in kannada|ಕನ್ನಡದಲ್ಲಿ)\b/.test(low) ? 'kn' : 'en';
