@@ -18,21 +18,21 @@
 
 ## 2. Flutter Screen Checklist (13 Files)
 
-| #   | File                                               | Role Scope                                                | 7-State / Design Rollout                                                         | Status                       |
-| --- | -------------------------------------------------- | --------------------------------------------------------- | -------------------------------------------------------------------------------- | ---------------------------- |
-| 1   | `features/contractor/project_detail_screen.dart`   | Contractor / Supervisor / Manager                         | `GaharielSkeletonCard` + `GaharielErrorState` + `_hasLoadedOnce` scroll-preserve | `DONE` (`70b26fb`)           |
-| 2   | `features/workspaces/contractor_workspace.dart`    | Contractor / Owner                                        | `GaharielSkeletonCard` + `GaharielEmptyState` + `GaharielErrorState`             | `DONE` (Batch 1)             |
-| 3   | `features/contractor/labour_screen.dart`           | Contractor / Manager                                      | Modal `AddWorkerSheet` (`_LabourTab` in `contractor_workspace.dart` updated)     | `DONE` (Batch 1)             |
-| 4   | `features/contractor/finance_screens.dart`         | Contractor / Accountant                                   | `GaharielSkeletonCard` + `GaharielErrorState`                                    | `DONE` (Batch 1)             |
-| 5   | `features/contractor/customers_leads_screen.dart`  | Contractor / Owner                                        | `GaharielEmptyState` + enquiry clarity                                           | `PENDING`                    |
-| 6   | `features/contractor/attendance_sheet.dart`        | Contractor / Supervisor                                   | State banners + wage preview polish                                              | `PENDING`                    |
-| 7   | `features/contractor/suppliers_sheet.dart`         | Contractor / Accountant                                   | `GaharielEmptyState` + ledger clarity                                            | `PENDING`                    |
-| 8   | `features/contractor/quotes_scopelock_screen.dart` | Contractor / Owner                                        | `GaharielEmptyState` + card rhythm                                               | `PENDING`                    |
-| 9   | `features/contractor/simple_mode_screen.dart`      | Contractor / Non-literate                                 | VoiceOS `v0.12.10` dictation + duplicate guard (`93ea786`)                       | `DONE (Acoustic KN BLOCKED)` |
-| 10  | `features/workspaces/all_role_workspaces.dart`     | Customer, Worker, Supervisor, Supplier, Accountant, Admin | Role-specific empty/error/skeleton states                                        | `PENDING`                    |
-| 11  | `features/workspaces/role_shell.dart`              | All roles                                                 | Shared shell header/safe-area polish                                             | `PENDING`                    |
-| 12  | `features/auth/auth_screens.dart`                  | Public / Auth                                             | Editorial auth layout + clear recovery states                                    | `PENDING`                    |
-| 13  | `features/settings/utility_screens.dart`           | All roles                                                 | Settings/status/export polish                                                    | `PENDING`                    |
+| #   | File                                               | Role Scope                                                | 7-State / Design Rollout                                                                    | Status                       |
+| --- | -------------------------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ---------------------------- |
+| 1   | `features/contractor/project_detail_screen.dart`   | Contractor / Supervisor / Manager                         | `GaharielSkeletonCard` + `GaharielErrorState` + `_hasLoadedOnce` scroll-preserve            | `DONE` (`70b26fb`)           |
+| 2   | `features/workspaces/contractor_workspace.dart`    | Contractor / Owner                                        | `GaharielSkeletonCard` + `GaharielEmptyState` + `GaharielErrorState`                        | `DONE` (Batch 1)             |
+| 3   | `features/contractor/labour_screen.dart`           | Contractor / Manager                                      | Modal `AddWorkerSheet` (`_LabourTab` in `contractor_workspace.dart` updated)                | `DONE` (Batch 1)             |
+| 4   | `features/contractor/finance_screens.dart`         | Contractor / Accountant                                   | `GaharielSkeletonCard` + `GaharielErrorState`                                               | `DONE` (Batch 1)             |
+| 5   | `features/contractor/customers_leads_screen.dart`  | Contractor / Owner                                        | `GaharielSkeletonCard` + `GaharielEmptyState`                                               | `DONE` (Batch 2)             |
+| 6   | `features/contractor/attendance_sheet.dart`        | Contractor / Supervisor                                   | `GaharielSkeletonCard` + `GaharielEmptyState`                                               | `DONE` (Batch 2)             |
+| 7   | `features/contractor/suppliers_sheet.dart`         | Contractor / Accountant                                   | `GaharielSkeletonCard` + `GaharielErrorState` + `GaharielEmptyState`                        | `DONE` (Batch 2)             |
+| 8   | `features/contractor/quotes_scopelock_screen.dart` | Contractor / Owner                                        | `GaharielSkeletonCard`                                                                      | `DONE` (Batch 2)             |
+| 9   | `features/contractor/simple_mode_screen.dart`      | Contractor / Non-literate                                 | VoiceOS `v0.12.10` dictation + duplicate guard (`93ea786`)                                  | `DONE (Acoustic KN BLOCKED)` |
+| 10  | `features/workspaces/all_role_workspaces.dart`     | Customer, Worker, Supervisor, Supplier, Accountant, Admin | `GaharielSkeletonCard` + `GaharielEmptyState` + `GaharielErrorState` + `humanizeStatus` fix | `DONE` (Batch 3)             |
+| 11  | `features/workspaces/role_shell.dart`              | All roles                                                 | Shared shell preserved                                                                      | `DONE`                       |
+| 12  | `features/auth/auth_screens.dart`                  | Public / Auth                                             | Editorial GH auth layout preserved                                                          | `DONE`                       |
+| 13  | `features/settings/utility_screens.dart`           | All roles                                                 | `GaharielSkeletonCard` + `GaharielEmptyState`                                               | `DONE` (Batch 3)             |
 
 ---
 

@@ -5,6 +5,7 @@ import '../../core/i18n/app_strings.dart';
 import '../../core/network/api_client.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/theme/imperial_noir_theme.dart';
+import '../../core/ui/state_views.dart';
 
 class QuotesScopeLockScreen extends ConsumerStatefulWidget {
   const QuotesScopeLockScreen({super.key, this.projects = const []});
@@ -352,7 +353,14 @@ class _QuotesScopeLockScreenState extends ConsumerState<QuotesScopeLockScreen> {
         ),
       ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? ListView(
+              padding: const EdgeInsets.all(16),
+              children: const [
+                GaharielSkeletonCard(lines: 3),
+                SizedBox(height: 12),
+                GaharielSkeletonCard(lines: 2),
+              ],
+            )
           : RefreshIndicator(
               onRefresh: _load,
               child: ListView(

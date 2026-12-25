@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/i18n/app_strings.dart';
 import '../../core/network/api_client.dart';
 import '../../core/providers/app_providers.dart';
+import '../../core/ui/state_views.dart';
 
 class SuppliersSheet extends ConsumerStatefulWidget {
   const SuppliersSheet({
@@ -390,20 +391,26 @@ class _SuppliersSheetState extends ConsumerState<SuppliersSheet> {
             ),
             const SizedBox(height: 12),
             if (_loading)
-              const Padding(
-                padding: EdgeInsets.all(24),
-                child: Center(child: CircularProgressIndicator()),
+              const Column(
+                children: [
+                  GaharielSkeletonCard(lines: 2),
+                  SizedBox(height: 10),
+                  GaharielSkeletonCard(lines: 2),
+                ],
               )
             else if (_error != null)
-              Text(_error!, style: TextStyle(color: cs.error))
+              GaharielErrorState(
+                message: _error!,
+                retryLabel: isKn ? 'ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ' : 'Retry',
+                onRetry: _load,
+              )
             else if (_suppliers.isEmpty)
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Text(
-                    isKn ? 'ಯಾವುದೇ ಸಪ್ಲೈಯರ್‌ಗಳಿಲ್ಲ. ಹೊಸ ಸಪ್ಲೈಯರ್ ಸೇರಿಸಿ.' : 'No suppliers yet. Add a supplier to track credit purchases and payments.',
-                  ),
-                ),
+              GaharielEmptyState(
+                icon: Icons.local_shipping_outlined,
+                title: isKn ? 'ಯಾವುದೇ ಸಪ್ಲೈಯರ್‌ಗಳಿಲ್ಲ' : 'No suppliers yet',
+                subtitle: isKn
+                    ? 'ಸಾಲದ ಖರೀದಿ ಮತ್ತು ಪಾವತಿಗಳನ್ನು ದಾಖಲಿಸಲು ಹೊಸ ಸಪ್ಲೈಯರ್ ಸೇರಿಸಿ.'
+                    : 'Add a supplier to track credit purchases and payments.',
               )
             else
               ..._suppliers.map((s) {

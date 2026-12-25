@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/i18n/app_strings.dart';
 import '../../core/network/api_client.dart';
 import '../../core/providers/app_providers.dart';
+import '../../core/ui/state_views.dart';
 
 class CustomersLeadsScreen extends ConsumerStatefulWidget {
   const CustomersLeadsScreen({super.key, required this.onProjectCreated});
@@ -295,31 +296,23 @@ class _CustomersLeadsScreenState extends ConsumerState<CustomersLeadsScreen> {
           ),
           const SizedBox(height: 14),
           if (_loading)
-            const Padding(
-              padding: EdgeInsets.all(32),
-              child: Center(child: CircularProgressIndicator()),
+            const Column(
+              children: [
+                GaharielSkeletonCard(lines: 2),
+                SizedBox(height: 10),
+                GaharielSkeletonCard(lines: 2),
+              ],
             )
           else if (_segment == 0) ...[
             if (filteredCustomers.isEmpty)
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: Column(
-                    children: [
-                      Icon(Icons.people_outline, size: 36, color: cs.primary),
-                      const SizedBox(height: 8),
-                      Text(
-                        isKn
-                            ? 'ಯಾವುದೇ ಗ್ರಾಹಕರು ಕಂಡುಬಂದಿಲ್ಲ. ಹೊಸ ಗ್ರಾಹಕರನ್ನು ಸೇರಿಸಿ.'
-                            : 'No clients found. Add a client to link sites, contracts, and payments.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: cs.onSurface.withValues(alpha: 0.72),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+              GaharielEmptyState(
+                icon: Icons.people_outline,
+                title: isKn
+                    ? 'ಯಾವುದೇ ಗ್ರಾಹಕರು ಕಂಡುಬಂದಿಲ್ಲ'
+                    : 'No clients found',
+                subtitle: isKn
+                    ? 'ಸೈಟ್, ಒಪ್ಪಂದ ಮತ್ತು ಪಾವತಿಗಳನ್ನು ಜೋಡಿಸಲು ಹೊಸ ಗ್ರಾಹಕರನ್ನು ಸೇರಿಸಿ.'
+                    : 'Add a client to link sites, contracts, and payments.',
               )
             else
               ...filteredCustomers.map((c) {

@@ -6,6 +6,7 @@ import '../../core/i18n/app_strings.dart';
 import '../../core/network/api_client.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/theme/imperial_noir_theme.dart';
+import '../../core/ui/state_views.dart';
 
 class SecuritySettingsScreen extends ConsumerStatefulWidget {
   const SecuritySettingsScreen({super.key});
@@ -75,7 +76,14 @@ class _SecuritySettingsScreenState
         title: Text(isKn ? 'ಭದ್ರತೆ ಮತ್ತು ಪಾಸ್‌ಕೀ' : 'Security & Passkeys'),
       ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? ListView(
+              padding: const EdgeInsets.all(16),
+              children: const [
+                GaharielSkeletonCard(lines: 2),
+                SizedBox(height: 12),
+                GaharielSkeletonCard(lines: 2),
+              ],
+            )
           : ListView(
               padding: const EdgeInsets.all(16),
               children: [
@@ -150,18 +158,25 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(isKn ? 'ಸೂಚನೆಗಳು' : 'Notifications')),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? ListView(
+              padding: const EdgeInsets.all(16),
+              children: const [
+                GaharielSkeletonCard(lines: 2),
+                SizedBox(height: 12),
+                GaharielSkeletonCard(lines: 2),
+              ],
+            )
           : RefreshIndicator(
               onRefresh: _load,
               child: _items.isEmpty
                   ? ListView(
                       padding: const EdgeInsets.all(24),
                       children: [
-                        Text(
-                          isKn ? 'ಯಾವುದೇ ಸೂಚನೆಗಳಿಲ್ಲ.' : 'No notifications.',
-                          style: const TextStyle(
-                            color: ImperialNoirColors.platinumGrey,
-                          ),
+                        GaharielEmptyState(
+                          icon: Icons.notifications_none_rounded,
+                          title: isKn
+                              ? 'ಯಾವುದೇ ಸೂಚನೆಗಳಿಲ್ಲ'
+                              : 'No notifications',
                         ),
                       ],
                     )

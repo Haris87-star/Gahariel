@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/i18n/app_strings.dart';
 import '../../core/network/api_client.dart';
 import '../../core/providers/app_providers.dart';
+import '../../core/ui/state_views.dart';
 
 class AttendanceSheet extends ConsumerStatefulWidget {
   const AttendanceSheet({
@@ -463,13 +464,13 @@ class _AttendanceSheetState extends ConsumerState<AttendanceSheet> {
             ),
             const SizedBox(height: 8),
             if (_loadingHistory)
-              const Center(child: CircularProgressIndicator())
+              const GaharielSkeletonCard(lines: 2)
             else if (_history.isEmpty)
-              Text(
-                isKn
-                    ? 'ಇನ್ನೂ ಹಾಜರಾತಿ ದಾಖಲಾಗಿಲ್ಲ.'
-                    : 'No attendance records yet.',
-                style: TextStyle(color: cs.onSurface.withValues(alpha: 0.65)),
+              GaharielEmptyState(
+                icon: Icons.fact_check_outlined,
+                title: isKn
+                    ? 'ಇನ್ನೂ ಹಾಜರಾತಿ ದಾಖಲಾಗಿಲ್ಲ'
+                    : 'No attendance records yet',
               )
             else
               ..._history.map((row) {

@@ -6,6 +6,7 @@ import '../../core/i18n/app_strings.dart';
 import '../../core/network/api_client.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/theme/imperial_noir_theme.dart';
+import '../../core/ui/state_views.dart';
 
 class CustomerWorkspaceScreen extends ConsumerStatefulWidget {
   const CustomerWorkspaceScreen({super.key});
@@ -102,17 +103,25 @@ class _CustomerWorkspaceScreenState
         ],
       ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? ListView(
+              padding: const EdgeInsets.all(16),
+              children: const [
+                GaharielSkeletonCard(lines: 2),
+                SizedBox(height: 12),
+                GaharielSkeletonCard(lines: 2),
+              ],
+            )
           : RefreshIndicator(
               onRefresh: _load,
               child: ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
                   if (_projects.isEmpty)
-                    Text(
-                      isKn
-                          ? 'ಯಾವುದೇ ಸೈಟ್‌ಗಳಿಲ್ಲ.'
-                          : 'No assigned customer sites.',
+                    GaharielEmptyState(
+                      icon: Icons.home_work_outlined,
+                      title: isKn
+                          ? 'ಯಾವುದೇ ಸೈಟ್‌ಗಳಿಲ್ಲ'
+                          : 'No assigned customer sites',
                     )
                   else
                     ..._projects.map(
@@ -120,7 +129,7 @@ class _CustomerWorkspaceScreenState
                         child: ListTile(
                           title: Text(p['name'] as String? ?? ''),
                           subtitle: Text(
-                            '${p['status'] ?? ''} · ${states?['customerHandover'] ?? ''}',
+                            '${humanizeStatus((p['status'] as String?) ?? '', isKn ? AppLocale.kn : AppLocale.en)} · ${humanizeStatus((states?['customerHandover'] as String?) ?? '', isKn ? AppLocale.kn : AppLocale.en)}',
                           ),
                         ),
                       ),
@@ -424,29 +433,19 @@ class _GenericRoleWorkspaceScreenState
         ],
       ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? ListView(
+              padding: const EdgeInsets.all(16),
+              children: const [
+                GaharielSkeletonCard(lines: 3),
+                SizedBox(height: 12),
+                GaharielSkeletonCard(lines: 2),
+              ],
+            )
           : _error != null
-          ? Center(
-              child: Padding(
-                padding: const EdgeInsets.all(20),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      _error!,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        color: ImperialNoirColors.criticalRed,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    ElevatedButton(
-                      onPressed: _load,
-                      child: Text(isKn ? 'ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ' : 'Retry'),
-                    ),
-                  ],
-                ),
-              ),
+          ? GaharielErrorState(
+              message: _error!,
+              retryLabel: isKn ? 'ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ' : 'Retry',
+              onRetry: _load,
             )
           : RefreshIndicator(
               onRefresh: _load,
