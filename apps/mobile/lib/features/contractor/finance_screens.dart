@@ -9,6 +9,7 @@ import '../../core/i18n/app_strings.dart';
 import '../../core/network/api_client.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/theme/imperial_noir_theme.dart';
+import '../../core/ui/state_views.dart';
 import 'quotes_scopelock_screen.dart';
 import 'suppliers_sheet.dart';
 
@@ -630,30 +631,20 @@ class _FinanceOverviewScreenState extends ConsumerState<FinanceOverviewScreen> {
           ),
           const SizedBox(height: 14),
           if (_loading)
-            const Padding(
-              padding: EdgeInsets.all(32),
-              child: Center(child: CircularProgressIndicator()),
+            const Column(
+              children: [
+                GaharielSkeletonCard(lines: 3),
+                SizedBox(height: 12),
+                GaharielSkeletonCard(lines: 2),
+                SizedBox(height: 12),
+                GaharielSkeletonCard(lines: 2),
+              ],
             )
           else if (_loadError != null)
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  children: [
-                    Text(
-                      _loadError!,
-                      style: const TextStyle(
-                        color: ImperialNoirColors.criticalRed,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    ElevatedButton(
-                      onPressed: _load,
-                      child: Text(isKn ? 'ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ' : 'Retry'),
-                    ),
-                  ],
-                ),
-              ),
+            GaharielErrorState(
+              message: _loadError!,
+              retryLabel: isKn ? 'ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ' : 'Retry',
+              onRetry: _load,
             )
           else ...[
             Card(

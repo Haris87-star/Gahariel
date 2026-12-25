@@ -6,6 +6,7 @@ import '../../core/i18n/app_strings.dart';
 import '../../core/network/api_client.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/theme/imperial_noir_theme.dart';
+import '../../core/ui/state_views.dart';
 import '../contractor/attendance_sheet.dart';
 import '../contractor/customers_leads_screen.dart';
 import '../contractor/finance_screens.dart';
@@ -329,28 +330,21 @@ class _ContractorWorkspaceScreenState
         ],
       ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? ListView(
+              padding: const EdgeInsets.all(16),
+              children: const [
+                GaharielSkeletonCard(lines: 3),
+                SizedBox(height: 12),
+                GaharielSkeletonCard(lines: 2),
+                SizedBox(height: 12),
+                GaharielSkeletonCard(lines: 2),
+              ],
+            )
           : _error != null
-          ? Center(
-              child: Padding(
-                padding: const EdgeInsets.all(20),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      _error!,
-                      style: const TextStyle(
-                        color: ImperialNoirColors.criticalRed,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    ElevatedButton(
-                      onPressed: _loadData,
-                      child: const Text('Retry'),
-                    ),
-                  ],
-                ),
-              ),
+          ? GaharielErrorState(
+              message: _error!,
+              retryLabel: isKn ? 'ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ' : 'Retry',
+              onRetry: _loadData,
             )
           : IndexedStack(
               index: _tabIndex,
@@ -374,16 +368,6 @@ class _ContractorWorkspaceScreenState
                   projects: _projects,
                   workers: _workers,
                   onMutated: _loadData,
-                  onNavigateTarget: (target) {
-                    final idx = switch (target) {
-                      'projects' || 'home' || 'materials' => 0,
-                      'customers' => 1,
-                      'workers' => 2,
-                      'money' => 3,
-                      _ => 4,
-                    };
-                    if (mounted) setState(() => _tabIndex = idx);
-                  },
                 ),
               ],
             ),
@@ -587,27 +571,16 @@ class _OperationsTab extends ConsumerWidget {
           ),
           const SizedBox(height: 12),
           if (projects.isEmpty)
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(20),
-                child: Column(
-                  children: [
-                    Icon(
-                      Icons.domain_add_outlined,
-                      size: 36,
-                      color: cs.primary,
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      isKn ? 'ಇನ್ನೂ ಯಾವುದೇ ಸೈಟ್‌ಗಳಿಲ್ಲ. ಮೊದಲ ಸೈಟ್ ಸೇರಿಸಿ.' : 'No construction sites yet. Add your first site to begin tracking progress and finances.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: cs.onSurface.withValues(alpha: 0.72),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+            GaharielEmptyState(
+              icon: Icons.domain_add_outlined,
+              title: isKn
+                  ? 'ಇನ್ನೂ ಯಾವುದೇ ಸೈಟ್‌ಗಳಿಲ್ಲ'
+                  : 'No construction sites yet',
+              subtitle: isKn
+                  ? 'ಪ್ರಗತಿ ಮತ್ತು ಹಣಕಾಸು ದಾಖಲಿಸಲು ಮೊದಲ ಸೈಟ್ ಸೇರಿಸಿ.'
+                  : 'Add your first site to begin tracking progress and finances.',
+              actionLabel: isKn ? 'ಹೊಸ ಸೈಟ್' : 'New Site',
+              onAction: () => _showNewSiteDialog(context, ref),
             )
           else
             ...projects.map((p) {
@@ -894,17 +867,14 @@ class _WorkersTabState extends State<_WorkersTab> {
           ),
           const SizedBox(height: 12),
           if (filtered.isEmpty)
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(20),
-                child: Text(
-                  isKn
-                      ? 'ಯಾವುದೇ ಕಾರ್ಮಿಕರು ಕಂಡುಬಂದಿಲ್ಲ.'
-                      : 'No matching workers found.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: cs.onSurface.withValues(alpha: 0.68)),
-                ),
-              ),
+            GaharielEmptyState(
+              icon: Icons.engineering_outlined,
+              title: isKn
+                  ? 'ಯಾವುದೇ ಕಾರ್ಮಿಕರು ಕಂಡುಬಂದಿಲ್ಲ'
+                  : 'No matching workers found',
+              subtitle: isKn
+                  ? 'ಹೆಸರು ಅಥವಾ ವೃತ್ತಿ ಬದಲಿಸಿ ಹುಡುಕಿ ಅಥವಾ ಹೊಸ ಕಾರ್ಮಿಕರನ್ನು ಸೇರಿಸಿ.'
+                  : 'Try another name or trade, or add a new worker.',
             )
           else
             ...filtered.map((w) {
