@@ -16,6 +16,7 @@ import {
 import { z } from 'zod';
 import { formatIndiaDate } from '@gahariel/domain';
 import { OfflineOutboxPanel } from '../../components/OfflineOutboxPanel.js';
+import { ContextualPageHeader } from '../../components/ReferenceBDossier.js';
 import { localizeApiError, localizeApiErrorToast } from '../../i18n/errorMessages.js';
 import { apiRequest } from '../../lib/apiClient.js';
 import { enqueueOfflineMutation, isOfflineNetworkError } from '../../lib/offlineOutbox.js';
@@ -417,21 +418,20 @@ export default function ContractorLabourPage() {
     <AuthenticatedShell roleLabel={t.shells.roles.contractor} navItems={navItems}>
       <div className="space-y-6">
         <ContractorSubNav locale={locale} />
-        <div className="border-b border-[rgba(198,164,119,0.2)] pb-4">
-          <p className="text-xs font-semibold tracking-wider text-[#C6A477] uppercase">
-            {locale === 'kn'
+        <ContextualPageHeader
+          eyebrow={
+            locale === 'kn'
               ? 'ಕಾರ್ಮಿಕರು, ಹಾಜರಾತಿ ಮತ್ತು ಕೂಲಿ'
-              : 'LabourTrack Directory, Attendance & Wages'}
-          </p>
-          <h1 className="mt-1 font-editorial text-3xl font-semibold text-[#F1EDE6]">
-            {locale === 'kn' ? 'ಕಾರ್ಮಿಕರು, ಹಾಜರಾತಿ ಮತ್ತು ಕೂಲಿ ಲೆಕ್ಕ' : 'Crew, Attendance & Wages'}
-          </h1>
-          <p className="mt-1 text-xs text-[#929395]">
-            {locale === 'kn'
+              : 'LabourTrack Directory, Attendance & Wages'
+          }
+          title={locale === 'kn' ? 'ಕಾರ್ಮಿಕರು, ಹಾಜರಾತಿ ಮತ್ತು ಕೂಲಿ ಲೆಕ್ಕ' : 'Crew, Attendance & Wages'}
+          subtitle={
+            locale === 'kn'
               ? 'ಹಾಜರಾತಿ ದಾಖಲಿಸುವಾಗ ಆ ದಿನದ ದರ ಉಳಿಯುತ್ತದೆ. ಎರಡು ಬಾರಿ ಎಣಿಕೆ ತಪ್ಪಿಸಲು ಕೂಲಿ ಪಾವತಿಯನ್ನು ಸಾಮಗ್ರಿ ಖರ್ಚಿನಿಂದ ಪ್ರತ್ಯೇಕವಾಗಿಡಲಾಗಿದೆ.'
-              : 'Historical daily rate snapshots are preserved on every attendance log. Wage payouts are separated from material expenses to prevent double counting.'}
-          </p>
-        </div>
+              : 'Historical daily rate snapshots are preserved on every attendance log. Wage payouts are separated from material expenses to prevent double counting.'
+          }
+          imageSrc="/images/crew-attendance.jpg"
+        />
 
         {wageTotals ? (
           <div className="grid grid-cols-2 divide-x divide-[rgba(198,164,119,0.18)] border-y border-[rgba(198,164,119,0.18)] sm:grid-cols-4">
@@ -736,7 +736,7 @@ export default function ContractorLabourPage() {
                     </h3>
                     <form
                       onSubmit={(e) => void handleAddWorker(e)}
-                      className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-5"
+                      className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-4"
                       noValidate
                     >
                       <InputField
@@ -755,60 +755,6 @@ export default function ContractorLabourPage() {
                           label: tr[locale],
                         }))}
                       />
-                      {wTrade === 'custom' ? (
-                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                          <InputField
-                            label={locale === 'kn' ? 'ಕಸ್ಟಮ್ ಕೆಲಸ (ಇಂಗ್ಲಿಷ್)' : 'Custom Trade (English)'}
-                            value={wCustomTradeEn}
-                            onChange={(e) => setWCustomTradeEn(e.target.value)}
-                            placeholder="e.g. Stone Cladding Specialist"
-                            required
-                          />
-                          <InputField
-                            label={locale === 'kn' ? 'ಕಸ್ಟಮ್ ಕೆಲಸ (ಕನ್ನಡ)' : 'Custom Trade (Kannada)'}
-                            value={wCustomTradeKn}
-                            onChange={(e) => setWCustomTradeKn(e.target.value)}
-                            placeholder="ಉದಾ: ಕಲ್ಲು ಜೋಡಣೆ ತಜ್ಞ"
-                          />
-                        </div>
-                      ) : null}
-                      <div>
-                        <p className="mb-1.5 text-xs font-semibold text-[#929395]">
-                          {locale === 'kn'
-                            ? 'ಹೆಚ್ಚುವರಿ ಕೌಶಲ್ಯಗಳು (ಐಚ್ಛಿಕ - ಬಹು ಆಯ್ಕೆ)'
-                            : 'Additional Skills (optional multi-skill)'}
-                        </p>
-                        <div className="flex max-h-28 flex-wrap gap-1.5 overflow-y-auto rounded-[6px] border border-[rgba(198,164,119,0.2)] bg-[#101113] p-2">
-                          {WORKER_TRADES.filter(
-                            (tr) =>
-                              tr.value !== wTrade && tr.value !== 'custom' && tr.value !== 'other',
-                          ).map((tr) => {
-                            const activeSkill = wSecondaryTrades.includes(tr.value);
-                            return (
-                              <button
-                                key={tr.value}
-                                type="button"
-                                onClick={() =>
-                                  setWSecondaryTrades((prev) =>
-                                    prev.includes(tr.value)
-                                      ? prev.filter((x) => x !== tr.value)
-                                      : prev.length < 6
-                                        ? [...prev, tr.value]
-                                        : prev,
-                                  )
-                                }
-                                className={`min-h-[32px] cursor-pointer rounded-[4px] border px-2 py-1 text-xs ${
-                                  activeSkill
-                                    ? 'border-[#C6A477] bg-[#C6A477] font-semibold text-[#101113]'
-                                    : 'border-[rgba(198,164,119,0.25)] bg-[#17181B] text-[#d4d2cc]'
-                                }`}
-                              >
-                                {tr[locale]}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
                       <InputField
                         label={locale === 'kn' ? 'ದಿನದ ಕೂಲಿ (₹)' : 'Daily Wage (₹)'}
                         inputMode="decimal"
@@ -828,11 +774,65 @@ export default function ContractorLabourPage() {
                           ...projects.map((p) => ({ value: p.id, label: p.name })),
                         ]}
                       />
-                      <div className="flex items-end">
+                      {wTrade === 'custom' ? (
+                        <div className="grid grid-cols-1 gap-3 sm:col-span-4 sm:grid-cols-2">
+                          <InputField
+                            label={locale === 'kn' ? 'ಕಸ್ಟಮ್ ಕೆಲಸ (ಇಂಗ್ಲಿಷ್)' : 'Custom Trade (English)'}
+                            value={wCustomTradeEn}
+                            onChange={(e) => setWCustomTradeEn(e.target.value)}
+                            placeholder="e.g. Stone Cladding Specialist"
+                            required
+                          />
+                          <InputField
+                            label={locale === 'kn' ? 'ಕಸ್ಟಮ್ ಕೆಲಸ (ಕನ್ನಡ)' : 'Custom Trade (Kannada)'}
+                            value={wCustomTradeKn}
+                            onChange={(e) => setWCustomTradeKn(e.target.value)}
+                            placeholder="ಉದಾ: ಕಲ್ಲು ಜೋಡಣೆ ತಜ್ಞ"
+                          />
+                        </div>
+                      ) : null}
+                      <details className="rounded-[6px] border border-[rgba(198,164,119,0.2)] bg-[#101113] p-3 sm:col-span-4">
+                        <summary className="cursor-pointer text-xs font-semibold text-[#C6A477]">
+                          {locale === 'kn'
+                            ? `ಹೆಚ್ಚುವರಿ ಕೌಶಲ್ಯಗಳು (ಐಚ್ಛಿಕ${wSecondaryTrades.length > 0 ? ` · ${wSecondaryTrades.length}` : ''})`
+                            : `Additional Skills (optional multi-skill${wSecondaryTrades.length > 0 ? ` · ${wSecondaryTrades.length} selected` : ''})`}
+                        </summary>
+                        <div className="mt-2.5 flex flex-wrap gap-1.5">
+                          {WORKER_TRADES.filter(
+                            (tr) =>
+                              tr.value !== wTrade && tr.value !== 'custom' && tr.value !== 'other',
+                          ).map((tr) => {
+                            const activeSkill = wSecondaryTrades.includes(tr.value);
+                            return (
+                              <button
+                                key={tr.value}
+                                type="button"
+                                onClick={() =>
+                                  setWSecondaryTrades((prev) =>
+                                    prev.includes(tr.value)
+                                      ? prev.filter((x) => x !== tr.value)
+                                      : prev.length < 6
+                                        ? [...prev, tr.value]
+                                        : prev,
+                                  )
+                                }
+                                className={`min-h-[36px] cursor-pointer rounded-[4px] border px-2.5 py-1 text-xs ${
+                                  activeSkill
+                                    ? 'border-[#C6A477] bg-[#C6A477] font-semibold text-[#101113]'
+                                    : 'border-[rgba(198,164,119,0.25)] bg-[#17181B] text-[#d4d2cc]'
+                                }`}
+                              >
+                                {tr[locale]}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </details>
+                      <div className="sm:col-span-4 sm:flex sm:justify-end">
                         <Button
                           type="submit"
                           loading={saving}
-                          className="w-full"
+                          className="w-full sm:w-auto"
                           leftIcon={<UserPlus className="h-4 w-4" aria-hidden="true" />}
                         >
                           {locale === 'kn' ? 'ಕಾರ್ಮಿಕರನ್ನು ಸೇರಿಸಿ' : 'Add Worker'}

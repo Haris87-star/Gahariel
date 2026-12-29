@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import { Bell, CheckCheck, ExternalLink } from 'lucide-react';
+import { Bell, CheckCheck, ExternalLink, WifiOff } from 'lucide-react';
 import {
   Button,
   EmptyState,
+  ErrorState,
   LoadingState,
   StatusIndicator,
   SurfaceCard,
@@ -11,6 +12,7 @@ import {
 } from '@gahariel/ui';
 import { z } from 'zod';
 import { localizeApiError, localizeApiErrorToast } from '../../i18n/errorMessages.js';
+import { ContextualPageHeader } from '../../components/ReferenceBDossier.js';
 import { apiRequest } from '../../lib/apiClient.js';
 import { useAuth } from '../../state/AuthContext.js';
 import { usePreferences } from '../../state/PreferencesContext.js';
@@ -81,6 +83,9 @@ export default function NotificationsPage() {
   const [error, setError] = useState<string | null>(null);
   const [items, setItems] = useState<z.infer<typeof notificationItemSchema>[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [filterMode, setFilterMode] = useState<'all' | 'unread'>('all');
+  const [markingId, setMarkingId] = useState<string | null>(null);
+  const [markingAll, setMarkingAll] = useState(false);
 
   async function refreshNotifications() {
     try {
@@ -108,6 +113,7 @@ export default function NotificationsPage() {
   }, []);
 
   async function handleMarkRead(id: string) {
+    setMarkingId(id);
     try {
       await apiRequest(`/api/v1/notifications/${id}/read`, z.object({ read: z.boolean() }), {
         method: 'POST',
@@ -124,10 +130,13 @@ export default function NotificationsPage() {
         ),
         tone: 'critical',
       });
+    } finally {
+      setMarkingId(null);
     }
   }
 
   async function handleMarkAllRead() {
+    setMarkingAll(true);
     try {
       await apiRequest('/api/v1/notifications/read-all', z.object({ allRead: z.boolean() }), {
         method: 'POST',
@@ -149,8 +158,13 @@ export default function NotificationsPage() {
         ),
         tone: 'critical',
       });
+    } finally {
+      setMarkingAll(false);
     }
   }
+
+  const visibleItems =
+    filterMode === 'unread' ? items.filter((item) => item.readAt === null) : items;
 
   const roleLabel =
     activeMembership?.roleCode === 'customer' ? t.shells.roles.customer : t.shells.roles.contractor;
@@ -158,32 +172,81 @@ export default function NotificationsPage() {
   return (
     <AuthenticatedShell roleLabel={roleLabel} navItems={navItems}>
       <div className="space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[rgba(198,164,119,0.22)] pb-4">
-          <div>
-            <p className="text-xs font-semibold tracking-widest text-[#C6A477] uppercase">
-              {activeMembership?.tenantName ?? 'Gahariel'}
-            </p>
-            <h1 className="mt-1 font-editorial text-3xl font-semibold text-[#F1EDE6]">
-              {locale === 'kn' ? 'ಸೂಚನೆಗಳು ಮತ್ತು ನವೀಕರಣಗಳು' : 'Notification Centre'}
-            </h1>
+        <ContextualPageHeader
+          eyebrow={activeMembership?.tenantName ?? 'Gahariel'}
+          title={locale === 'kn' ? 'ಸೂಚನೆಗಳು ಮತ್ತು ನವೀಕರಣಗಳು' : 'Notification Centre'}
+          subtitle={
+            locale === 'kn'
+              ? 'ಸೈಟ್ ಅನುಮೋದನೆಗಳು, ಪಾವತಿ ನವೀಕರಣಗಳು ಮತ್ತು ತಂಡದ ಸೂಚನೆಗಳು.'
+              : 'Site approvals, payment acknowledgements, and operational alerts.'
+          }
+          variant="restrained"
+          actions={
+            unreadCount > 0 ? (
+              <Button
+                type="button"
+                variant="secondary"
+                className="min-h-[48px]"
+                loading={markingAll}
+                disabled={!isOnline}
+                onClick={() => void handleMarkAllRead()}
+                leftIcon={<CheckCheck className="h-4 w-4" aria-hidden="true" />}
+              >
+                {locale === 'kn' ? 'ಎಲ್ಲಾ ಓದಿದೆ ಎಂದು ಗುರುತಿಸಿ' : 'Mark All Read'} ({unreadCount})
+              </Button>
+            ) : undefined
+          }
+        />
+
+        {!isOnline ? (
+          <div
+            role="status"
+            className="flex items-start gap-3 rounded-[8px] border border-[#C68B3C] bg-[rgba(198,139,60,0.14)] p-3.5 text-sm text-[#F1EDE6]"
+          >
+            <WifiOff className="mt-0.5 h-4 w-4 shrink-0 text-[#f0b65a]" aria-hidden="true" />
+            <span>
+              {locale === 'kn'
+                ? 'ನೀವು ಆಫ್‌ಲೈನ್‌ನಲ್ಲಿದ್ದೀರಿ. ಹೊಸ ಸೂಚನೆಗಳನ್ನು ತರಲು ಮತ್ತು ಓದಿದೆ ಎಂದು ಗುರುತಿಸಲು ಇಂಟರ್ನೆಟ್ ಸಂಪರ್ಕ ಅಗತ್ಯವಿದೆ.'
+                : 'You are offline. Refreshing notifications and marking items as read require an internet connection.'}
+            </span>
           </div>
-          {unreadCount > 0 ? (
+        ) : null}
+
+        {!loading && !error && items.length > 0 ? (
+          <div className="flex flex-wrap gap-2" role="group" aria-label={locale === 'kn' ? 'ಸೂಚನೆ ಫಿಲ್ಟರ್' : 'Notification filter'}>
             <Button
               type="button"
-              variant="secondary"
-              disabled={!isOnline}
-              onClick={() => void handleMarkAllRead()}
-              leftIcon={<CheckCheck className="h-4 w-4" aria-hidden="true" />}
+              size="md"
+              variant={filterMode === 'all' ? 'secondary' : 'ghost'}
+              className="min-h-[48px]"
+              onClick={() => setFilterMode('all')}
             >
-              {locale === 'kn' ? 'ಎಲ್ಲಾ ಓದಿದೆ ಎಂದು ಗುರುತಿಸಿ' : 'Mark All Read'} ({unreadCount})
+              {locale === 'kn' ? `ಎಲ್ಲಾ (${items.length})` : `All (${items.length})`}
             </Button>
-          ) : null}
-        </div>
+            <Button
+              type="button"
+              size="md"
+              variant={filterMode === 'unread' ? 'secondary' : 'ghost'}
+              className="min-h-[48px]"
+              onClick={() => setFilterMode('unread')}
+            >
+              {locale === 'kn' ? `ಹೊಸದು (${unreadCount})` : `Unread (${unreadCount})`}
+            </Button>
+          </div>
+        ) : null}
 
         {loading ? (
           <LoadingState label={t.statusPage.loadingLabel} />
         ) : error ? (
-          <StatusIndicator tone="critical" label={error} />
+          <ErrorState
+            title={locale === 'kn' ? 'ಸೂಚನೆಗಳು ಲೋಡ್ ಆಗಲಿಲ್ಲ' : 'Unable to load notifications'}
+            description={error}
+            retryLabel={locale === 'kn' ? 'ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ' : 'Retry'}
+            onRetry={() => {
+              setLoading(true);
+              void refreshNotifications();
+            }}
+          />
         ) : items.length === 0 ? (
           <EmptyState
             title={locale === 'kn' ? 'ಹೊಸ ಸೂಚನೆಗಳಿಲ್ಲ' : 'No notifications yet'}
@@ -193,21 +256,36 @@ export default function NotificationsPage() {
                 : 'Quotation approvals, ScopeLock updates, site progress posts, and payment alerts appear here.'
             }
           />
+        ) : visibleItems.length === 0 ? (
+          <EmptyState
+            title={locale === 'kn' ? 'ಬಾಕಿ ಇರುವ ಹೊಸ ಸೂಚನೆಗಳಿಲ್ಲ' : 'All caught up'}
+            description={
+              locale === 'kn'
+                ? 'ಎಲ್ಲಾ ಸೂಚನೆಗಳನ್ನು ಓದಲಾಗಿದೆ. ಹಿಂದಿನ ಸೂಚನೆಗಳನ್ನು ನೋಡಲು "ಎಲ್ಲಾ" ಆಯ್ಕೆಮಾಡಿ.'
+                : 'You have no unread notifications. Switch to All to review earlier updates.'
+            }
+            actionLabel={locale === 'kn' ? 'ಎಲ್ಲಾ ಸೂಚನೆಗಳನ್ನು ತೋರಿಸಿ' : 'Show All Notifications'}
+            onAction={() => setFilterMode('all')}
+          />
         ) : (
           <div className="space-y-3">
-            {items.map((item) => {
+            {visibleItems.map((item) => {
               const titleText = locale === 'kn' && item.titleKn ? item.titleKn : item.title;
               const bodyText = locale === 'kn' && item.bodyKn ? item.bodyKn : item.body;
               const target = resolveTargetLink(item, activeMembership?.roleCode);
               const isUnread = item.readAt === null;
+              const formattedDate = new Date(item.createdAt).toLocaleString(
+                locale === 'kn' ? 'kn-IN' : 'en-IN',
+                { dateStyle: 'medium', timeStyle: 'short' },
+              );
 
               return (
                 <SurfaceCard key={item.id} elevated={isUnread}>
                   <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2">
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
                         <Bell
-                          className={`h-4 w-4 ${isUnread ? 'text-[#C6A477]' : 'text-[#929395]'}`}
+                          className={`h-4 w-4 shrink-0 ${isUnread ? 'text-[#C6A477]' : 'text-[#929395]'}`}
                           aria-hidden="true"
                         />
                         <p className="text-base font-semibold text-[#F1EDE6]">{titleText}</p>
@@ -219,12 +297,13 @@ export default function NotificationsPage() {
                         ) : null}
                       </div>
                       <p className="text-sm text-[#b9babd]">{bodyText}</p>
+                      <p className="text-xs text-[#929395]">{formattedDate}</p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
                       {target ? (
                         <Link
                           to={target}
-                          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[6px] border border-[rgba(198,164,119,0.4)] px-3 py-1.5 text-sm font-semibold text-[#C6A477] hover:bg-[#17181B]"
+                          className="inline-flex min-h-[48px] items-center gap-1.5 rounded-[6px] border border-[rgba(198,164,119,0.4)] px-3.5 py-2 text-sm font-semibold text-[#C6A477] hover:bg-[#17181B]"
                         >
                           <span>{locale === 'kn' ? 'ತೆರೆಯಿರಿ' : 'Open'}</span>
                           <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
@@ -235,6 +314,9 @@ export default function NotificationsPage() {
                           type="button"
                           variant="ghost"
                           size="md"
+                          className="min-h-[48px]"
+                          loading={markingId === item.id}
+                          disabled={!isOnline}
                           onClick={() => void handleMarkRead(item.id)}
                         >
                           {locale === 'kn' ? 'ಓದಿದೆ' : 'Mark read'}

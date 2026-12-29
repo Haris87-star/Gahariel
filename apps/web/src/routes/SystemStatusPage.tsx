@@ -1,28 +1,32 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router';
-import { RefreshCw } from 'lucide-react';
-import type {
-  HealthResponseData,
-  StorageCapabilities,
-  VersionResponseData,
-} from '@gahariel/schemas';
+import { Activity, Building2, RefreshCw, ShieldCheck } from 'lucide-react';
+import { z } from 'zod';
 import {
-  Button,
-  ContrastToggle,
-  ErrorState,
-  LanguageSelector,
-  LoadingState,
-  GaharielWordmark,
-  StatusIndicator,
-  SurfaceCard,
-} from '@gahariel/ui';
+  healthResponseDataSchema,
+  storageCapabilitiesSchema,
+  versionResponseDataSchema,
+  type HealthResponseData,
+  type StorageCapabilities,
+  type VersionResponseData,
+} from '@gahariel/schemas';
+import { Button, ErrorState, StatusIndicator, SurfaceCard, type NavItem } from '@gahariel/ui';
+import { SkeletonCard } from '../components/AppStateViews.js';
+import { ContextualPageHeader } from '../components/ReferenceBDossier.js';
 import { localizeApiError } from '../i18n/errorMessages.js';
 import { humanizeStatus } from '../i18n/statusLabels.js';
-import { fetchApiHealth, fetchApiVersion, fetchStorageStatus } from '../lib/apiClient.js';
+import { apiRequest } from '../lib/apiClient.js';
 import { usePreferences } from '../state/PreferencesContext.js';
+import { AuthenticatedShell } from './app/AppShellGuards.js';
+
+const systemCheckResponseSchema = z.object({
+  health: healthResponseDataSchema,
+  version: versionResponseDataSchema,
+  storage: storageCapabilitiesSchema,
+});
 
 export default function SystemStatusPage() {
-  const { locale, contrast, isOnline, t, setLocale, toggleContrast } = usePreferences();
+  const { locale, isOnline, t } = usePreferences();
+  const isKn = locale === 'kn';
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [health, setHealth] = useState<HealthResponseData | null>(null);
@@ -30,12 +34,8 @@ export default function SystemStatusPage() {
   const [storage, setStorage] = useState<StorageCapabilities | null>(null);
 
   const fetchAllStatus = useCallback(async () => {
-    const [h, v, s] = await Promise.all([
-      fetchApiHealth(),
-      fetchApiVersion(),
-      fetchStorageStatus(),
-    ]);
-    return { health: h.data, version: v.data, storage: s.data };
+    const res = await apiRequest('/api/v1/admin/system-check', systemCheckResponseSchema);
+    return res.data;
   }, []);
 
   const handleRefresh = useCallback(async () => {
@@ -79,54 +79,53 @@ export default function SystemStatusPage() {
     };
   }, [fetchAllStatus, locale, t.statusPage.apiUnreachable]);
 
+  const navItems: NavItem[] = [
+    {
+      to: '/app/admin',
+      label: isKn ? 'ಆಡಳಿತ ಕೇಂದ್ರ' : 'Command Centre',
+      icon: <ShieldCheck className="h-5 w-5" aria-hidden="true" />,
+      end: true,
+    },
+    {
+      to: '/app/admin/system-status',
+      label: isKn ? 'ಸಿಸ್ಟಮ್ ಪರಿಶೀಲನೆ' : 'System Check',
+      icon: <Activity className="h-5 w-5" aria-hidden="true" />,
+      end: true,
+    },
+    {
+      to: '/app?manage=1',
+      label: isKn ? 'ಕಾರ್ಯಕ್ಷೇತ್ರಗಳು' : 'Workspaces',
+      icon: <Building2 className="h-5 w-5" aria-hidden="true" />,
+      end: true,
+    },
+  ];
+
   return (
-    <div className="min-h-screen bg-[#101113] text-[#F1EDE6]">
-      <header className="border-b border-[rgba(198,164,119,0.22)] px-4 py-4 sm:px-6">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4">
-          <Link to="/" className="rounded-[4px]">
-            <GaharielWordmark compact />
-          </Link>
-          <div className="flex flex-wrap items-center gap-2.5">
-            <LanguageSelector
-              locale={locale}
-              onChange={setLocale}
-              label={t.meta.languageGroupLabel}
-            />
-            <ContrastToggle
-              contrast={contrast}
-              onToggle={toggleContrast}
-              label={t.meta.highContrastLabel}
-              activeLabel={t.meta.highContrastActiveLabel}
-            />
-            <Link
-              to="/"
-              className="inline-flex min-h-[48px] items-center rounded-[6px] border border-[rgba(241,237,230,0.25)] px-4 py-2 text-sm font-medium text-[#F1EDE6] hover:border-[#C6A477]"
+    <AuthenticatedShell roleLabel={t.shells.roles.admin} navItems={navItems}>
+      <div className="space-y-6">
+        <ContextualPageHeader
+          eyebrow={isKn ? 'ಸ್ಥಾಪಕ-ಮಾತ್ರ ಮೂಲಸೌಕರ್ಯ ಪರಿಶೀಲನೆ' : 'FOUNDER-ONLY INFRASTRUCTURE DIAGNOSTICS'}
+          title={t.statusPage.title}
+          subtitle={t.statusPage.subtitle}
+          variant="restrained"
+          actions={
+            <Button
+              variant="secondary"
+              onClick={() => void handleRefresh()}
+              leftIcon={<RefreshCw className="h-4 w-4" aria-hidden="true" />}
             >
-              {t.shells.backHome}
-            </Link>
-          </div>
-        </div>
-      </header>
+              {t.statusPage.refreshLabel}
+            </Button>
+          }
+        />
 
-      <main className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h1 className="font-editorial text-3xl font-semibold text-[#F1EDE6]">
-              {t.statusPage.title}
-            </h1>
-            <p className="mt-1 text-base text-[#b9babd]">{t.statusPage.subtitle}</p>
-          </div>
-          <Button
-            variant="secondary"
-            onClick={() => void handleRefresh()}
-            leftIcon={<RefreshCw className="h-4 w-4" aria-hidden="true" />}
-          >
-            {t.statusPage.refreshLabel}
-          </Button>
-        </div>
-
-        <div className="mt-8 space-y-6">
-          {loading ? <LoadingState label={t.statusPage.loadingLabel} /> : null}
+        <div className="space-y-6">
+          {loading ? (
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+              <SkeletonCard lines={3} />
+              <SkeletonCard lines={3} />
+            </div>
+          ) : null}
           {error ? (
             <ErrorState
               title={t.statusPage.errorTitle}
@@ -225,7 +224,7 @@ export default function SystemStatusPage() {
             </div>
           ) : null}
         </div>
-      </main>
-    </div>
+      </div>
+    </AuthenticatedShell>
   );
 }

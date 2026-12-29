@@ -1,6 +1,12 @@
 import { Hono } from 'hono';
-import { adminStatusUpdateSchema, founderBrandPublishUpdateSchema } from '@gahariel/schemas';
+import {
+  adminStatusUpdateSchema,
+  founderBrandPublishUpdateSchema,
+  healthResponseDataSchema,
+  versionResponseDataSchema,
+} from '@gahariel/schemas';
 import { ApiHttpError, buildAuditInsert, executeAtomicBatch, requireDb } from '../lib/d1.js';
+import { resolveStorageAdapter } from '../storage/adapter.js';
 import { parseValidatedJson } from '../lib/validation.js';
 import {
   requireAuth,
@@ -451,6 +457,66 @@ export function createAdminRoutes(): Hono<AppEnv> {
         isBioPublished: body.isBioPublished,
         isPhotoPublished: body.isPhotoPublished,
         updatedAt: nowIso,
+      },
+    });
+  });
+
+  // 6. Founder-Only System Check Diagnostics (Health, Version & Storage Capabilities)
+  admin.get('/system-check', async (c) => {
+    c.header('Cache-Control', 'no-store, private');
+    const db = requireDb(c.env?.DB);
+    const actor = c.get('user')!;
+    const nowIso = new Date().toISOString();
+    const storage = resolveStorageAdapter(c.env?.STORAGE_MODE);
+    const environment = c.env?.APP_ENV ?? 'development';
+
+    let dbStatus: 'not_configured' | 'connected' | 'error' = 'connected';
+    try {
+      await db.prepare('SELECT 1').first();
+    } catch {
+      dbStatus = 'error';
+    }
+
+    const health = healthResponseDataSchema.parse({
+      service: 'gahariel-api',
+      status: dbStatus === 'error' ? 'degraded' : 'ok',
+      environment,
+      timestamp: nowIso,
+      storage_mode: storage.mode,
+      database: {
+        configured: true,
+        status: dbStatus,
+      },
+    });
+
+    const version = versionResponseDataSchema.parse({
+      service: 'gahariel-api',
+      version: c.env?.APP_VERSION ?? '0.11.0-phase11',
+      phase: 'phase-11',
+      runtime: 'cloudflare-workers',
+      environment,
+    });
+
+    await executeAtomicBatch(db, [
+      buildAuditInsert(db, {
+        tenantId: 'platform',
+        actorUserId: actor.id,
+        actorRole: 'platform_admin',
+        action: 'SYSTEM_CHECK_ACCESSED',
+        entityType: 'system_check',
+        entityId: 'primary',
+        correlationId: c.get('requestId'),
+        createdAt: nowIso,
+      }),
+    ]);
+
+    return c.json({
+      ok: true,
+      request_id: c.get('requestId'),
+      data: {
+        health,
+        version,
+        storage: storage.capabilities(),
       },
     });
   });

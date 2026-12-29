@@ -1,19 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
-import {
-  Check,
-  Copy,
-  FileSpreadsheet,
-  GitBranch,
-  HardHat,
-  Plus,
-  ShieldAlert,
-  UserPlus,
-} from 'lucide-react';
+import { Check, Copy, HardHat, Plus, ShieldAlert, UserPlus } from 'lucide-react';
 import {
   Button,
   DataTable,
   EmptyState,
+  FinancialFlowBar,
   InputField,
   LoadingState,
   MoneyAmount,
@@ -36,6 +28,12 @@ import { humanizeRole, humanizeStatus } from '../../i18n/statusLabels.js';
 import { useAuth } from '../../state/AuthContext.js';
 import { usePreferences } from '../../state/PreferencesContext.js';
 import { AuthenticatedShell } from './AppShellGuards.js';
+import { TrialOnboardingCard } from '../../components/TrialOnboardingCard.js';
+import {
+  ConstructionStageTimeline,
+  ProgressRing,
+  RoleWorkspaceBanner,
+} from '../../components/ReferenceBDossier.js';
 import { ContractorSubNav, useContractorNavItems } from './ContractorNav.js';
 import { ContractorSimpleGuidedView } from './ContractorSimpleGuidedFlows.js';
 
@@ -242,7 +240,11 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
   const { pushToast } = useToast();
   const navItems = useContractorNavItems(locale);
 
+  const isProjectManager = activeMembership?.roleCode === 'contractor_manager';
   const [loading, setLoading] = useState(true);
+  const [commandTab, setCommandTab] = useState<'portfolio' | 'supervision' | 'ledger' | 'team'>(
+    isProjectManager ? 'supervision' : 'portfolio',
+  );
   const [projects, setProjects] = useState<z.infer<typeof projectRowSchema>[]>([]);
   const [dashboard, setDashboard] = useState<z.infer<typeof dashboardResponseSchema> | null>(null);
   const [customers, setCustomers] = useState<z.infer<typeof customersMiniSchema>['customers']>([]);
@@ -535,25 +537,42 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
       <div className="space-y-8">
         <ContractorSubNav locale={locale} />
 
-        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[rgba(198,164,119,0.22)] pb-5">
-          <div>
-            <p className="text-xs font-semibold tracking-widest text-[#C6A477] uppercase">
-              {activeMembership?.tenantName ??
-                (locale === 'kn' ? 'ವ್ಯವಹಾರ ಕಾರ್ಯಕ್ಷೇತ್ರ' : 'Business Workspace')}{' '}
-              · {humanizeRole(activeMembership?.roleCode ?? '', locale)}
-            </p>
-            <h1 className="mt-1 font-editorial text-3xl font-semibold text-[#F1EDE6]">
-              {locale === 'kn' ? 'ಗುತ್ತಿಗೆದಾರರ ಕಾರ್ಯಾಚರಣೆ' : 'Contractor Operations'}
-            </h1>
-          </div>
-          <Link
-            to="/app/contractor/simple"
-            className="inline-flex min-h-[48px] items-center gap-2 rounded-[6px] border border-[#C6A477] bg-[#1C1D20] px-4 py-2 text-sm font-semibold text-[#F1EDE6] hover:bg-[#242528]"
-          >
-            <HardHat className="h-4 w-4 text-[#C6A477]" aria-hidden="true" />
-            <span>{t.shells.simplifiedSwitch}</span>
-          </Link>
-        </div>
+        <RoleWorkspaceBanner
+          eyebrow={`${
+            activeMembership?.tenantName ??
+            (locale === 'kn' ? 'ವ್ಯವಹಾರ ಕಾರ್ಯಕ್ಷೇತ್ರ' : 'Business Workspace')
+          } · ${humanizeRole(activeMembership?.roleCode ?? '', locale)}`}
+          title={
+            isProjectManager
+              ? locale === 'kn'
+                ? 'ಸೈಟ್ ಕಾರ್ಯಾಚರಣೆ ಮತ್ತು ಸಮನ್ವಯ'
+                : 'Site Operations & Coordination'
+              : locale === 'kn'
+                ? 'ಕಾರ್ಯನಿರ್ವಾಹಕ ವ್ಯವಹಾರ ಕಮಾಂಡ್'
+                : 'Executive Portfolio & Business Command'
+          }
+          subtitle={
+            isProjectManager
+              ? locale === 'kn'
+                ? 'ದೈನಂದಿನ ಸೈಟ್ ವರದಿಗಳು, ಕಾರ್ಮಿಕರ ಹಾಜರಾತಿ, ಸಾಮಗ್ರಿ ಕೊರತೆ ಮತ್ತು ಕೆಲಸದ ಪ್ರಗತಿಯ ಸಮನ್ವಯ.'
+                : 'Coordinate daily site reports, crew attendance, material bottlenecks, and milestone delivery.'
+              : locale === 'kn'
+                ? 'ಸಕ್ರಿಯ ಸೈಟ್‌ಗಳು, ದೈನಂದಿನ ಹಾಜರಾತಿ, ನಗದು ಹರಿವು ಮತ್ತು ಅನುಮೋದನೆಗಳ ಒಟ್ಟಾರೆ ನಿಯಂತ್ರಣ.'
+                : 'Executive oversight across active sites, crew attendance, cash movement, and approvals.'
+          }
+          imageSrc={
+            isProjectManager ? '/images/supervisor-tablet.jpg' : '/images/hero-construction.jpg'
+          }
+          actions={
+            <Link
+              to="/app/contractor/simple"
+              className="hidden min-h-[48px] items-center gap-2 rounded-[6px] border border-[#C6A477] bg-[#101113]/85 px-4 py-2 text-sm font-semibold text-[#F1EDE6] backdrop-blur-sm hover:bg-[#242528] sm:inline-flex"
+            >
+              <HardHat className="h-4 w-4 text-[#C6A477]" aria-hidden="true" />
+              <span>{t.shells.simplifiedSwitch}</span>
+            </Link>
+          }
+        />
 
         {loading ? (
           <LoadingState label={t.statusPage.loadingLabel} />
@@ -561,98 +580,100 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
           <StatusIndicator tone="critical" label={loadError} />
         ) : (
           <>
-            {/* Focused Contextual Shortcuts (Primary modules live cleanly inside ContractorSubNav / Mobile 4-nav) */}
-            <div className="flex flex-wrap gap-2.5">
-              <Link
-                to="/app/contractor/quotes"
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] border border-[rgba(198,164,119,0.35)] bg-[#17181B] px-3.5 py-2 text-sm font-semibold text-[#F1EDE6] hover:border-[#C6A477]"
-              >
-                <FileSpreadsheet className="h-4 w-4 text-[#C6A477]" aria-hidden="true" />
-                <span>{locale === 'kn' ? 'ಕೊಟೇಷನ್ ಮತ್ತು ಒಪ್ಪಂದ' : 'Quotes & Contracts'}</span>
-              </Link>
-              <Link
-                to="/app/contractor/scopelock"
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] border border-[rgba(198,164,119,0.35)] bg-[#17181B] px-3.5 py-2 text-sm font-semibold text-[#F1EDE6] hover:border-[#C6A477]"
-              >
-                <GitBranch className="h-4 w-4 text-[#C6A477]" aria-hidden="true" />
-                <span>{locale === 'kn' ? 'ಕೆಲಸ ಬದಲಾವಣೆ' : 'ScopeLock'}</span>
-              </Link>
-              <Link
-                to="/app/contractor/labour"
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] border border-[rgba(198,164,119,0.35)] bg-[#17181B] px-3.5 py-2 text-sm font-semibold text-[#F1EDE6] hover:border-[#C6A477]"
-              >
-                <HardHat className="h-4 w-4 text-[#C6A477]" aria-hidden="true" />
-                <span>
-                  {locale === 'kn' ? 'ಕಾರ್ಮಿಕರು' : 'LabourTrack'} (
-                  {dashboard?.counts.activeWorkers ?? 0})
-                </span>
-              </Link>
-              <Link
-                to="/app/contractor/leads"
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] border border-[rgba(198,164,119,0.35)] bg-[#17181B] px-3.5 py-2 text-sm font-semibold text-[#F1EDE6] hover:border-[#C6A477]"
-              >
-                <UserPlus className="h-4 w-4 text-[#C6A477]" aria-hidden="true" />
-                <span>{locale === 'kn' ? 'ವಿಚಾರಣೆ ಮತ್ತು ವ್ಯಾಪಾರ ಪುಟ' : 'LeadConnect & Profile'}</span>
-              </Link>
-            </div>
+            {!isProjectManager ? (
+              <TrialOnboardingCard onActivated={() => void refreshWorkspaceData()} />
+            ) : null}
 
-            {/* Genuine Persisted Financial Separation Strip */}
-            {dashboard ? (
+            {/* Command Attention Strip — surfaces genuine pending operational actions */}
+            {dashboard &&
+            (dashboard.summary.outstandingWagesPaise > 0 ||
+              dashboard.summary.outstandingCustomerBalancePaise > 0 ||
+              (dashboard.counts.activeWorkers > 0 &&
+                dashboard.todayAttendance.present + dashboard.todayAttendance.halfDay === 0)) ? (
               <section
-                aria-label={
-                  locale === 'kn' ? 'ವ್ಯವಹಾರದ ಹಣಕಾಸು ಸಾರಾಂಶ' : 'Business financial summary'
-                }
+                aria-label={locale === 'kn' ? 'ಗಮನಿಸಬೇಕಾದ ಕಾರ್ಯಗಳು' : 'Requires attention'}
+                className="flex flex-wrap items-center gap-2.5 rounded-[8px] border border-[rgba(198,164,119,0.28)] bg-[#141518] px-4 py-3"
               >
-                <div className="grid grid-cols-2 divide-x divide-[rgba(198,164,119,0.18)] border-y border-[rgba(198,164,119,0.18)] lg:grid-cols-6">
-                  <div className="px-3 py-4">
+                <span className="text-xs font-semibold tracking-[0.16em] text-[#C6A477] uppercase">
+                  {locale === 'kn' ? 'ಇಂದಿನ ಗಮನ:' : 'Attention:'}
+                </span>
+                {dashboard.counts.activeWorkers > 0 &&
+                dashboard.todayAttendance.present + dashboard.todayAttendance.halfDay === 0 ? (
+                  <Link
+                    to="/app/contractor/labour"
+                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-[4px] border border-[rgba(198,139,60,0.45)] bg-[#1C1D20] px-3 py-1 text-xs font-semibold text-[#F1EDE6] hover:border-[#C6A477]"
+                  >
+                    <span>
+                      {locale === 'kn'
+                        ? `ಇಂದಿನ ಹಾಜರಾತಿ ಬಾಕಿ (${dashboard.counts.activeWorkers} ಕಾರ್ಮಿಕರು)`
+                        : `Today's attendance not logged (${dashboard.counts.activeWorkers} workers)`}
+                    </span>
+                  </Link>
+                ) : null}
+                {dashboard.summary.outstandingWagesPaise > 0 ? (
+                  <Link
+                    to="/app/contractor/labour"
+                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-[4px] border border-[rgba(198,164,119,0.35)] bg-[#1C1D20] px-3 py-1 text-xs font-semibold text-[#F1EDE6] hover:border-[#C6A477]"
+                  >
+                    <span>{locale === 'kn' ? 'ಬಾಕಿ ಕೂಲಿ:' : 'Wages due:'}</span>
+                    <MoneyAmount paise={dashboard.summary.outstandingWagesPaise} />
+                  </Link>
+                ) : null}
+                {dashboard.summary.outstandingCustomerBalancePaise > 0 ? (
+                  <Link
+                    to="/app/contractor/payments"
+                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-[4px] border border-[rgba(198,164,119,0.35)] bg-[#1C1D20] px-3 py-1 text-xs font-semibold text-[#F1EDE6] hover:border-[#C6A477]"
+                  >
+                    <span>{locale === 'kn' ? 'ಗ್ರಾಹಕ ಬಾಕಿ:' : 'Customer balance:'}</span>
+                    <MoneyAmount paise={dashboard.summary.outstandingCustomerBalancePaise} />
+                  </Link>
+                ) : null}
+              </section>
+            ) : null}
+
+            {/* Role-Differentiated Top Summary: Project Manager Coordination vs Executive Cash & Crew */}
+            {isProjectManager && dashboard ? (
+              <section
+                aria-label={locale === 'kn' ? 'ಸೈಟ್ ಸಮನ್ವಯ ಸಾರಾಂಶ' : 'Site coordination summary'}
+                className="space-y-4"
+              >
+                <div className="grid grid-cols-2 gap-px border border-[rgba(198,164,119,0.22)] bg-[rgba(198,164,119,0.16)] sm:grid-cols-4">
+                  <div className="bg-[#101113] px-4 py-4">
                     <p className="text-xs font-semibold tracking-wider text-[#C6A477] uppercase">
-                      {locale === 'kn' ? 'ಒಪ್ಪಂದ ಮೌಲ್ಯ' : 'Agreed Contracts'}
+                      {locale === 'kn' ? 'ಸಕ್ರಿಯ ಸೈಟ್‌ಗಳು' : 'Active Sites'}
                     </p>
-                    <p className="mt-1 font-editorial text-2xl font-semibold text-[#F1EDE6]">
-                      <MoneyAmount paise={dashboard.summary.agreedContractValuePaise} />
+                    <p className="mt-1 font-editorial text-3xl font-semibold tabular-nums text-[#F1EDE6]">
+                      {dashboard.counts.activeSites}
+                      <span className="ml-1 text-base font-normal text-[#929395]">
+                        / {dashboard.counts.totalSites}
+                      </span>
                     </p>
                   </div>
-                  <div className="px-3 py-4">
+                  <div className="bg-[#101113] px-4 py-4">
                     <p className="text-xs font-semibold tracking-wider text-[#C6A477] uppercase">
-                      {locale === 'kn' ? 'ಬಂದ ಹಣ' : 'Payments Received'}
+                      {locale === 'kn' ? 'ಇಂದಿನ ವರದಿಗಳು' : 'Reported Today'}
                     </p>
-                    <p className="mt-1 font-editorial text-2xl font-semibold text-[#F1EDE6]">
-                      <MoneyAmount paise={dashboard.summary.paymentsReceivedPaise} />
+                    <p className="mt-1 font-editorial text-3xl font-semibold tabular-nums text-[#F1EDE6]">
+                      {dailyMonitoring ? dailyMonitoring.reportedSitesCount : 0}
+                      <span className="ml-1 text-base font-normal text-[#929395]">
+                        /{' '}
+                        {dailyMonitoring
+                          ? dailyMonitoring.totalActiveSites
+                          : dashboard.counts.activeSites}
+                      </span>
                     </p>
                   </div>
-                  <div className="border-t border-[rgba(198,164,119,0.18)] px-3 py-4 lg:border-t-0">
+                  <div className="bg-[#101113] px-4 py-4">
                     <p className="text-xs font-semibold tracking-wider text-[#C6A477] uppercase">
-                      {locale === 'kn' ? 'ಗ್ರಾಹಕ ಬಾಕಿ' : 'Customer Balance'}
+                      {locale === 'kn' ? 'ಬಾಕಿ / ಸಮಸ್ಯೆಗಳು' : 'Missing / Issues'}
                     </p>
-                    <p className="mt-1 font-editorial text-2xl font-semibold text-[#F1EDE6]">
-                      <MoneyAmount paise={dashboard.summary.outstandingCustomerBalancePaise} />
+                    <p className="mt-1 font-editorial text-3xl font-semibold tabular-nums text-[#C68B3C]">
+                      {dailyMonitoring
+                        ? dailyMonitoring.missingReportsCount + dailyMonitoring.sitesWithIssuesCount
+                        : 0}
                     </p>
                   </div>
-                  <div className="border-t border-[rgba(198,164,119,0.18)] px-3 py-4 lg:border-t-0">
-                    <p className="text-xs font-semibold tracking-wider text-[#C6A477] uppercase">
-                      {locale === 'kn' ? 'ಖರ್ಚು (ಪಾವತಿ/ಬಾಕಿ)' : 'Expenses Incurred'}
-                    </p>
-                    <p className="mt-1 font-editorial text-2xl font-semibold text-[#F1EDE6]">
-                      <MoneyAmount paise={dashboard.summary.expensesIncurredPaise} />
-                    </p>
-                    <p className="text-xs text-[#929395]">
-                      {locale === 'kn' ? 'ಪಾವತಿಸಿದ್ದು:' : 'Paid:'}{' '}
-                      <MoneyAmount paise={dashboard.summary.expensesPaidPaise} />
-                    </p>
-                  </div>
-                  <div className="border-t border-[rgba(198,164,119,0.18)] px-3 py-4 lg:border-t-0">
-                    <p className="text-xs font-semibold tracking-wider text-[#C6A477] uppercase">
-                      {locale === 'kn' ? 'ಬಾಕಿ ಕೂಲಿ' : 'Wages Payable'}
-                    </p>
-                    <p className="mt-1 font-editorial text-2xl font-semibold text-[#C68B3C]">
-                      <MoneyAmount paise={dashboard.summary.outstandingWagesPaise} />
-                    </p>
-                    <p className="text-xs text-[#929395]">
-                      {locale === 'kn' ? 'ಗಳಿಸಿದ್ದು:' : 'Earned:'}{' '}
-                      <MoneyAmount paise={dashboard.summary.wagesEarnedPaise} />
-                    </p>
-                  </div>
-                  <div className="border-t border-[rgba(198,164,119,0.18)] px-3 py-4 lg:border-t-0">
+                  <div className="bg-[#101113] px-4 py-4">
                     <p className="text-xs font-semibold tracking-wider text-[#C6A477] uppercase">
                       {locale === 'kn' ? 'ಇಂದಿನ ಹಾಜರಾತಿ' : "Today's Crew"}
                     </p>
@@ -660,418 +681,710 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
                       {dashboard.todayAttendance.present} {locale === 'kn' ? 'ಪೂರ್ಣ' : 'full'} ·{' '}
                       {dashboard.todayAttendance.halfDay} {locale === 'kn' ? 'ಅರ್ಧ' : 'half'}
                     </p>
-                    <p className="text-xs text-[#929395]">
-                      <MoneyAmount paise={dashboard.todayAttendance.accruedWagesPaise} />{' '}
-                      {locale === 'kn' ? 'ಸೇರಿದ ಕೂಲಿ' : 'accrued'}
-                    </p>
                   </div>
                 </div>
-                <p className="mt-2 text-xs text-[#929395]">
-                  {locale === 'kn'
-                    ? 'ನಿವ್ವಳ ನಗದು ಚಲನೆ (ಒಳಹರಿವು − ಪಾವತಿಸಿದ ಖರ್ಚು − ಪಾವತಿಸಿದ ಕೂಲಿ): '
-                    : 'Net operating cash movement (Inflow − Paid Expenses − Paid Wages): '}
-                  <strong className="text-[#F1EDE6]">
-                    <MoneyAmount paise={dashboard.summary.netOperatingCashMovementPaise} showSign />
-                  </strong>{' '}
-                  {locale === 'kn'
-                    ? '(ನಗದು ಸ್ಥಿತಿ ಮಾತ್ರ — ಪಾವತಿಸದ ವ್ಯಾಪಾರಿ ಬಾಕಿ ಮತ್ತು ಬಾಕಿ ಕೂಲಿ ಹೊರತುಪಡಿಸಿದೆ).'
-                    : '(cash position only — excludes unpaid supplier liabilities and accrued unpaid wages).'}
-                </p>
+                <div className="flex flex-wrap gap-2.5">
+                  <Link
+                    to="/app/contractor/labour"
+                    className="inline-flex min-h-[44px] items-center rounded-[6px] border border-[rgba(198,164,119,0.4)] bg-[#17181B] px-4 py-2 text-xs font-semibold text-[#F1EDE6] hover:border-[#C6A477]"
+                  >
+                    {locale === 'kn' ? 'ಕಾರ್ಮಿಕರ ಹಾಜರಾತಿ' : 'Crew & Attendance'}
+                  </Link>
+                  <Link
+                    to="/app/contractor/scopelock"
+                    className="inline-flex min-h-[44px] items-center rounded-[6px] border border-[rgba(198,164,119,0.4)] bg-[#17181B] px-4 py-2 text-xs font-semibold text-[#F1EDE6] hover:border-[#C6A477]"
+                  >
+                    {locale === 'kn' ? 'ಕೆಲಸ ಬದಲಾವಣೆಗಳು' : 'ScopeLock Changes'}
+                  </Link>
+                  <Link
+                    to="/app/contractor/expenses"
+                    className="inline-flex min-h-[44px] items-center rounded-[6px] border border-[rgba(198,164,119,0.4)] bg-[#17181B] px-4 py-2 text-xs font-semibold text-[#F1EDE6] hover:border-[#C6A477]"
+                  >
+                    {locale === 'kn' ? 'ಸೈಟ್ ಖರ್ಚು' : 'Site Expenses'}
+                  </Link>
+                </div>
+              </section>
+            ) : dashboard ? (
+              <section
+                aria-label={
+                  locale === 'kn' ? 'ವ್ಯವಹಾರದ ಹಣಕಾಸು ಸಾರಾಂಶ' : 'Business financial summary'
+                }
+                className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start"
+              >
+                <div className="space-y-4 lg:col-span-7">
+                  <div className="grid grid-cols-2 gap-x-6 gap-y-5 border-y border-[rgba(198,164,119,0.2)] py-5 sm:grid-cols-3">
+                    <div>
+                      <p className="text-xs font-semibold tracking-wider text-[#C6A477] uppercase">
+                        {locale === 'kn' ? 'ಬಂದ ಹಣ' : 'Payments Received'}
+                      </p>
+                      <p className="mt-1 font-editorial text-3xl font-semibold text-[#F1EDE6]">
+                        <MoneyAmount paise={dashboard.summary.paymentsReceivedPaise} />
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-xs font-semibold tracking-wider text-[#C6A477] uppercase">
+                        {locale === 'kn' ? 'ಖರ್ಚು' : 'Expenses Incurred'}
+                      </p>
+                      <p className="mt-1 font-editorial text-3xl font-semibold text-[#F1EDE6]">
+                        <MoneyAmount paise={dashboard.summary.expensesIncurredPaise} />
+                      </p>
+                      <p className="text-xs text-[#929395]">
+                        {locale === 'kn' ? 'ಪಾವತಿಸಿದ್ದು:' : 'Paid:'}{' '}
+                        <MoneyAmount paise={dashboard.summary.expensesPaidPaise} />
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-xs font-semibold tracking-wider text-[#C6A477] uppercase">
+                        {locale === 'kn' ? 'ಬಾಕಿ ಕೂಲಿ' : 'Wages Payable'}
+                      </p>
+                      <p className="mt-1 font-editorial text-3xl font-semibold text-[#C68B3C]">
+                        <MoneyAmount paise={dashboard.summary.outstandingWagesPaise} />
+                      </p>
+                      <p className="text-xs text-[#929395]">
+                        {locale === 'kn' ? 'ಗಳಿಸಿದ್ದು:' : 'Earned:'}{' '}
+                        <MoneyAmount paise={dashboard.summary.wagesEarnedPaise} />
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-xs font-semibold tracking-wider text-[#C6A477] uppercase">
+                        {locale === 'kn' ? 'ಒಪ್ಪಂದ ಮೌಲ್ಯ' : 'Agreed Contracts'}
+                      </p>
+                      <p className="mt-1 font-editorial text-2xl font-semibold text-[#F1EDE6]">
+                        <MoneyAmount paise={dashboard.summary.agreedContractValuePaise} />
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-xs font-semibold tracking-wider text-[#C6A477] uppercase">
+                        {locale === 'kn' ? 'ಗ್ರಾಹಕ ಬಾಕಿ' : 'Customer Balance'}
+                      </p>
+                      <p className="mt-1 font-editorial text-2xl font-semibold text-[#F1EDE6]">
+                        <MoneyAmount paise={dashboard.summary.outstandingCustomerBalancePaise} />
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-xs font-semibold tracking-wider text-[#C6A477] uppercase">
+                        {locale === 'kn' ? 'ಇಂದಿನ ಹಾಜರಾತಿ' : "Today's Crew"}
+                      </p>
+                      <p className="mt-1 font-editorial text-2xl font-semibold tabular-nums text-[#F1EDE6]">
+                        {dashboard.todayAttendance.present} {locale === 'kn' ? 'ಪೂರ್ಣ' : 'full'} ·{' '}
+                        {dashboard.todayAttendance.halfDay} {locale === 'kn' ? 'ಅರ್ಧ' : 'half'}
+                      </p>
+                    </div>
+                  </div>
+                  <p className="text-xs text-[#929395]">
+                    {locale === 'kn'
+                      ? 'ನಿವ್ವಳ ನಗದು ಚಲನೆ (ಒಳಹರಿವು − ಪಾವತಿಸಿದ ಖರ್ಚು − ಪಾವತಿಸಿದ ಕೂಲಿ): '
+                      : 'Net operating cash movement (Inflow − Paid Expenses − Paid Wages): '}
+                    <strong className="text-[#F1EDE6]">
+                      <MoneyAmount
+                        paise={dashboard.summary.netOperatingCashMovementPaise}
+                        showSign
+                      />
+                    </strong>{' '}
+                    {locale === 'kn'
+                      ? '(ನಗದು ಸ್ಥಿತಿ ಮಾತ್ರ — ಪಾವತಿಸದ ವ್ಯಾಪಾರಿ ಬಾಕಿ ಮತ್ತು ಬಾಕಿ ಕೂಲಿ ಹೊರತುಪಡಿಸಿದೆ).'
+                      : '(cash position only — excludes unpaid supplier liabilities and accrued unpaid wages).'}
+                  </p>
+                </div>
+
+                <div className="lg:col-span-5">
+                  <FinancialFlowBar
+                    locale={locale}
+                    agreedContractPaise={dashboard.summary.agreedContractValuePaise}
+                    paymentsReceivedPaise={dashboard.summary.paymentsReceivedPaise}
+                    expensesIncurredPaise={dashboard.summary.expensesIncurredPaise}
+                    wagesEarnedPaise={dashboard.summary.wagesEarnedPaise}
+                  />
+                </div>
               </section>
             ) : null}
 
-            {/* Construction Sites Section */}
-            <section aria-labelledby="projects-heading" className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2
-                  id="projects-heading"
-                  className="font-editorial text-2xl font-semibold text-[#F1EDE6]"
-                >
-                  {locale === 'kn' ? 'ನಿರ್ಮಾಣ ಸೈಟ್‌ಗಳು' : 'Construction Sites'} ({projects.length})
-                </h2>
-                {projects.length > 1 ? (
-                  <div className="w-full sm:w-64">
-                    <InputField
-                      label={locale === 'kn' ? 'ಸೈಟ್ ಹುಡುಕಿ' : 'Filter sites'}
-                      placeholder={locale === 'kn' ? 'ಕೋಡ್, ಹೆಸರು ಅಥವಾ ನಗರ' : 'Code, name, or city'}
-                      value={siteFilter}
-                      onChange={(e) => setSiteFilter(e.target.value)}
-                    />
-                  </div>
-                ) : null}
-              </div>
+            {/* Architectural Underline Command Tabs */}
+            <div
+              role="tablist"
+              aria-label={locale === 'kn' ? 'ಕಾರ್ಯಾಚರಣೆ ವಿಭಾಗಗಳು' : 'Workspace command tabs'}
+              className="flex gap-5 overflow-x-auto border-b border-[rgba(198,164,119,0.22)] pb-px"
+            >
+              {(
+                [
+                  {
+                    id: 'portfolio',
+                    en: `Sites & Portfolio (${projects.length})`,
+                    kn: `ನಿರ್ಮಾಣ ಸೈಟ್‌ಗಳು (${projects.length})`,
+                  },
+                  {
+                    id: 'supervision',
+                    en: `Daily Supervision${
+                      dailyMonitoring
+                        ? ` (${dailyMonitoring.reportedSitesCount}/${dailyMonitoring.totalActiveSites})`
+                        : ''
+                    }`,
+                    kn: `ದೈನಂದಿನ ಮೇಲ್ವಿಚಾರಣೆ${
+                      dailyMonitoring
+                        ? ` (${dailyMonitoring.reportedSitesCount}/${dailyMonitoring.totalActiveSites})`
+                        : ''
+                    }`,
+                  },
+                  {
+                    id: 'ledger',
+                    en: 'Recent Ledger & Quotes',
+                    kn: 'ಇತ್ತೀಚಿನ ಖರ್ಚು ಮತ್ತು ಕೊಟೇಷನ್',
+                  },
+                  {
+                    id: 'team',
+                    en: `Team & Access (${invitations.length})`,
+                    kn: `ತಂಡ ಮತ್ತು ಪ್ರವೇಶ (${invitations.length})`,
+                  },
+                ] as const
+              ).map((tab) => {
+                const active = commandTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setCommandTab(tab.id)}
+                    className={`min-h-[44px] shrink-0 cursor-pointer border-b-2 px-1 py-2.5 text-sm font-semibold whitespace-nowrap transition-colors ${
+                      active
+                        ? 'border-[#C6A477] text-[#C6A477]'
+                        : 'border-transparent text-[#929395] hover:text-[#F1EDE6]'
+                    }`}
+                  >
+                    {locale === 'kn' ? tab.kn : tab.en}
+                  </button>
+                );
+              })}
+            </div>
 
-              {filteredProjects.length === 0 ? (
-                <EmptyState
-                  title={locale === 'kn' ? 'ಇನ್ನೂ ಯಾವುದೇ ಸೈಟ್ ಇಲ್ಲ' : 'No sites registered yet'}
-                  description={
-                    locale === 'kn'
-                      ? 'ಮೊದಲ ನಿರ್ಮಾಣ ಸೈಟ್ ಅನ್ನು ಕೆಳಗೆ ಸೇರಿಸಿ.'
-                      : 'Add your first construction site below to organize quotations, agreements, expenses, and crew attendance.'
-                  }
-                />
-              ) : (
-                <DataTable
-                  caption={locale === 'kn' ? 'ನೋಂದಾಯಿತ ಸೈಟ್‌ಗಳು' : 'Registered Tenant Sites'}
-                  rows={filteredProjects}
-                  rowKey={(r) => r.id}
-                  emptyLabel={locale === 'kn' ? 'ಸೈಟ್‌ಗಳಿಲ್ಲ' : 'No sites'}
-                  columns={[
-                    {
-                      key: 'code',
-                      header: locale === 'kn' ? 'ಕೋಡ್' : 'Code',
-                      render: (r) => <span className="font-mono">{r.code}</span>,
-                    },
-                    {
-                      key: 'name',
-                      header: locale === 'kn' ? 'ಸೈಟ್ ಹೆಸರು' : 'Site Name',
-                      render: (r) => (
-                        <Link
-                          to={`/app/contractor/projects/${r.id}`}
-                          className="font-semibold text-[#C6A477] underline-offset-4 hover:underline"
-                        >
-                          {r.name}
-                        </Link>
-                      ),
-                    },
-                    {
-                      key: 'city',
-                      header: locale === 'kn' ? 'ಸ್ಥಳ' : 'Location',
-                      render: (r) => `${r.siteAddress}, ${r.city}`,
-                    },
-                    {
-                      key: 'budget',
-                      header: locale === 'kn' ? 'ಅಂದಾಜು ಮೊತ್ತ' : 'Estimate',
-                      align: 'right',
-                      render: (r) =>
-                        typeof r.estimatedCostPaise === 'number' ? (
-                          <MoneyAmount paise={r.estimatedCostPaise} />
-                        ) : (
-                          '—'
-                        ),
-                    },
-                    {
-                      key: 'progress',
-                      header: locale === 'kn' ? 'ಪ್ರಗತಿ' : 'Progress',
-                      align: 'right',
-                      render: (r) => {
-                        const meta = siteMetaMap.get(r.id);
-                        return meta?.hasMilestones ? `${meta.progressPercent}%` : '—';
-                      },
-                    },
-                    {
-                      key: 'status',
-                      header: locale === 'kn' ? 'ಸ್ಥಿತಿ' : 'Status',
-                      render: (r) => {
-                        const s = humanizeStatus(r.status, locale);
-                        return <StatusIndicator tone={s.tone} label={s.label} />;
-                      },
-                    },
-                  ]}
-                />
-              )}
-
-              <details open={projects.length === 0}>
-                <summary className="inline-flex min-h-[48px] cursor-pointer list-none items-center gap-2 rounded-[6px] border border-[#C6A477] bg-[#17181B] px-4 py-2 text-sm font-semibold text-[#F1EDE6] hover:bg-[#242528]">
-                  <Plus className="h-4 w-4 text-[#C6A477]" aria-hidden="true" />
-                  <span>{locale === 'kn' ? 'ಹೊಸ ಸೈಟ್ ಸೇರಿಸಿ' : 'Add Construction Site'}</span>
-                </summary>
-                <div className="mt-4">
-                  <SurfaceCard elevated>
-                    <div className="space-y-1">
-                      <h3 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
-                        {locale === 'kn' ? 'ಹೊಸ ಸೈಟ್ ಸೇರಿಸಿ' : 'Add Construction Site'}
-                      </h3>
-                      <p className="text-sm text-[#b9babd]">
-                        {locale === 'kn'
-                          ? 'ಅಂದಾಜು ಮೊತ್ತವನ್ನು ರೂಪಾಯಿಗಳಲ್ಲಿ ನಮೂದಿಸಿ.'
-                          : 'Enter estimated budget in Indian Rupees and link a directory customer if applicable.'}
-                      </p>
-                    </div>
-                    <form
-                      onSubmit={(e) => void handleCreateProject(e)}
-                      className="space-y-4 pt-4"
-                      noValidate
-                    >
-                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                        <InputField
-                          label={locale === 'kn' ? 'ಸೈಟ್ ಕೋಡ್' : 'Site code'}
-                          placeholder={locale === 'kn' ? 'ಉದಾ: BLR-VILLA-01' : 'BLR-VILLA-01'}
-                          value={projCode}
-                          onChange={(e) => setProjCode(e.target.value)}
-                          required
-                        />
-                        <InputField
-                          label={locale === 'kn' ? 'ಸೈಟ್ ಹೆಸರು' : 'Site name'}
-                          placeholder={
-                            locale === 'kn' ? 'ಉದಾ: ಇಂದಿರಾನಗರ ಮನೆ' : 'Indiranagar Residence'
-                          }
-                          value={projName}
-                          onChange={(e) => setProjName(e.target.value)}
-                          required
-                        />
-                        <InputField
-                          label={locale === 'kn' ? 'ಅಂದಾಜು ಬಜೆಟ್ (₹)' : 'Estimated budget (₹)'}
-                          inputMode="decimal"
-                          placeholder="4500000"
-                          value={projEstimateRupees}
-                          onChange={(e) => setProjEstimateRupees(e.target.value)}
-                        />
-                      </div>
-                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
-                        <div className="sm:col-span-2">
-                          <InputField
-                            label={locale === 'kn' ? 'ಸೈಟ್ ವಿಳಾಸ' : 'Site address'}
-                            placeholder={
-                              locale === 'kn'
-                                ? '12ನೇ ಮುಖ್ಯ ರಸ್ತೆ, ಎಚ್‌ಎಎಲ್ 2ನೇ ಹಂತ'
-                                : '12th Main, HAL 2nd Stage'
-                            }
-                            value={projAddress}
-                            onChange={(e) => setProjAddress(e.target.value)}
-                            required
-                          />
+            {commandTab === 'portfolio' ? (
+              <>
+                {dashboard && dashboard.sites.length > 0 ? (
+                  <section
+                    aria-label={locale === 'kn' ? 'ಪ್ರಮುಖ ಸಕ್ರಿಯ ಸೈಟ್' : 'Featured active site'}
+                    className="grid grid-cols-1 gap-6 lg:grid-cols-12"
+                  >
+                    {(() => {
+                      const featured = dashboard.sites[0]!;
+                      return (
+                        <div className="relative overflow-hidden rounded-[10px] border border-[rgba(198,164,119,0.28)] bg-[#141518] p-5 sm:p-6 lg:col-span-7">
+                          <div
+                            aria-hidden="true"
+                            className="pointer-events-none absolute inset-y-0 right-0 w-full sm:w-[62%]"
+                          >
+                            <img
+                              src="/images/site-structure.jpg"
+                              alt=""
+                              className="h-full w-full object-cover object-center opacity-40 sm:opacity-65 [data-contrast=high]:opacity-15"
+                            />
+                            <div className="absolute inset-0 bg-[linear-gradient(90deg,#141518_0%,rgba(20,21,24,0.85)_30%,rgba(20,21,24,0.35)_75%,rgba(20,21,24,0.5)_100%)]" />
+                          </div>
+                          <div className="relative z-10 flex flex-wrap items-center justify-between gap-4">
+                            <div className="space-y-1.5">
+                              <span className="font-mono text-xs text-[#C6A477]">
+                                {featured.code}
+                              </span>
+                              <h2 className="font-editorial text-2xl font-semibold text-[#F1EDE6]">
+                                {featured.name}
+                              </h2>
+                              <p className="text-sm text-[#b9babd]">
+                                {featured.city}
+                                {featured.customerName ? ` · ${featured.customerName}` : ''}
+                              </p>
+                            </div>
+                            <ProgressRing
+                              percent={featured.progressPercent}
+                              hasMilestones={featured.hasMilestones}
+                              locale={locale}
+                              size={76}
+                            />
+                          </div>
+                          <div className="relative z-10 mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[rgba(198,164,119,0.18)] pt-4">
+                            <p className="text-xs text-[#929395]">
+                              {locale === 'kn' ? 'ಗ್ರಾಹಕ ಬಾಕಿ:' : 'Customer balance:'}{' '}
+                              <strong className="text-[#F1EDE6]">
+                                <MoneyAmount paise={featured.outstandingCustomerBalancePaise} />
+                              </strong>
+                            </p>
+                            <Link
+                              to={`/app/contractor/projects/${featured.id}`}
+                              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full bg-[#C6A477] px-4 py-1.5 text-xs font-bold text-[#101113] transition-colors hover:bg-[#d3b68d]"
+                            >
+                              {locale === 'kn' ? 'ಯೋಜನಾ ಕಡತ ತೆರೆಯಿರಿ' : 'Open Project Dossier'}
+                            </Link>
+                          </div>
                         </div>
-                        <InputField
-                          label={locale === 'kn' ? 'ನಗರ' : 'City'}
-                          value={projCity}
-                          onChange={(e) => setProjCity(e.target.value)}
-                        />
-                        <SelectField
-                          label={locale === 'kn' ? 'ಗ್ರಾಹಕರು (ಐಚ್ಛಿಕ)' : 'Customer (optional)'}
-                          value={projCustomerId}
-                          onChange={(e) => setProjCustomerId(e.target.value)}
-                          options={[
-                            {
-                              value: '',
-                              label: locale === 'kn' ? 'ಯಾರನ್ನೂ ಜೋಡಿಸಿಲ್ಲ' : 'None linked yet',
-                            },
-                            ...customers.map((c) => ({ value: c.id, label: c.displayName })),
-                          ]}
-                        />
-                      </div>
-                      <SelectField
-                        label={locale === 'kn' ? 'ನಿರ್ಮಾಣ ವರ್ಗ' : 'Construction category'}
-                        value={projCategory}
-                        onChange={(e) => setProjCategory(e.target.value)}
-                        options={CONSTRUCTION_CATEGORIES.map((c) => ({
-                          value: c.value,
-                          label: c[locale],
+                      );
+                    })()}
+
+                    <SurfaceCard className="lg:col-span-5">
+                      <h2 className="mb-3 font-editorial text-xl font-semibold text-[#F1EDE6]">
+                        {locale === 'kn' ? 'ಸೈಟ್ ಪ್ರಗತಿ ಹಂತಗಳು' : 'Portfolio Progress'}
+                      </h2>
+                      <ConstructionStageTimeline
+                        emptyLabel={locale === 'kn' ? 'ಯಾವುದೇ ಸಕ್ರಿಯ ಸೈಟ್‌ಗಳಿಲ್ಲ' : 'No active sites'}
+                        stages={dashboard.sites.slice(0, 4).map((s) => ({
+                          id: s.id,
+                          label: s.name,
+                          status:
+                            s.progressPercent >= 100
+                              ? 'completed'
+                              : s.progressPercent > 0 || s.status === 'active'
+                                ? 'in_progress'
+                                : 'pending',
+                          meta: s.hasMilestones
+                            ? `${s.city} · ${s.progressPercent}%`
+                            : `${s.city} · ${locale === 'kn' ? 'ಹಂತಗಳು ಬಾಕಿ' : 'Milestones pending'}`,
                         }))}
                       />
-                      {projError ? (
-                        <p role="alert" className="text-sm font-medium text-[#ff9393]">
-                          {projError}
-                        </p>
-                      ) : null}
-                      <Button
-                        type="submit"
-                        loading={creatingProj}
-                        disabled={!isOnline}
-                        leftIcon={<Plus className="h-4 w-4" aria-hidden="true" />}
-                      >
-                        {locale === 'kn' ? 'ಸೈಟ್ ಉಳಿಸಿ' : 'Save Site'}
-                      </Button>
-                    </form>
-                  </SurfaceCard>
-                </div>
-              </details>
-            </section>
+                    </SurfaceCard>
+                  </section>
+                ) : null}
 
-            {dailyMonitoring && dailyMonitoring.totalActiveSites > 0 ? (
-              <details className="rounded-[8px] border border-[rgba(198,164,119,0.28)] bg-[#141518] p-5">
-                <summary className="flex cursor-pointer flex-wrap items-center justify-between gap-2 font-editorial text-xl font-semibold text-[#F1EDE6]">
-                  <span>
-                    {locale === 'kn'
-                      ? `ದೈನಂದಿನ ಸೈಟ್ ಮೇಲ್ವಿಚಾರಣೆ (${dailyMonitoring.reportedSitesCount}/${dailyMonitoring.totalActiveSites} ವರದಿಗಳು)`
-                      : `Remote Daily Monitoring (${dailyMonitoring.reportedSitesCount}/${dailyMonitoring.totalActiveSites} Reported)`}
-                  </span>
-                  {dailyMonitoring.missingReportsCount > 0 ? (
-                    <StatusIndicator
-                      tone="attention"
-                      label={
+                {/* Construction Sites Section */}
+                <section aria-labelledby="projects-heading" className="space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <h2
+                      id="projects-heading"
+                      className="font-editorial text-2xl font-semibold text-[#F1EDE6]"
+                    >
+                      {locale === 'kn' ? 'ನಿರ್ಮಾಣ ಸೈಟ್‌ಗಳು' : 'Construction Sites'} ({projects.length})
+                    </h2>
+                    {projects.length > 1 ? (
+                      <div className="w-full sm:w-64">
+                        <InputField
+                          label={locale === 'kn' ? 'ಸೈಟ್ ಹುಡುಕಿ' : 'Filter sites'}
+                          placeholder={
+                            locale === 'kn' ? 'ಕೋಡ್, ಹೆಸರು ಅಥವಾ ನಗರ' : 'Code, name, or city'
+                          }
+                          value={siteFilter}
+                          onChange={(e) => setSiteFilter(e.target.value)}
+                        />
+                      </div>
+                    ) : null}
+                  </div>
+
+                  {filteredProjects.length === 0 ? (
+                    <EmptyState
+                      title={locale === 'kn' ? 'ಇನ್ನೂ ಯಾವುದೇ ಸೈಟ್ ಇಲ್ಲ' : 'No sites registered yet'}
+                      description={
                         locale === 'kn'
-                          ? `${dailyMonitoring.missingReportsCount} ಸೈಟ್ ವರದಿ ಬಾಕಿ`
-                          : `${dailyMonitoring.missingReportsCount} missing report`
+                          ? 'ಮೊದಲ ನಿರ್ಮಾಣ ಸೈಟ್ ಅನ್ನು ಕೆಳಗೆ ಸೇರಿಸಿ.'
+                          : 'Add your first construction site below to organize quotations, agreements, expenses, and crew attendance.'
                       }
                     />
                   ) : (
-                    <StatusIndicator
-                      tone="verified"
-                      label={locale === 'kn' ? 'ಎಲ್ಲಾ ವರದಿ ಬಂದಿವೆ' : 'All sites reported'}
-                    />
-                  )}
-                </summary>
-                <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
-                  {dailyMonitoring.sites.map((site) => (
-                    <SurfaceCard key={site.projectId}>
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <Link
-                          to={`/app/contractor/projects/${site.projectId}`}
-                          className="font-semibold text-[#C6A477] hover:underline"
-                        >
-                          {site.name} ({site.code})
-                        </Link>
-                        <StatusIndicator
-                          tone={site.hasReportToday ? 'verified' : 'attention'}
-                          label={
-                            site.hasReportToday
-                              ? locale === 'kn'
-                                ? 'ಇಂದಿನ ವರದಿ ಇದೆ'
-                                : 'Reported today'
-                              : locale === 'kn'
-                                ? 'ವರದಿ ಇಲ್ಲ'
-                                : 'No report today'
-                          }
+                    <>
+                      {/* Mobile stacked site rows — zero horizontal clipping at 390px */}
+                      <div className="space-y-3 md:hidden">
+                        {filteredProjects.map((r) => {
+                          const meta = siteMetaMap.get(r.id);
+                          const s = humanizeStatus(r.status, locale);
+                          return (
+                            <div
+                              key={r.id}
+                              className="rounded-[6px] border border-[rgba(198,164,119,0.22)] bg-[#17181B] p-4"
+                            >
+                              <div className="flex items-start justify-between gap-2">
+                                <div className="min-w-0">
+                                  <p className="font-mono text-xs text-[#C6A477]">{r.code}</p>
+                                  <Link
+                                    to={`/app/contractor/projects/${r.id}`}
+                                    className="mt-0.5 block font-semibold text-[#F1EDE6] underline-offset-4 hover:text-[#C6A477] hover:underline"
+                                  >
+                                    {r.name}
+                                  </Link>
+                                  <p className="mt-0.5 text-xs text-[#b9babd]">
+                                    {r.siteAddress}, {r.city}
+                                  </p>
+                                </div>
+                                <StatusIndicator tone={s.tone} label={s.label} />
+                              </div>
+                              <div className="mt-3 flex items-center justify-between border-t border-[rgba(198,164,119,0.14)] pt-2.5 text-xs">
+                                <span className="text-[#b9babd]">
+                                  {locale === 'kn' ? 'ಅಂದಾಜು:' : 'Estimate:'}{' '}
+                                  <span className="font-semibold text-[#F1EDE6]">
+                                    {typeof r.estimatedCostPaise === 'number' ? (
+                                      <MoneyAmount paise={r.estimatedCostPaise} />
+                                    ) : (
+                                      '—'
+                                    )}
+                                  </span>
+                                </span>
+                                <span className="text-[#b9babd]">
+                                  {locale === 'kn' ? 'ಪ್ರಗತಿ:' : 'Progress:'}{' '}
+                                  <span className="font-semibold text-[#F1EDE6]">
+                                    {meta?.hasMilestones ? `${meta.progressPercent}%` : '—'}
+                                  </span>
+                                </span>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                      <div className="hidden md:block">
+                        <DataTable
+                          caption={locale === 'kn' ? 'ನೋಂದಾಯಿತ ಸೈಟ್‌ಗಳು' : 'Registered Tenant Sites'}
+                          rows={filteredProjects}
+                          rowKey={(r) => r.id}
+                          emptyLabel={locale === 'kn' ? 'ಸೈಟ್‌ಗಳಿಲ್ಲ' : 'No sites'}
+                          columns={[
+                            {
+                              key: 'code',
+                              header: locale === 'kn' ? 'ಕೋಡ್' : 'Code',
+                              render: (r) => <span className="font-mono">{r.code}</span>,
+                            },
+                            {
+                              key: 'name',
+                              header: locale === 'kn' ? 'ಸೈಟ್ ಹೆಸರು' : 'Site Name',
+                              render: (r) => (
+                                <Link
+                                  to={`/app/contractor/projects/${r.id}`}
+                                  className="font-semibold text-[#C6A477] underline-offset-4 hover:underline"
+                                >
+                                  {r.name}
+                                </Link>
+                              ),
+                            },
+                            {
+                              key: 'city',
+                              header: locale === 'kn' ? 'ಸ್ಥಳ' : 'Location',
+                              render: (r) => `${r.siteAddress}, ${r.city}`,
+                            },
+                            {
+                              key: 'budget',
+                              header: locale === 'kn' ? 'ಅಂದಾಜು ಮೊತ್ತ' : 'Estimate',
+                              align: 'right',
+                              render: (r) =>
+                                typeof r.estimatedCostPaise === 'number' ? (
+                                  <MoneyAmount paise={r.estimatedCostPaise} />
+                                ) : (
+                                  '—'
+                                ),
+                            },
+                            {
+                              key: 'progress',
+                              header: locale === 'kn' ? 'ಪ್ರಗತಿ' : 'Progress',
+                              align: 'right',
+                              render: (r) => {
+                                const meta = siteMetaMap.get(r.id);
+                                return meta?.hasMilestones ? `${meta.progressPercent}%` : '—';
+                              },
+                            },
+                            {
+                              key: 'status',
+                              header: locale === 'kn' ? 'ಸ್ಥಿತಿ' : 'Status',
+                              render: (r) => {
+                                const s = humanizeStatus(r.status, locale);
+                                return <StatusIndicator tone={s.tone} label={s.label} />;
+                              },
+                            },
+                          ]}
                         />
                       </div>
-                      <p className="mt-1 text-xs text-[#929395]">
-                        {site.city} · {locale === 'kn' ? 'ಇಂದಿನ ಕೆಲಸಗಾರರು:' : 'Crew present:'}{' '}
-                        {site.workersPresentToday}
-                      </p>
-                      {site.latestUpdate ? (
-                        <div className="mt-2 space-y-1 text-xs text-[#d4d2cc]">
-                          <p className="font-medium text-[#F1EDE6]">{site.latestUpdate.title}</p>
-                          {typeof site.latestUpdate.plannedWorkQtyMilli === 'number' ? (
-                            <p className="tabular-nums text-[#C6A477]">
-                              {(site.latestUpdate.reportedCompletedQtyMilli ?? 0) / 1000} /{' '}
-                              {site.latestUpdate.plannedWorkQtyMilli / 1000}{' '}
-                              {site.latestUpdate.qtyUnit ?? ''} ·{' '}
-                              {locale === 'kn' ? 'ಬಾಕಿ:' : 'Remaining:'}{' '}
-                              {(site.latestUpdate.remainingWorkQtyMilli ?? 0) / 1000}{' '}
-                              {site.latestUpdate.qtyUnit ?? ''}
+                    </>
+                  )}
+
+                  <details open={projects.length === 0}>
+                    <summary className="inline-flex min-h-[48px] cursor-pointer list-none items-center gap-2 rounded-[6px] border border-[#C6A477] bg-[#17181B] px-4 py-2 text-sm font-semibold text-[#F1EDE6] hover:bg-[#242528]">
+                      <Plus className="h-4 w-4 text-[#C6A477]" aria-hidden="true" />
+                      <span>{locale === 'kn' ? 'ಹೊಸ ಸೈಟ್ ಸೇರಿಸಿ' : 'Add Construction Site'}</span>
+                    </summary>
+                    <div className="mt-4">
+                      <SurfaceCard elevated>
+                        <div className="space-y-1">
+                          <h3 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
+                            {locale === 'kn' ? 'ಹೊಸ ಸೈಟ್ ಸೇರಿಸಿ' : 'Add Construction Site'}
+                          </h3>
+                          <p className="text-sm text-[#b9babd]">
+                            {locale === 'kn'
+                              ? 'ಅಂದಾಜು ಮೊತ್ತವನ್ನು ರೂಪಾಯಿಗಳಲ್ಲಿ ನಮೂದಿಸಿ.'
+                              : 'Enter estimated budget in Indian Rupees and link a directory customer if applicable.'}
+                          </p>
+                        </div>
+                        <form
+                          onSubmit={(e) => void handleCreateProject(e)}
+                          className="space-y-4 pt-4"
+                          noValidate
+                        >
+                          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                            <InputField
+                              label={locale === 'kn' ? 'ಸೈಟ್ ಕೋಡ್' : 'Site code'}
+                              placeholder={locale === 'kn' ? 'ಉದಾ: BLR-VILLA-01' : 'BLR-VILLA-01'}
+                              value={projCode}
+                              onChange={(e) => setProjCode(e.target.value)}
+                              required
+                            />
+                            <InputField
+                              label={locale === 'kn' ? 'ಸೈಟ್ ಹೆಸರು' : 'Site name'}
+                              placeholder={
+                                locale === 'kn' ? 'ಉದಾ: ಇಂದಿರಾನಗರ ಮನೆ' : 'Indiranagar Residence'
+                              }
+                              value={projName}
+                              onChange={(e) => setProjName(e.target.value)}
+                              required
+                            />
+                            <InputField
+                              label={locale === 'kn' ? 'ಅಂದಾಜು ಬಜೆಟ್ (₹)' : 'Estimated budget (₹)'}
+                              inputMode="decimal"
+                              placeholder="4500000"
+                              value={projEstimateRupees}
+                              onChange={(e) => setProjEstimateRupees(e.target.value)}
+                            />
+                          </div>
+                          <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
+                            <div className="sm:col-span-2">
+                              <InputField
+                                label={locale === 'kn' ? 'ಸೈಟ್ ವಿಳಾಸ' : 'Site address'}
+                                placeholder={
+                                  locale === 'kn'
+                                    ? '12ನೇ ಮುಖ್ಯ ರಸ್ತೆ, ಎಚ್‌ಎಎಲ್ 2ನೇ ಹಂತ'
+                                    : '12th Main, HAL 2nd Stage'
+                                }
+                                value={projAddress}
+                                onChange={(e) => setProjAddress(e.target.value)}
+                                required
+                              />
+                            </div>
+                            <InputField
+                              label={locale === 'kn' ? 'ನಗರ' : 'City'}
+                              value={projCity}
+                              onChange={(e) => setProjCity(e.target.value)}
+                            />
+                            <SelectField
+                              label={locale === 'kn' ? 'ಗ್ರಾಹಕರು (ಐಚ್ಛಿಕ)' : 'Customer (optional)'}
+                              value={projCustomerId}
+                              onChange={(e) => setProjCustomerId(e.target.value)}
+                              options={[
+                                {
+                                  value: '',
+                                  label: locale === 'kn' ? 'ಯಾರನ್ನೂ ಜೋಡಿಸಿಲ್ಲ' : 'None linked yet',
+                                },
+                                ...customers.map((c) => ({ value: c.id, label: c.displayName })),
+                              ]}
+                            />
+                          </div>
+                          <SelectField
+                            label={locale === 'kn' ? 'ನಿರ್ಮಾಣ ವರ್ಗ' : 'Construction category'}
+                            value={projCategory}
+                            onChange={(e) => setProjCategory(e.target.value)}
+                            options={CONSTRUCTION_CATEGORIES.map((c) => ({
+                              value: c.value,
+                              label: c[locale],
+                            }))}
+                          />
+                          {projError ? (
+                            <p role="alert" className="text-sm font-medium text-[#ff9393]">
+                              {projError}
                             </p>
                           ) : null}
-                        </div>
-                      ) : null}
-                      {site.hasMaterialShortage || site.hasEquipmentIssue ? (
-                        <p className="mt-1 text-xs font-semibold text-[#C68B3C]">
-                          {site.hasMaterialShortage
-                            ? locale === 'kn'
-                              ? 'ಸಾಮಗ್ರಿ ಕೊರತೆ ವರದಿಯಾಗಿದೆ · '
-                              : 'Material shortage reported · '
-                            : ''}
-                          {site.hasEquipmentIssue
-                            ? locale === 'kn'
-                              ? 'ಯಂತ್ರೋಪಕರಣ ಸಮಸ್ಯೆ'
-                              : 'Equipment issue'
-                            : ''}
-                        </p>
-                      ) : null}
-                    </SurfaceCard>
-                  ))}
-                </div>
-              </details>
-            ) : null}
-
-            {/* Recent Activity Feeds (Progressive Disclosure) */}
-            {dashboard ? (
-              <details className="rounded-[8px] border border-[rgba(198,164,119,0.22)] bg-[#141518] p-4">
-                <summary className="cursor-pointer font-editorial text-xl font-semibold text-[#F1EDE6]">
-                  {locale === 'kn'
-                    ? 'ಇತ್ತೀಚಿನ ಖರ್ಚು, ಕೊಟೇಷನ್ ಮತ್ತು ಒಪ್ಪಂದಗಳು'
-                    : 'Recent Expenses, Quotations & Agreements'}
-                </summary>
-                <div className="mt-4 grid grid-cols-1 gap-6 lg:grid-cols-2">
-                  <SurfaceCard>
-                    <div className="flex items-center justify-between">
-                      <h3 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
-                        {locale === 'kn' ? 'ಇತ್ತೀಚಿನ ಖರ್ಚುಗಳು' : 'Recent Expenses'}
-                      </h3>
-                      <Link
-                        to="/app/contractor/expenses"
-                        className="text-xs text-[#C6A477] hover:underline"
-                      >
-                        {locale === 'kn' ? 'ಖರ್ಚು ಪಟ್ಟಿ ತೆರೆಯಿರಿ →' : 'Open Ledger →'}
-                      </Link>
-                    </div>
-                    {dashboard.recentExpenses.length === 0 ? (
-                      <p className="pt-3 text-sm text-[#929395]">
-                        {locale === 'kn' ? 'ಇನ್ನೂ ಖರ್ಚುಗಳನ್ನು ನಮೂದಿಸಿಲ್ಲ.' : 'No expenses posted yet.'}
-                      </p>
-                    ) : (
-                      <ul className="divide-y divide-[rgba(241,237,230,0.08)] pt-2 text-sm">
-                        {dashboard.recentExpenses.map((e) => (
-                          <li key={e.id} className="flex items-center justify-between gap-2 py-2.5">
-                            <div>
-                              <p className="font-medium text-[#F1EDE6]">{e.description}</p>
-                              <p className="text-xs text-[#929395]">
-                                {labelFromCatalog(EXPENSE_CATEGORIES, e.category, locale)} ·{' '}
-                                {e.projectName ?? (locale === 'kn' ? 'ಸಾಮಾನ್ಯ ವೆಚ್ಚ' : 'Overhead')} ·{' '}
-                                {formatIndiaDate(e.expenseDate, locale)}
-                              </p>
-                            </div>
-                            <span className="font-semibold tabular-nums text-[#F1EDE6]">
-                              <MoneyAmount paise={e.totalPaise} />
-                            </span>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </SurfaceCard>
-
-                  <SurfaceCard>
-                    <div className="flex items-center justify-between">
-                      <h3 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
-                        {locale === 'kn'
-                          ? 'ಇತ್ತೀಚಿನ ಕೊಟೇಷನ್ ಮತ್ತು ಒಪ್ಪಂದಗಳು'
-                          : 'Recent Quotations & Agreements'}
-                      </h3>
-                      <Link
-                        to="/app/contractor/quotes"
-                        className="text-xs text-[#C6A477] hover:underline"
-                      >
-                        {locale === 'kn' ? 'ಕೊಟೇಷನ್ ತೆರೆಯಿರಿ →' : 'Open Quotes →'}
-                      </Link>
-                    </div>
-                    {dashboard.recentQuotations.length === 0 &&
-                    dashboard.activeContracts.length === 0 ? (
-                      <p className="pt-3 text-sm text-[#929395]">
-                        {locale === 'kn'
-                          ? 'ಇನ್ನೂ ಯಾವುದೇ ಕೊಟೇಷನ್ ಅಥವಾ ಒಪ್ಪಂದ ರಚಿಸಲಾಗಿಲ್ಲ.'
-                          : 'No quotations or agreements created yet.'}
-                      </p>
-                    ) : (
-                      <ul className="divide-y divide-[rgba(241,237,230,0.08)] pt-2 text-sm">
-                        {dashboard.recentQuotations.map((q) => (
-                          <li key={q.id} className="flex items-center justify-between gap-2 py-2.5">
-                            <Link
-                              to={`/app/contractor/quotes/${q.id}`}
-                              className="font-medium text-[#C6A477] hover:underline"
-                            >
-                              {q.quoteNumber} v{q.revisionNumber} · {q.projectName}
-                            </Link>
-                            <MoneyAmount paise={q.totalPaise} />
-                          </li>
-                        ))}
-                        {dashboard.activeContracts.map((ct) => (
-                          <li
-                            key={ct.id}
-                            className="flex items-center justify-between gap-2 py-2.5"
+                          <Button
+                            type="submit"
+                            loading={creatingProj}
+                            disabled={!isOnline}
+                            leftIcon={<Plus className="h-4 w-4" aria-hidden="true" />}
                           >
-                            <Link
-                              to={`/app/contractor/contracts/${ct.id}`}
-                              className="font-medium text-[#F1EDE6] hover:underline"
-                            >
-                              {ct.contractNumber} · {ct.title ?? ct.projectName}
-                            </Link>
-                            <MoneyAmount paise={ct.agreedAmountPaise} />
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </SurfaceCard>
-                </div>
-              </details>
+                            {locale === 'kn' ? 'ಸೈಟ್ ಉಳಿಸಿ' : 'Save Site'}
+                          </Button>
+                        </form>
+                      </SurfaceCard>
+                    </div>
+                  </details>
+                </section>
+              </>
             ) : null}
 
-            {/* Preserved Phase 2 Team & Homeowner Invitations (Progressive Disclosure) */}
-            <details className="rounded-[8px] border border-[rgba(198,164,119,0.22)] bg-[#141518] p-4">
-              <summary className="cursor-pointer font-editorial text-2xl font-semibold text-[#F1EDE6]">
-                {locale === 'kn' ? 'ತಂಡ ಮತ್ತು ಗ್ರಾಹಕರ ಆಹ್ವಾನಗಳು' : 'Team & Homeowner Invitations'} (
-                {invitations.length})
-              </summary>
-              <div className="mt-4 space-y-4">
+            {commandTab === 'supervision' ? (
+              dailyMonitoring && dailyMonitoring.totalActiveSites > 0 ? (
+                <section className="space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="font-editorial text-2xl font-semibold text-[#F1EDE6]">
+                      {locale === 'kn'
+                        ? `ದೈನಂದಿನ ಸೈಟ್ ಮೇಲ್ವಿಚಾರಣೆ (${dailyMonitoring.reportedSitesCount}/${dailyMonitoring.totalActiveSites} ವರದಿಗಳು)`
+                        : `Remote Daily Monitoring (${dailyMonitoring.reportedSitesCount}/${dailyMonitoring.totalActiveSites} Reported)`}
+                    </h2>
+                    {dailyMonitoring.missingReportsCount > 0 ? (
+                      <StatusIndicator
+                        tone="attention"
+                        label={
+                          locale === 'kn'
+                            ? `${dailyMonitoring.missingReportsCount} ಸೈಟ್ ವರದಿ ಬಾಕಿ`
+                            : `${dailyMonitoring.missingReportsCount} missing report`
+                        }
+                      />
+                    ) : (
+                      <StatusIndicator
+                        tone="verified"
+                        label={locale === 'kn' ? 'ಎಲ್ಲಾ ವರದಿ ಬಂದಿವೆ' : 'All sites reported'}
+                      />
+                    )}
+                  </div>
+                  <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                    {dailyMonitoring.sites.map((site) => (
+                      <SurfaceCard key={site.projectId}>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <Link
+                            to={`/app/contractor/projects/${site.projectId}`}
+                            className="font-semibold text-[#C6A477] hover:underline"
+                          >
+                            {site.name} ({site.code})
+                          </Link>
+                          <StatusIndicator
+                            tone={site.hasReportToday ? 'verified' : 'attention'}
+                            label={
+                              site.hasReportToday
+                                ? locale === 'kn'
+                                  ? 'ಇಂದಿನ ವರದಿ ಇದೆ'
+                                  : 'Reported today'
+                                : locale === 'kn'
+                                  ? 'ವರದಿ ಇಲ್ಲ'
+                                  : 'No report today'
+                            }
+                          />
+                        </div>
+                        <p className="mt-1 text-xs text-[#929395]">
+                          {site.city} · {locale === 'kn' ? 'ಇಂದಿನ ಕೆಲಸಗಾರರು:' : 'Crew present:'}{' '}
+                          {site.workersPresentToday}
+                        </p>
+                        {site.latestUpdate ? (
+                          <div className="mt-2 space-y-1 text-xs text-[#d4d2cc]">
+                            <p className="font-medium text-[#F1EDE6]">{site.latestUpdate.title}</p>
+                            {typeof site.latestUpdate.plannedWorkQtyMilli === 'number' ? (
+                              <p className="tabular-nums text-[#C6A477]">
+                                {(site.latestUpdate.reportedCompletedQtyMilli ?? 0) / 1000} /{' '}
+                                {site.latestUpdate.plannedWorkQtyMilli / 1000}{' '}
+                                {site.latestUpdate.qtyUnit ?? ''} ·{' '}
+                                {locale === 'kn' ? 'ಬಾಕಿ:' : 'Remaining:'}{' '}
+                                {(site.latestUpdate.remainingWorkQtyMilli ?? 0) / 1000}{' '}
+                                {site.latestUpdate.qtyUnit ?? ''}
+                              </p>
+                            ) : null}
+                          </div>
+                        ) : null}
+                        {site.hasMaterialShortage || site.hasEquipmentIssue ? (
+                          <p className="mt-1 text-xs font-semibold text-[#C68B3C]">
+                            {site.hasMaterialShortage
+                              ? locale === 'kn'
+                                ? 'ಸಾಮಗ್ರಿ ಕೊರತೆ ವರದಿಯಾಗಿದೆ · '
+                                : 'Material shortage reported · '
+                              : ''}
+                            {site.hasEquipmentIssue
+                              ? locale === 'kn'
+                                ? 'ಯಂತ್ರೋಪಕರಣ ಸಮಸ್ಯೆ'
+                                : 'Equipment issue'
+                              : ''}
+                          </p>
+                        ) : null}
+                      </SurfaceCard>
+                    ))}
+                  </div>
+                </section>
+              ) : (
+                <EmptyState
+                  title={locale === 'kn' ? 'ಸಕ್ರಿಯ ಸೈಟ್‌ಗಳಿಲ್ಲ' : 'No active sites to monitor'}
+                  description={
+                    locale === 'kn'
+                      ? 'ಸೈಟ್ ಸೇರಿಸಿದ ನಂತರ ದೈನಂದಿನ ವರದಿಗಳು ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತವೆ.'
+                      : 'Daily supervision reports appear here once you have active construction sites.'
+                  }
+                />
+              )
+            ) : null}
+
+            {/* Recent Activity Feeds */}
+            {commandTab === 'ledger' && dashboard ? (
+              <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                <SurfaceCard>
+                  <div className="flex items-center justify-between">
+                    <h3 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
+                      {locale === 'kn' ? 'ಇತ್ತೀಚಿನ ಖರ್ಚುಗಳು' : 'Recent Expenses'}
+                    </h3>
+                    <Link
+                      to="/app/contractor/expenses"
+                      className="text-xs text-[#C6A477] hover:underline"
+                    >
+                      {locale === 'kn' ? 'ಖರ್ಚು ಪಟ್ಟಿ ತೆರೆಯಿರಿ →' : 'Open Ledger →'}
+                    </Link>
+                  </div>
+                  {dashboard.recentExpenses.length === 0 ? (
+                    <p className="pt-3 text-sm text-[#929395]">
+                      {locale === 'kn' ? 'ಇನ್ನೂ ಖರ್ಚುಗಳನ್ನು ನಮೂದಿಸಿಲ್ಲ.' : 'No expenses posted yet.'}
+                    </p>
+                  ) : (
+                    <ul className="divide-y divide-[rgba(241,237,230,0.08)] pt-2 text-sm">
+                      {dashboard.recentExpenses.map((e) => (
+                        <li key={e.id} className="flex items-center justify-between gap-2 py-2.5">
+                          <div>
+                            <p className="font-medium text-[#F1EDE6]">{e.description}</p>
+                            <p className="text-xs text-[#929395]">
+                              {labelFromCatalog(EXPENSE_CATEGORIES, e.category, locale)} ·{' '}
+                              {e.projectName ?? (locale === 'kn' ? 'ಸಾಮಾನ್ಯ ವೆಚ್ಚ' : 'Overhead')} ·{' '}
+                              {formatIndiaDate(e.expenseDate, locale)}
+                            </p>
+                          </div>
+                          <span className="font-semibold tabular-nums text-[#F1EDE6]">
+                            <MoneyAmount paise={e.totalPaise} />
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </SurfaceCard>
+
+                <SurfaceCard>
+                  <div className="flex items-center justify-between">
+                    <h3 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
+                      {locale === 'kn'
+                        ? 'ಇತ್ತೀಚಿನ ಕೊಟೇಷನ್ ಮತ್ತು ಒಪ್ಪಂದಗಳು'
+                        : 'Recent Quotations & Agreements'}
+                    </h3>
+                    <Link
+                      to="/app/contractor/quotes"
+                      className="text-xs text-[#C6A477] hover:underline"
+                    >
+                      {locale === 'kn' ? 'ಕೊಟೇಷನ್ ತೆರೆಯಿರಿ →' : 'Open Quotes →'}
+                    </Link>
+                  </div>
+                  {dashboard.recentQuotations.length === 0 &&
+                  dashboard.activeContracts.length === 0 ? (
+                    <p className="pt-3 text-sm text-[#929395]">
+                      {locale === 'kn'
+                        ? 'ಇನ್ನೂ ಯಾವುದೇ ಕೊಟೇಷನ್ ಅಥವಾ ಒಪ್ಪಂದ ರಚಿಸಲಾಗಿಲ್ಲ.'
+                        : 'No quotations or agreements created yet.'}
+                    </p>
+                  ) : (
+                    <ul className="divide-y divide-[rgba(241,237,230,0.08)] pt-2 text-sm">
+                      {dashboard.recentQuotations.map((q) => (
+                        <li key={q.id} className="flex items-center justify-between gap-2 py-2.5">
+                          <Link
+                            to={`/app/contractor/quotes/${q.id}`}
+                            className="font-medium text-[#C6A477] hover:underline"
+                          >
+                            {q.quoteNumber} v{q.revisionNumber} · {q.projectName}
+                          </Link>
+                          <MoneyAmount paise={q.totalPaise} />
+                        </li>
+                      ))}
+                      {dashboard.activeContracts.map((ct) => (
+                        <li key={ct.id} className="flex items-center justify-between gap-2 py-2.5">
+                          <Link
+                            to={`/app/contractor/contracts/${ct.id}`}
+                            className="font-medium text-[#F1EDE6] hover:underline"
+                          >
+                            {ct.contractNumber} · {ct.title ?? ct.projectName}
+                          </Link>
+                          <MoneyAmount paise={ct.agreedAmountPaise} />
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </SurfaceCard>
+              </div>
+            ) : null}
+
+            {/* Team, Homeowner Invitations & Support Access */}
+            {commandTab === 'team' ? (
+              <div className="space-y-6">
                 <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
                   <SurfaceCard elevated>
                     <div className="space-y-1">
@@ -1258,15 +1571,8 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
                     )}
                   </SurfaceCard>
                 </div>
-              </div>
-            </details>
 
-            {activeMembership?.roleCode === 'contractor_owner' ? (
-              <details className="rounded-[8px] border border-[rgba(198,164,119,0.22)] bg-[#141518] p-4">
-                <summary className="cursor-pointer font-editorial text-xl font-semibold text-[#F1EDE6]">
-                  {locale === 'kn' ? 'ತಾತ್ಕಾಲಿಕ ಬೆಂಬಲ ಅನುಮತಿ' : 'Time-Boxed Support Access'}
-                </summary>
-                <div className="mt-4">
+                {activeMembership?.roleCode === 'contractor_owner' ? (
                   <SurfaceCard elevated>
                     <div className="space-y-1">
                       <h3 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
@@ -1359,8 +1665,8 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
                       </div>
                     </form>
                   </SurfaceCard>
-                </div>
-              </details>
+                ) : null}
+              </div>
             ) : null}
           </>
         )}

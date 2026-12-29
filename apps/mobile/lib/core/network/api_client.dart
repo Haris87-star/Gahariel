@@ -21,12 +21,14 @@ class ApiException implements Exception {
     required this.code,
     required this.message,
     this.messageKn,
+    this.details,
   });
 
   final int statusCode;
   final String code;
   final String message;
   final String? messageKn;
+  final Map<String, dynamic>? details;
 
   @override
   String toString() => 'ApiException($statusCode, $code): $message';
@@ -50,14 +52,42 @@ class ApiClient {
   final FlutterSecureStorage _storage;
   final String baseUrl;
   late final Dio _dio;
+  Future<String?>? _csrfRefreshInFlight;
 
   static const _sessionCookieKey = 'gahariel_nn_session';
   static const _sessionCookieNameKey = 'gahariel_nn_session_name';
   static const _csrfCookieKey = 'gahariel_nn_csrf';
   static const _csrfHeaderKey = 'gahariel_csrf_token';
+  static const _lastUserIdKey = 'gahariel_last_user_id';
+  static const _lastTenantIdKey = 'gahariel_last_tenant_id';
 
   String get _defaultSessionCookieName =>
       baseUrl.startsWith('https://') ? '__Host-nn_session' : 'nn_session';
+
+  Future<bool> hasSessionCookie() async {
+    final session = await _storage.read(key: _sessionCookieKey);
+    return session != null && session.isNotEmpty;
+  }
+
+  Future<void> setLastActiveScope({
+    required String userId,
+    required String tenantId,
+  }) async {
+    await _storage.write(key: _lastUserIdKey, value: userId);
+    await _storage.write(key: _lastTenantIdKey, value: tenantId);
+  }
+
+  Future<({String userId, String tenantId})?> getLastActiveScope() async {
+    final userId = await _storage.read(key: _lastUserIdKey);
+    final tenantId = await _storage.read(key: _lastTenantIdKey);
+    if (userId == null ||
+        userId.isEmpty ||
+        tenantId == null ||
+        tenantId.isEmpty) {
+      return null;
+    }
+    return (userId: userId, tenantId: tenantId);
+  }
 
   Future<void> setCsrfToken(String token) async {
     await _storage.write(key: _csrfHeaderKey, value: token);
@@ -68,6 +98,8 @@ class ApiClient {
     await _storage.delete(key: _sessionCookieNameKey);
     await _storage.delete(key: _csrfCookieKey);
     await _storage.delete(key: _csrfHeaderKey);
+    await _storage.delete(key: _lastUserIdKey);
+    await _storage.delete(key: _lastTenantIdKey);
   }
 
   Future<String?> _buildCookieHeader() async {
@@ -93,10 +125,17 @@ class ApiClient {
       if (sessionMatch != null) {
         final name = sessionMatch.group(1) ?? _defaultSessionCookieName;
         final val = sessionMatch.group(2) ?? '';
+        final prevVal = await _storage.read(key: _sessionCookieKey);
         if (val.isEmpty) {
           await _storage.delete(key: _sessionCookieKey);
           await _storage.delete(key: _sessionCookieNameKey);
+          await _storage.delete(key: _csrfHeaderKey);
         } else {
+          if (prevVal != val) {
+            // Invalidate any CSRF token belonging to a previous session so
+            // stale tokens can never be replayed after session rotation/login.
+            await _storage.delete(key: _csrfHeaderKey);
+          }
           await _storage.write(key: _sessionCookieNameKey, value: name);
           await _storage.write(key: _sessionCookieKey, value: val);
         }
@@ -113,11 +152,57 @@ class ApiClient {
     }
   }
 
+  ApiException _mapDioException(DioException e) {
+    final code = switch (e.type) {
+      DioExceptionType.connectionTimeout ||
+      DioExceptionType.sendTimeout ||
+      DioExceptionType.receiveTimeout => 'NETWORK_TIMEOUT',
+      DioExceptionType.badCertificate => 'NETWORK_TLS_ERROR',
+      DioExceptionType.cancel => 'NETWORK_CANCELLED',
+      DioExceptionType.connectionError => 'NETWORK_UNREACHABLE',
+      _ => 'NETWORK_ERROR',
+    };
+    return ApiException(
+      statusCode: e.response?.statusCode ?? 0,
+      code: code,
+      message: e.message ?? 'Network request failed.',
+    );
+  }
+
+  Future<String?> _refreshCsrfToken() {
+    final existing = _csrfRefreshInFlight;
+    if (existing != null) return existing;
+
+    final future = () async {
+      try {
+        final data = await request(
+          'GET',
+          '/api/v1/auth/me',
+          allowCsrfRetry: false,
+        );
+        final token = data['csrfToken'] as String?;
+        if (token != null && token.isNotEmpty) {
+          await setCsrfToken(token);
+          return token;
+        }
+        await _storage.delete(key: _csrfHeaderKey);
+        return null;
+      } catch (_) {
+        return null;
+      } finally {
+        _csrfRefreshInFlight = null;
+      }
+    }();
+    _csrfRefreshInFlight = future;
+    return future;
+  }
+
   Future<Map<String, dynamic>> request(
     String method,
     String path, {
     Map<String, dynamic>? body,
     Map<String, String>? extraHeaders,
+    bool allowCsrfRetry = true,
   }) async {
     final cookieHeader = await _buildCookieHeader();
     final csrfToken = await _storage.read(key: _csrfHeaderKey);
@@ -138,11 +223,7 @@ class ApiClient {
         options: Options(method: method, headers: headers),
       );
     } on DioException catch (e) {
-      throw ApiException(
-        statusCode: e.response?.statusCode ?? 0,
-        code: 'NETWORK_ERROR',
-        message: e.message ?? 'Network request failed.',
-      );
+      throw _mapDioException(e);
     }
 
     await _captureSetCookie(response.headers);
@@ -161,6 +242,8 @@ class ApiClient {
         final maybeCsrf = data['csrfToken'] as String?;
         if (maybeCsrf != null && maybeCsrf.isNotEmpty) {
           await setCsrfToken(maybeCsrf);
+        } else if (path == '/api/v1/auth/me' && data['user'] == null) {
+          await _storage.delete(key: _csrfHeaderKey);
         }
         return data;
       }
@@ -168,6 +251,32 @@ class ApiClient {
     }
 
     final errObj = map['error'] as Map<String, dynamic>?;
+    final errCode = errObj?['code'] as String? ?? 'HTTP_$status';
+
+    // Single-flight CSRF recovery: if a protected mutation fails due to a
+    // missing/stale token while holding a session cookie, refresh /auth/me
+    // once and retry with the active session's token. Never retries origin
+    // mismatch (CSRF_ORIGIN_MISMATCH) or unauthenticated requests.
+    if (allowCsrfRetry &&
+        method != 'GET' &&
+        status == 403 &&
+        (errCode == 'CSRF_TOKEN_INVALID' || errCode == 'CSRF_TOKEN_MISSING') &&
+        path != '/api/v1/auth/me') {
+      final sessionCookie = await _storage.read(key: _sessionCookieKey);
+      if (sessionCookie != null && sessionCookie.isNotEmpty) {
+        final refreshed = await _refreshCsrfToken();
+        if (refreshed != null && refreshed.isNotEmpty) {
+          return request(
+            method,
+            path,
+            body: body,
+            extraHeaders: extraHeaders,
+            allowCsrfRetry: false,
+          );
+        }
+      }
+    }
+
     final details = errObj?['details'] as Map<String, dynamic>?;
     var msg = errObj?['message'] as String? ?? 'Request failed ($status)';
     final issues = details?['issues'];
@@ -187,9 +296,12 @@ class ApiClient {
     }
     throw ApiException(
       statusCode: status,
-      code: errObj?['code'] as String? ?? 'HTTP_$status',
+      code: errCode,
       message: msg,
-      messageKn: details?['messageKn'] as String?,
+      messageKn:
+          (errObj?['message_kn'] as String?) ??
+          (details?['messageKn'] as String?),
+      details: details,
     );
   }
 
@@ -219,11 +331,7 @@ class ApiClient {
         options: Options(headers: headers, responseType: ResponseType.bytes),
       );
     } on DioException catch (e) {
-      throw ApiException(
-        statusCode: e.response?.statusCode ?? 0,
-        code: 'NETWORK_ERROR',
-        message: e.message ?? 'Network request failed.',
-      );
+      throw _mapDioException(e);
     }
 
     await _captureSetCookie(response.headers);
@@ -235,15 +343,22 @@ class ApiClient {
 
     String msg = 'Request failed ($status)';
     String code = 'HTTP_$status';
+    String? msgKn;
     try {
       final decoded = jsonDecode(utf8.decode(bytes));
       if (decoded is Map<String, dynamic>) {
         final errObj = decoded['error'] as Map<String, dynamic>?;
         code = errObj?['code'] as String? ?? code;
         msg = errObj?['message'] as String? ?? msg;
+        msgKn = errObj?['message_kn'] as String?;
       }
     } catch (_) {}
-    throw ApiException(statusCode: status, code: code, message: msg);
+    throw ApiException(
+      statusCode: status,
+      code: code,
+      message: msg,
+      messageKn: msgKn,
+    );
   }
 
   Future<Map<String, dynamic>> patch(

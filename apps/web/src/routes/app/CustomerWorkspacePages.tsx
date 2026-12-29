@@ -12,6 +12,7 @@ import {
   IndianRupee,
   MessageSquare,
   Printer,
+  ShieldCheck,
 } from 'lucide-react';
 import {
   Button,
@@ -30,6 +31,7 @@ import {
 import { z } from 'zod';
 import { formatIndiaDate } from '@gahariel/domain';
 import { localizeApiError, localizeApiErrorToast } from '../../i18n/errorMessages.js';
+import { ProgressRing, RoleWorkspaceBanner } from '../../components/ReferenceBDossier.js';
 import { humanizeStatus } from '../../i18n/statusLabels.js';
 import { apiRequest } from '../../lib/apiClient.js';
 import { createMutationId, parseRupeesToPaise, todayIsoIst } from '../../lib/moneyInput.js';
@@ -411,19 +413,16 @@ export function CustomerHomePage() {
   return (
     <AuthenticatedShell roleLabel={t.shells.roles.customer} navItems={navItems}>
       <div className="space-y-8">
-        <div className="border-b border-[rgba(198,164,119,0.22)] pb-5">
-          <p className="text-xs font-semibold tracking-widest text-[#C6A477] uppercase">
-            {activeMembership?.tenantName ?? ''}
-          </p>
-          <h1 className="mt-1 font-editorial text-3xl font-semibold text-[#F1EDE6] sm:text-4xl">
-            {locale === 'kn' ? 'ನಿಮ್ಮ ಮನೆ ನಿರ್ಮಾಣದ ಸಂಪೂರ್ಣ ನೋಟ' : 'Your Home Construction Dossier'}
-          </h1>
-          <p className="mt-2 max-w-2xl text-[15px] text-[#b9babd]">
-            {locale === 'kn'
+        <RoleWorkspaceBanner
+          eyebrow={activeMembership?.tenantName ?? t.shells.roles.customer}
+          title={locale === 'kn' ? 'ನಿಮ್ಮ ಮನೆ ನಿರ್ಮಾಣದ ಸಂಪೂರ್ಣ ನೋಟ' : 'Your Home Construction Dossier'}
+          subtitle={
+            locale === 'kn'
               ? 'ಮನೆಯ ಪ್ರಗತಿ, ಕೊಟೇಷನ್, ಕೆಲಸದ ಬದಲಾವಣೆ ಒಪ್ಪಿಗೆಗಳು ಮತ್ತು ಪಾವತಿ ವಿವರಗಳನ್ನು ಇಲ್ಲಿ ಪಾರದರ್ಶಕವಾಗಿ ನೋಡಿ.'
-              : 'Follow site progress, review quotations and work-change approvals, and track your payments cleanly.'}
-          </p>
-        </div>
+              : 'Follow site progress, review quotations and work-change approvals, and track your payments cleanly.'
+          }
+          imageSrc="/images/interior-architecture.jpg"
+        />
 
         {loading ? (
           <LoadingState label={t.statusPage.loadingLabel} />
@@ -440,9 +439,60 @@ export function CustomerHomePage() {
           />
         ) : (
           <>
+            {/* Calm Homeowner Decision Strip — only shown when builder awaits homeowner action */}
+            {overview.pendingQuotations.length > 0 ||
+            overview.issuedPaymentRequests.length > 0 ||
+            customerCrs.some(
+              (c) => c.state === 'contractor_approved' || c.state === 'clarification_requested',
+            ) ? (
+              <section
+                aria-label={locale === 'kn' ? 'ನಿಮ್ಮ ಗಮನಕ್ಕೆ' : 'Awaiting your review'}
+                className="flex flex-wrap items-center gap-3 rounded-[8px] border border-[rgba(198,164,119,0.32)] bg-[#141518] px-4 py-3"
+              >
+                <span className="text-xs font-semibold tracking-[0.16em] text-[#C6A477] uppercase">
+                  {locale === 'kn' ? 'ನಿಮ್ಮ ಪರಿಶೀಲನೆಗೆ:' : 'Awaiting your review:'}
+                </span>
+                {overview.pendingQuotations.length > 0 ? (
+                  <Link
+                    to={`/app/customer/projects/${overview.pendingQuotations[0]!.project_id}`}
+                    className="inline-flex min-h-[38px] items-center rounded-[4px] border border-[rgba(198,164,119,0.4)] bg-[#1C1D20] px-3 py-1 text-xs font-semibold text-[#F1EDE6] hover:border-[#C6A477]"
+                  >
+                    {overview.pendingQuotations.length}{' '}
+                    {locale === 'kn' ? 'ಕೊಟೇಷನ್ ಬಾಕಿ' : 'quotation to review'}
+                  </Link>
+                ) : null}
+                {customerCrs.filter(
+                  (c) => c.state === 'contractor_approved' || c.state === 'clarification_requested',
+                ).length > 0 ? (
+                  <a
+                    href="#customer-home-scopelock"
+                    className="inline-flex min-h-[38px] items-center rounded-[4px] border border-[rgba(198,139,60,0.45)] bg-[#1C1D20] px-3 py-1 text-xs font-semibold text-[#F1EDE6] hover:border-[#C6A477]"
+                  >
+                    {
+                      customerCrs.filter(
+                        (c) =>
+                          c.state === 'contractor_approved' ||
+                          c.state === 'clarification_requested',
+                      ).length
+                    }{' '}
+                    {locale === 'kn' ? 'ಕೆಲಸ ಬದಲಾವಣೆ ಅನುಮೋದನೆ' : 'work change decision'}
+                  </a>
+                ) : null}
+                {overview.issuedPaymentRequests.length > 0 ? (
+                  <Link
+                    to="/app/customer/payments"
+                    className="inline-flex min-h-[38px] items-center rounded-[4px] border border-[rgba(198,164,119,0.4)] bg-[#1C1D20] px-3 py-1 text-xs font-semibold text-[#F1EDE6] hover:border-[#C6A477]"
+                  >
+                    {overview.issuedPaymentRequests.length}{' '}
+                    {locale === 'kn' ? 'ಹಂತದ ಪಾವತಿ ವಿನಂತಿ' : 'stage payment request'}
+                  </Link>
+                ) : null}
+              </section>
+            ) : null}
+
             {/* Customer-Safe Financial Clarity Strip */}
-            <div className="grid grid-cols-2 divide-x divide-[rgba(198,164,119,0.18)] border-y border-[rgba(198,164,119,0.18)] sm:grid-cols-4">
-              <div className="px-3 py-4">
+            <div className="grid grid-cols-2 gap-px border border-[rgba(198,164,119,0.22)] bg-[rgba(198,164,119,0.16)] sm:grid-cols-4">
+              <div className="bg-[#101113] px-3.5 py-4">
                 <p className="text-xs font-semibold text-[#C6A477] uppercase">
                   {locale === 'kn' ? 'ಒಪ್ಪಂದ ಮೌಲ್ಯ' : 'Agreed Contract'}
                 </p>
@@ -450,7 +500,7 @@ export function CustomerHomePage() {
                   <MoneyAmount paise={overview.totals.revisedContractValuePaise} />
                 </p>
               </div>
-              <div className="px-3 py-4">
+              <div className="bg-[#101113] px-3.5 py-4">
                 <p className="text-xs font-semibold text-[#C6A477] uppercase">
                   {locale === 'kn' ? 'ದೃಢೀಕೃತ ಪಾವತಿ' : 'Confirmed Paid'}
                 </p>
@@ -458,7 +508,7 @@ export function CustomerHomePage() {
                   <MoneyAmount paise={overview.totals.confirmedPaymentsPaise} />
                 </p>
               </div>
-              <div className="px-3 py-4">
+              <div className="bg-[#101113] px-3.5 py-4">
                 <p className="text-xs font-semibold text-[#C6A477] uppercase">
                   {locale === 'kn' ? 'ಪರಿಶೀಲನೆಯಲ್ಲಿ' : 'Pending Verification'}
                 </p>
@@ -466,7 +516,7 @@ export function CustomerHomePage() {
                   <MoneyAmount paise={overview.totals.pendingReportedPaymentsPaise} />
                 </p>
               </div>
-              <div className="px-3 py-4">
+              <div className="bg-[#101113] px-3.5 py-4">
                 <p className="text-xs font-semibold text-[#C6A477] uppercase">
                   {locale === 'kn' ? 'ಬಾಕಿ ಮೊತ್ತ' : 'Balance Due'}
                 </p>
@@ -500,18 +550,12 @@ export function CustomerHomePage() {
                           <StatusIndicator tone={st.tone} label={st.label} />
                         </div>
 
-                        {project.hasMilestones ? (
-                          <ProgressIndicator
-                            label={locale === 'kn' ? 'ಮೈಲಿಗಲ್ಲು ಪ್ರಗತಿ' : 'Milestone Progress'}
-                            value={project.progressPercent}
-                          />
-                        ) : (
-                          <p className="text-xs text-[#929395]">
-                            {locale === 'kn'
-                              ? 'ಮೈಲಿಗಲ್ಲುಗಳು ಸೇರಿಸಿದ ನಂತರ ಪ್ರಗತಿ ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತದೆ.'
-                              : 'Progress percentage updates once builder records verifiable milestones.'}
-                          </p>
-                        )}
+                        <ProgressRing
+                          percent={project.progressPercent}
+                          hasMilestones={project.hasMilestones}
+                          locale={locale}
+                          size={72}
+                        />
 
                         <div className="flex flex-wrap gap-2 pt-2">
                           <Link
@@ -570,7 +614,7 @@ export function CustomerHomePage() {
 
             {/* Pending ScopeLock Work-Change Decisions */}
             {customerCrs.length > 0 ? (
-              <section className="space-y-4">
+              <section id="customer-home-scopelock" className="space-y-4">
                 <h2 className="font-editorial text-2xl font-semibold text-[#F1EDE6]">
                   {locale === 'kn' ? 'ಕೆಲಸದ ಬದಲಾವಣೆ ಅನುಮೋದನೆಗಳು' : 'ScopeLock Work Change Approvals'}
                 </h2>
@@ -713,6 +757,15 @@ export function CustomerHomePage() {
                 </div>
               </section>
             ) : null}
+
+            <div className="flex items-start gap-3 border-l-2 border-[#C6A477] pl-4 text-sm text-[#929395]">
+              <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#C6A477]" aria-hidden="true" />
+              <span>
+                {locale === 'kn'
+                  ? 'ನಿಮ್ಮ ಮನೆಗೆ ಸಂಬಂಧಿಸಿದ ಪ್ರಗತಿ, ಒಪ್ಪಿಗೆ ಮತ್ತು ಪಾವತಿ ಮಾಹಿತಿ ಮಾತ್ರ ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತದೆ. ಗುತ್ತಿಗೆದಾರರ ಆಂತರಿಕ ವೆಚ್ಚ ಗೌಪ್ಯವಾಗಿರುತ್ತದೆ.'
+                  : 'Only records shared for your home appear here. Your builder’s internal vendor costs and crew wages remain private.'}
+              </span>
+            </div>
           </>
         )}
       </div>
@@ -1578,8 +1631,8 @@ export function CustomerPaymentsPage() {
           />
         ) : (
           <div className="print-sheet space-y-8">
-            <div className="grid grid-cols-2 divide-x divide-[rgba(198,164,119,0.18)] border-y border-[rgba(198,164,119,0.18)] sm:grid-cols-3 lg:grid-cols-6">
-              <div className="px-3 py-4">
+            <div className="grid grid-cols-2 gap-px border border-[rgba(198,164,119,0.22)] bg-[rgba(198,164,119,0.16)] sm:grid-cols-3 lg:grid-cols-6">
+              <div className="bg-[#101113] px-3.5 py-4">
                 <p className="text-xs font-semibold text-[#C6A477] uppercase">
                   {locale === 'kn' ? 'ಮೂಲ ಒಪ್ಪಂದ' : 'Original Agreement'}
                 </p>
@@ -1587,7 +1640,7 @@ export function CustomerPaymentsPage() {
                   <MoneyAmount paise={dossier.financialSummary.originalContractValuePaise} />
                 </p>
               </div>
-              <div className="px-3 py-4">
+              <div className="bg-[#101113] px-3.5 py-4">
                 <p className="text-xs font-semibold text-[#C6A477] uppercase">
                   {locale === 'kn' ? 'ಒಪ್ಪಿದ ಬದಲಾವಣೆಗಳು' : 'Approved Changes'}
                 </p>
@@ -1598,7 +1651,7 @@ export function CustomerPaymentsPage() {
                   />
                 </p>
               </div>
-              <div className="px-3 py-4">
+              <div className="bg-[#101113] px-3.5 py-4">
                 <p className="text-xs font-semibold text-[#C6A477] uppercase">
                   {locale === 'kn' ? 'ಪ್ರಸ್ತುತ ಒಟ್ಟು ಒಪ್ಪಂದ' : 'Revised Contract'}
                 </p>
@@ -1606,7 +1659,7 @@ export function CustomerPaymentsPage() {
                   <MoneyAmount paise={dossier.financialSummary.revisedContractValuePaise} />
                 </p>
               </div>
-              <div className="px-3 py-4">
+              <div className="bg-[#101113] px-3.5 py-4">
                 <p className="text-xs font-semibold text-[#C6A477] uppercase">
                   {locale === 'kn' ? 'ದೃಢೀಕೃತ ಪಾವತಿ' : 'Confirmed Paid'}
                 </p>
@@ -1614,7 +1667,7 @@ export function CustomerPaymentsPage() {
                   <MoneyAmount paise={dossier.financialSummary.confirmedPaymentsPaise} />
                 </p>
               </div>
-              <div className="px-3 py-4">
+              <div className="bg-[#101113] px-3.5 py-4">
                 <p className="text-xs font-semibold text-[#C6A477] uppercase">
                   {locale === 'kn' ? 'ಪರಿಶೀಲನೆಯಲ್ಲಿರುವ ಪಾವತಿ' : 'Reported (Pending)'}
                 </p>
@@ -1622,7 +1675,7 @@ export function CustomerPaymentsPage() {
                   <MoneyAmount paise={dossier.financialSummary.pendingReportedPaymentsPaise} />
                 </p>
               </div>
-              <div className="px-3 py-4">
+              <div className="bg-[#101113] px-3.5 py-4">
                 <p className="text-xs font-semibold text-[#C6A477] uppercase">
                   {locale === 'kn' ? 'ಬಾಕಿ ಮೊತ್ತ' : 'Balance Due'}
                 </p>

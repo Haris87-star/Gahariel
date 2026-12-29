@@ -1,564 +1,771 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import {
+  motion,
+  useMotionValueEvent,
+  useReducedMotion,
+  useScroll,
+  useTransform,
+} from 'motion/react';
 import { Link } from 'react-router';
 import {
   ArrowRight,
+  BarChart3,
+  Box,
   ChevronDown,
-  HardHat,
+  GitBranch,
   IndianRupee,
-  Menu,
   Mic,
+  Play,
   ShieldCheck,
   Users,
-  X,
 } from 'lucide-react';
-import { ContrastToggle, LanguageSelector, GaharielMonogram, GaharielWordmark } from '@gahariel/ui';
-import { isDevPreviewsEnabled } from '../config/devMode.js';
+import { ArchitecturalReveal, GaharielMonogram } from '@gahariel/ui';
+import { CinematicBackdrop } from '../components/CinematicBackdrop.js';
+import { EcosystemInMotion } from '../components/EcosystemInMotion.js';
+import { PublicFooter, PublicHeader } from '../components/PublicSiteChrome.js';
 import { useAuth } from '../state/AuthContext.js';
 import { usePreferences } from '../state/PreferencesContext.js';
+import { resolvePublicRegistrationNote } from './publicRegistrationCopy.js';
 
-/**
- * Original architectural section elevation SVG — first-party vector drawing
- * inspired by residential concrete/masonry blueprints on Imperial Black.
- */
-function ArchitecturalElevationGraphic({ ariaLabel }: { ariaLabel: string }) {
+type StoryChapterId = 'patient_ground' | 'structural_frame' | 'detail_light' | 'handover';
+
+interface StoryChapterSpec {
+  id: StoryChapterId;
+  index: string;
+  elevation: string;
+  imageSrc: string;
+  imageAltEn: string;
+  imageAltKn: string;
+  enTitle: string;
+  knTitle: string;
+  enNote: string;
+  knNote: string;
+}
+
+const STORY_CHAPTERS: StoryChapterSpec[] = [
+  {
+    id: 'patient_ground',
+    index: '01',
+    elevation: '+0.00 M',
+    imageSrc: '/images/site-structure.jpg',
+    imageAltEn: 'Excavation and foundation footing on a residential construction site',
+    imageAltKn: 'ವಸತಿ ನಿರ್ಮಾಣ ಸೈಟ್‌ನಲ್ಲಿ ಅಡಿಪಾಯ ಮತ್ತು ಪ್ರಾಥಮಿಕ ಕಾರ್ಯ',
+    enTitle: 'Patient Ground',
+    knTitle: 'ದೃಢ ಅಡಿಪಾಯ',
+    enNote:
+      'Itemized quotations convert cleanly into SmartContract v1 before excavation begins, locking scope and exclusions.',
+    knNote:
+      'ಕೆಲಸ ಆರಂಭವಾಗುವ ಮುನ್ನವೇ ಕೊಟೇಷನ್ ಮತ್ತು ಒಪ್ಪಂದದ ದರ ನಿಗದಿಯಾಗಿ ಅಡಿಪಾಯ ಸ್ಪಷ್ಟವಾಗುತ್ತದೆ.',
+  },
+  {
+    id: 'structural_frame',
+    index: '02',
+    elevation: '+3.20 M',
+    imageSrc: '/images/blueprint-villa.jpg',
+    imageAltEn: 'Structural frame and cantilevered villa elevation with architectural lines',
+    imageAltKn: 'ರಚನಾತ್ಮಕ ಚೌಕಟ್ಟು ಮತ್ತು ಕಟ್ಟಡದ ಎತ್ತರದ ವಿನ್ಯಾಸ',
+    enTitle: 'Structural Frame',
+    knTitle: 'ರಚನಾತ್ಮಕ ಚೌಕಟ್ಟು',
+    enNote:
+      'Daily site attendance, supplier challans, and ScopeLock change orders stay separated in integer paise.',
+    knNote:
+      'ದೈನಂದಿನ ಹಾಜರಾತಿ, ಸಪ್ಲೈಯರ್ ಚಲನ್ ಮತ್ತು ಕೆಲಸ ಬದಲಾವಣೆಗಳು ಪೈಸೆ ನಿಖರತೆಯಲ್ಲಿ ದಾಖಲಾಗುತ್ತವೆ.',
+  },
+  {
+    id: 'detail_light',
+    index: '03',
+    elevation: '+6.40 M',
+    imageSrc: '/images/interior-architecture.jpg',
+    imageAltEn: 'Architectural interior detail with warm natural light',
+    imageAltKn: 'ಬೆಳಕು ಮತ್ತು ಒಳಾಂಗಣ ವಿನ್ಯಾಸದ ಸೂಕ್ಷ್ಮ ವಿವರಗಳು',
+    enTitle: 'Detail & Light',
+    knTitle: 'ವಿನ್ಯಾಸ ಮತ್ತು ಬೆಳಕು',
+    enNote:
+      'Concealed-work inspections, finish schedules, and Saturday Accounts keep margins and homeowner trust aligned.',
+    knNote:
+      'ಅಡಗಿದ ಕೆಲಸದ ಪರಿಶೀಲನೆ ಮತ್ತು ಶನಿವಾರ ವ್ಯಾಪಾರ ಲೆಕ್ಕವು ಗುಣಮಟ್ಟ ಹಾಗೂ ನಂಬಿಕೆಯನ್ನು ಕಾಪಾಡುತ್ತವೆ.',
+  },
+  {
+    id: 'handover',
+    index: '04',
+    elevation: '+9.60 M',
+    imageSrc: '/images/skyline-tomorrow.jpg',
+    imageAltEn: 'Completed twilight architecture ready for BuildingLife handover',
+    imageAltKn: 'ಹಸ್ತಾಂತರಕ್ಕೆ ಸಿದ್ಧವಾದ ಪೂರ್ಣಗೊಂಡ ಕಟ್ಟಡ',
+    enTitle: 'BuildingLife Handover',
+    knTitle: 'ಕಟ್ಟಡ ಪಾಸ್‌ಪೋರ್ಟ್ ಹಸ್ತಾಂತರ',
+    enNote:
+      'Digital handover dossier, warranty tracking, and permanent BuildingLife identity preserved for the homeowner.',
+    knNote:
+      'ಹಸ್ತಾಂತರ ದೃಢೀಕರಣ, ವಾರಂಟಿ ಮತ್ತು ಶಾಶ್ವತ ಕಟ್ಟಡ ಪಾಸ್‌ಪೋರ್ಟ್ ಮನೆ ಮಾಲೀಕರಿಗೆ ಸುರಕ್ಷಿತ.',
+  },
+];
+
+function ScrollRevealNumber({
+  target,
+  padZero = false,
+  reducedMotion,
+}: {
+  target: number;
+  padZero?: boolean;
+  reducedMotion: boolean;
+}) {
+  const ref = useRef<HTMLSpanElement | null>(null);
+  const supportsObserver = typeof IntersectionObserver !== 'undefined';
+  const [value, setValue] = useState(reducedMotion || !supportsObserver ? target : 0);
+
+  useEffect(() => {
+    if (reducedMotion || !supportsObserver) return;
+    const node = ref.current;
+    if (!node) return;
+
+    let frame = 0;
+    let started = false;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (!entry?.isIntersecting || started) return;
+        started = true;
+        observer.disconnect();
+
+        const durationMs = 700;
+        const start = performance.now();
+        const step = (now: number) => {
+          const progress = Math.min(1, (now - start) / durationMs);
+          const eased = 1 - Math.pow(1 - progress, 3);
+          setValue(Math.round(eased * target));
+          if (progress < 1) {
+            frame = window.requestAnimationFrame(step);
+          }
+        };
+        frame = window.requestAnimationFrame(step);
+      },
+      { threshold: 0.35 },
+    );
+
+    observer.observe(node);
+    return () => {
+      observer.disconnect();
+      if (frame) window.cancelAnimationFrame(frame);
+    };
+  }, [reducedMotion, supportsObserver, target]);
+
+  const displayValue = reducedMotion || !supportsObserver ? target : value;
+  const formatted = padZero && displayValue < 10 ? `0${displayValue}` : `${displayValue}`;
   return (
-    <svg
-      viewBox="0 0 460 320"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      role="img"
-      aria-label={ariaLabel}
-      className="h-auto w-full"
-    >
-      <rect
-        x="1"
-        y="1"
-        width="458"
-        height="318"
-        rx="6"
-        fill="#131417"
-        stroke="#C6A477"
-        strokeOpacity="0.28"
-      />
-      <line
-        x1="36"
-        y1="268"
-        x2="424"
-        y2="268"
-        stroke="#F1EDE6"
-        strokeOpacity="0.28"
-        strokeWidth="1.5"
-      />
-      <line
-        x1="36"
-        y1="180"
-        x2="424"
-        y2="180"
-        stroke="#C6A477"
-        strokeOpacity="0.2"
-        strokeDasharray="4 4"
-      />
-      <line
-        x1="36"
-        y1="98"
-        x2="424"
-        y2="98"
-        stroke="#C6A477"
-        strokeOpacity="0.2"
-        strokeDasharray="4 4"
-      />
-
-      {/* Ground + Upper Architectural Volumes */}
-      <rect
-        x="86"
-        y="108"
-        width="170"
-        height="160"
-        stroke="#F1EDE6"
-        strokeOpacity="0.82"
-        strokeWidth="1.5"
-      />
-      <rect x="256" y="148" width="114" height="120" stroke="#C6A477" strokeWidth="1.5" />
-      <rect
-        x="74"
-        y="98"
-        width="194"
-        height="10"
-        fill="#242528"
-        stroke="#C6A477"
-        strokeWidth="1.2"
-      />
-
-      {/* Structural Openings */}
-      <rect
-        x="116"
-        y="132"
-        width="46"
-        height="40"
-        stroke="#C6A477"
-        strokeOpacity="0.65"
-        strokeWidth="1.2"
-      />
-      <rect
-        x="180"
-        y="132"
-        width="46"
-        height="40"
-        stroke="#C6A477"
-        strokeOpacity="0.65"
-        strokeWidth="1.2"
-      />
-      <rect
-        x="116"
-        y="198"
-        width="46"
-        height="70"
-        stroke="#F1EDE6"
-        strokeOpacity="0.58"
-        strokeWidth="1.2"
-      />
-      <rect
-        x="284"
-        y="176"
-        width="58"
-        height="92"
-        stroke="#C6A477"
-        strokeOpacity="0.72"
-        strokeWidth="1.2"
-      />
-
-      {/* Vertical Datum Line */}
-      <line
-        x1="392"
-        y1="74"
-        x2="392"
-        y2="268"
-        stroke="#C6A477"
-        strokeOpacity="0.4"
-        strokeWidth="1"
-      />
-      <circle cx="392" cy="98" r="3" fill="#C6A477" />
-      <circle cx="392" cy="180" r="3" fill="#C6A477" />
-      <text
-        x="314"
-        y="88"
-        fill="#C6A477"
-        fontSize="11"
-        fontFamily="Manrope, sans-serif"
-        letterSpacing="1.6"
-      >
-        DATUM +9.45 M
-      </text>
-      <text
-        x="86"
-        y="294"
-        fill="#929395"
-        fontSize="10.5"
-        fontFamily="Manrope, sans-serif"
-        letterSpacing="1.4"
-      >
-        ELEVATION A-A · VERIFIED SITE LEDGER
-      </text>
-    </svg>
+    <span ref={ref} className="tabular-nums">
+      {formatted}
+    </span>
   );
 }
 
 export default function PublicLandingPage() {
-  const { contrast, isOnline, t, setLocale, locale, toggleContrast } = usePreferences();
-  const { authenticated } = useAuth();
+  const { t, locale } = usePreferences();
+  const { authenticated, registrationMode } = useAuth();
+  const reducedMotion = Boolean(useReducedMotion());
   const [openFaq, setOpenFaq] = useState<number | null>(0);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const devPreviews = isDevPreviewsEnabled();
+  const [activeChapterIdx, setActiveChapterIdx] = useState<number>(0);
+
+  const storylineRef = useRef<HTMLElement | null>(null);
+  const { scrollYProgress } = useScroll({
+    target: storylineRef,
+    offset: ['start 75%', 'end 35%'],
+  });
+
+  const elevationFill = useTransform(scrollYProgress, [0, 1], ['25%', '100%']);
+
+  useMotionValueEvent(scrollYProgress, 'change', (latest) => {
+    if (reducedMotion) return;
+    const nextIdx = Math.min(
+      STORY_CHAPTERS.length - 1,
+      Math.max(0, Math.floor(latest * STORY_CHAPTERS.length)),
+    );
+    setActiveChapterIdx(nextIdx);
+  });
+
+  useEffect(() => {
+    document.title =
+      locale === 'kn' ? 'ಗಹಾರಿಯೆಲ್ — ಉತ್ತಮ ನಿರ್ಮಾಣದ ಕಲೆ' : 'Gahariel — The Art of Building Better';
+  }, [locale]);
+
+  const pillars = [
+    {
+      id: 'intelligence',
+      icon: Box,
+      enTitle: 'Project Intelligence',
+      knTitle: 'ಯೋಜನಾ ಬುದ್ಧಿಮತ್ತೆ',
+      enSub: 'Visualise. Plan. Execute.',
+      knSub: 'ನಕ್ಷೆ. ಯೋಜನೆ. ಜಾರಿ.',
+      href: '#blueprint-to-life',
+    },
+    {
+      id: 'business-os',
+      icon: BarChart3,
+      enTitle: 'Business OS',
+      knTitle: 'ವ್ಯವಹಾರ ನಿಯಂತ್ರಣ',
+      enSub: 'Operate. Optimise. Grow.',
+      knSub: 'ನಿರ್ವಹಣೆ. ನಿಖರತೆ. ಬೆಳವಣಿಗೆ.',
+      href: '#blueprint-to-life',
+    },
+    {
+      id: 'workforce',
+      icon: Users,
+      enTitle: 'Workforce Network',
+      knTitle: 'ಕಾರ್ಮಿಕರ ತಂಡ',
+      enSub: 'Manage. Empower. Scale.',
+      knSub: 'ಹಾಜರಾತಿ. ಕೂಲಿ. ನಂಬಿಕೆ.',
+      href: '#ecosystem',
+    },
+    {
+      id: 'scopelock',
+      icon: ShieldCheck,
+      enTitle: 'ScopeLock',
+      knTitle: 'ಒಪ್ಪಂದ ರಕ್ಷಣೆ',
+      enSub: 'Control. Protect. Deliver.',
+      knSub: 'ನಿಯಂತ್ರಣ. ರಕ್ಷಣೆ. ಹಸ್ತಾಂತರ.',
+      href: '#blueprint-to-life',
+    },
+  ];
+
+  const ledgerMetrics = [
+    {
+      value: 8,
+      padZero: true,
+      enLabel: 'Connected Roles',
+      knLabel: 'ಸಂಪರ್ಕಿತ ಪಾತ್ರಗಳು',
+      enNote: 'Homeowner to Founder',
+      knNote: 'ಮಾಲೀಕರಿಂದ ಸ್ಥಾಪಕರವರೆಗೆ',
+    },
+    {
+      value: 7,
+      padZero: true,
+      enLabel: 'Lifecycle Stages',
+      knLabel: 'ನಿರ್ಮಾಣ ಹಂತಗಳು',
+      enNote: 'Blueprint to Handover',
+      knNote: 'ನಕ್ಷೆಯಿಂದ ಹಸ್ತಾಂತರದವರೆಗೆ',
+    },
+    {
+      value: 100,
+      padZero: false,
+      enLabel: 'Paise Precision',
+      knLabel: 'ಪೈಸೆ ನಿಖರತೆ',
+      enNote: 'Zero float rounding',
+      knNote: 'ನಿಖರ ಪೂರ್ಣಾಂಕ ಲೆಕ್ಕ',
+    },
+    {
+      value: 2,
+      padZero: true,
+      enLabel: 'Native Languages',
+      knLabel: 'ಮೂಲ ಭಾಷೆಗಳು',
+      enNote: 'Kannada VoiceOS & EN',
+      knNote: 'ಕನ್ನಡ ವಾಯ್ಸ್‌ಓಎಸ್ ಮತ್ತು ಇಂಗ್ಲಿಷ್',
+    },
+  ];
+
+  const mosaicFrames = [
+    {
+      src: '/images/architectural-blueprints.jpg',
+      enTag: '01 · BOQ & Blueprint',
+      knTag: '01 · ನಕ್ಷೆ ಮತ್ತು ಬಿಒಕ್ಯು',
+      enAlt: 'Architectural blueprint plans and scale rulers',
+      knAlt: 'ಕಟ್ಟಡ ನಕ್ಷೆ ಮತ್ತು ಅಳತೆ ಪಟ್ಟಿಗಳು',
+      spanClass: 'sm:col-span-7 sm:row-span-2',
+    },
+    {
+      src: '/images/supervisor-tablet.jpg',
+      enTag: '02 · Site Verification',
+      knTag: '02 · ಸೈಟ್ ಪರಿಶೀಲನೆ',
+      enAlt: 'Site supervisor reviewing structural progress on tablet',
+      knAlt: 'ಸೈಟ್ ಮೇಲ್ವಿಚಾರಕರು ಟ್ಯಾಬ್ಲೆಟ್‌ನಲ್ಲಿ ಪ್ರಗತಿ ಪರಿಶೀಲನೆ',
+      spanClass: 'sm:col-span-5',
+    },
+    {
+      src: '/images/crew-attendance.jpg',
+      enTag: '03 · Crew & Wages',
+      knTag: '03 · ಕಾರ್ಮಿಕ ಹಾಜರಾತಿ',
+      enAlt: 'Construction crew coordinating morning site shift',
+      knAlt: 'ಬೆಳಗಿನ ಸೈಟ್ ಶಿಫ್ಟ್‌ನಲ್ಲಿ ಕಾರ್ಮಿಕರ ತಂಡ',
+      spanClass: 'sm:col-span-5',
+    },
+    {
+      src: '/images/construction-materials.jpg',
+      enTag: '04 · Material Ledger',
+      knTag: '04 · ಸಾಮಗ್ರಿ ದಾಖಲೆ',
+      enAlt: 'Steel and structural materials staged on construction site',
+      knAlt: 'ನಿರ್ಮಾಣ ಸೈಟ್‌ನಲ್ಲಿ ಜೋಡಿಸಿದ ಕಬ್ಬಿಣ ಮತ್ತು ಸಾಮಗ್ರಿ',
+      spanClass: 'sm:col-span-12',
+    },
+  ];
+
+  const activeChapter = STORY_CHAPTERS[activeChapterIdx] ?? STORY_CHAPTERS[0]!;
 
   return (
-    <div className="min-h-screen bg-[#101113] text-[#F1EDE6]">
+    <div className="min-h-screen overflow-x-hidden bg-[#101113] text-[#F1EDE6]">
       <a href="#main-content" className="nn-skip-link">
         {t.meta.skipToContent}
       </a>
 
-      {!isOnline ? (
-        <div
-          role="status"
-          className="border-b border-[#C68B3C] bg-[#17181B] px-4 py-2 text-center text-sm font-medium text-[#F1EDE6]"
-        >
-          {t.meta.offlineHonestBanner}
-        </div>
-      ) : null}
-
-      {/* Compact Architectural Header */}
-      <header className="sticky top-0 z-30 border-b border-[rgba(198,164,119,0.2)] bg-[#101113] pt-[env(safe-area-inset-top)]">
-        <div className="mx-auto flex min-h-[64px] max-w-7xl items-center justify-between gap-2 px-3 py-2 sm:px-6">
-          <Link to="/" className="shrink-0 rounded-[4px]">
-            <GaharielWordmark compact />
-          </Link>
-
-          <nav
-            aria-label={locale === 'kn' ? 'ಮುಖ್ಯ ನ್ಯಾವಿಗೇಷನ್' : 'Primary navigation'}
-            className="hidden items-center gap-7 lg:flex"
-          >
-            <a
-              href="#ecosystem"
-              className="inline-flex min-h-[44px] items-center text-[15px] font-medium text-[#b9babd] transition-colors hover:text-[#F1EDE6]"
-            >
-              {t.nav.ecosystem}
-            </a>
-            <a
-              href="#scopelock"
-              className="inline-flex min-h-[44px] items-center text-[15px] font-medium text-[#b9babd] transition-colors hover:text-[#F1EDE6]"
-            >
-              {t.nav.scopelock}
-            </a>
-            <a
-              href="#profitguard"
-              className="inline-flex min-h-[44px] items-center text-[15px] font-medium text-[#b9babd] transition-colors hover:text-[#F1EDE6]"
-            >
-              {t.nav.profitguard}
-            </a>
-            <a
-              href="#faq"
-              className="inline-flex min-h-[44px] items-center text-[15px] font-medium text-[#b9babd] transition-colors hover:text-[#F1EDE6]"
-            >
-              {t.nav.faq}
-            </a>
-          </nav>
-
-          {/* Right Controls: Single LanguageSelector shared cleanly across mobile & desktop */}
-          <div className="flex items-center gap-1.5 lg:gap-2.5">
-            <LanguageSelector
-              locale={locale}
-              onChange={setLocale}
-              label={t.meta.languageGroupLabel}
-            />
-            <div className="hidden items-center gap-2.5 lg:flex">
-              <ContrastToggle
-                contrast={contrast}
-                onToggle={toggleContrast}
-                label={t.meta.highContrastLabel}
-                activeLabel={t.meta.highContrastActiveLabel}
-              />
-              <Link
-                to={authenticated ? '/app' : '/login'}
-                className="inline-flex min-h-[48px] items-center rounded-[6px] border border-[#C6A477] bg-[#1C1D20] px-4 py-2 text-sm font-semibold text-[#F1EDE6] transition-colors hover:bg-[#242528]"
-              >
-                {authenticated ? t.auth.openWorkspace : t.auth.signIn}
-              </Link>
-            </div>
-            <button
-              type="button"
-              aria-expanded={mobileMenuOpen}
-              aria-label={locale === 'kn' ? 'ಮೆನು ತೆರೆಯಿರಿ' : 'Toggle menu'}
-              onClick={() => setMobileMenuOpen((prev) => !prev)}
-              className="inline-flex min-h-[48px] min-w-[48px] cursor-pointer items-center justify-center rounded-[6px] border border-[rgba(198,164,119,0.35)] bg-[#17181B] text-[#F1EDE6] lg:hidden"
-            >
-              {mobileMenuOpen ? (
-                <X className="h-5 w-5 text-[#C6A477]" aria-hidden="true" />
-              ) : (
-                <Menu className="h-5 w-5 text-[#C6A477]" aria-hidden="true" />
-              )}
-            </button>
-          </div>
-        </div>
-
-        {mobileMenuOpen ? (
-          <div className="border-t border-[rgba(198,164,119,0.2)] bg-[#151619] px-4 py-4 lg:hidden">
-            <div className="flex flex-col gap-3">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <ContrastToggle
-                  contrast={contrast}
-                  onToggle={toggleContrast}
-                  label={t.meta.highContrastLabel}
-                  activeLabel={t.meta.highContrastActiveLabel}
-                />
-                <Link
-                  to={authenticated ? '/app' : '/login'}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="inline-flex min-h-[48px] items-center rounded-[6px] border border-[#C6A477] bg-[#C6A477] px-4 py-2 text-sm font-bold text-[#101113]"
-                >
-                  {authenticated ? t.auth.openWorkspace : t.auth.signIn}
-                </Link>
-              </div>
-              <div className="flex flex-wrap gap-4 border-t border-[rgba(241,237,230,0.1)] pt-3 text-sm text-[#b9babd]">
-                <a href="#ecosystem" onClick={() => setMobileMenuOpen(false)}>
-                  {t.nav.ecosystem}
-                </a>
-                <a href="#scopelock" onClick={() => setMobileMenuOpen(false)}>
-                  {t.nav.scopelock}
-                </a>
-                <a href="#faq" onClick={() => setMobileMenuOpen(false)}>
-                  {t.nav.faq}
-                </a>
-                <Link to="/system-status" onClick={() => setMobileMenuOpen(false)}>
-                  {t.nav.systemStatus}
-                </Link>
-              </div>
-            </div>
-          </div>
-        ) : null}
-      </header>
+      <PublicHeader />
 
       <main id="main-content">
-        {/* Hero Section */}
-        <section className="nn-arch-grid border-b border-[rgba(198,164,119,0.2)]">
-          <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-10 px-4 py-10 sm:px-6 lg:grid-cols-12 lg:py-20">
-            <div className="nn-hero-enter flex flex-col items-start gap-5 lg:col-span-7">
-              <p className="text-xs font-semibold tracking-[0.2em] text-[#C6A477] uppercase">
-                {t.landing.eyebrow}
-              </p>
+        {/* 1. Asymmetric Oversized Editorial Hero + Centered Architectural Cutout */}
+        <section className="relative overflow-hidden border-b border-[rgba(198,164,119,0.22)]">
+          <CinematicBackdrop scene="hero" />
 
-              <h1 className="font-editorial text-4xl font-semibold leading-[1.1] tracking-tight text-[#F1EDE6] sm:text-5xl lg:text-6xl">
-                {t.landing.heroTitle}
-              </h1>
+          <div
+            aria-hidden="true"
+            className="nn-arch-grid pointer-events-none absolute inset-0 opacity-30"
+          />
 
-              <p className="max-w-2xl text-base leading-relaxed text-[#b9babd] sm:text-lg">
-                {t.landing.heroSubtitle}
-              </p>
-
-              <div className="flex flex-wrap items-center gap-3.5 pt-2">
-                <Link
-                  to={authenticated ? '/app' : '/register'}
-                  className="inline-flex min-h-[54px] items-center gap-2.5 rounded-[6px] bg-[#C6A477] px-6 py-3 text-base font-bold text-[#101113] transition-colors hover:bg-[#d3b68d]"
+          <div className="relative z-10 mx-auto flex min-h-[86vh] max-w-7xl flex-col justify-between px-4 py-12 sm:px-6 lg:py-20">
+            <div className="my-auto grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-6">
+              {/* Left / Overlapping Asymmetric Editorial Typography */}
+              <div className="relative z-20 space-y-6 lg:col-span-7 lg:-mr-14">
+                <motion.div
+                  initial={reducedMotion ? false : { opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.5, ease: 'easeOut' }}
+                  className="flex items-center gap-3"
                 >
-                  <span>{authenticated ? t.auth.openWorkspace : t.landing.heroPrimaryCta}</span>
-                  <ArrowRight className="h-5 w-5" aria-hidden="true" />
-                </Link>
+                  <span className="text-xs font-semibold tracking-[0.22em] text-[#C6A477] uppercase">
+                    {locale === 'kn'
+                      ? 'ನಿರ್ಮಾಣ ಬುದ್ಧಿಮತ್ತೆ ವೇದಿಕೆ'
+                      : 'CONSTRUCTION INTELLIGENCE PLATFORM'}
+                  </span>
+                  <motion.span
+                    initial={reducedMotion ? false : { scaleX: 0 }}
+                    animate={{ scaleX: 1 }}
+                    transition={{ duration: 0.7, delay: 0.15, ease: 'easeOut' }}
+                    className="h-px w-14 origin-left bg-[rgba(198,164,119,0.65)]"
+                    aria-hidden="true"
+                  />
+                </motion.div>
 
-                {!authenticated ? (
-                  <Link
-                    to="/login"
-                    className="inline-flex min-h-[54px] items-center gap-2 rounded-[6px] border border-[rgba(198,164,119,0.55)] bg-[#1A1B1E] px-6 py-3 text-base font-semibold text-[#F1EDE6] transition-colors hover:border-[#C6A477]"
+                <motion.h1
+                  initial={reducedMotion ? false : { opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.6, delay: 0.12, ease: 'easeOut' }}
+                  className="font-editorial text-5xl font-semibold leading-[0.95] tracking-tight text-[#F1EDE6] sm:text-7xl lg:text-[5.5rem]"
+                >
+                  {locale === 'kn' ? (
+                    <>
+                      <span className="block">ಯೋಜಿಸಿ. ನಿರ್ಮಿಸಿ.</span>
+                      <span className="block text-[#C6A477]">ಬೆಳೆಯಿರಿ.</span>
+                    </>
+                  ) : (
+                    <>
+                      <span className="block">Plan. Build.</span>
+                      <span className="block text-[#C6A477]">Grow.</span>
+                    </>
+                  )}
+                </motion.h1>
+
+                <motion.p
+                  initial={reducedMotion ? false : { opacity: 0, y: 16 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.55, delay: 0.24, ease: 'easeOut' }}
+                  className="max-w-md text-base leading-relaxed text-[#d4d2cc] sm:text-lg"
+                >
+                  {t.landing.heroSubtitle}
+                </motion.p>
+
+                <motion.div
+                  initial={reducedMotion ? false : { opacity: 0, y: 16 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.55, delay: 0.34, ease: 'easeOut' }}
+                  className="flex flex-wrap items-center gap-4 pt-2"
+                >
+                  <a
+                    href="#ecosystem"
+                    className="inline-flex min-h-[54px] items-center gap-2.5 rounded-full bg-[#C6A477] px-7 py-3 text-base font-bold text-[#101113] transition-colors hover:bg-[#d3b68d]"
                   >
-                    <span>{t.auth.signIn}</span>
+                    <span>{locale === 'kn' ? 'ಗಹಾರಿಯೆಲ್ ಅನ್ವೇಷಿಸಿ' : 'Explore Gahariel'}</span>
+                    <ArrowRight className="h-5 w-5" aria-hidden="true" />
+                  </a>
+
+                  <Link
+                    to="/about"
+                    className="inline-flex min-h-[54px] items-center gap-3 rounded-full border border-[rgba(241,237,230,0.34)] bg-[#101113]/80 px-6 py-3 text-base font-semibold text-[#F1EDE6] backdrop-blur-sm transition-colors hover:border-[#C6A477]"
+                  >
+                    <span className="flex h-7 w-7 items-center justify-center rounded-full border border-[#C6A477] text-[#C6A477]">
+                      <Play className="ml-0.5 h-3.5 w-3.5" aria-hidden="true" />
+                    </span>
+                    <span>{locale === 'kn' ? 'ಕಥೆ ನೋಡಿ' : 'Watch Story'}</span>
                   </Link>
-                ) : null}
+
+                  {!authenticated ? (
+                    <Link
+                      to="/login"
+                      className="inline-flex min-h-[48px] items-center px-3 text-sm font-semibold text-[#C6A477] underline-offset-4 hover:underline"
+                    >
+                      {t.auth.signIn}
+                    </Link>
+                  ) : null}
+                </motion.div>
+
+                <p className="max-w-lg text-xs leading-relaxed text-[#d4d2cc]">
+                  {resolvePublicRegistrationNote(registrationMode, locale)}
+                </p>
               </div>
 
-              <p className="text-sm text-[#929395]">{t.landing.heroNote}</p>
-            </div>
-
-            <div className="lg:col-span-5">
-              <div className="space-y-4">
-                <ArchitecturalElevationGraphic
-                  ariaLabel={
-                    locale === 'kn'
-                      ? 'ಮನೆ ಮತ್ತು ನಿರ್ಮಾಣ ನಕ್ಷೆಯ ವಿನ್ಯಾಸ ಚಿತ್ರ'
-                      : 'Architectural residential elevation blueprint illustration'
-                  }
-                />
-                <div className="border-l-2 border-[#C6A477] pl-4">
-                  <p className="text-sm font-semibold text-[#F1EDE6]">
-                    {t.landing.stageCalloutTitle}
-                  </p>
-                  <p className="mt-1 text-sm leading-relaxed text-[#b9babd]">
-                    {t.landing.stageCalloutBody}
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Stakeholder Roles (Editorial Hairline Columns, No Box Clutter) */}
-        <section id="ecosystem" className="border-b border-[rgba(241,237,230,0.1)] py-14 lg:py-18">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6">
-            <div className="max-w-3xl">
-              <h2 className="font-editorial text-3xl font-semibold text-[#F1EDE6] sm:text-4xl">
-                {t.landing.pillarsTitle}
-              </h2>
-              <p className="mt-2.5 text-base text-[#b9babd]">{t.landing.pillarsSubtitle}</p>
-            </div>
-
-            <div className="mt-10 grid grid-cols-1 divide-y divide-[rgba(198,164,119,0.2)] border-y border-[rgba(198,164,119,0.2)] lg:grid-cols-3 lg:divide-x lg:divide-y-0">
-              <article className="flex flex-col justify-between py-6 lg:pr-8">
-                <div>
-                  <HardHat className="h-6 w-6 text-[#C6A477]" aria-hidden="true" />
-                  <h3 className="mt-4 font-editorial text-2xl font-semibold text-[#F1EDE6]">
-                    {t.landing.pillarContractorTitle}
-                  </h3>
-                  <p className="mt-2.5 text-[15px] leading-relaxed text-[#b9babd]">
-                    {t.landing.pillarContractorBody}
-                  </p>
-                </div>
-                {devPreviews ? (
-                  <div className="mt-5 flex flex-wrap gap-3">
-                    <Link
-                      to="/preview/contractor"
-                      className="inline-flex min-h-[48px] items-center rounded-[6px] border border-[rgba(198,164,119,0.5)] px-3.5 py-2 text-sm font-medium text-[#F1EDE6] hover:border-[#C6A477]"
-                    >
-                      {t.shells.roles.contractor}
-                    </Link>
-                    <Link
-                      to="/preview/contractor-simple"
-                      className="inline-flex min-h-[48px] items-center rounded-[6px] bg-[#C6A477] px-3.5 py-2 text-sm font-bold text-[#101113]"
-                    >
-                      {t.shells.simplifiedSwitch}
-                    </Link>
+              {/* Right / Centered Architectural Portal Cutout */}
+              <motion.div
+                initial={reducedMotion ? false : { opacity: 0, scale: 0.97 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ duration: 0.75, delay: 0.18, ease: 'easeOut' }}
+                className="relative z-10 lg:col-span-5"
+              >
+                <div className="relative mx-auto max-w-md lg:max-w-none">
+                  {/* Outer architectural datum frame */}
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -inset-3 rounded-t-[160px] rounded-b-[10px] border border-[rgba(198,164,119,0.28)]"
+                  />
+                  <div className="relative overflow-hidden rounded-t-[150px] rounded-b-[8px] border border-[rgba(198,164,119,0.42)] bg-[#141518] shadow-[0_28px_70px_rgba(0,0,0,0.65)]">
+                    <img
+                      src="/images/blueprint-villa.jpg"
+                      alt={
+                        locale === 'kn'
+                          ? 'ನಕ್ಷೆಯಿಂದ ನಿರ್ಮಾಣದವರೆಗಿನ ವಸತಿ ವಿನ್ಯಾಸ'
+                          : 'Architectural twilight residence framed in Imperial Noir'
+                      }
+                      className="h-[320px] w-full object-cover sm:h-[380px] lg:h-[430px]"
+                    />
+                    <div
+                      aria-hidden="true"
+                      className="absolute inset-0 bg-[linear-gradient(180deg,rgba(16,17,19,0.12)_0%,rgba(16,17,19,0.2)_55%,rgba(16,17,19,0.88)_100%)]"
+                    />
+                    <div className="absolute inset-x-0 bottom-0 flex items-end justify-between p-5">
+                      <div>
+                        <p className="font-mono text-[11px] font-semibold tracking-[0.18em] text-[#C6A477] uppercase">
+                          {locale === 'kn' ? 'ದೃಢ ಲೆಡ್ಜರ್ · SL-01' : 'DATUM · SL-01'}
+                        </p>
+                        <p className="mt-0.5 text-sm font-semibold text-[#F1EDE6]">
+                          {locale === 'kn'
+                            ? 'ಮನೆ ಮಾಲೀಕರು · ಗುತ್ತಿಗೆದಾರರು · ತಂಡ'
+                            : 'Homeowners · Contractors · Field Crew'}
+                        </p>
+                      </div>
+                      <GaharielMonogram size={32} variant="bronze" aria-hidden="true" />
+                    </div>
                   </div>
-                ) : null}
-              </article>
-
-              <article className="flex flex-col justify-between py-6 lg:px-8">
-                <div>
-                  <ShieldCheck className="h-6 w-6 text-[#C6A477]" aria-hidden="true" />
-                  <h3 className="mt-4 font-editorial text-2xl font-semibold text-[#F1EDE6]">
-                    {t.landing.pillarCustomerTitle}
-                  </h3>
-                  <p className="mt-2.5 text-[15px] leading-relaxed text-[#b9babd]">
-                    {t.landing.pillarCustomerBody}
-                  </p>
                 </div>
-                {devPreviews ? (
-                  <Link
-                    to="/preview/customer"
-                    className="mt-5 inline-flex min-h-[48px] items-center text-sm font-semibold text-[#C6A477] hover:underline"
-                  >
-                    {t.shells.roles.customer} →
-                  </Link>
-                ) : null}
-              </article>
-
-              <article className="flex flex-col justify-between py-6 lg:pl-8">
-                <div>
-                  <Users className="h-6 w-6 text-[#C6A477]" aria-hidden="true" />
-                  <h3 className="mt-4 font-editorial text-2xl font-semibold text-[#F1EDE6]">
-                    {t.landing.pillarWorkerTitle}
-                  </h3>
-                  <p className="mt-2.5 text-[15px] leading-relaxed text-[#b9babd]">
-                    {t.landing.pillarWorkerBody}
-                  </p>
-                </div>
-                {devPreviews ? (
-                  <Link
-                    to="/preview/worker"
-                    className="mt-5 inline-flex min-h-[48px] items-center text-sm font-semibold text-[#C6A477] hover:underline"
-                  >
-                    {t.shells.roles.worker} →
-                  </Link>
-                ) : null}
-              </article>
+              </motion.div>
             </div>
+
+            {/* Scroll-triggered cue into the living ecosystem */}
+            <motion.a
+              href="#ecosystem"
+              initial={reducedMotion ? false : { opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.6, delay: 0.5 }}
+              className="mt-10 inline-flex w-fit items-center gap-2.5 text-xs font-semibold tracking-[0.18em] text-[#C6A477] uppercase transition hover:text-[#F1EDE6]"
+            >
+              <motion.span
+                {...(reducedMotion ? {} : { animate: { y: [0, 4, 0] } })}
+                transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
+                className="flex h-7 w-7 items-center justify-center rounded-full border border-[rgba(198,164,119,0.5)]"
+              >
+                <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+              </motion.span>
+              <span>
+                {locale === 'kn'
+                  ? 'ಜೀವಂತ ಪರಿಸರ ವ್ಯವಸ್ಥೆಯನ್ನು ಪ್ರವೇಶಿಸಿ'
+                  : 'Enter the Living Ecosystem'}
+              </span>
+            </motion.a>
           </div>
         </section>
 
-        {/* ScopeLock & ProfitGuard Editorial Split */}
-        <section id="scopelock" className="border-b border-[rgba(241,237,230,0.1)] py-14 lg:py-18">
-          <div className="mx-auto grid max-w-7xl grid-cols-1 gap-10 px-4 sm:px-6 lg:grid-cols-12">
-            <div className="lg:col-span-7">
-              <p className="text-xs font-semibold tracking-[0.2em] text-[#C6A477] uppercase">
-                {t.landing.scopelockBadge}
+        {/* 2. Real DOM Numbers Revealed on Scroll + 4-Column Ecosystem Pillar Strip */}
+        <section
+          aria-label={locale === 'kn' ? 'ವೇದಿಕೆಯ ಪ್ರಮುಖ ಅಂಕಿಅಂಶಗಳು' : 'Platform architecture metrics'}
+          className="border-b border-[rgba(198,164,119,0.18)] bg-[#121316]"
+        >
+          <div className="mx-auto grid max-w-7xl grid-cols-2 divide-x divide-y divide-[rgba(198,164,119,0.16)] lg:grid-cols-4 lg:divide-y-0">
+            {ledgerMetrics.map((metric) => (
+              <div key={metric.enLabel} className="px-5 py-7 sm:px-7">
+                <p className="font-editorial text-4xl font-semibold text-[#C6A477] sm:text-5xl">
+                  <ScrollRevealNumber
+                    target={metric.value}
+                    padZero={metric.padZero}
+                    reducedMotion={reducedMotion}
+                  />
+                </p>
+                <p className="mt-1.5 text-sm font-semibold text-[#F1EDE6]">
+                  {locale === 'kn' ? metric.knLabel : metric.enLabel}
+                </p>
+                <p className="mt-0.5 text-xs text-[#d4d2cc]">
+                  {locale === 'kn' ? metric.knNote : metric.enNote}
+                </p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section
+          id="pillars"
+          aria-label={locale === 'kn' ? 'ಪ್ರಮುಖ ಸ್ತಂಭಗಳು' : 'Core platform pillars'}
+          className="border-b border-[rgba(198,164,119,0.2)] bg-[#101113]"
+        >
+          <div className="mx-auto grid max-w-7xl grid-cols-2 divide-x divide-y divide-[rgba(198,164,119,0.16)] lg:grid-cols-4 lg:divide-y-0">
+            {pillars.map((pillar) => {
+              const Icon = pillar.icon;
+              return (
+                <a
+                  key={pillar.id}
+                  href={pillar.href}
+                  className="group flex flex-col items-center px-4 py-8 text-center transition-colors hover:bg-[#151619]"
+                >
+                  <Icon
+                    className="h-6 w-6 text-[#C6A477] transition-transform group-hover:-translate-y-0.5"
+                    aria-hidden="true"
+                  />
+                  <h2 className="mt-3 font-editorial text-xl font-semibold text-[#F1EDE6] sm:text-2xl">
+                    {locale === 'kn' ? pillar.knTitle : pillar.enTitle}
+                  </h2>
+                  <p className="mt-1 text-xs text-[#d4d2cc] sm:text-sm">
+                    {locale === 'kn' ? pillar.knSub : pillar.enSub}
+                  </p>
+                </a>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* 3. Scroll-Linked Architectural Storyline (Patient Ground -> Structural Frame -> Detail & Light -> BuildingLife Handover) */}
+        <section
+          id="blueprint-to-life"
+          ref={storylineRef}
+          className="nn-arch-grid border-b border-[rgba(198,164,119,0.2)] bg-gradient-to-b from-[#101113] to-[#131417] py-16 lg:py-24"
+        >
+          <ArchitecturalReveal className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-10 px-4 sm:px-6 lg:grid-cols-12">
+            {/* Left: Scroll-linked Storyline Frame + 4 Chapter Tabs */}
+            <div className="space-y-4 lg:col-span-5">
+              <div className="relative overflow-hidden rounded-[8px] border border-[rgba(198,164,119,0.28)] bg-[#101113]">
+                <img
+                  src={activeChapter.imageSrc}
+                  alt={locale === 'kn' ? activeChapter.imageAltKn : activeChapter.imageAltEn}
+                  className="h-[290px] w-full object-cover transition-opacity duration-300 sm:h-[350px]"
+                />
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-0 bg-gradient-to-t from-[#101113] via-[#101113]/25 to-transparent"
+                />
+
+                {/* Top-left elevation marker */}
+                <div className="absolute top-3 left-3 rounded-full border border-[rgba(198,164,119,0.45)] bg-[#101113]/85 px-3 py-1 font-mono text-[11px] font-semibold text-[#C6A477]">
+                  {activeChapter.index} · {activeChapter.elevation}
+                </div>
+
+                {/* Bottom chapter switcher */}
+                <div className="absolute inset-x-0 bottom-0 space-y-2 p-4">
+                  <div className="h-0.5 w-full overflow-hidden rounded-full bg-[rgba(241,237,230,0.18)]">
+                    <motion.div
+                      className="h-full bg-[#C6A477]"
+                      style={
+                        reducedMotion
+                          ? { width: `${((activeChapterIdx + 1) / STORY_CHAPTERS.length) * 100}%` }
+                          : { width: elevationFill }
+                      }
+                    />
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {STORY_CHAPTERS.map((ch, idx) => {
+                      const active = idx === activeChapterIdx;
+                      return (
+                        <button
+                          key={ch.id}
+                          type="button"
+                          onClick={() => setActiveChapterIdx(idx)}
+                          aria-pressed={active}
+                          className={`min-h-[38px] cursor-pointer rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${
+                            active
+                              ? 'border-[#C6A477] bg-[#C6A477] text-[#101113]'
+                              : 'border-[rgba(241,237,230,0.28)] bg-[#101113]/85 text-[#F1EDE6] hover:border-[#C6A477]'
+                          }`}
+                        >
+                          {ch.index} {locale === 'kn' ? ch.knTitle : ch.enTitle}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+              <p className="border-l-2 border-[#C6A477] pl-3.5 text-sm text-[#d4d2cc]">
+                {locale === 'kn' ? activeChapter.knNote : activeChapter.enNote}
               </p>
-              <h2 className="mt-3 font-editorial text-3xl font-semibold text-[#F1EDE6]">
-                {t.landing.scopelockTitle}
+            </div>
+
+            {/* Center: Editorial Statement */}
+            <div className="space-y-5 lg:col-span-4">
+              <p className="text-xs font-semibold tracking-[0.22em] text-[#C6A477] uppercase">
+                {locale === 'kn' ? 'ಯೋಜನಾ ಬುದ್ಧಿಮತ್ತೆ' : 'PROJECT INTELLIGENCE'}
+              </p>
+              <h2 className="font-editorial text-4xl font-semibold leading-[1.04] text-[#F1EDE6] sm:text-5xl">
+                {locale === 'kn' ? (
+                  <>
+                    ನಕ್ಷೆಯಿಂದ{' '}
+                    <span className="text-[#C6A477]">ಕಟ್ಟಡದ ಪೂರ್ಣ ಜೀವನದವರೆಗೆ.</span>
+                  </>
+                ) : (
+                  <>
+                    From blueprint <span className="text-[#C6A477]">to building life.</span>
+                  </>
+                )}
               </h2>
-              <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-[#b9babd]">
+              <p className="text-[15px] leading-relaxed text-[#d4d2cc]">
                 {t.landing.scopelockBody}
               </p>
-
-              <ol className="mt-6 space-y-3 border-l border-[rgba(198,164,119,0.38)] pl-5">
-                {t.landing.scopelockSteps.map((step, idx) => (
-                  <li key={step.title}>
-                    <p className="text-[15px] font-semibold text-[#F1EDE6]">
-                      <span className="mr-2 font-mono text-xs text-[#C6A477]">0{idx + 1}</span>
-                      {step.title}
-                    </p>
-                    <p className="mt-0.5 text-sm text-[#929395]">{step.detail}</p>
-                  </li>
-                ))}
-              </ol>
-            </div>
-
-            <div
-              id="profitguard"
-              className="rounded-[6px] border border-[rgba(198,164,119,0.28)] bg-[#151619] p-6 sm:p-7 lg:col-span-5"
-            >
-              <div className="flex items-center gap-2 text-xs font-semibold tracking-[0.2em] text-[#C6A477] uppercase">
-                <IndianRupee className="h-4 w-4" aria-hidden="true" />
-                <span>{t.landing.profitguardBadge}</span>
-              </div>
-              <h2 className="mt-3 font-editorial text-3xl font-semibold text-[#F1EDE6]">
-                {t.landing.profitguardTitle}
-              </h2>
-              <p className="mt-3 text-[15px] leading-relaxed text-[#b9babd]">
-                {t.landing.profitguardBody}
-              </p>
-
-              <ul className="mt-6 space-y-3 border-t border-[rgba(241,237,230,0.1)] pt-5">
-                {t.landing.profitguardBuckets.map((bucket) => (
-                  <li key={bucket} className="flex items-start gap-3 text-[15px] text-[#F1EDE6]">
-                    <span
-                      className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#C6A477]"
-                      aria-hidden="true"
-                    />
-                    <span>{bucket}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-        </section>
-
-        {/* Site-First Kannada Simplicity */}
-        <section
-          id="voiceos"
-          className="border-b border-[rgba(241,237,230,0.1)] bg-[#141518] py-14"
-        >
-          <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-8 px-4 sm:px-6 lg:grid-cols-12">
-            <div className="lg:col-span-8">
-              <p className="text-xs font-semibold tracking-[0.2em] text-[#C6A477] uppercase">
-                {t.landing.voiceBadge}
-              </p>
-              <h2 className="mt-3 font-editorial text-3xl font-semibold text-[#F1EDE6] sm:text-4xl">
-                {t.landing.voiceTitle}
-              </h2>
-              <p className="mt-3 max-w-2xl text-base leading-relaxed text-[#b9babd]">
-                {t.landing.voiceBody}
-              </p>
-              <p className="mt-4 border-l-2 border-[#C6A477] pl-4 text-sm text-[#d4d2cc]">
-                {t.landing.voiceHonestNote}
-              </p>
-            </div>
-            <div className="flex flex-col items-start gap-4 lg:col-span-4 lg:items-end">
-              <div className="flex h-20 w-20 items-center justify-center rounded-full border border-[#C6A477] bg-[#1C1D20] text-[#C6A477]">
-                <Mic className="h-9 w-9" aria-hidden="true" />
-              </div>
-              {devPreviews ? (
+              <div className="pt-1">
                 <Link
-                  to="/preview/contractor-simple"
-                  className="inline-flex min-h-[52px] items-center gap-2 rounded-[6px] bg-[#C6A477] px-5 py-2.5 text-base font-bold text-[#101113] hover:bg-[#d3b68d]"
+                  to={authenticated ? '/app' : '/register'}
+                  className="inline-flex min-h-[48px] items-center gap-2 rounded-full border border-[rgba(198,164,119,0.5)] px-5 py-2.5 text-sm font-semibold text-[#F1EDE6] transition-colors hover:border-[#C6A477]"
                 >
-                  <span>{t.shells.simplifiedSwitch}</span>
-                  <ArrowRight className="h-5 w-5" aria-hidden="true" />
+                  <span>{locale === 'kn' ? 'ಇನ್ನಷ್ಟು ನೋಡಿ' : 'Discover more'}</span>
+                  <ArrowRight className="h-4 w-4 text-[#C6A477]" aria-hidden="true" />
                 </Link>
-              ) : null}
+              </div>
             </div>
-          </div>
+
+            {/* Right: 4 Clean Capability Rows */}
+            <div className="divide-y divide-[rgba(198,164,119,0.16)] border-l border-[rgba(198,164,119,0.18)] pl-6 lg:col-span-3">
+              {[
+                {
+                  icon: BarChart3,
+                  en: 'Milestone & Progress Tracking',
+                  kn: 'ಹಂತ ಮತ್ತು ಪ್ರಗತಿ ಟ್ರ್ಯಾಕಿಂಗ್',
+                },
+                {
+                  icon: GitBranch,
+                  en: 'ScopeLock Change Control',
+                  kn: 'ಕೆಲಸ ಬದಲಾವಣೆ ನಿಯಂತ್ರಣ',
+                },
+                {
+                  icon: IndianRupee,
+                  en: 'Exact Paise Financial Clarity',
+                  kn: 'ನಿಖರ ಪೈಸೆ ಹಣಕಾಸು ಸ್ಪಷ್ಟತೆ',
+                },
+                {
+                  icon: Mic,
+                  en: 'Kannada Field VoiceOS',
+                  kn: 'ಕನ್ನಡ ಸೈಟ್ ಧ್ವನಿ ನಿಯಂತ್ರಣ',
+                },
+              ].map((item) => {
+                const Icon = item.icon;
+                return (
+                  <div key={item.en} className="flex items-center gap-3.5 py-4">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[6px] border border-[rgba(198,164,119,0.34)] bg-[#17181B] text-[#C6A477]">
+                      <Icon className="h-4 w-4" aria-hidden="true" />
+                    </span>
+                    <span className="text-sm font-medium text-[#F1EDE6]">
+                      {locale === 'kn' ? item.kn : item.en}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </ArchitecturalReveal>
         </section>
 
-        {/* Focused Product Capabilities (4 Clear Pillars Replacing Dense 20-Card Grid) */}
-        <section className="border-b border-[rgba(241,237,230,0.1)] py-14">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6">
-            <h2 className="font-editorial text-3xl font-semibold text-[#F1EDE6]">
-              {t.landing.capabilitiesTitle}
-            </h2>
-            <p className="mt-2 text-base text-[#b9babd]">{t.landing.capabilitiesSubtitle}</p>
-
-            <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2">
-              {t.landing.capabilities.map((cap, idx) => (
-                <div key={cap.title} className="border-t border-[rgba(198,164,119,0.28)] pt-4">
-                  <p className="font-mono text-xs text-[#C6A477]">0{idx + 1}</p>
-                  <h3 className="mt-1.5 font-editorial text-2xl font-semibold text-[#F1EDE6]">
-                    {cap.title}
-                  </h3>
-                  <p className="mt-2 text-[15px] leading-relaxed text-[#b9babd]">{cap.summary}</p>
+        {/* 4. Architectural Mosaic Grid + Orbital Craft Ring */}
+        <section
+          aria-label={locale === 'kn' ? 'ನಿರ್ಮಾಣ ಕೌಶಲ್ಯ ಮತ್ತು ಜಾಲ' : 'Architectural craft mosaic'}
+          className="border-b border-[rgba(198,164,119,0.2)] bg-[#101113] py-16 lg:py-24"
+        >
+          <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-12 px-4 sm:px-6 lg:grid-cols-12">
+            {/* Left: Asymmetric Mosaic Grid */}
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-12 lg:col-span-7">
+              {mosaicFrames.map((frame) => (
+                <div
+                  key={frame.src}
+                  className={`group relative overflow-hidden rounded-[8px] border border-[rgba(198,164,119,0.24)] bg-[#151619] ${frame.spanClass}`}
+                >
+                  <img
+                    src={frame.src}
+                    alt={locale === 'kn' ? frame.knAlt : frame.enAlt}
+                    loading="lazy"
+                    className="h-48 w-full object-cover transition-transform duration-500 group-hover:scale-[1.03] sm:h-full sm:min-h-[168px]"
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="absolute inset-0 bg-gradient-to-t from-[#101113]/90 via-[#101113]/20 to-transparent"
+                  />
+                  <p className="absolute bottom-3 left-3 font-mono text-[11px] font-semibold tracking-[0.12em] text-[#F1EDE6]">
+                    {locale === 'kn' ? frame.knTag : frame.enTag}
+                  </p>
                 </div>
               ))}
             </div>
+
+            {/* Right: Orbital Craft Ring */}
+            <div className="flex flex-col items-center space-y-6 text-center lg:col-span-5">
+              <div className="relative flex h-72 w-72 items-center justify-center sm:h-80 sm:w-80">
+                {/* Outer rotating architectural ring */}
+                <motion.div
+                  aria-hidden="true"
+                  {...(reducedMotion
+                    ? {}
+                    : {
+                        animate: { rotate: 360 },
+                        transition: { duration: 48, repeat: Infinity, ease: 'linear' },
+                      })}
+                  className="absolute inset-0 rounded-full border border-dashed border-[rgba(198,164,119,0.42)]"
+                />
+                {/* Inner solid ring */}
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-8 rounded-full border border-[rgba(241,237,230,0.16)]"
+                />
+                {/* 4 Cardinal Craft Labels */}
+                <span className="absolute -top-3 rounded-full border border-[rgba(198,164,119,0.45)] bg-[#101113] px-3 py-1 text-[11px] font-semibold text-[#C6A477]">
+                  {locale === 'kn' ? 'ಕೊಟೇಷನ್ BOQ' : 'Precision BOQ'}
+                </span>
+                <span className="absolute -bottom-3 rounded-full border border-[rgba(198,164,119,0.45)] bg-[#101113] px-3 py-1 text-[11px] font-semibold text-[#C6A477]">
+                  {locale === 'kn' ? 'ಪೈಸೆ ಲೆಡ್ಜರ್' : 'Paise Ledger'}
+                </span>
+                <span className="absolute left-0 -translate-x-2 rounded-full border border-[rgba(198,164,119,0.45)] bg-[#101113] px-2.5 py-1 text-[11px] font-semibold text-[#F1EDE6]">
+                  {locale === 'kn' ? 'ಸ್ಕೋಪ್‌ಲಾಕ್' : 'ScopeLock'}
+                </span>
+                <span className="absolute right-0 translate-x-2 rounded-full border border-[rgba(198,164,119,0.45)] bg-[#101113] px-2.5 py-1 text-[11px] font-semibold text-[#F1EDE6]">
+                  {locale === 'kn' ? 'ವಾಯ್ಸ್‌ಓಎಸ್' : 'VoiceOS'}
+                </span>
+
+                {/* Center Monogram Core */}
+                <div className="relative flex h-28 w-28 flex-col items-center justify-center rounded-full border border-[#C6A477] bg-[#141518] shadow-[0_0_40px_rgba(198,164,119,0.18)]">
+                  <GaharielMonogram size={42} variant="bronze" aria-hidden="true" />
+                  <span className="mt-1 font-mono text-[10px] tracking-[0.2em] text-[#F1EDE6]">
+                    CRAFT
+                  </span>
+                </div>
+              </div>
+
+              <div className="max-w-sm space-y-2">
+                <h2 className="font-editorial text-3xl font-semibold text-[#F1EDE6]">
+                  {locale === 'kn'
+                    ? 'ಕ್ಷೇತ್ರದ ಶಿಸ್ತು ಮತ್ತು ಕರಕುಶಲತೆ'
+                    : 'Discipline across every square foot'}
+                </h2>
+                <p className="text-sm leading-relaxed text-[#d4d2cc]">
+                  {locale === 'kn'
+                    ? 'ನಕ್ಷೆ, ಸಾಮಗ್ರಿ, ಕಾರ್ಮಿಕರ ಹಾಜರಾತಿ ಮತ್ತು ಲೆಕ್ಕಪತ್ರ — ಎಲ್ಲವೂ ಒಂದೇ ಗೌರವಾನ್ವಿತ ವ್ಯವಸ್ಥೆಯಲ್ಲಿ.'
+                    : 'Blueprints, material challans, crew attendance, and Saturday Accounts unified inside one calm architectural ledger.'}
+                </p>
+              </div>
+            </div>
           </div>
         </section>
 
-        {/* FAQ */}
-        <section id="faq" className="border-b border-[rgba(241,237,230,0.1)] py-14">
+        {/* 5. Ecosystem in Motion — 8 Participants & 7-Stage Project Journey */}
+        <EcosystemInMotion locale={locale} authenticated={authenticated} />
+
+        {/* 6. Concise FAQ */}
+        <section
+          id="faq"
+          className="bg-gradient-to-b from-[#101113] to-[#131417] py-16"
+        >
           <div className="mx-auto max-w-4xl px-4 sm:px-6">
-            <h2 className="font-editorial text-3xl font-semibold text-[#F1EDE6]">
+            <h2 className="font-editorial text-3xl font-semibold text-[#F1EDE6] sm:text-4xl">
               {t.landing.faqTitle}
             </h2>
 
@@ -582,7 +789,7 @@ export default function PublicLandingPage() {
                       />
                     </button>
                     {isOpen ? (
-                      <p className="pt-1 pb-3 text-[15px] leading-relaxed text-[#b9babd]">
+                      <p className="pt-1 pb-3 text-[15px] leading-relaxed text-[#d4d2cc]">
                         {faq.a}
                       </p>
                     ) : null}
@@ -594,44 +801,7 @@ export default function PublicLandingPage() {
         </section>
       </main>
 
-      {/* Calm Footer with Concise Release Disclosure */}
-      <footer className="bg-[#101113] py-10">
-        <div className="mx-auto flex max-w-7xl flex-col justify-between gap-6 px-4 sm:px-6 md:flex-row md:items-center">
-          <div className="flex items-start gap-4">
-            <GaharielMonogram size={40} variant="bronze" aria-hidden="true" />
-            <div>
-              <p className="font-editorial text-xl font-semibold text-[#F1EDE6]">
-                {t.meta.brandName} — {t.meta.tagline}
-              </p>
-              <p className="mt-1 text-sm text-[#C6A477]">{t.landing.footerOrigin}</p>
-              <p className="mt-1 text-sm text-[#929395]">{t.landing.footerDisclaimer}</p>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3">
-            <Link
-              to="/about"
-              className="inline-flex min-h-[48px] items-center rounded-[6px] border border-[rgba(241,237,230,0.2)] px-4 py-2 text-sm font-medium text-[#F1EDE6] hover:border-[#C6A477]"
-            >
-              {locale === 'kn' ? 'ಸ್ಥಾಪಕರು ಮತ್ತು ದೃಷ್ಟಿಕೋನ' : 'Founder & Vision'}
-            </Link>
-            <Link
-              to="/system-status"
-              className="inline-flex min-h-[48px] items-center rounded-[6px] border border-[rgba(241,237,230,0.2)] px-4 py-2 text-sm font-medium text-[#F1EDE6] hover:border-[#C6A477]"
-            >
-              {t.nav.systemStatus}
-            </Link>
-            {devPreviews ? (
-              <Link
-                to="/preview/contractor"
-                className="inline-flex min-h-[48px] items-center rounded-[6px] border border-[#C6A477] px-4 py-2 text-sm font-semibold text-[#C6A477] hover:bg-[#17181B]"
-              >
-                {t.nav.devPreviews}
-              </Link>
-            ) : null}
-          </div>
-        </div>
-      </footer>
+      <PublicFooter />
     </div>
   );
 }

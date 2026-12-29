@@ -4,9 +4,10 @@ import { DomainRuleError, FinancialOverflowError } from '@gahariel/domain';
 import { healthResponseDataSchema, versionResponseDataSchema } from '@gahariel/schemas';
 import { ApiHttpError } from './lib/d1.js';
 import { ApiValidationError } from './lib/validation.js';
-import { attachOptionalSession } from './middleware/auth.js';
+import { attachOptionalSession, requireAuth, requirePlatformAdmin } from './middleware/auth.js';
 import { createAdminRoutes } from './routes/admin.js';
 import { createAuthRoutes } from './routes/auth.js';
+import { createPasswordAuthRoutes } from './routes/password-auth.js';
 import { createPhase3CustomersProjectsRoutes } from './routes/phase3-customers-projects.js';
 import { createPhase3LedgerLabourRoutes } from './routes/phase3-ledger-labour.js';
 import { createPhase3QuotesContractsRoutes } from './routes/phase3-quotes-contracts.js';
@@ -188,8 +189,9 @@ export function createApp(): Hono<AppEnv> {
     });
   });
 
-  // 8. Storage capability probe (honest deferred state)
-  app.get('/api/v1/storage/status', (c) => {
+  // 8. Storage capability probe (Founder-only internal diagnostics)
+  app.get('/api/v1/storage/status', requireAuth, requirePlatformAdmin, (c) => {
+    c.header('Cache-Control', 'no-store, private');
     const storage = resolveStorageAdapter(c.env?.STORAGE_MODE);
     return c.json({
       ok: true,
@@ -200,6 +202,7 @@ export function createApp(): Hono<AppEnv> {
 
   // 9. Mount Phase 2 Identity, Workspaces, Founder Command Centre & Phase 3 Contractor Core Routes
   app.route('/api/v1/auth', createAuthRoutes());
+  app.route('/api/v1/auth', createPasswordAuthRoutes());
   app.route('/api/v1', createWorkspaceRoutes());
   app.route('/api/v1', createPhase3CustomersProjectsRoutes());
   app.route('/api/v1', createPhase3QuotesContractsRoutes());

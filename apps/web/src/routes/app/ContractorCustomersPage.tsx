@@ -15,6 +15,7 @@ import {
 } from '@gahariel/ui';
 import { z } from 'zod';
 import { localizeApiError, localizeApiErrorToast } from '../../i18n/errorMessages.js';
+import { ContextualPageHeader } from '../../components/ReferenceBDossier.js';
 import { apiRequest } from '../../lib/apiClient.js';
 import { humanizeStatus } from '../../i18n/statusLabels.js';
 import { useAuth } from '../../state/AuthContext.js';
@@ -277,27 +278,37 @@ export default function ContractorCustomersPage() {
       <AuthenticatedShell roleLabel={t.shells.roles.contractor} navItems={navItems}>
         <div className="space-y-6">
           <ContractorSubNav locale={locale} />
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[rgba(198,164,119,0.2)] pb-4">
-            <div className="space-y-1">
-              <Link
-                to="/app/contractor/customers"
-                className="inline-flex min-h-[44px] items-center gap-2 text-sm text-[#C6A477] hover:underline"
-              >
-                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-                <span>{locale === 'kn' ? 'ಗ್ರಾಹಕರ ಪಟ್ಟಿಗೆ ಹಿಂತಿರುಗಿ' : 'All Customers'}</span>
-              </Link>
-              <h1 className="font-editorial text-3xl font-semibold text-[#F1EDE6]">
-                {detail?.customer.displayName ??
-                  (locale === 'kn' ? 'ಗ್ರಾಹಕ ವಿವರ' : 'Customer Record')}
-              </h1>
-            </div>
-            {detail ? (
-              <StatusIndicator
-                tone={humanizeStatus(detail.customer.status, locale).tone}
-                label={humanizeStatus(detail.customer.status, locale).label}
-              />
-            ) : null}
-          </div>
+          <ContextualPageHeader
+            eyebrow={locale === 'kn' ? 'ಗ್ರಾಹಕ ವಿವರ' : 'Client Dossier'}
+            title={
+              detail?.customer.displayName ??
+              (locale === 'kn' ? 'ಗ್ರಾಹಕ ವಿವರ' : 'Customer Record')
+            }
+            subtitle={
+              detail?.customer.phone ??
+              (locale === 'kn'
+                ? 'ಸೈಟ್‌ಗಳು, ಕೊಟೇಷನ್ ಮತ್ತು ಪಾವತಿ ಇತಿಹಾಸ'
+                : 'Linked sites, quotations, and payment summaries')
+            }
+            imageSrc="/images/interior-architecture.jpg"
+            actions={
+              <div className="flex flex-wrap items-center gap-2.5">
+                <Link
+                  to="/app/contractor/customers"
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] border border-[rgba(198,164,119,0.34)] bg-[#101113]/85 px-3 py-1.5 text-sm text-[#C6A477] hover:border-[#C6A477]"
+                >
+                  <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                  <span>{locale === 'kn' ? 'ಗ್ರಾಹಕರ ಪಟ್ಟಿ' : 'All Customers'}</span>
+                </Link>
+                {detail ? (
+                  <StatusIndicator
+                    tone={humanizeStatus(detail.customer.status, locale).tone}
+                    label={humanizeStatus(detail.customer.status, locale).label}
+                  />
+                ) : null}
+              </div>
+            }
+          />
 
           {loading ? (
             <LoadingState label={t.statusPage.loadingLabel} />
@@ -474,19 +485,16 @@ export default function ContractorCustomersPage() {
     <AuthenticatedShell roleLabel={t.shells.roles.contractor} navItems={navItems}>
       <div className="space-y-6">
         <ContractorSubNav locale={locale} />
-        <div className="border-b border-[rgba(198,164,119,0.2)] pb-4">
-          <p className="text-xs font-semibold tracking-wider text-[#C6A477] uppercase">
-            {locale === 'kn' ? 'ಗ್ರಾಹಕರ ನಿರ್ವಹಣೆ' : 'Homeowner & Client Directory'}
-          </p>
-          <h1 className="mt-1 font-editorial text-3xl font-semibold text-[#F1EDE6]">
-            {locale === 'kn' ? 'ಗ್ರಾಹಕರ ಪಟ್ಟಿ' : 'Customer Directory'}
-          </h1>
-          <p className="mt-1 text-sm text-[#b9babd]">
-            {locale === 'kn'
+        <ContextualPageHeader
+          eyebrow={locale === 'kn' ? 'ಗ್ರಾಹಕರ ನಿರ್ವಹಣೆ' : 'Homeowner & Client Directory'}
+          title={locale === 'kn' ? 'ಗ್ರಾಹಕರ ಪಟ್ಟಿ' : 'Customer Directory'}
+          subtitle={
+            locale === 'kn'
               ? 'ಗ್ರಾಹಕರಿಗೆ ಸ್ಮಾರ್ಟ್‌ಫೋನ್ ಲಾಗಿನ್ ಇಲ್ಲದೆಯೂ ಅವರ ವಿವರ ಮತ್ತು ಲೆಕ್ಕ ನಿರ್ವಹಿಸಿ.'
-              : 'Track client details, construction notes, sites, and payment summaries without requiring every homeowner to register an app login.'}
-          </p>
-        </div>
+              : 'Track client details, construction notes, sites, and payment summaries without requiring every homeowner to register an app login.'
+          }
+          imageSrc="/images/interior-architecture.jpg"
+        />
 
         {/* Search & Filter */}
         <form

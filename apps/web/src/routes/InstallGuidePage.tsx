@@ -1,11 +1,22 @@
-import { Link } from 'react-router';
-import { ArrowLeft, Download, QrCode, ShieldCheck, Smartphone } from 'lucide-react';
-import { SurfaceCard } from '@gahariel/ui';
+import { useEffect, useState } from 'react';
+import { Copy, Download, QrCode, ShieldCheck, Smartphone } from 'lucide-react';
+import { Button, SurfaceCard, useToast } from '@gahariel/ui';
+import { PublicFooter, PublicHeader } from '../components/PublicSiteChrome.js';
 import { buildQrMatrix } from '../lib/qrSvg.js';
 import { usePreferences } from '../state/PreferencesContext.js';
 
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+}
+
+const APK_SHA256 = '29AD71C19100D3CAD79CDA8F14A92D468D129911E40FA1963CFBD930B8BA8004';
+
 export default function InstallGuidePage() {
-  const { locale, setLocale } = usePreferences();
+  const { locale } = usePreferences();
+  const { pushToast } = useToast();
+  const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+
   const officialOrigin =
     typeof window !== 'undefined'
       ? window.location.origin
@@ -14,48 +25,53 @@ export default function InstallGuidePage() {
   const quiet = 2;
   const viewSize = qr.size + quiet * 2;
 
-  return (
-    <div className="min-h-screen bg-[#101113] px-4 py-8 text-[#F1EDE6]">
-      <div className="mx-auto max-w-3xl space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <Link
-            to="/"
-            className="inline-flex min-h-[48px] items-center gap-2 rounded-lg border border-[#242528] bg-[#242528]/60 px-4 py-2 text-sm text-[#F1EDE6] hover:border-[#C6A477]"
-          >
-            <ArrowLeft className="h-4 w-4 text-[#C6A477]" />
-            <span>{locale === 'kn' ? 'ಮುಖಪುಟಕ್ಕೆ ಹಿಂತಿರುಗಿ' : 'Back to Home'}</span>
-          </Link>
-          <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={() => void setLocale('en')}
-              className={`min-h-[48px] rounded-lg border px-4 text-sm font-medium ${
-                locale === 'en'
-                  ? 'border-[#C6A477] bg-[#C6A477] text-[#101113]'
-                  : 'border-[#242528] text-[#F1EDE6]'
-              }`}
-            >
-              EN
-            </button>
-            <button
-              type="button"
-              onClick={() => void setLocale('kn')}
-              className={`min-h-[48px] rounded-lg border px-4 text-sm font-medium ${
-                locale === 'kn'
-                  ? 'border-[#C6A477] bg-[#C6A477] text-[#101113]'
-                  : 'border-[#242528] text-[#F1EDE6]'
-              }`}
-            >
-              ಕನ್ನಡ
-            </button>
-          </div>
-        </div>
+  useEffect(() => {
+    const onBeforeInstall = (event: Event) => {
+      event.preventDefault();
+      setInstallPrompt(event as BeforeInstallPromptEvent);
+    };
+    window.addEventListener('beforeinstallprompt', onBeforeInstall);
+    return () => window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+  }, []);
 
-        <SurfaceCard className="p-6">
+  async function copyText(text: string, enTitle: string, knTitle: string) {
+    if (typeof navigator === 'undefined' || !navigator.clipboard) return;
+    try {
+      await navigator.clipboard.writeText(text);
+      pushToast({ title: enTitle, titleKn: knTitle, tone: 'verified' });
+    } catch {
+      pushToast({
+        title: 'Unable to copy automatically',
+        titleKn: 'ಸ್ವಯಂಚಾಲಿತವಾಗಿ ನಕಲಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ',
+        tone: 'attention',
+      });
+    }
+  }
+
+  async function handleInstallPwa() {
+    if (!installPrompt) return;
+    await installPrompt.prompt();
+    const choice = await installPrompt.userChoice;
+    if (choice.outcome === 'accepted') {
+      setInstallPrompt(null);
+      pushToast({
+        title: 'Gahariel web app installed',
+        titleKn: 'ಗಹಾರಿಯೆಲ್ ವೆಬ್ ಆ್ಯಪ್ ಸ್ಥಾಪಿಸಲಾಗಿದೆ',
+        tone: 'verified',
+      });
+    }
+  }
+
+  return (
+    <div className="min-h-screen bg-[#101113] text-[#F1EDE6]">
+      <PublicHeader />
+
+      <main className="nn-arch-grid mx-auto max-w-4xl space-y-6 px-4 py-12 sm:px-6">
+        <SurfaceCard className="p-6 sm:p-8">
           <div className="flex items-start gap-3">
             <Smartphone className="mt-1 h-6 w-6 shrink-0 text-[#C6A477]" />
             <div>
-              <h1 className="font-serif text-2xl font-semibold text-[#F1EDE6]">
+              <h1 className="font-editorial text-3xl font-semibold text-[#F1EDE6]">
                 {locale === 'kn'
                   ? 'ಗಹಾರಿಯೆಲ್ ಆಂಡ್ರಾಯ್ಡ್ ಆ್ಯಪ್ ಡೌನ್‌ಲೋಡ್ (ಖಾಸಗಿ ಬೀಟಾ)'
                   : 'Gahariel Android App Download (Private Beta)'}
@@ -82,13 +98,31 @@ export default function InstallGuidePage() {
                 ? 'ಬಿಡುಗಡೆ ದಿನಾಂಕ: 2026-12-25 · ಗಾತ್ರ: 56.3 MB (59,084,335 ಬೈಟ್ಸ್) · Android 7.0+ (Target API 35)'
                 : 'Release Date: 2026-12-25 · Size: 56.3 MB (59,084,335 bytes) · Android 7.0+ (Target API 35)'}
             </p>
-            <p className="mt-1 break-all font-mono text-[11px] text-[#929395]">
-              SHA-256: 29AD71C19100D3CAD79CDA8F14A92D468D129911E40FA1963CFBD930B8BA8004
-            </p>
-            <p className="mt-2 text-xs text-[#929395]">
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+              <p className="break-all font-mono text-[11px] text-[#b9babd]">
+                SHA-256: {APK_SHA256}
+              </p>
+              <Button
+                type="button"
+                size="md"
+                variant="ghost"
+                className="min-h-[44px]"
+                onClick={() =>
+                  void copyText(
+                    APK_SHA256,
+                    'SHA-256 checksum copied',
+                    'SHA-256 ಚೆಕ್‌ಸಮ್ ನಕಲಿಸಲಾಗಿದೆ',
+                  )
+                }
+                leftIcon={<Copy className="h-3.5 w-3.5" aria-hidden="true" />}
+              >
+                {locale === 'kn' ? 'SHA-256 ನಕಲಿಸಿ' : 'Copy SHA-256'}
+              </Button>
+            </div>
+            <p className="mt-2 text-xs text-[#b9babd]">
               {locale === 'kn'
-                ? 'ವಿತರಣೆ ಮತ್ತು ಪ್ರವೇಶ ನಿಯಮ: ಮೂಲ ಕೋಡ್ ರೆಪೊಸಿಟರಿ ಖಾಸಗಿಯಾಗಿ ಉಳಿಯುತ್ತದೆ. ಅನುಮೋದಿತ ಪೈಲಟ್ ಬಳಕೆದಾರರಿಗೆ ಮಾತ್ರ ಪ್ರತ್ಯೇಕ ಖಾಸಗಿ ಬೀಟಾ ಬಿಡುಗಡೆ ಮೂಲಕ APK ಹಂಚಲಾಗುತ್ತದೆ; ಸಾರ್ವಜನಿಕ ಪ್ಲೇ ಸ್ಟೋರ್ ಪ್ರಕಟಣೆ ಇನ್ನೂ ಆರಂಭವಾಗಿಲ್ಲ.'
-                : 'Distribution & Access: Source code repository remains private. Signed APKs are distributed strictly to authorized pilot testers via the dedicated private-beta release channel (no public Play Store launch yet).'}
+                ? 'ವಿತರಣೆ ಮತ್ತು ಪ್ರವೇಶ ನಿಯಮ: ಮೂಲ ಕೋಡ್ ರೆಪೊಸಿಟರಿ ಖಾಸಗಿಯಾಗಿ ಉಳಿಯುತ್ತದೆ. ಅನುಮೋದಿತ ಬೀಟಾ ಬಳಕೆದಾರರಿಗೆ ಮಾತ್ರ ಪ್ರತ್ಯೇಕ ಖಾಸಗಿ ಬೀಟಾ ಬಿಡುಗಡೆ ಮೂಲಕ APK ಹಂಚಲಾಗುತ್ತದೆ; ಸಾರ್ವಜನಿಕ ಪ್ಲೇ ಸ್ಟೋರ್ ಪ್ರಕಟಣೆ ಇನ್ನೂ ಆರಂಭವಾಗಿಲ್ಲ.'
+                : 'Distribution & Access: Source code repository remains private. Signed APKs are distributed strictly to authorized beta testers via the dedicated private-beta release channel (no public Play Store launch yet).'}
             </p>
           </div>
 
@@ -114,7 +148,7 @@ export default function InstallGuidePage() {
                 <li>
                   {locale === 'kn'
                     ? 'ಸಾಧನದ ಪಾಸ್‌ಕೀ (ಬೆರಳಚ್ಚು / ಸ್ಕ್ರೀನ್-ಲಾಕ್) ಅಥವಾ 128-ಬಿಟ್ ರಿಕವರಿ ಕೋಡ್ ಬಳಸಿ ಲಾಗಿನ್ ಮಾಡಿ.'
-                    : 'Sign in natively with your device passkey (Android Credential Manager) or 128-bit recovery code.'}
+                    : 'Sign in natively with your device passkey or account recovery code.'}
                 </li>
               </ol>
               <p className="text-xs text-[#929395]">
@@ -153,7 +187,36 @@ export default function InstallGuidePage() {
                   ),
                 )}
               </svg>
-              <p className="mt-2 break-all text-center text-xs text-[#929395]">{officialOrigin}</p>
+              <p className="mt-2 break-all text-center text-xs text-[#b9babd]">{officialOrigin}</p>
+              <div className="mt-3 flex flex-wrap justify-center gap-2">
+                <Button
+                  type="button"
+                  size="md"
+                  variant="secondary"
+                  className="min-h-[48px]"
+                  onClick={() =>
+                    void copyText(
+                      officialOrigin,
+                      'Official install link copied',
+                      'ಅಧಿಕೃತ ಸ್ಥಾಪನೆ ಲಿಂಕ್ ನಕಲಿಸಲಾಗಿದೆ',
+                    )
+                  }
+                  leftIcon={<Copy className="h-4 w-4" aria-hidden="true" />}
+                >
+                  {locale === 'kn' ? 'ಲಿಂಕ್ ನಕಲಿಸಿ' : 'Copy Install Link'}
+                </Button>
+                {installPrompt ? (
+                  <Button
+                    type="button"
+                    size="md"
+                    className="min-h-[48px]"
+                    onClick={() => void handleInstallPwa()}
+                    leftIcon={<Download className="h-4 w-4" aria-hidden="true" />}
+                  >
+                    {locale === 'kn' ? 'ಬ್ರೌಸರ್ ಆ್ಯಪ್ ಸ್ಥಾಪಿಸಿ' : 'Install Web App'}
+                  </Button>
+                ) : null}
+              </div>
             </div>
           </div>
 
@@ -173,7 +236,9 @@ export default function InstallGuidePage() {
             </p>
           </div>
         </SurfaceCard>
-      </div>
+      </main>
+
+      <PublicFooter showMissionBand={false} />
     </div>
   );
 }

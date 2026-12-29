@@ -93,7 +93,7 @@ export const offlineSyncBatchRequestSchema = z.object({
   items: z.array(offlineSyncItemSchema).min(1).max(20),
 });
 
-export const otpChannelSchema = z.enum(['email', 'sms']);
+export const otpChannelSchema = z.enum(['email', 'sms', 'whatsapp']);
 export type OtpChannel = z.infer<typeof otpChannelSchema>;
 
 export const otpPurposeSchema = z.enum([

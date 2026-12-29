@@ -2,10 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../theme/imperial_noir_theme.dart';
 
-/// Unified Imperial Noir UI states inspired by the Gahariel Reference Analysis:
-/// Empty, Skeleton Loading, Error (with Retry), Offline (preserving cached data),
-/// and Success feedback. Works identically in dark Imperial Noir and light
-/// Architectural Ivory themes.
+/// Unified Gahariel UI states across Imperial Noir (dark) and Architectural
+/// Ivory (light) themes, respecting High-Contrast mode.
 class GaharielEmptyState extends StatelessWidget {
   const GaharielEmptyState({
     super.key,
@@ -25,7 +23,7 @@ class GaharielEmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final accent = theme.colorScheme.primary;
+    final tokens = context.gTokens;
     return Center(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
@@ -33,20 +31,21 @@ class GaharielEmptyState extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              width: 56,
-              height: 56,
+              width: 52,
+              height: 52,
               decoration: BoxDecoration(
-                color: accent.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: accent.withValues(alpha: 0.28)),
+                color: tokens.accent.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: tokens.accent.withValues(alpha: 0.3)),
               ),
-              child: Icon(icon, color: accent, size: 28),
+              child: Icon(icon, color: tokens.accent, size: 24),
             ),
             const SizedBox(height: 14),
             Text(
               title,
               textAlign: TextAlign.center,
               style: theme.textTheme.titleMedium?.copyWith(
+                color: tokens.textPrimary,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -56,7 +55,7 @@ class GaharielEmptyState extends StatelessWidget {
                 subtitle!,
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
+                  color: tokens.textSecondary,
                 ),
               ),
             ],
@@ -79,10 +78,7 @@ class GaharielSkeletonCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final barColor = isDark
-        ? ImperialNoirColors.graphite
-        : ImperialNoirColors.warmGraphite;
+    final tokens = context.gTokens;
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -98,10 +94,10 @@ class GaharielSkeletonCard extends StatelessWidget {
                 child: FractionallySizedBox(
                   widthFactor: isLast ? 0.55 : 0.92,
                   child: Container(
-                    height: index == 0 ? 14 : 11,
+                    height: index == 0 ? 13 : 10,
                     decoration: BoxDecoration(
-                      color: barColor,
-                      borderRadius: BorderRadius.circular(6),
+                      color: tokens.surfaceMuted,
+                      borderRadius: BorderRadius.circular(4),
                     ),
                   ),
                 ),
@@ -130,29 +126,26 @@ class GaharielOfflineBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.gTokens;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
-        color: ImperialNoirColors.attentionAmber.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(
-          color: ImperialNoirColors.attentionAmber.withValues(alpha: 0.45),
-        ),
+        color: tokens.warning.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: tokens.warning.withValues(alpha: 0.45)),
       ),
       child: Row(
         children: [
-          const Icon(
-            Icons.wifi_off_rounded,
-            size: 18,
-            color: ImperialNoirColors.attentionAmber,
-          ),
+          Icon(Icons.wifi_off_rounded, size: 18, color: tokens.warning),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
               pendingCount > 0 ? '$message ($pendingCount)' : message,
-              style: Theme.of(context).textTheme.bodySmall
-                  ?.copyWith(fontWeight: FontWeight.w600),
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: tokens.textPrimary,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
           if (onRetry != null && retryLabel != null)
@@ -177,22 +170,20 @@ class GaharielErrorState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.gTokens;
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(
-              Icons.error_outline_rounded,
-              color: ImperialNoirColors.criticalRed,
-              size: 36,
-            ),
+            Icon(Icons.error_outline_rounded, color: tokens.danger, size: 32),
             const SizedBox(height: 12),
             Text(
               message,
               textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodyMedium,
+              style: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(color: tokens.textPrimary),
             ),
             if (retryLabel != null && onRetry != null) ...[
               const SizedBox(height: 14),
@@ -204,6 +195,41 @@ class GaharielErrorState extends StatelessWidget {
             ],
           ],
         ),
+      ),
+    );
+  }
+}
+
+class GaharielSuccessBanner extends StatelessWidget {
+  const GaharielSuccessBanner({super.key, required this.message});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.gTokens;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: tokens.success.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: tokens.success.withValues(alpha: 0.45)),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.check_circle_outline, size: 18, color: tokens.success),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              message,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: tokens.textPrimary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

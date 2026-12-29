@@ -26,6 +26,7 @@ import {
 import { z } from 'zod';
 import { formatIndiaDate } from '@gahariel/domain';
 import { localizeApiError, localizeApiErrorToast } from '../../i18n/errorMessages.js';
+import { ContextualPageHeader } from '../../components/ReferenceBDossier.js';
 import { humanizeRole, humanizeStatus } from '../../i18n/statusLabels.js';
 import { apiRequest } from '../../lib/apiClient.js';
 import {
@@ -970,25 +971,29 @@ export default function ContractorScopeLockPage() {
     <AuthenticatedShell roleLabel={t.shells.roles.contractor} navItems={navItems}>
       <div className="space-y-6">
         <ContractorSubNav locale={locale} />
-        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[rgba(198,164,119,0.2)] pb-4">
-          <div>
-            <p className="text-xs font-semibold tracking-wider text-[#C6A477] uppercase">
-              {locale === 'kn'
-                ? 'ಸ್ಕೋಪ್‌ಲಾಕ್ · ಕೆಲಸ ಬದಲಾವಣೆ ಮತ್ತು ಒಪ್ಪಂದ ರಕ್ಷಣೆ'
-                : 'ScopeLock · Work Change & Contract Integrity'}
-            </p>
-            <h1 className="mt-1 font-editorial text-3xl font-semibold text-[#F1EDE6]">
-              {locale === 'kn' ? 'ಕೆಲಸದ ಬದಲಾವಣೆ ವಿನಂತಿಗಳು' : 'Change Requests & Settlements'}
-            </h1>
-          </div>
-          <Link
-            to="/app/contractor/profitguard"
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] border border-[#C6A477] bg-[#17181B] px-4 py-2 text-sm font-semibold text-[#F1EDE6] hover:bg-[#242528]"
-          >
-            <Layers className="h-4 w-4 text-[#C6A477]" aria-hidden="true" />
-            <span>{locale === 'kn' ? 'ಪ್ರಾಫಿಟ್‌ಗಾರ್ಡ್ ತೆರೆಯಿರಿ' : 'Open ProfitGuard'}</span>
-          </Link>
-        </div>
+        <ContextualPageHeader
+          eyebrow={
+            locale === 'kn'
+              ? 'ಸ್ಕೋಪ್‌ಲಾಕ್ · ಕೆಲಸ ಬದಲಾವಣೆ ಮತ್ತು ಒಪ್ಪಂದ ರಕ್ಷಣೆ'
+              : 'ScopeLock · Work Change & Contract Integrity'
+          }
+          title={locale === 'kn' ? 'ಕೆಲಸದ ಬದಲಾವಣೆ ವಿನಂತಿಗಳು' : 'Change Requests & Settlements'}
+          subtitle={
+            locale === 'kn'
+              ? 'ಹೆಚ್ಚುವರಿ ಕೆಲಸ, ವಿನ್ಯಾಸ ಬದಲಾವಣೆ ಮತ್ತು ದರ ಪರಿಷ್ಕರಣೆಗಳ ಪಾರದರ್ಶಕ ಅನುಮೋದನೆ.'
+              : 'Track extra work, specification shifts, and client-approved scope settlements.'
+          }
+          imageSrc="/images/blueprint-villa.jpg"
+          actions={
+            <Link
+              to="/app/contractor/profitguard"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] border border-[#C6A477] bg-[#101113]/85 px-4 py-2 text-sm font-semibold text-[#F1EDE6] hover:bg-[#242528]"
+            >
+              <Layers className="h-4 w-4 text-[#C6A477]" aria-hidden="true" />
+              <span>{locale === 'kn' ? 'ಪ್ರಾಫಿಟ್‌ಗಾರ್ಡ್ ತೆರೆಯಿರಿ' : 'Open ProfitGuard'}</span>
+            </Link>
+          }
+        />
 
         {loading ? (
           <LoadingState label={t.statusPage.loadingLabel} />
@@ -1159,7 +1164,7 @@ export default function ContractorScopeLockPage() {
               required
             />
 
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <InputField
                 label={locale === 'kn' ? 'ಮೂಲ ಕೆಲಸದ ಮೌಲ್ಯ (₹)' : 'Original Work Value (₹)'}
                 inputMode="decimal"
@@ -1172,55 +1177,65 @@ export default function ContractorScopeLockPage() {
                 value={revRupees}
                 onChange={(e) => setRevRupees(e.target.value)}
               />
-              <InputField
-                label={locale === 'kn' ? 'ಪೂರ್ಣಗೊಂಡ ಕೆಲಸ (₹)' : 'Completed Work (₹)'}
-                inputMode="decimal"
-                value={completedRupees}
-                onChange={(e) => setCompletedRupees(e.target.value)}
-              />
-              <InputField
-                label={locale === 'kn' ? 'ಆಂತರಿಕ ವೆಚ್ಚ ಬದಲಾವಣೆ (₹)' : 'Contractor Cost Delta (₹)'}
-                inputMode="decimal"
-                value={internalCostRupees}
-                onChange={(e) => setInternalCostRupees(e.target.value)}
-              />
-              <InputField
-                label={locale === 'kn' ? 'ಖರೀದಿಸಿದ ಸಾಮಗ್ರಿ (₹)' : 'Material Purchases (₹)'}
-                inputMode="decimal"
-                value={matPurchaseRupees}
-                onChange={(e) => setMatPurchaseRupees(e.target.value)}
-              />
-              <InputField
-                label={locale === 'kn' ? 'ಮರುಪಡೆಯುವ ಸಾಮಗ್ರಿ ಕ್ರೆಡಿಟ್ (₹)' : 'Recoverable Credit (₹)'}
-                inputMode="decimal"
-                value={matRecoverableRupees}
-                onChange={(e) => setMatRecoverableRupees(e.target.value)}
-              />
-              <InputField
-                label={locale === 'kn' ? 'ಕಾರ್ಮಿಕ ಬದ್ಧತೆ (₹)' : 'Labour Commitments (₹)'}
-                inputMode="decimal"
-                value={labourCommitRupees}
-                onChange={(e) => setLabourCommitRupees(e.target.value)}
-              />
-              <InputField
-                label={locale === 'kn' ? 'ನೆಲಸಮ / ಇತರ ವೆಚ್ಚ (₹)' : 'Demolition / Rework (₹)'}
-                inputMode="decimal"
-                value={demoReworkRupees}
-                onChange={(e) => setDemoReworkRupees(e.target.value)}
-              />
-              <InputField
-                label={locale === 'kn' ? 'ಹೆಚ್ಚುವರಿ ಅರ್ಹ ವೆಚ್ಚ (₹)' : 'Additional Eligible Exp (₹)'}
-                inputMode="decimal"
-                value={extraExpRupees}
-                onChange={(e) => setExtraExpRupees(e.target.value)}
-              />
-              <InputField
-                label={locale === 'kn' ? 'ತೆರಿಗೆ ಬದಲಾವಣೆ (₹)' : 'Tax Delta (₹)'}
-                inputMode="decimal"
-                value={taxDeltaRupees}
-                onChange={(e) => setTaxDeltaRupees(e.target.value)}
-              />
             </div>
+
+            <details className="rounded-[6px] border border-[rgba(198,164,119,0.22)] bg-[#101113] p-3">
+              <summary className="cursor-pointer text-sm font-semibold text-[#C6A477]">
+                {locale === 'kn'
+                  ? 'ವಿವರವಾದ ವೆಚ್ಚ, ಸಾಮಗ್ರಿ ಮತ್ತು ತೆರಿಗೆ ವಿಂಗಡಣೆ (ಐಚ್ಛಿಕ)'
+                  : 'Detailed Cost, Material & Tax Breakdown (Optional)'}
+              </summary>
+              <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <InputField
+                  label={locale === 'kn' ? 'ಪೂರ್ಣಗೊಂಡ ಕೆಲಸ (₹)' : 'Completed Work (₹)'}
+                  inputMode="decimal"
+                  value={completedRupees}
+                  onChange={(e) => setCompletedRupees(e.target.value)}
+                />
+                <InputField
+                  label={locale === 'kn' ? 'ಆಂತರಿಕ ವೆಚ್ಚ ಬದಲಾವಣೆ (₹)' : 'Contractor Cost Delta (₹)'}
+                  inputMode="decimal"
+                  value={internalCostRupees}
+                  onChange={(e) => setInternalCostRupees(e.target.value)}
+                />
+                <InputField
+                  label={locale === 'kn' ? 'ಖರೀದಿಸಿದ ಸಾಮಗ್ರಿ (₹)' : 'Material Purchases (₹)'}
+                  inputMode="decimal"
+                  value={matPurchaseRupees}
+                  onChange={(e) => setMatPurchaseRupees(e.target.value)}
+                />
+                <InputField
+                  label={locale === 'kn' ? 'ಮರುಪಡೆಯುವ ಸಾಮಗ್ರಿ ಕ್ರೆಡಿಟ್ (₹)' : 'Recoverable Credit (₹)'}
+                  inputMode="decimal"
+                  value={matRecoverableRupees}
+                  onChange={(e) => setMatRecoverableRupees(e.target.value)}
+                />
+                <InputField
+                  label={locale === 'kn' ? 'ಕಾರ್ಮಿಕ ಬದ್ಧತೆ (₹)' : 'Labour Commitments (₹)'}
+                  inputMode="decimal"
+                  value={labourCommitRupees}
+                  onChange={(e) => setLabourCommitRupees(e.target.value)}
+                />
+                <InputField
+                  label={locale === 'kn' ? 'ನೆಲಸಮ / ಇತರ ವೆಚ್ಚ (₹)' : 'Demolition / Rework (₹)'}
+                  inputMode="decimal"
+                  value={demoReworkRupees}
+                  onChange={(e) => setDemoReworkRupees(e.target.value)}
+                />
+                <InputField
+                  label={locale === 'kn' ? 'ಹೆಚ್ಚುವರಿ ಅರ್ಹ ವೆಚ್ಚ (₹)' : 'Additional Eligible Exp (₹)'}
+                  inputMode="decimal"
+                  value={extraExpRupees}
+                  onChange={(e) => setExtraExpRupees(e.target.value)}
+                />
+                <InputField
+                  label={locale === 'kn' ? 'ತೆರಿಗೆ ಬದಲಾವಣೆ (₹)' : 'Tax Delta (₹)'}
+                  inputMode="decimal"
+                  value={taxDeltaRupees}
+                  onChange={(e) => setTaxDeltaRupees(e.target.value)}
+                />
+              </div>
+            </details>
 
             {changeType === 'defect_rework' ? (
               <label className="flex items-center gap-2 text-sm text-[#F1EDE6]">

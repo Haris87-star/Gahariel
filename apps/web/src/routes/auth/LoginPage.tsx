@@ -1,8 +1,8 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router';
 import { startAuthentication } from '@simplewebauthn/browser';
 import type { PublicKeyCredentialRequestOptionsJSON } from '@simplewebauthn/browser';
-import { KeyRound, ShieldCheck } from 'lucide-react';
+import { Eye, EyeOff, KeyRound, Lock, Mail, ShieldCheck } from 'lucide-react';
 import { Button, InputField, LoadingState } from '@gahariel/ui';
 import { z } from 'zod';
 import { localizeApiError } from '../../i18n/errorMessages.js';
@@ -11,22 +11,77 @@ import { useAuth } from '../../state/AuthContext.js';
 import { usePreferences } from '../../state/PreferencesContext.js';
 import { AuthPageShell } from './AuthPageShell.js';
 
+type AuthMode = 'password' | 'passkey' | 'recovery';
+
 const loginVerifySchema = z.object({
   authenticated: z.boolean(),
 });
 
+const passwordLoginResponseSchema = z.object({
+  authenticated: z.boolean(),
+  csrfToken: z.string(),
+  activeTenantId: z.string().nullable(),
+});
+
+const resetRequestResponseSchema = z.object({
+  challenge_id: z.string(),
+  expires_in_seconds: z.number(),
+  resend_cooldown_seconds: z.number().optional(),
+  message: z.string().optional(),
+});
+
+const resetConfirmResponseSchema = z.object({
+  authenticated: z.boolean(),
+  passwordSet: z.boolean(),
+  csrfToken: z.string(),
+  activeTenantId: z.string().nullable(),
+});
+
 export default function LoginPage() {
   const { locale, isOnline, t } = usePreferences();
-  const { loading, authenticated, user, refreshAuth } = useAuth();
+  const { loading, authenticated, user, authChannels, refreshAuth } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const nextPath =
     (location.state as { from?: string } | null)?.from ??
     (user?.isPlatformAdmin ? '/app/admin' : '/app');
 
+  const isKn = locale === 'kn';
+  const [mode, setMode] = useState<AuthMode>('password');
   const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+
+  // Recovery / legacy password enrolment state
+  const [otpCode, setOtpCode] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [challengeId, setChallengeId] = useState<string | null>(null);
+  const [resendSeconds, setResendSeconds] = useState(0);
+
+  const [infoMessage, setInfoMessage] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (resendSeconds <= 0) return;
+    const timer = window.setInterval(() => {
+      setResendSeconds((prev) => (prev > 0 ? prev - 1 : 0));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [resendSeconds]);
+
+  function selectMode(next: AuthMode) {
+    setMode(next);
+    setChallengeId(null);
+    setOtpCode('');
+    setNewPassword('');
+    setConfirmPassword('');
+    setResendSeconds(0);
+    setErrorMessage(null);
+    setInfoMessage(null);
+  }
 
   if (loading) {
     return (
@@ -40,9 +95,50 @@ export default function LoginPage() {
     return <Navigate to={nextPath} replace />;
   }
 
+  async function handlePasswordSignIn(event: FormEvent) {
+    event.preventDefault();
+    setErrorMessage(null);
+    setInfoMessage(null);
+
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail || !trimmedEmail.includes('@')) {
+      setErrorMessage(
+        isKn ? 'ದಯವಿಟ್ಟು ಮಾನ್ಯ ಇಮೇಲ್ ವಿಳಾಸವನ್ನು ನಮೂದಿಸಿ.' : 'Please enter a valid email address.',
+      );
+      return;
+    }
+
+    if (!password) {
+      setErrorMessage(isKn ? 'ದಯವಿಟ್ಟು ನಿಮ್ಮ ಪಾಸ್‌ವರ್ಡ್ ನಮೂದಿಸಿ.' : 'Please enter your password.');
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      await apiRequest('/api/v1/auth/password/login', passwordLoginResponseSchema, {
+        method: 'POST',
+        body: { email: trimmedEmail, password },
+      });
+      await refreshAuth();
+      void navigate(nextPath, { replace: true });
+    } catch (err) {
+      setErrorMessage(
+        localizeApiError(
+          err,
+          locale,
+          'Invalid email or password.',
+          'ಇಮೇಲ್ ಅಥವಾ ಪಾಸ್‌ವರ್ಡ್ ತಪ್ಪಾಗಿದೆ.',
+        ),
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
   async function handlePasskeySignIn(event: FormEvent) {
     event.preventDefault();
     setErrorMessage(null);
+    setInfoMessage(null);
     setSubmitting(true);
 
     try {
@@ -73,9 +169,9 @@ export default function LoginPage() {
     } catch (err) {
       if (err instanceof Error && err.name === 'NotAllowedError') {
         setErrorMessage(
-          locale === 'kn'
-            ? 'ಪಾಸ್‌ಕೀ ದೃಢೀಕರಣವನ್ನು ರದ್ದುಗೊಳಿಸಲಾಗಿದೆ ಅಥವಾ ಸಮಯ ಮೀರಿದೆ.'
-            : 'Passkey verification was cancelled or timed out.',
+          isKn
+            ? 'ಸೈನ್ ಇನ್ ದೃಢೀಕರಣವನ್ನು ರದ್ದುಗೊಳಿಸಲಾಗಿದೆ ಅಥವಾ ಸಮಯ ಮೀರಿದೆ.'
+            : 'Sign-in verification was cancelled or timed out.',
         );
       } else {
         setErrorMessage(
@@ -92,65 +188,435 @@ export default function LoginPage() {
     }
   }
 
+  async function handleRequestRecoveryOtp(event: FormEvent) {
+    event.preventDefault();
+    setErrorMessage(null);
+    setInfoMessage(null);
+
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail || !trimmedEmail.includes('@')) {
+      setErrorMessage(
+        isKn ? 'ದಯವಿಟ್ಟು ಮಾನ್ಯ ಇಮೇಲ್ ವಿಳಾಸವನ್ನು ನಮೂದಿಸಿ.' : 'Please enter a valid email address.',
+      );
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const res = await apiRequest(
+        '/api/v1/auth/password/reset/request',
+        resetRequestResponseSchema,
+        {
+          method: 'POST',
+          body: { email: trimmedEmail },
+        },
+      );
+      setChallengeId(res.data.challenge_id);
+      setResendSeconds(res.data.resend_cooldown_seconds ?? 60);
+      setInfoMessage(
+        isKn
+          ? 'ಈ ಇಮೇಲ್‌ಗೆ ಖಾತೆ ಇದ್ದರೆ, 6-ಅಂಕಿಯ ಪರಿಶೀಲನಾ ಕೋಡ್ ಕಳುಹಿಸಲಾಗಿದೆ.'
+          : 'If an account exists for this email, a 6-digit verification code has been sent.',
+      );
+    } catch (err) {
+      setErrorMessage(
+        localizeApiError(
+          err,
+          locale,
+          'We could not send a reset code right now. Please try again shortly.',
+          'ಈಗ ಪಾಸ್‌ವರ್ಡ್ ಮರುಹೊಂದಿಸುವ ಕೋಡ್ ಕಳುಹಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಪ್ರಯತ್ನಿಸಿ.',
+        ),
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function handleConfirmRecoveryReset(event: FormEvent) {
+    event.preventDefault();
+    if (!challengeId) return;
+    setErrorMessage(null);
+    setInfoMessage(null);
+
+    if (otpCode.trim().length !== 6) {
+      setErrorMessage(
+        isKn ? 'ದಯವಿಟ್ಟು 6-ಅಂಕಿಯ ಕೋಡ್ ನಮೂದಿಸಿ.' : 'Please enter the 6-digit verification code.',
+      );
+      return;
+    }
+
+    if (newPassword.length < 8) {
+      setErrorMessage(
+        isKn
+          ? 'ಹೊಸ ಪಾಸ್‌ವರ್ಡ್ ಕನಿಷ್ಠ 8 ಅಕ್ಷರಗಳಿರಬೇಕು.'
+          : 'Password must be at least 8 characters long.',
+      );
+      return;
+    }
+
+    if (newPassword !== confirmPassword) {
+      setErrorMessage(
+        isKn ? 'ಪಾಸ್‌ವರ್ಡ್‌ಗಳು ಹೊಂದಿಕೆಯಾಗುತ್ತಿಲ್ಲ.' : 'Passwords do not match.',
+      );
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      await apiRequest('/api/v1/auth/password/reset/confirm', resetConfirmResponseSchema, {
+        method: 'POST',
+        body: {
+          challengeId,
+          code: otpCode.trim(),
+          newPassword,
+        },
+      });
+      await refreshAuth();
+      void navigate(nextPath, { replace: true });
+    } catch (err) {
+      setErrorMessage(
+        localizeApiError(
+          err,
+          locale,
+          'The code is invalid or expired. Please request a new code.',
+          'ಕೋಡ್ ತಪ್ಪಾಗಿದೆ ಅಥವಾ ಅವಧಿ ಮುಗಿದಿದೆ. ದಯವಿಟ್ಟು ಹೊಸ ಕೋಡ್ ಪಡೆಯಿರಿ.',
+        ),
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  const recoveryAvailable = authChannels.emailRecovery !== false;
+
   return (
     <AuthPageShell
-      title={t.auth.signIn}
+      purpose={mode === 'recovery' ? 'recover' : 'login'}
+      title={
+        mode === 'recovery'
+          ? isKn
+            ? 'ಪಾಸ್‌ವರ್ಡ್ ಮರುಹೊಂದಿಸಿ / ಹೊಂದಿಸಿ'
+            : 'Set or reset password'
+          : t.auth.signIn
+      }
       subtitle={
-        locale === 'kn'
-          ? 'ಪಾಸ್‌ವರ್ಡ್ ಇಲ್ಲದೆ ನಿಮ್ಮ ಸಾಧನದ ಬಯೋಮೆಟ್ರಿಕ್ ಅಥವಾ ಪಾಸ್‌ಕೀ ಬಳಸಿ ಸುರಕ್ಷಿತವಾಗಿ ಸೈನ್ ಇನ್ ಮಾಡಿ.'
-          : 'Sign in securely without a password using your device passkey or biometric key.'
+        mode === 'recovery'
+          ? isKn
+            ? 'ನಿಮ್ಮ ಇಮೇಲ್‌ಗೆ ಬರುವ ಕೋಡ್ ಬಳಸಿ ಹೊಸ ಪಾಸ್‌ವರ್ಡ್ ಹೊಂದಿಸಿ. ಹಿಂದಿನ ಖಾತೆಗಳೂ ಇಲ್ಲಿಂದ ಪಾಸ್‌ವರ್ಡ್ ರಚಿಸಬಹುದು.'
+            : 'Verify your email with a one-time code to set or reset your password.'
+          : isKn
+            ? 'ನಿಮ್ಮ ಇಮೇಲ್ ಮತ್ತು ಪಾಸ್‌ವರ್ಡ್ ಅಥವಾ ಪಾಸ್‌ಕೀ ಮೂಲಕ ಸುರಕ್ಷಿತವಾಗಿ ಸೈನ್ ಇನ್ ಮಾಡಿ.'
+            : 'Sign in securely with your email and password or device passkey.'
       }
       footer={
-        <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
-          <Link to="/register" className="text-[#C6A477] underline-offset-4 hover:underline">
+        <p>
+          {isKn ? 'ಗಹಾರಿಯೆಲ್‌ಗೆ ಹೊಸಬರೇ?' : 'New to Gahariel?'}{' '}
+          <Link to="/register" className="font-semibold text-[#C6A477] underline-offset-4 hover:underline">
             {t.auth.register}
           </Link>
-          <span aria-hidden="true">·</span>
-          <Link to="/recover" className="text-[#C6A477] underline-offset-4 hover:underline">
-            {t.auth.recoverLink}
-          </Link>
-        </div>
+        </p>
       }
     >
-      <form onSubmit={(e) => void handlePasskeySignIn(e)} className="space-y-5" noValidate>
-        <div className="flex items-start gap-3 rounded-[6px] border border-[rgba(198,164,119,0.28)] bg-[#17181B] p-4">
-          <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#C6A477]" aria-hidden="true" />
-          <p className="text-sm leading-relaxed text-[#b9babd]">
-            {locale === 'kn'
-              ? 'ಇಮೇಲ್ ಐಚ್ಛಿಕವಾಗಿದೆ. ನಿಮ್ಮ ಇಮೇಲ್ ನಮೂದಿಸಿದರೆ ಈ ಸಾಧನಕ್ಕೆ ಸಂಬಂಧಿಸಿದ ಪಾಸ್‌ಕೀಗಳನ್ನು ಮಾತ್ರ ತೋರಿಸಲಾಗುತ್ತದೆ.'
-              : 'Email is optional for discoverable passkeys. Enter your email to scope credentials for this account.'}
-          </p>
-        </div>
-
-        <InputField
-          label={locale === 'kn' ? 'ಇಮೇಲ್ ವಿಳಾಸ (ಐಚ್ಛಿಕ)' : 'Email address (optional)'}
-          type="email"
-          autoComplete="username webauthn"
-          placeholder="ramesh@example.com"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-        />
-
-        {errorMessage ? (
-          <div
-            role="alert"
-            className="rounded-[6px] border border-[#B54B4B] bg-[rgba(181,75,75,0.16)] p-3.5 text-sm font-medium text-[#ff9393]"
-          >
-            {errorMessage}
-          </div>
-        ) : null}
-
-        <Button
-          type="submit"
-          size="lg"
-          className="w-full"
-          loading={submitting}
-          disabled={!isOnline}
-          leftIcon={<KeyRound className="h-5 w-5" aria-hidden="true" />}
+      {mode !== 'recovery' ? (
+        <div
+          role="tablist"
+          aria-label={isKn ? 'ಲಾಗಿನ್ ವಿಧಾನ ಆಯ್ಕೆ' : 'Choose sign-in method'}
+          className="mb-5 grid grid-cols-2 gap-2"
         >
-          {locale === 'kn' ? 'ಪಾಸ್‌ಕೀ ಮೂಲಕ ಸೈನ್ ಇನ್ ಮಾಡಿ' : 'Sign in with Passkey'}
-        </Button>
-      </form>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === 'password'}
+            onClick={() => selectMode('password')}
+            className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-[6px] border px-2.5 py-2 text-xs font-semibold transition-colors ${
+              mode === 'password'
+                ? 'border-[#C6A477] bg-[#C6A477] text-[#101113]'
+                : 'border-[rgba(241,237,230,0.16)] bg-[#17181B] text-[#F1EDE6] hover:border-[rgba(198,164,119,0.5)]'
+            }`}
+          >
+            <Mail className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{isKn ? 'ಇಮೇಲ್' : 'Email & Password'}</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === 'passkey'}
+            onClick={() => selectMode('passkey')}
+            className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-[6px] border px-2.5 py-2 text-xs font-semibold transition-colors ${
+              mode === 'passkey'
+                ? 'border-[#C6A477] bg-[#C6A477] text-[#101113]'
+                : 'border-[rgba(241,237,230,0.16)] bg-[#17181B] text-[#F1EDE6] hover:border-[rgba(198,164,119,0.5)]'
+            }`}
+          >
+            <KeyRound className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{isKn ? 'ಪಾಸ್‌ಕೀ' : 'Passkey'}</span>
+          </button>
+        </div>
+      ) : null}
+
+      {mode === 'password' ? (
+        <form onSubmit={(e) => void handlePasswordSignIn(e)} className="space-y-4" noValidate>
+          <InputField
+            label={isKn ? 'ಇಮೇಲ್ ವಿಳಾಸ' : 'Email address'}
+            type="email"
+            autoComplete="email"
+            placeholder="ramesh@example.com"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+          />
+
+          <div className="relative">
+            <InputField
+              label={isKn ? 'ಪಾಸ್‌ವರ್ಡ್' : 'Password'}
+              type={showPassword ? 'text' : 'password'}
+              autoComplete="current-password"
+              placeholder="••••••••"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+            />
+            <button
+              type="button"
+              aria-label={
+                showPassword
+                  ? isKn
+                    ? 'ಪಾಸ್‌ವರ್ಡ್ ಮರೆಮಾಡಿ'
+                    : 'Hide password'
+                  : isKn
+                    ? 'ಪಾಸ್‌ವರ್ಡ್ ತೋರಿಸಿ'
+                    : 'Show password'
+              }
+              onClick={() => setShowPassword((prev) => !prev)}
+              className="absolute right-2 top-[34px] flex h-10 w-10 items-center justify-center rounded-[6px] text-[#b9babd] hover:text-[#F1EDE6]"
+            >
+              {showPassword ? (
+                <EyeOff className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <Eye className="h-4 w-4" aria-hidden="true" />
+              )}
+            </button>
+          </div>
+
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={() => selectMode('recovery')}
+              className="text-xs font-medium text-[#C6A477] underline-offset-4 hover:underline"
+            >
+              {isKn ? 'ಪಾಸ್‌ವರ್ಡ್ ಮರೆತಿದ್ದೀರಾ / ಹೊಸದಾಗಿ ಹೊಂದಿಸಿ?' : 'Forgot or need to set a password?'}
+            </button>
+          </div>
+
+          {errorMessage ? (
+            <div
+              role="alert"
+              className="rounded-[6px] border border-[#B54B4B] bg-[rgba(181,75,75,0.16)] p-3.5 text-sm font-medium text-[#ff9393]"
+            >
+              {errorMessage}
+            </div>
+          ) : null}
+
+          <Button
+            type="submit"
+            size="lg"
+            className="w-full"
+            loading={submitting}
+            disabled={!isOnline}
+            leftIcon={<Lock className="h-4 w-4" aria-hidden="true" />}
+          >
+            {isKn ? 'ಸೈನ್ ಇನ್ ಮಾಡಿ' : 'Sign in'}
+          </Button>
+        </form>
+      ) : mode === 'passkey' ? (
+        <form onSubmit={(e) => void handlePasskeySignIn(e)} className="space-y-5" noValidate>
+          <div className="flex items-start gap-3 rounded-[6px] border border-[rgba(198,164,119,0.28)] bg-[#17181B] p-4">
+            <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#C6A477]" aria-hidden="true" />
+            <p className="text-sm leading-relaxed text-[#b9babd]">
+              {isKn
+                ? 'ಇಮೇಲ್ ಐಚ್ಛಿಕವಾಗಿದೆ. ನಿಮ್ಮ ಫೋನ್ ಅಥವಾ ಕಂಪ್ಯೂಟರ್‌ನಲ್ಲಿ ಹಲವು ಖಾತೆಗಳಿದ್ದರೆ ಮಾತ್ರ ಇಮೇಲ್ ನಮೂದಿಸಿ.'
+                : 'Email is optional. Enter it only if this device holds more than one account.'}
+            </p>
+          </div>
+
+          <InputField
+            label={isKn ? 'ಇಮೇಲ್ ವಿಳಾಸ (ಐಚ್ಛಿಕ)' : 'Email address (optional)'}
+            type="email"
+            autoComplete="username webauthn"
+            placeholder="ramesh@example.com"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+
+          {errorMessage ? (
+            <div
+              role="alert"
+              className="rounded-[6px] border border-[#B54B4B] bg-[rgba(181,75,75,0.16)] p-3.5 text-sm font-medium text-[#ff9393]"
+            >
+              {errorMessage}
+            </div>
+          ) : null}
+
+          <Button
+            type="submit"
+            size="lg"
+            className="w-full"
+            loading={submitting}
+            disabled={!isOnline}
+            leftIcon={<KeyRound className="h-5 w-5" aria-hidden="true" />}
+          >
+            {isKn ? 'ಪಾಸ್‌ಕೀ ಮೂಲಕ ಸೈನ್ ಇನ್ ಮಾಡಿ' : 'Sign in with Passkey'}
+          </Button>
+        </form>
+      ) : (
+        <form
+          onSubmit={(e) =>
+            void (challengeId ? handleConfirmRecoveryReset(e) : handleRequestRecoveryOtp(e))
+          }
+          className="space-y-4"
+          noValidate
+        >
+          {!recoveryAvailable ? (
+            <div
+              role="status"
+              className="rounded-[6px] border border-[rgba(198,164,119,0.4)] bg-[#17181B] p-4 text-sm leading-relaxed text-[#F1EDE6]"
+            >
+              {isKn
+                ? 'ಇಮೇಲ್ ಮರುಹೊಂದಿಸುವ ಸೇವೆ ಪ್ರಸ್ತುತ ಲಭ್ಯವಿಲ್ಲ. ದಯವಿಟ್ಟು ನಿಮ್ಮ ಪಾಸ್‌ಕೀ ಮೂಲಕ ಸೈನ್ ಇನ್ ಮಾಡಿ ಅಥವಾ ಬೆಂಬಲವನ್ನು ಸಂಪರ್ಕಿಸಿ.'
+                : 'Email password reset is currently unavailable. Please sign in with your passkey or contact support.'}
+            </div>
+          ) : null}
+
+          <InputField
+            label={isKn ? 'ಇಮೇಲ್ ವಿಳಾಸ' : 'Email address'}
+            type="email"
+            autoComplete="email"
+            placeholder="ramesh@example.com"
+            value={email}
+            disabled={Boolean(challengeId)}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+          />
+
+          {challengeId ? (
+            <>
+              <InputField
+                label={isKn ? '6-ಅಂಕಿಯ ಪರಿಶೀಲನಾ ಕೋಡ್' : '6-digit verification code'}
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                maxLength={6}
+                placeholder="••••••"
+                value={otpCode}
+                onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                required
+              />
+
+              <div className="relative">
+                <InputField
+                  label={isKn ? 'ಹೊಸ ಪಾಸ್‌ವರ್ಡ್' : 'New password'}
+                  type={showNewPassword ? 'text' : 'password'}
+                  autoComplete="new-password"
+                  placeholder={isKn ? 'ಕನಿಷ್ಠ 8 ಅಕ್ಷರಗಳು' : 'At least 8 characters'}
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  required
+                />
+                <button
+                  type="button"
+                  aria-label={
+                    showNewPassword
+                      ? isKn
+                        ? 'ಪಾಸ್‌ವರ್ಡ್ ಮರೆಮಾಡಿ'
+                        : 'Hide password'
+                      : isKn
+                        ? 'ಪಾಸ್‌ವರ್ಡ್ ತೋರಿಸಿ'
+                        : 'Show password'
+                  }
+                  onClick={() => setShowNewPassword((prev) => !prev)}
+                  className="absolute right-2 top-[34px] flex h-10 w-10 items-center justify-center rounded-[6px] text-[#b9babd] hover:text-[#F1EDE6]"
+                >
+                  {showNewPassword ? (
+                    <EyeOff className="h-4 w-4" aria-hidden="true" />
+                  ) : (
+                    <Eye className="h-4 w-4" aria-hidden="true" />
+                  )}
+                </button>
+              </div>
+
+              <InputField
+                label={isKn ? 'ಹೊಸ ಪಾಸ್‌ವರ್ಡ್ ದೃಢೀಕರಿಸಿ' : 'Confirm new password'}
+                type={showNewPassword ? 'text' : 'password'}
+                autoComplete="new-password"
+                placeholder={isKn ? 'ಮತ್ತೆ ನಮೂದಿಸಿ' : 'Re-enter new password'}
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                required
+              />
+            </>
+          ) : null}
+
+          {infoMessage ? (
+            <div
+              role="status"
+              className="rounded-[6px] border border-[rgba(198,164,119,0.45)] bg-[#17181B] p-3.5 text-sm text-[#F1EDE6]"
+            >
+              {infoMessage}
+            </div>
+          ) : null}
+
+          {errorMessage ? (
+            <div
+              role="alert"
+              className="rounded-[6px] border border-[#B54B4B] bg-[rgba(181,75,75,0.16)] p-3.5 text-sm font-medium text-[#ff9393]"
+            >
+              {errorMessage}
+            </div>
+          ) : null}
+
+          <Button
+            type="submit"
+            size="lg"
+            className="w-full"
+            loading={submitting}
+            disabled={!isOnline || !recoveryAvailable || (Boolean(challengeId) && otpCode.length !== 6)}
+          >
+            {challengeId
+              ? isKn
+                ? 'ಪಾಸ್‌ವರ್ಡ್ ಉಳಿಸಿ ಮತ್ತು ಸೈನ್ ಇನ್ ಮಾಡಿ'
+                : 'Save password & sign in'
+              : isKn
+                ? 'ಪರಿಶೀಲನಾ ಕೋಡ್ ಕಳುಹಿಸಿ'
+                : 'Send verification code'}
+          </Button>
+
+          <div className="flex items-center justify-between text-xs text-[#b9babd]">
+            <button
+              type="button"
+              className="underline-offset-4 hover:underline"
+              onClick={() => selectMode('password')}
+            >
+              {isKn ? 'ಲಾಗಿನ್‌ಗೆ ಹಿಂತಿರುಗಿ' : 'Back to sign in'}
+            </button>
+            {challengeId ? (
+              <button
+                type="button"
+                disabled={resendSeconds > 0 || submitting}
+                className="text-[#C6A477] disabled:opacity-50"
+                onClick={(e) => void handleRequestRecoveryOtp(e)}
+              >
+                {resendSeconds > 0
+                  ? isKn
+                    ? `${resendSeconds} ಸೆಕೆಂಡಿನಲ್ಲಿ ಮರುಕಳುಹಿಸಿ`
+                    : `Resend in ${resendSeconds}s`
+                  : isKn
+                    ? 'ಕೋಡ್ ಮರುಕಳುಹಿಸಿ'
+                    : 'Resend code'}
+              </button>
+            ) : null}
+          </div>
+        </form>
+      )}
     </AuthPageShell>
   );
 }

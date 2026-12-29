@@ -1,7 +1,7 @@
 name: gahariel_mobile
 description: "Gahariel — Intelligence. Integrity. Infinity. Standalone Native Construction OS."
 publish_to: 'none'
-version: 0.13.0+1213
+version: 0.13.1+1214
 
 environment:
   sdk: ^3.14.2
@@ -42,3 +42,5 @@ flutter:
   assets:
     - assets/branding/gahariel_gh_master.png
     - assets/branding/gahariel_gh_monogram.png
+    - assets/images/site-structure.jpg
+    - assets/images/supervisor-tablet.jpg

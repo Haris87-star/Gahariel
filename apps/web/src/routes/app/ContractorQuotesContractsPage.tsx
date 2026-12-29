@@ -26,6 +26,7 @@ import {
 import { z } from 'zod';
 import { formatIndiaDate } from '@gahariel/domain';
 import { localizeApiError, localizeApiErrorToast } from '../../i18n/errorMessages.js';
+import { ContextualPageHeader } from '../../components/ReferenceBDossier.js';
 import { apiRequest } from '../../lib/apiClient.js';
 import {
   formatMilliUnits,
@@ -799,14 +800,16 @@ export function ContractorQuotesPage() {
     <AuthenticatedShell roleLabel={t.shells.roles.contractor} navItems={navItems}>
       <div className="space-y-6">
         <ContractorSubNav locale={locale} />
-        <div className="border-b border-[rgba(198,164,119,0.2)] pb-4">
-          <p className="text-xs font-semibold tracking-wider text-[#C6A477] uppercase">
-            {locale === 'kn' ? 'ಕೊಟೇಷನ್ ಮತ್ತು ಅಂದಾಜು' : 'Quote Intelligence'}
-          </p>
-          <h1 className="mt-1 font-editorial text-3xl font-semibold text-[#F1EDE6]">
-            {locale === 'kn' ? 'ನಿರ್ಮಾಣ ಕೊಟೇಷನ್‌ಗಳು' : 'Itemized Quotations'}
-          </h1>
-        </div>
+        <ContextualPageHeader
+          eyebrow={locale === 'kn' ? 'ಕೊಟೇಷನ್ ಮತ್ತು ಅಂದಾಜು' : 'Quote Intelligence'}
+          title={locale === 'kn' ? 'ನಿರ್ಮಾಣ ಕೊಟೇಷನ್‌ಗಳು' : 'Itemized Quotations'}
+          subtitle={
+            locale === 'kn'
+              ? 'ಐಟಂವಾರು ನಿರ್ಮಾಣ ದರಗಳು, ಪರಿಷ್ಕರಣೆಗಳು ಮತ್ತು ಗ್ರಾಹಕ ಅನುಮೋದನೆಗಳು.'
+              : 'Prepare itemized BOQ estimates, revisions, and client-ready quotation previews.'
+          }
+          imageSrc="/images/architectural-blueprints.jpg"
+        />
 
         {loading ? (
           <LoadingState label={t.statusPage.loadingLabel} />
@@ -1588,14 +1591,16 @@ export function ContractorContractsPage() {
     <AuthenticatedShell roleLabel={t.shells.roles.contractor} navItems={navItems}>
       <div className="space-y-6">
         <ContractorSubNav locale={locale} />
-        <div className="border-b border-[rgba(198,164,119,0.2)] pb-4">
-          <p className="text-xs font-semibold tracking-wider text-[#C6A477] uppercase">
-            {locale === 'kn' ? 'ಸ್ಮಾರ್ಟ್ ಒಪ್ಪಂದ v1 ದಾಖಲೆ' : 'SmartContract v1 Vault'}
-          </p>
-          <h1 className="mt-1 font-editorial text-3xl font-semibold text-[#F1EDE6]">
-            {locale === 'kn' ? 'ನಿರ್ಮಾಣ ಒಪ್ಪಂದಗಳು' : 'Construction Agreements'}
-          </h1>
-        </div>
+        <ContextualPageHeader
+          eyebrow={locale === 'kn' ? 'ಸ್ಮಾರ್ಟ್ ಒಪ್ಪಂದ v1 ದಾಖಲೆ' : 'SmartContract v1 Vault'}
+          title={locale === 'kn' ? 'ನಿರ್ಮಾಣ ಒಪ್ಪಂದಗಳು' : 'Construction Agreements'}
+          subtitle={
+            locale === 'kn'
+              ? 'ಅನುಮೋದಿತ ಒಪ್ಪಂದ ಆವೃತ್ತಿಗಳು, ವ್ಯಾಪ್ತಿ ಮತ್ತು ಪಾವತಿ ನಿಯಮಗಳು.'
+              : 'Immutable agreement versions, scope boundaries, and client acceptance records.'
+          }
+          imageSrc="/images/architectural-blueprints.jpg"
+        />
 
         {loading ? (
           <LoadingState label={t.statusPage.loadingLabel} />

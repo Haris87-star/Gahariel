@@ -376,8 +376,8 @@ class _QuotesScopeLockScreenState extends ConsumerState<QuotesScopeLockScreen> {
                             isKn
                                 ? 'ಪೋರ್ಟ್‌ಫೋಲಿಯೋ ProfitGuard'
                                 : 'Portfolio ProfitGuard',
-                            style: const TextStyle(
-                              color: ImperialNoirColors.champagneGold,
+                            style: TextStyle(
+                              color: context.gTokens.accent,
                               fontWeight: FontWeight.w700,
                             ),
                           ),

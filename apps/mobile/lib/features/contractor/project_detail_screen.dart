@@ -7,6 +7,8 @@ import '../../core/i18n/app_strings.dart';
 import '../../core/network/api_client.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/theme/imperial_noir_theme.dart';
+import '../../core/ui/lifecycle_timeline_card.dart';
+import '../../core/ui/reference_b_dossier.dart';
 import '../../core/ui/state_views.dart';
 import 'quotes_scopelock_screen.dart';
 
@@ -491,6 +493,58 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
     final warrantyList =
         (_lifecycle?['warrantyDefectRecords'] as List<dynamic>?) ?? const [];
 
+    final cs = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final hairline = cs.onSurface.withValues(alpha: 0.09);
+    final surfaceBento = isDark
+        ? const Color(0xFF17191D)
+        : ImperialNoirColors.warmCard;
+    final physState = (states?['physicalConstruction'] as String?) ?? 'active';
+    final isPhysDone = physState == 'completed';
+
+    Widget editorialSectionHeader(
+      String number,
+      String title, {
+      Widget? trailing,
+    }) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 24, bottom: 8),
+        child: Column(
+          children: [
+            Row(
+              children: [
+                Text(
+                  number,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 1.1,
+                    color: cs.primary,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    title.toUpperCase(),
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 1.4,
+                      color: cs.onSurface.withValues(alpha: 0.65),
+                    ),
+                  ),
+                ),
+                ?trailing,
+              ],
+            ),
+            const SizedBox(height: 4),
+            Divider(height: 1, thickness: 1, color: hairline),
+          ],
+        ),
+      );
+    }
+
     return Scaffold(
       appBar: AppBar(
         title: Text(
@@ -506,7 +560,7 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
       ),
       body: _loading && !_hasLoadedOnce
           ? ListView(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(20),
               children: const [
                 GaharielSkeletonCard(lines: 3),
                 SizedBox(height: 12),
@@ -526,23 +580,103 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
                 RefreshIndicator(
                   onRefresh: _load,
                   child: ListView(
-                    padding: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
                     children: [
-                      if (_localPhotoPath != null)
-                        Card(
-                          child: ListTile(
-                            leading: const Icon(
-                              Icons.photo,
-                              color: ImperialNoirColors.champagneGold,
+                      // Editorial Project Masthead
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  [
+                                    if ((proj?['code'] as String?)
+                                            ?.isNotEmpty ==
+                                        true)
+                                      proj!['code'] as String,
+                                    if ((proj?['city'] as String?)
+                                            ?.isNotEmpty ==
+                                        true)
+                                      proj!['city'] as String,
+                                  ].join(' · '),
+                                  style: TextStyle(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: 1.5,
+                                    color: cs.primary,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  proj?['name'] as String? ??
+                                      (isKn ? 'ಸೈಟ್ ವಿವರ' : 'Project Detail'),
+                                  style: TextStyle(
+                                    fontSize: 26,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: -0.5,
+                                    height: 1.15,
+                                    color: cs.onSurface,
+                                  ),
+                                ),
+                              ],
                             ),
-                            title: Text(
-                              isKn
-                                  ? 'ಸ್ಥಳೀಯ ಸೈಟ್ ಫೋಟೋ ಉಳಿಸಲಾಗಿದೆ (ಕ್ಲೌಡ್ ಅಪ್‌ಲೋಡ್ ನಿಷ್ಕ್ರಿಯ)'
-                                  : 'Site photo saved locally (cloud media deferred)',
-                            ),
-                            subtitle: Text(_localPhotoPath!),
+                          ),
+                          const SizedBox(width: 10),
+                          DossierProgressRing(
+                            percent:
+                                (_summary?['progress']
+                                        as Map<String, dynamic>?)?['progressPercent']
+                                    as int? ??
+                                0,
+                            size: 56,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      LifecycleTimelineCard(
+                        locale: locale,
+                        projectStatus:
+                            (proj?['status'] as String?) ?? physState,
+                        progressPercent:
+                            ((_summary?['progress'] as Map<String, dynamic>?)?['progressPercent']
+                                    as num?)
+                                ?.toInt() ??
+                            0,
+                        hasMilestones:
+                            ((_summary?['progress'] as Map<String, dynamic>?)?['hasMilestones']
+                                as bool?) ??
+                            false,
+                      ),
+                      const SizedBox(height: 14),
+                      if (_localPhotoPath != null) ...[
+                        Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: surfaceBento,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.photo_outlined,
+                                color: context.gTokens.accent,
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  isKn
+                                      ? 'ಸ್ಥಳೀಯ ಸೈಟ್ ಫೋಟೋ ಉಳಿಸಲಾಗಿದೆ (ಕ್ಲೌಡ್ ಅಪ್‌ಲೋಡ್ ನಿಷ್ಕ್ರಿಯ)'
+                                      : 'Site photo saved locally (cloud media deferred)',
+                                  style: const TextStyle(fontSize: 12.5),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
+                        const SizedBox(height: 14),
+                      ],
                       Wrap(
                         spacing: 8,
                         runSpacing: 8,
@@ -584,314 +718,382 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 12),
-                      Card(
-                        child: Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                isKn ? 'ಕಾಮಗಾರಿ, ಹಸ್ತಾಂತರ ಮತ್ತು ಹಣಕಾಸು ಸ್ಥಿತಿ' : 'Construction, Handover & Financial Closure',
-                                style: const TextStyle(
-                                  color: ImperialNoirColors.champagneGold,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                              const SizedBox(height: 10),
-                              Text(
-                                '${isKn ? 'ಕಾಮಗಾರಿ:' : 'Construction:'} ${humanizeStatus((states?['physicalConstruction'] as String?) ?? 'active', locale)}',
-                              ),
-                              Text(
-                                '${isKn ? 'ಹಸ್ತಾಂತರ:' : 'Handover:'} ${humanizeStatus((states?['customerHandover'] as String?) ?? 'not_started', locale)}',
-                              ),
-                              Text(
-                                '${isKn ? 'ಗ್ರಾಹಕ ಬಾಕಿ:' : 'Customer Due:'} ${formatOptionalInrFromPaise((states?['customerOutstandingPaise'] as num?)?.toInt())}',
-                              ),
-                              const SizedBox(height: 12),
-                              if (states?['physicalConstruction'] !=
-                                  'completed')
-                                ElevatedButton.icon(
-                                  onPressed: _completeConstruction,
-                                  icon: const Icon(Icons.check_circle_outline),
-                                  label: Text(
-                                    isKn
-                                        ? 'ಕಾಮಗಾರಿ ಪೂರ್ಣಗೊಳಿಸಿ'
-                                        : 'Complete Construction',
-                                  ),
-                                ),
-                            ],
+                      const SizedBox(height: 18),
+                      // Anchor Lifecycle & Financial Closure Surface
+                      Container(
+                        padding: const EdgeInsets.all(18),
+                        decoration: BoxDecoration(
+                          color: surfaceBento,
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(
+                            color: context.gTokens.accent.withValues(
+                              alpha: isDark ? 0.28 : 0.35,
+                            ),
                           ),
                         ),
-                      ),
-                      const SizedBox(height: 12),
-                      Card(
-                        child: Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Text(
-                                    isKn
-                                        ? 'ScopeLock ಬದಲಾವಣೆಗಳು (${_changeRequests.length})'
-                                        : 'ScopeLock Change Requests (${_changeRequests.length})',
-                                    style: const TextStyle(
-                                      color: ImperialNoirColors.champagneGold,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                  TextButton(
-                                    onPressed: _addChangeRequest,
-                                    child: Text(isKn ? '+ ಸೇರಿಸಿ' : '+ Add'),
-                                  ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              isKn
+                                  ? 'ಕಾಮಗಾರಿ, ಹಸ್ತಾಂತರ ಮತ್ತು ಹಣಕಾಸು ಸ್ಥಿತಿ'
+                                  : 'LIFECYCLE & CLOSURE',
+                              style: TextStyle(
+                                color: cs.primary,
+                                fontWeight: FontWeight.w800,
+                                fontSize: 10.5,
+                                letterSpacing: 1.4,
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            Text(
+                              formatOptionalInrFromPaise(
+                                (states?['customerOutstandingPaise'] as num?)
+                                    ?.toInt(),
+                              ),
+                              style: TextStyle(
+                                fontSize: 28,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: -0.7,
+                                color: cs.onSurface,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
                                 ],
                               ),
-                              if (_changeRequests.isEmpty)
-                                Text(
-                                  isKn
-                                      ? 'ಯಾವುದೇ ಹೆಚ್ಚುವರಿ ಕೆಲಸದ ವಿನಂತಿಗಳಿಲ್ಲ.'
-                                      : 'No change requests yet.',
-                                )
-                              else
-                                ..._changeRequests.map(
-                                  (cr) => ListTile(
-                                    contentPadding: EdgeInsets.zero,
-                                    title: Text(
-                                      cr['title'] as String? ??
-                                          'Change Request',
-                                    ),
-                                    subtitle: Text(
-                                      humanizeStatus(
-                                        (cr['state'] as String?) ??
-                                            (cr['status'] as String?) ??
-                                            'draft',
-                                        locale,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      Card(
-                        child: Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Text(
-                                    isKn
-                                        ? 'ದೈನಂದಿನ ಸೈಟ್ ಲಾಗ್‌ಗಳು (${_updates.length})'
-                                        : 'Daily Site Logs (${_updates.length})',
-                                    style: const TextStyle(
-                                      color: ImperialNoirColors.champagneGold,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                  TextButton(
-                                    onPressed: _addDailyUpdate,
-                                    child: Text(isKn ? '+ ಸೇರಿಸಿ' : '+ Add'),
-                                  ),
-                                ],
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              isKn ? 'ಗ್ರಾಹಕ ಬಾಕಿ ಮೊತ್ತ' : 'Customer Due',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: cs.onSurface.withValues(alpha: 0.6),
                               ),
-                              if (_updates.isEmpty)
-                                Text(
-                                  isKn
-                                      ? 'ಇನ್ನೂ ದೈನಂದಿನ ಲಾಗ್ ದಾಖಲಾಗಿಲ್ಲ.'
-                                      : 'No daily site logs yet.',
-                                )
-                              else
-                                ..._updates
-                                    .take(5)
-                                    .map(
-                                      (u) => ListTile(
-                                        contentPadding: EdgeInsets.zero,
-                                        title: Text(
-                                          u['title'] as String? ?? 'Update',
-                                        ),
-                                        subtitle: Text(
-                                          u['updateDate'] as String? ??
-                                              u['workCompleted'] as String? ??
-                                              '',
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 12),
+                              child: Divider(height: 1, color: hairline),
+                            ),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        isKn ? 'ಕಾಮಗಾರಿ' : 'Construction',
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          color: cs.onSurface.withValues(
+                                            alpha: 0.55,
+                                          ),
                                         ),
                                       ),
-                                    ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      Card(
-                        child: Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                isKn
-                                    ? 'ಸಾಮಗ್ರಿ ವ್ಯತ್ಯಾಸ (Material Variance)'
-                                    : 'Material Reconciliation & Variance',
-                                style: const TextStyle(
-                                  color: ImperialNoirColors.champagneGold,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                              const SizedBox(height: 6),
-                              Text(
-                                _materialVariance.isEmpty
-                                    ? (isKn
-                                          ? 'ಯಾವುದೇ ಸಾಮಗ್ರಿ ವ್ಯತ್ಯಾಸ ದಾಖಲೆಗಳಿಲ್ಲ.'
-                                          : 'No material variance entries yet.')
-                                    : '${_materialVariance.length} ${isKn ? 'ಸಾಮಗ್ರಿ ದಾಖಲೆಗಳು' : 'material records tracked'}',
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      Card(
-                        child: Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                isKn ? 'ಶಾಶ್ವತ ಕಟ್ಟಡ ಗುರುತು (BuildingLife)' : 'Permanent Building Identity (BuildingLife)',
-                                style: const TextStyle(
-                                  color: ImperialNoirColors.champagneGold,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                              const SizedBox(height: 8),
-                              if (_buildingSummary == null)
-                                OutlinedButton(
-                                  onPressed: _linkBuilding,
-                                  child: Text(
-                                    isKn
-                                        ? 'ಕಟ್ಟಡ ಗುರುತು ಜೋಡಿಸಿ'
-                                        : 'Link Permanent Building Identity',
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        humanizeStatus(physState, locale),
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w700,
+                                          fontSize: 13.5,
+                                        ),
+                                      ),
+                                    ],
                                   ),
-                                )
-                              else ...[
-                                Text(
-                                  '${isKn ? 'ಒಟ್ಟು ಒಪ್ಪಂದ:' : 'Lifetime Agreed:'} ${formatInrFromPaise(((_buildingSummary!['totals'] as Map<String, dynamic>)['totalContractedPaise'] as num?)?.toInt() ?? 0)}',
                                 ),
-                                Text(
-                                  '${isKn ? 'ಒಟ್ಟು ಬಾಕಿ:' : 'Lifetime Due:'} ${formatInrFromPaise(((_buildingSummary!['totals'] as Map<String, dynamic>)['totalOutstandingPaise'] as num?)?.toInt() ?? 0)}',
-                                ),
-                                const SizedBox(height: 8),
-                                QrImageView(
-                                  data:
-                                      'https://gahariel.gahariel-api.workers.dev/app/contractor/projects/${widget.projectId}/passport',
-                                  size: 96,
-                                  backgroundColor:
-                                      ImperialNoirColors.pearlIvory,
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        isKn ? 'ಹಸ್ತಾಂತರ' : 'Handover',
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          color: cs.onSurface.withValues(
+                                            alpha: 0.55,
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        humanizeStatus(
+                                          (states?['customerHandover']
+                                                  as String?) ??
+                                              'not_started',
+                                          locale,
+                                        ),
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w700,
+                                          fontSize: 13.5,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ],
-                            ],
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      Card(
-                        child: Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Text(
-                                    isKn
-                                        ? 'ವಾರಂಟಿ ಮತ್ತು ದೋಷ ದಾಖಲೆ'
-                                        : 'Warranty & Defects',
-                                    style: const TextStyle(
-                                      color: ImperialNoirColors.champagneGold,
-                                      fontWeight: FontWeight.w700,
-                                    ),
+                            ),
+                            if (!isPhysDone) ...[
+                              const SizedBox(height: 14),
+                              FilledButton.icon(
+                                onPressed: _completeConstruction,
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: context.gTokens.accent,
+                                  foregroundColor:
+                                      context.gTokens.accentForeground,
+                                  minimumSize: const Size(double.infinity, 48),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(8),
                                   ),
-                                  TextButton(
-                                    onPressed: _recordWarrantyDefect,
-                                    child: Text(isKn ? '+ ಸೇರಿಸಿ' : '+ Record'),
-                                  ),
-                                ],
-                              ),
-                              ...warrantyList.whereType<Map<String, dynamic>>().map(
-                                (w) => ListTile(
-                                  contentPadding: EdgeInsets.zero,
-                                  title: Text(
-                                    w['description'] as String? ?? '',
-                                  ),
-                                  subtitle: Text(
-                                    '${isKn ? 'ವೆಚ್ಚ' : 'Cost'}: ${formatInrFromPaise((w['contractor_cost_paise'] as num?)?.toInt() ?? 0)} · ${isKn ? 'ಗ್ರಾಹಕ ಶುಲ್ಕ' : 'Charge'}: ${formatInrFromPaise((w['customer_charge_paise'] as num?)?.toInt() ?? 0)}',
+                                ),
+                                icon: const Icon(
+                                  Icons.check_circle_outline,
+                                  size: 18,
+                                ),
+                                label: Text(
+                                  isKn
+                                      ? 'ಕಾಮಗಾರಿ ಪೂರ್ಣಗೊಳಿಸಿ'
+                                      : 'Complete Construction',
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w700,
                                   ),
                                 ),
                               ),
                             ],
+                          ],
+                        ),
+                      ),
+
+                      editorialSectionHeader(
+                        '01',
+                        isKn
+                            ? 'ScopeLock ಬದಲಾವಣೆಗಳು (${_changeRequests.length})'
+                            : 'ScopeLock Change Requests (${_changeRequests.length})',
+                        trailing: TextButton(
+                          onPressed: _addChangeRequest,
+                          child: Text(isKn ? '+ ಸೇರಿಸಿ' : '+ Add'),
+                        ),
+                      ),
+                      if (_changeRequests.isEmpty)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          child: Text(
+                            isKn
+                                ? 'ಯಾವುದೇ ಹೆಚ್ಚುವರಿ ಕೆಲಸದ ವಿನಂತಿಗಳಿಲ್ಲ.'
+                                : 'No change requests yet.',
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: cs.onSurface.withValues(alpha: 0.6),
+                            ),
+                          ),
+                        )
+                      else
+                        ..._changeRequests.map(
+                          (cr) => ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            title: Text(
+                              cr['title'] as String? ?? 'Change Request',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            subtitle: Text(
+                              humanizeStatus(
+                                (cr['state'] as String?) ??
+                                    (cr['status'] as String?) ??
+                                    'draft',
+                                locale,
+                              ),
+                            ),
+                          ),
+                        ),
+
+                      editorialSectionHeader(
+                        '02',
+                        isKn
+                            ? 'ದೈನಂದಿನ ಸೈಟ್ ಲಾಗ್‌ಗಳು (${_updates.length})'
+                            : 'Daily Site Logs (${_updates.length})',
+                        trailing: TextButton(
+                          onPressed: _addDailyUpdate,
+                          child: Text(isKn ? '+ ಸೇರಿಸಿ' : '+ Add'),
+                        ),
+                      ),
+                      if (_updates.isEmpty)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          child: Text(
+                            isKn
+                                ? 'ಇನ್ನೂ ದೈನಂದಿನ ಲಾಗ್ ದಾಖಲಾಗಿಲ್ಲ.'
+                                : 'No daily site logs yet.',
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: cs.onSurface.withValues(alpha: 0.6),
+                            ),
+                          ),
+                        )
+                      else
+                        ..._updates
+                            .take(5)
+                            .map(
+                              (u) => ListTile(
+                                contentPadding: EdgeInsets.zero,
+                                title: Text(
+                                  u['title'] as String? ?? 'Update',
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                subtitle: Text(
+                                  u['updateDate'] as String? ??
+                                      u['workCompleted'] as String? ??
+                                      '',
+                                ),
+                              ),
+                            ),
+
+                      editorialSectionHeader(
+                        '03',
+                        isKn
+                            ? 'ಸಾಮಗ್ರಿ ವ್ಯತ್ಯಾಸ (Material Variance)'
+                            : 'Material Reconciliation & Variance',
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        child: Text(
+                          _materialVariance.isEmpty
+                              ? (isKn
+                                    ? 'ಯಾವುದೇ ಸಾಮಗ್ರಿ ವ್ಯತ್ಯಾಸ ದಾಖಲೆಗಳಿಲ್ಲ.'
+                                    : 'No material variance entries yet.')
+                              : '${_materialVariance.length} ${isKn ? 'ಸಾಮಗ್ರಿ ದಾಖಲೆಗಳು' : 'material records tracked'}',
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: cs.onSurface.withValues(alpha: 0.72),
                           ),
                         ),
                       ),
-                      const SizedBox(height: 12),
-                      Card(
-                        child: Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+
+                      editorialSectionHeader(
+                        '04',
+                        isKn
+                            ? 'ಶಾಶ್ವತ ಕಟ್ಟಡ ಗುರುತು (BuildingLife)'
+                            : 'Permanent Building Identity (BuildingLife)',
+                      ),
+                      if (_buildingSummary == null)
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: OutlinedButton(
+                            onPressed: _linkBuilding,
+                            child: Text(
+                              isKn
+                                  ? 'ಕಟ್ಟಡ ಗುರುತು ಜೋಡಿಸಿ'
+                                  : 'Link Permanent Building Identity',
+                            ),
+                          ),
+                        )
+                      else
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 6),
+                          child: Row(
                             children: [
-                              Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Text(
-                                    isKn
-                                        ? 'ಕೆಲಸ ಮತ್ತು ತಪಾಸಣೆಗಳು (${_tasks.length})'
-                                        : 'Tasks & Inspections (${_tasks.length})',
-                                    style: const TextStyle(
-                                      color: ImperialNoirColors.champagneGold,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                  TextButton(
-                                    onPressed: _addTask,
-                                    child: Text(isKn ? '+ ಸೇರಿಸಿ' : '+ Add'),
-                                  ),
-                                ],
-                              ),
-                              if (_tasks.isEmpty)
-                                Text(
-                                  isKn
-                                      ? 'ಇನ್ನೂ ಯಾವುದೇ ಕೆಲಸಗಳನ್ನು ಸೇರಿಸಲಾಗಿಲ್ಲ.'
-                                      : 'No site tasks added yet.',
-                                )
-                              else
-                                ..._tasks.map(
-                                  (t) => ListTile(
-                                    contentPadding: EdgeInsets.zero,
-                                    title: Text(t['title'] as String? ?? ''),
-                                    subtitle: Text(
-                                      humanizeStatus(
-                                        (t['status'] as String?) ?? '',
-                                        locale,
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      '${isKn ? 'ಒಟ್ಟು ಒಪ್ಪಂದ:' : 'Lifetime Agreed:'} ${formatInrFromPaise(((_buildingSummary!['totals'] as Map<String, dynamic>)['totalContractedPaise'] as num?)?.toInt() ?? 0)}',
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w600,
+                                        fontFeatures: [
+                                          FontFeature.tabularFigures(),
+                                        ],
                                       ),
                                     ),
-                                  ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      '${isKn ? 'ಒಟ್ಟು ಬಾಕಿ:' : 'Lifetime Due:'} ${formatInrFromPaise(((_buildingSummary!['totals'] as Map<String, dynamic>)['totalOutstandingPaise'] as num?)?.toInt() ?? 0)}',
+                                      style: TextStyle(
+                                        color: cs.onSurface.withValues(
+                                          alpha: 0.72,
+                                        ),
+                                        fontFeatures: const [
+                                          FontFeature.tabularFigures(),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
                                 ),
+                              ),
+                              QrImageView(
+                                data:
+                                    'https://gahariel.gahariel-api.workers.dev/app/contractor/projects/${widget.projectId}/passport',
+                                size: 80,
+                                backgroundColor: ImperialNoirColors.pearlIvory,
+                              ),
                             ],
                           ),
                         ),
+
+                      editorialSectionHeader(
+                        '05',
+                        isKn ? 'ವಾರಂಟಿ ಮತ್ತು ದೋಷ ದಾಖಲೆ' : 'Warranty & Defects',
+                        trailing: TextButton(
+                          onPressed: _recordWarrantyDefect,
+                          child: Text(isKn ? '+ ಸೇರಿಸಿ' : '+ Record'),
+                        ),
                       ),
+                      ...warrantyList.whereType<Map<String, dynamic>>().map(
+                        (w) => ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(
+                            w['description'] as String? ?? '',
+                            style: const TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                          subtitle: Text(
+                            '${isKn ? 'ವೆಚ್ಚ' : 'Cost'}: ${formatInrFromPaise((w['contractor_cost_paise'] as num?)?.toInt() ?? 0)} · ${isKn ? 'ಗ್ರಾಹಕ ಶುಲ್ಕ' : 'Charge'}: ${formatInrFromPaise((w['customer_charge_paise'] as num?)?.toInt() ?? 0)}',
+                          ),
+                        ),
+                      ),
+
+                      editorialSectionHeader(
+                        '06',
+                        isKn
+                            ? 'ಕೆಲಸ ಮತ್ತು ತಪಾಸಣೆಗಳು (${_tasks.length})'
+                            : 'Tasks & Inspections (${_tasks.length})',
+                        trailing: TextButton(
+                          onPressed: _addTask,
+                          child: Text(isKn ? '+ ಸೇರಿಸಿ' : '+ Add'),
+                        ),
+                      ),
+                      if (_tasks.isEmpty)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          child: Text(
+                            isKn
+                                ? 'ಇನ್ನೂ ಯಾವುದೇ ಕೆಲಸಗಳನ್ನು ಸೇರಿಸಲಾಗಿಲ್ಲ.'
+                                : 'No site tasks added yet.',
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: cs.onSurface.withValues(alpha: 0.6),
+                            ),
+                          ),
+                        )
+                      else
+                        ..._tasks.map(
+                          (t) => ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            title: Text(
+                              t['title'] as String? ?? '',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            subtitle: Text(
+                              humanizeStatus(
+                                (t['status'] as String?) ?? '',
+                                locale,
+                              ),
+                            ),
+                          ),
+                        ),
                     ],
                   ),
                 ),

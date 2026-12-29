@@ -140,6 +140,16 @@ export const userProfileSchema = z.object({
 });
 export type UserProfile = z.infer<typeof userProfileSchema>;
 
+export const authChannelsSchema = z.object({
+  password: z.boolean().optional(),
+  passkey: z.boolean(),
+  emailOtp: z.boolean(),
+  emailRecovery: z.boolean().optional(),
+  smsOtp: z.boolean(),
+  whatsappOtp: z.boolean(),
+});
+export type AuthChannels = z.infer<typeof authChannelsSchema>;
+
 export const authMeResponseSchema = z.object({
   authenticated: z.boolean(),
   user: userProfileSchema.nullable(),
@@ -148,7 +158,16 @@ export const authMeResponseSchema = z.object({
     .object({
       id: z.string(),
       activeTenantId: z.string().nullable(),
-      authMethod: z.enum(['passkey', 'recovery_code', 'bootstrap', 'invite_enroll']),
+      authMethod: z.enum([
+        'passkey',
+        'password',
+        'recovery_code',
+        'bootstrap',
+        'invite_enroll',
+        'otp_email',
+        'otp_sms',
+        'otp_whatsapp',
+      ]),
       recentAuthAt: z.string(),
       idleExpiresAt: z.string(),
       expiresAt: z.string(),
@@ -157,6 +176,7 @@ export const authMeResponseSchema = z.object({
   activeMembership: membershipSummarySchema.nullable(),
   memberships: z.array(membershipSummarySchema),
   registrationMode: z.enum(['open', 'restricted', 'disabled']),
+  authChannels: authChannelsSchema.optional(),
 });
 export type AuthMeResponse = z.infer<typeof authMeResponseSchema>;
 

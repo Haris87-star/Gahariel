@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router';
 import { startRegistration } from '@simplewebauthn/browser';
 import type { PublicKeyCredentialCreationOptionsJSON } from '@simplewebauthn/browser';
-import { Check, Copy, KeyRound, ShieldAlert } from 'lucide-react';
+import { Check, Copy, Eye, EyeOff, KeyRound, Lock, Mail, ShieldAlert } from 'lucide-react';
 import { Button, InputField, LoadingState } from '@gahariel/ui';
 import { z } from 'zod';
 import { localizeApiError } from '../../i18n/errorMessages.js';
@@ -11,10 +11,18 @@ import { useAuth } from '../../state/AuthContext.js';
 import { usePreferences } from '../../state/PreferencesContext.js';
 import { AuthPageShell } from './AuthPageShell.js';
 
+type RegisterMode = 'password' | 'passkey';
+
 const registerVerifySchema = z.object({
   userId: z.string(),
   activeTenantId: z.string().nullable(),
   recoveryCodes: z.array(z.string()),
+});
+
+const passwordRegisterResponseSchema = z.object({
+  userId: z.string(),
+  activeTenantId: z.string().nullable(),
+  csrfToken: z.string(),
 });
 
 export default function RegisterPage() {
@@ -22,11 +30,15 @@ export default function RegisterPage() {
   const { loading, authenticated, registrationMode, refreshAuth } = useAuth();
   const navigate = useNavigate();
 
+  const isKn = locale === 'kn';
+  const [mode, setMode] = useState<RegisterMode>('password');
   const [displayName, setDisplayName] = useState('');
   const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [businessName, setBusinessName] = useState('');
   const [businessCity, setBusinessCity] = useState('Bengaluru');
-  const [testerAccessCode, setTesterAccessCode] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [recoveryCodes, setRecoveryCodes] = useState<string[] | null>(null);
@@ -61,22 +73,53 @@ export default function RegisterPage() {
 
     if (displayName.trim().length < 2) {
       setErrorMessage(
-        locale === 'kn'
-          ? 'ಕನಿಷ್ಠ 2 ಅಕ್ಷರಗಳ ಹೆಸರನ್ನು ನಮೂದಿಸಿ.'
-          : 'Enter your name (at least 2 characters).',
+        isKn ? 'ಕನಿಷ್ಠ 2 ಅಕ್ಷರಗಳ ಹೆಸರನ್ನು ನಮೂದಿಸಿ.' : 'Enter your name (at least 2 characters).',
       );
       return;
     }
 
     if (!email.includes('@')) {
       setErrorMessage(
-        locale === 'kn' ? 'ಮಾನ್ಯ ಇಮೇಲ್ ವಿಳಾಸವನ್ನು ನಮೂದಿಸಿ.' : 'Enter a valid email address.',
+        isKn ? 'ಮಾನ್ಯ ಇಮೇಲ್ ವಿಳಾಸವನ್ನು ನಮೂದಿಸಿ.' : 'Enter a valid email address.',
       );
       return;
     }
 
+    if (mode === 'password') {
+      if (password.length < 8) {
+        setErrorMessage(
+          isKn ? 'ಪಾಸ್‌ವರ್ಡ್ ಕನಿಷ್ಠ 8 ಅಕ್ಷರಗಳಿರಬೇಕು.' : 'Password must be at least 8 characters long.',
+        );
+        return;
+      }
+      if (password !== confirmPassword) {
+        setErrorMessage(isKn ? 'ಪಾಸ್‌ವರ್ಡ್‌ಗಳು ಹೊಂದಿಕೆಯಾಗುತ್ತಿಲ್ಲ.' : 'Passwords do not match.');
+        return;
+      }
+    }
+
     setSubmitting(true);
     try {
+      if (mode === 'password') {
+        await apiRequest('/api/v1/auth/password/register', passwordRegisterResponseSchema, {
+          method: 'POST',
+          body: {
+            email: email.trim(),
+            password,
+            displayName: displayName.trim(),
+            preferredLocale: locale,
+            highContrastPref: contrast === 'high',
+            ...(businessName.trim() ? { businessName: businessName.trim() } : {}),
+            ...(businessName.trim() && businessCity.trim()
+              ? { businessCity: businessCity.trim() }
+              : {}),
+          },
+        });
+        await refreshAuth();
+        void navigate('/app', { replace: true });
+        return;
+      }
+
       const optsRes = await apiRequest(
         '/api/v1/auth/register/options',
         webauthnOptionsResponseSchema,
@@ -91,7 +134,6 @@ export default function RegisterPage() {
             ...(businessName.trim() && businessCity.trim()
               ? { businessCity: businessCity.trim() }
               : {}),
-            ...(testerAccessCode.trim() ? { testerAccessCode: testerAccessCode.trim() } : {}),
           },
         },
       );
@@ -114,7 +156,7 @@ export default function RegisterPage() {
     } catch (err) {
       if (err instanceof Error && err.name === 'NotAllowedError') {
         setErrorMessage(
-          locale === 'kn'
+          isKn
             ? 'ಪಾಸ್‌ಕೀ ರಚನೆಯನ್ನು ರದ್ದುಗೊಳಿಸಲಾಗಿದೆ ಅಥವಾ ಸಾಧನವು ಬೆಂಬಲಿಸುವುದಿಲ್ಲ.'
             : 'Passkey creation was cancelled or not completed on this device.',
         );
@@ -136,9 +178,9 @@ export default function RegisterPage() {
   if (recoveryCodes) {
     return (
       <AuthPageShell
-        title={locale === 'kn' ? 'ರಿಕವರಿ ಕೋಡ್‌ಗಳನ್ನು ಸುರಕ್ಷಿತವಾಗಿ ಉಳಿಸಿ' : 'Save Your Recovery Codes'}
+        title={isKn ? 'ರಿಕವರಿ ಕೋಡ್‌ಗಳನ್ನು ಸುರಕ್ಷಿತವಾಗಿ ಉಳಿಸಿ' : 'Save Your Recovery Codes'}
         subtitle={
-          locale === 'kn'
+          isKn
             ? 'ನಿಮ್ಮ ಸಾಧನ ಕಳೆದುಹೋದರೆ ಖಾತೆಯನ್ನು ಮರುಪಡೆಯಲು ಈ 8 ಏಕ-ಬಳಕೆಯ ಕೋಡ್‌ಗಳನ್ನು ಒಮ್ಮೆ ಮಾತ್ರ ತೋರಿಸಲಾಗುತ್ತದೆ.'
             : 'These 8 single-use recovery codes are shown once. Store them offline to recover access if you lose your passkey device.'
         }
@@ -147,14 +189,14 @@ export default function RegisterPage() {
           <div className="flex items-start gap-3 rounded-[6px] border border-[#C68B3C] bg-[rgba(198,139,60,0.14)] p-4">
             <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-[#f0b65a]" aria-hidden="true" />
             <p className="text-sm leading-relaxed text-[#F1EDE6]">
-              {locale === 'kn'
+              {isKn
                 ? 'ಸರ್ವರ್‌ನಲ್ಲಿ ಮೂಲ ಕೋಡ್‌ಗಳನ್ನು ಸಂಗ್ರಹಿಸಲಾಗುವುದಿಲ್ಲ. ಪುಟವನ್ನು ಬಿಡುವ ಮೊದಲು ಇವುಗಳನ್ನು ನಕಲಿಸಿ ಅಥವಾ ಬರೆದಿಟ್ಟುಕೊಳ್ಳಿ.'
                 : 'Plaintext codes are never stored on the server. Copy or write them down before leaving this screen.'}
             </p>
           </div>
 
           <ul
-            aria-label={locale === 'kn' ? 'ರಿಕವರಿ ಕೋಡ್‌ಗಳು' : 'Recovery codes'}
+            aria-label={isKn ? 'ರಿಕವರಿ ಕೋಡ್‌ಗಳು' : 'Recovery codes'}
             className="grid grid-cols-1 gap-2.5 rounded-[6px] border border-[rgba(198,164,119,0.28)] bg-[#17181B] p-4 sm:grid-cols-2"
           >
             {recoveryCodes.map((code) => (
@@ -183,10 +225,10 @@ export default function RegisterPage() {
             }
           >
             {copiedCodes
-              ? locale === 'kn'
+              ? isKn
                 ? 'ಕೋಡ್‌ಗಳನ್ನು ನಕಲಿಸಲಾಗಿದೆ'
                 : 'Recovery codes copied'
-              : locale === 'kn'
+              : isKn
                 ? 'ಎಲ್ಲಾ ಕೋಡ್‌ಗಳನ್ನು ನಕಲಿಸಿ'
                 : 'Copy all recovery codes'}
           </Button>
@@ -199,7 +241,7 @@ export default function RegisterPage() {
               className="h-5 w-5 accent-[#C6A477]"
             />
             <span>
-              {locale === 'kn'
+              {isKn
                 ? 'ನಾನು ಈ 8 ರಿಕವರಿ ಕೋಡ್‌ಗಳನ್ನು ಸುರಕ್ಷಿತ ಸ್ಥಳದಲ್ಲಿ ಉಳಿಸಿದ್ದೇನೆ.'
                 : 'I have saved these 8 recovery codes in a safe place.'}
             </span>
@@ -223,15 +265,16 @@ export default function RegisterPage() {
 
   return (
     <AuthPageShell
-      title={t.auth.register}
+      purpose="register"
+      title={isKn ? 'ನಿಮ್ಮ ವ್ಯವಹಾರ. ಇನ್ನಷ್ಟು ಸುಸಂಬದ್ಧ.' : 'Your business. Better connected.'}
       subtitle={
-        locale === 'kn'
-          ? 'ಗುತ್ತಿಗೆದಾರರ ಖಾತೆ ಮತ್ತು ವ್ಯವಹಾರ ಕಾರ್ಯಕ್ಷೇತ್ರವನ್ನು ಪಾಸ್‌ಕೀ ಭದ್ರತೆಯೊಂದಿಗೆ ಪ್ರಾರಂಭಿಸಿ.'
-          : 'Create your contractor account and workspace protected by a device passkey.'
+        isKn
+          ? 'ನಿಮ್ಮ ಯೋಜನೆಗಳು, ಜನರು ಮತ್ತು ಕಾರ್ಯಾಚರಣೆಗಳನ್ನು ಒಂದೇ ಕಡೆ ತರಲು ಗಹಾರಿಯೆಲ್ ಖಾತೆ ತೆರೆಯಿರಿ.'
+          : 'Create your Gahariel account to bring your projects, people, and operations together.'
       }
       footer={
         <p>
-          {locale === 'kn' ? 'ಈಗಾಗಲೇ ಖಾತೆ ಇದೆಯೇ?' : 'Already have an account?'}{' '}
+          {isKn ? 'ಈಗಾಗಲೇ ಖಾತೆ ಇದೆಯೇ?' : 'Already have an account?'}{' '}
           <Link to="/login" className="text-[#C6A477] underline-offset-4 hover:underline">
             {t.auth.signIn}
           </Link>
@@ -241,7 +284,7 @@ export default function RegisterPage() {
       {registrationMode === 'disabled' ? (
         <div className="space-y-4 rounded-[6px] border border-[#B54B4B] bg-[rgba(181,75,75,0.16)] p-4 text-sm text-[#F1EDE6]">
           <p>
-            {locale === 'kn'
+            {isKn
               ? 'ಪ್ರಸ್ತುತ ಸಾರ್ವಜನಿಕ ನೋಂದಣಿಯನ್ನು ನಿಷ್ಕ್ರಿಯಗೊಳಿಸಲಾಗಿದೆ. ದಯವಿಟ್ಟು ಆಹ್ವಾನ ಲಿಂಕ್ ಬಳಸಿ ಸೇರಿ.'
               : 'Public registration is currently disabled. Please join using a workspace invitation link.'}
           </p>
@@ -251,16 +294,57 @@ export default function RegisterPage() {
         </div>
       ) : (
         <form onSubmit={(e) => void handleRegister(e)} className="space-y-4" noValidate>
+          <div
+            role="tablist"
+            aria-label={isKn ? 'ನೋಂದಣಿ ವಿಧಾನ' : 'Choose sign-up method'}
+            className="grid grid-cols-2 gap-2"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === 'password'}
+              onClick={() => {
+                setMode('password');
+                setErrorMessage(null);
+              }}
+              className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-[6px] border px-2.5 py-2 text-xs font-semibold transition-colors ${
+                mode === 'password'
+                  ? 'border-[#C6A477] bg-[#C6A477] text-[#101113]'
+                  : 'border-[rgba(241,237,230,0.16)] bg-[#17181B] text-[#F1EDE6] hover:border-[rgba(198,164,119,0.5)]'
+              }`}
+            >
+              <Mail className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{isKn ? 'ಇಮೇಲ್ & ಪಾಸ್‌ವರ್ಡ್' : 'Email & Password'}</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === 'passkey'}
+              onClick={() => {
+                setMode('passkey');
+                setErrorMessage(null);
+              }}
+              className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-[6px] border px-2.5 py-2 text-xs font-semibold transition-colors ${
+                mode === 'passkey'
+                  ? 'border-[#C6A477] bg-[#C6A477] text-[#101113]'
+                  : 'border-[rgba(241,237,230,0.16)] bg-[#17181B] text-[#F1EDE6] hover:border-[rgba(198,164,119,0.5)]'
+              }`}
+            >
+              <KeyRound className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{isKn ? 'ಪಾಸ್‌ಕೀ' : 'Passkey'}</span>
+            </button>
+          </div>
+
           <InputField
-            label={locale === 'kn' ? 'ಪೂರ್ಣ ಹೆಸರು' : 'Full name'}
-            placeholder={locale === 'kn' ? 'ರಮೇಶ್ ಗೌಡ' : 'Ramesh Gowda'}
+            label={isKn ? 'ಪೂರ್ಣ ಹೆಸರು' : 'Full name'}
+            placeholder={isKn ? 'ರಮೇಶ್ ಗೌಡ' : 'Ramesh Gowda'}
             value={displayName}
             onChange={(e) => setDisplayName(e.target.value)}
             required
           />
 
           <InputField
-            label={locale === 'kn' ? 'ಇಮೇಲ್ ವಿಳಾಸ' : 'Email address'}
+            label={isKn ? 'ಇಮೇಲ್ ವಿಳಾಸ' : 'Email address'}
             type="email"
             autoComplete="email"
             placeholder="ramesh@example.com"
@@ -269,34 +353,64 @@ export default function RegisterPage() {
             required
           />
 
+          {mode === 'password' ? (
+            <>
+              <div className="relative">
+                <InputField
+                  label={isKn ? 'ಪಾಸ್‌ವರ್ಡ್' : 'Password'}
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete="new-password"
+                  placeholder={isKn ? 'ಕನಿಷ್ಠ 8 ಅಕ್ಷರಗಳು' : 'At least 8 characters'}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                />
+                <button
+                  type="button"
+                  aria-label={
+                    showPassword
+                      ? isKn
+                        ? 'ಪಾಸ್‌ವರ್ಡ್ ಮರೆಮಾಡಿ'
+                        : 'Hide password'
+                      : isKn
+                        ? 'ಪಾಸ್‌ವರ್ಡ್ ತೋರಿಸಿ'
+                        : 'Show password'
+                  }
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  className="absolute right-2 top-[34px] flex h-10 w-10 items-center justify-center rounded-[6px] text-[#b9babd] hover:text-[#F1EDE6]"
+                >
+                  {showPassword ? (
+                    <EyeOff className="h-4 w-4" aria-hidden="true" />
+                  ) : (
+                    <Eye className="h-4 w-4" aria-hidden="true" />
+                  )}
+                </button>
+              </div>
+              <InputField
+                label={isKn ? 'ಪಾಸ್‌ವರ್ಡ್ ದೃಢೀಕರಿಸಿ' : 'Confirm password'}
+                type={showPassword ? 'text' : 'password'}
+                autoComplete="new-password"
+                placeholder={isKn ? 'ಮತ್ತೆ ನಮೂದಿಸಿ' : 'Re-enter password'}
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                required
+              />
+            </>
+          ) : null}
+
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <InputField
-              label={locale === 'kn' ? 'ನಿರ್ಮಾಣ ಸಂಸ್ಥೆಯ ಹೆಸರು (ಐಚ್ಛಿಕ)' : 'Business name (optional)'}
-              placeholder={locale === 'kn' ? 'ಶ್ರೀ ನಿಲಯ ಕನ್‌ಸ್ಟ್ರಕ್ಷನ್ಸ್' : 'Sri Nilaya Constructions'}
+              label={isKn ? 'ನಿರ್ಮಾಣ ಸಂಸ್ಥೆಯ ಹೆಸರು (ಐಚ್ಛಿಕ)' : 'Business name (optional)'}
+              placeholder={isKn ? 'ಶ್ರೀ ನಿಲಯ ಕನ್‌ಸ್ಟ್ರಕ್ಷನ್ಸ್' : 'Sri Nilaya Constructions'}
               value={businessName}
               onChange={(e) => setBusinessName(e.target.value)}
             />
             <InputField
-              label={locale === 'kn' ? 'ನಗರ' : 'City'}
+              label={isKn ? 'ನಗರ' : 'City'}
               value={businessCity}
               onChange={(e) => setBusinessCity(e.target.value)}
             />
           </div>
-
-          {registrationMode === 'restricted' ? (
-            <InputField
-              label={locale === 'kn' ? 'ಪ್ರೈವೇಟ್ ಪ್ರವೇಶ ಕೋಡ್' : 'Private staging access code'}
-              type="password"
-              helperText={
-                locale === 'kn'
-                  ? 'ಖಾಸಗಿ ಪರೀಕ್ಷಾ ಪರಿಸರದಲ್ಲಿ ಹೊಸ ಸಂಸ್ಥೆ ರಚಿಸಲು ಪ್ರವೇಶ ಕೋಡ್ ಅಗತ್ಯವಿದೆ.'
-                  : 'Required during restricted private staging before joining without an invite.'
-              }
-              value={testerAccessCode}
-              onChange={(e) => setTesterAccessCode(e.target.value)}
-              required
-            />
-          ) : null}
 
           {errorMessage ? (
             <div
@@ -313,9 +427,21 @@ export default function RegisterPage() {
             className="w-full"
             loading={submitting}
             disabled={!isOnline}
-            leftIcon={<KeyRound className="h-5 w-5" aria-hidden="true" />}
+            leftIcon={
+              mode === 'password' ? (
+                <Lock className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <KeyRound className="h-5 w-5" aria-hidden="true" />
+              )
+            }
           >
-            {locale === 'kn' ? 'ಪಾಸ್‌ಕೀ ರಚಿಸಿ ಮತ್ತು ಖಾತೆ ತೆರೆಯಿರಿ' : 'Create Account & Enroll Passkey'}
+            {mode === 'password'
+              ? isKn
+                ? 'ಖಾತೆ ತೆರೆಯಿರಿ'
+                : 'Create Account'
+              : isKn
+                ? 'ಪಾಸ್‌ಕೀ ರಚಿಸಿ ಮತ್ತು ಖಾತೆ ತೆರೆಯಿರಿ'
+                : 'Create Account & Enroll Passkey'}
           </Button>
         </form>
       )}

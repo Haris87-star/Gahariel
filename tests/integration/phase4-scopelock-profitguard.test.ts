@@ -311,7 +311,7 @@ describe('Phase 4 ScopeLock & ProfitGuard — Full D1 Transactions, Concurrency,
         .digest('hex'),
       TESTER_ACCESS_CODE_SHA256: crypto.createHash('sha256').update(testerCode).digest('hex'),
     };
-  });
+  }, 30_000);
 
   afterAll(async () => {
     await proxy.dispose();

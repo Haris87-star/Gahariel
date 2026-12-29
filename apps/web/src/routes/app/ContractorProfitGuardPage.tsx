@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router';
-import { AlertTriangle, ArrowLeft, Layers, Plus, ShieldCheck } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Plus, ShieldCheck } from 'lucide-react';
 import {
   Button,
   DataTable,
@@ -15,6 +15,7 @@ import {
 } from '@gahariel/ui';
 import { z } from 'zod';
 import { localizeApiError, localizeApiErrorToast } from '../../i18n/errorMessages.js';
+import { ContextualPageHeader } from '../../components/ReferenceBDossier.js';
 import { humanizeStatus } from '../../i18n/statusLabels.js';
 import { apiRequest } from '../../lib/apiClient.js';
 import { EXPENSE_CATEGORIES, parsePercentToBps, parseRupeesToPaise } from '../../lib/moneyInput.js';
@@ -375,12 +376,16 @@ export default function ContractorProfitGuardPage() {
             />
           ) : (
             <>
-              <div className="border-b border-[rgba(198,164,119,0.22)] pb-4">
-                <p className="font-mono text-xs font-semibold text-[#C6A477]">{m.projectCode}</p>
-                <h1 className="mt-1 font-editorial text-3xl font-semibold text-[#F1EDE6]">
-                  {m.projectName} · {locale === 'kn' ? 'ಪ್ರಾಫಿಟ್‌ಗಾರ್ಡ್ ವಿಶ್ಲೇಷಣೆ' : 'ProfitGuard Forecast'}
-                </h1>
-              </div>
+              <ContextualPageHeader
+                eyebrow={m.projectCode}
+                title={`${m.projectName} · ${locale === 'kn' ? 'ಪ್ರಾಫಿಟ್‌ಗಾರ್ಡ್ ವಿಶ್ಲೇಷಣೆ' : 'ProfitGuard Forecast'}`}
+                subtitle={
+                  locale === 'kn'
+                    ? 'ಅಂದಾಜು, ಒಪ್ಪಂದ, ಖರ್ಚು ಮತ್ತು ನಗದು ಚಲನೆಯ ಪ್ರತ್ಯೇಕ ವಿಶ್ಲೇಷಣೆ.'
+                    : 'Separated tracking of estimates, committed POs, actual expenses, and margin health.'
+                }
+                variant="ledger"
+              />
 
               {/* Risk Warnings Panel */}
               {m.warnings.length === 0 ? (
@@ -825,35 +830,38 @@ export default function ContractorProfitGuardPage() {
     <AuthenticatedShell roleLabel={t.shells.roles.contractor} navItems={navItems}>
       <div className="space-y-6">
         <ContractorSubNav locale={locale} />
-        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[rgba(198,164,119,0.2)] pb-4">
-          <div>
-            <p className="text-xs font-semibold tracking-wider text-[#C6A477] uppercase">
-              {locale === 'kn'
-                ? 'ಪ್ರಾಫಿಟ್‌ಗಾರ್ಡ್ · ನೇರ ಲಾಭ ಮತ್ತು ವೆಚ್ಚ ಬುದ್ಧಿಮತ್ತೆ'
-                : 'ProfitGuard · Financial Intelligence & Risk Warnings'}
-            </p>
-            <h1 className="mt-1 font-editorial text-3xl font-semibold text-[#F1EDE6]">
-              {locale === 'kn' ? 'ಸೈಟ್‌ಗಳ ಲಾಭ ಮತ್ತು ವೆಚ್ಚ ನೋಟ' : 'Portfolio Profit & Margin Control'}
-            </h1>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Link
-              to="/app/contractor/accounts"
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] border border-[#C6A477] bg-[#C6A477] px-4 py-2 text-sm font-semibold text-[#101113]"
-            >
-              <span>
-                {locale === 'kn' ? 'ಶನಿವಾರ ಲೆಕ್ಕ ಮತ್ತು ಸಪ್ಲೈಯರ್' : 'Saturday Accounts & Suppliers'}
-              </span>
-            </Link>
-            <Link
-              to="/app/contractor/scopelock"
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] border border-[rgba(198,164,119,0.45)] bg-[#17181B] px-4 py-2 text-sm font-semibold text-[#F1EDE6] hover:border-[#C6A477]"
-            >
-              <Layers className="h-4 w-4 text-[#C6A477]" aria-hidden="true" />
-              <span>{locale === 'kn' ? 'ಸ್ಕೋಪ್‌ಲಾಕ್ ತೆರೆಯಿರಿ' : 'Open ScopeLock'}</span>
-            </Link>
-          </div>
-        </div>
+        <ContextualPageHeader
+          eyebrow={
+            locale === 'kn'
+              ? 'ಪ್ರಾಫಿಟ್‌ಗಾರ್ಡ್ · ನೇರ ಲಾಭ ಮತ್ತು ವೆಚ್ಚ ಬುದ್ಧಿಮತ್ತೆ'
+              : 'ProfitGuard · Financial Intelligence & Risk Warnings'
+          }
+          title={locale === 'kn' ? 'ಸೈಟ್‌ಗಳ ಲಾಭ ಮತ್ತು ವೆಚ್ಚ ನೋಟ' : 'Portfolio Profit & Margin Control'}
+          subtitle={
+            locale === 'kn'
+              ? 'ಪ್ರತಿ ಸೈಟ್‌ನ ಬಜೆಟ್, ವೆಚ್ಚ ಮತ್ತು ನಗದು ಅಪಾಯಗಳ ನೇರ ಮೇಲ್ವಿಚಾರಣೆ.'
+              : 'Monitor site-by-site cost separation, margin risks, and cashflow alerts.'
+          }
+          variant="ledger"
+          actions={
+            <div className="flex flex-wrap gap-2">
+              <Link
+                to="/app/contractor/accounts"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] border border-[#C6A477] bg-[#C6A477] px-4 py-2 text-sm font-semibold text-[#101113]"
+              >
+                <span>
+                  {locale === 'kn' ? 'ಶನಿವಾರ ಲೆಕ್ಕ ಮತ್ತು ಸಪ್ಲೈಯರ್' : 'Saturday Accounts & Suppliers'}
+                </span>
+              </Link>
+              <Link
+                to="/app/contractor/scopelock"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] border border-[rgba(198,164,119,0.45)] bg-[#101113]/85 px-4 py-2 text-sm font-semibold text-[#F1EDE6] hover:border-[#C6A477]"
+              >
+                <span>{locale === 'kn' ? 'ಸ್ಕೋಪ್‌ಲಾಕ್ ಬದಲಾವಣೆಗಳು' : 'ScopeLock Changes'}</span>
+              </Link>
+            </div>
+          }
+        />
 
         {loading ? (
           <LoadingState label={t.statusPage.loadingLabel} />

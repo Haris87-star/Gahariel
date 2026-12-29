@@ -203,3 +203,22 @@ body {
 .nn-hero-enter {
   animation: nnHeroEnter 280ms var(--nn-ease-architectural) both;
 }
+
+@keyframes nnCinematicDrift {
+  0% {
+    transform: scale(1);
+  }
+  100% {
+    transform: scale(1.028);
+  }
+}
+
+.nn-cinematic-drift {
+  animation: nnCinematicDrift 18s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+[data-contrast='high'] .nn-cinematic-drift {
+  animation: none;
+  transform: none;
+}

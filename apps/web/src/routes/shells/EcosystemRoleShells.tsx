@@ -213,7 +213,7 @@ export function PlatformAdminShell() {
       icon: <Activity className="h-5 w-5" />,
       end: true,
     },
-    { to: '/system-status', label: t.nav.systemStatus, icon: <ShieldAlert className="h-5 w-5" /> },
+    { to: '/app/admin/system-status', label: t.nav.systemStatus, icon: <ShieldAlert className="h-5 w-5" /> },
   ];
 
   return (

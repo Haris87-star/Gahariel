@@ -4,6 +4,7 @@ import { Calendar, Check, Plus, Volume2, Wallet } from 'lucide-react';
 import { Button, MoneyAmount } from '@gahariel/ui';
 import { z } from 'zod';
 import { OfflineOutboxPanel } from '../../components/OfflineOutboxPanel.js';
+import { ContextualPageHeader } from '../../components/ReferenceBDossier.js';
 import { localizeApiErrorToast } from '../../i18n/errorMessages.js';
 import { apiRequest } from '../../lib/apiClient.js';
 import { parseRupeesToPaise, todayIsoIst } from '../../lib/moneyInput.js';
@@ -482,23 +483,30 @@ export function SaturdayAccountsPage() {
   };
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6 px-4 py-6 pb-28 text-[#F1EDE6]">
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[#34363B] pb-4">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#C6A477]">
-            {isKn ? 'ಹಣ ಮತ್ತು ಸಪ್ಲೈಯರ್ ಲೆಕ್ಕ' : 'Money & Supplier Ledger'}
-          </p>
-          <h1 className="text-2xl font-bold text-[#F1EDE6]">
-            {isKn ? 'ಶನಿವಾರ ವ್ಯಾಪಾರ ಲೆಕ್ಕಗಳು' : 'Saturday Business Accounts'}
-          </h1>
-        </div>
-        <Link
-          to="/app/contractor/profitguard"
-          className="inline-flex min-h-[48px] items-center rounded-md border border-[#34363B] bg-[#242528] px-4 text-sm font-semibold text-[#F1EDE6]"
-        >
-          {isKn ? '← ಹಣ-ಲಾಭ ವಿಭಾಗ' : '← Money & Profit'}
-        </Link>
-      </header>
+    <div className="relative min-h-screen bg-[#101113] text-[#F1EDE6]">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-0 bg-[radial-gradient(ellipse_75%_45%_at_80%_0%,rgba(198,164,119,0.14)_0%,transparent_60%),radial-gradient(ellipse_65%_55%_at_10%_95%,rgba(44,46,52,0.72)_0%,transparent_65%),linear-gradient(180deg,#101113_0%,#141519_50%,#101113_100%)]"
+      />
+      <div className="relative z-10 mx-auto max-w-4xl space-y-6 px-4 py-6 pb-28">
+        <ContextualPageHeader
+          eyebrow={isKn ? 'ಹಣ ಮತ್ತು ಸಪ್ಲೈಯರ್ ಲೆಕ್ಕ' : 'Money & Supplier Ledger'}
+          title={isKn ? 'ಶನಿವಾರ ವ್ಯಾಪಾರ ಲೆಕ್ಕಗಳು' : 'Saturday Business Accounts'}
+          subtitle={
+            isKn
+              ? 'ವಾರದ ಕಾರ್ಮಿಕರ ಪಾವತಿ, ಸಪ್ಲೈಯರ್ ಬಿಲ್ ಮತ್ತು ನಗದು ಸಾರಾಂಶ.'
+              : 'Weekly crew settlements, supplier ledgers, and exact paise cash summaries.'
+          }
+          variant="ledger"
+          actions={
+            <Link
+              to="/app/contractor/profitguard"
+              className="inline-flex min-h-[44px] items-center rounded-md border border-[rgba(198,164,119,0.34)] bg-[#101113]/85 px-4 text-sm font-semibold text-[#F1EDE6] hover:border-[#C6A477]"
+            >
+              {isKn ? '← ಹಣ-ಲಾಭ ವಿಭಾಗ' : '← Money & Profit'}
+            </Link>
+          }
+        />
 
       {/* Three Prominent Simplicity-First Saturday Actions */}
       <section className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -990,6 +998,7 @@ export function SaturdayAccountsPage() {
       </section>
 
       <OfflineOutboxPanel refreshTrigger={outboxRefresh} onSynced={() => void refreshData()} />
+      </div>
     </div>
   );
 }

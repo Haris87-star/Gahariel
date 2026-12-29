@@ -829,7 +829,7 @@ export function ContractorStudioBidsPanel({
                         <h4 className="font-editorial text-2xl font-bold text-[#101113]">
                           {selectedBid.competitiveQuote.templateSnapshot?.businessDisplayName ??
                             selectedBid.business?.name ??
-                            'Nirmaan Builder'}
+                            'Gahariel Builder'}
                         </h4>
                         {selectedBid.competitiveQuote.templateSnapshot?.headerTaglineEn ? (
                           <p className="text-xs text-[#242528]">

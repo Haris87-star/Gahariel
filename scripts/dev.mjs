@@ -1,50 +1,97 @@
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const isWindows = process.platform === 'win32';
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const WORKER_SCRIPT = path.join(__dirname, 'local-worker.mjs');
+const IS_WINDOWS = process.platform === 'win32';
+const forwardArgs = process.argv.slice(2);
 
-/**
- * Starts local API (Wrangler dev on :8787) and Web (Vite dev on :5173) concurrently
- * without relying on POSIX-only shell operators so Windows PowerShell runs cleanly.
- */
-function startService(name, filter) {
-  const child = isWindows
-    ? spawn('cmd.exe', ['/d', '/s', '/c', `pnpm --filter ${filter} dev`], {
-        stdio: 'inherit',
-        env: process.env,
-      })
-    : spawn('pnpm', ['--filter', filter, 'dev'], {
-        stdio: 'inherit',
-        env: process.env,
-      });
-
-  child.on('exit', (code, signal) => {
-    if (signal !== 'SIGINT' && signal !== 'SIGTERM' && code && code !== 0) {
-      console.error(`[dev] ${name} exited with code ${code}`);
-    }
+function runWorker(args) {
+  return spawnSync(process.execPath, [WORKER_SCRIPT, ...args], {
+    stdio: 'pipe',
+    encoding: 'utf8',
+    windowsHide: true,
   });
-
-  return child;
 }
 
-console.log('[dev] Starting Gahariel local stack:');
-console.log('[dev]   API -> http://127.0.0.1:8787/api/v1/health');
-console.log('[dev]   Web -> http://127.0.0.1:5173');
+function stopTree(pid) {
+  if (!pid) return;
+  if (IS_WINDOWS) {
+    spawnSync('taskkill', ['/PID', String(pid), '/T', '/F'], {
+      stdio: 'ignore',
+      windowsHide: true,
+    });
+  } else {
+    try {
+      process.kill(pid, 'SIGTERM');
+    } catch {
+      // Already exited.
+    }
+  }
+}
 
-const apiProc = startService('api', '@gahariel/api');
-const webProc = startService('web', '@gahariel/web');
+console.log('[dev] Ensuring Gahariel local Worker is running ...');
+const startRes = runWorker(['start', '--json', ...forwardArgs]);
+if (startRes.status !== 0) {
+  if (startRes.stdout) console.log(startRes.stdout.trim());
+  if (startRes.stderr) console.error(startRes.stderr.trim());
+  process.exit(startRes.status || 1);
+}
+
+let workerInfo;
+try {
+  workerInfo = JSON.parse(startRes.stdout);
+} catch {
+  console.log(startRes.stdout);
+  workerInfo = { reused: true, port: 8787 };
+}
+const startedWorker = workerInfo.reused === false;
+
+console.log(
+  `[dev]   API -> http://127.0.0.1:${workerInfo.port}/api/v1/health (${startedWorker ? 'started' : 'reused existing'})`,
+);
+console.log('[dev]   Web -> http://localhost:5173');
+
+const webProc = IS_WINDOWS
+  ? spawn('cmd.exe', ['/d', '/s', '/c', 'pnpm --filter @gahariel/web dev'], {
+      stdio: 'inherit',
+      env: process.env,
+    })
+  : spawn('pnpm', ['--filter', '@gahariel/web', 'dev'], {
+      stdio: 'inherit',
+      env: process.env,
+    });
 
 let shuttingDown = false;
 function shutdown(signal) {
   if (shuttingDown) return;
   shuttingDown = true;
-  console.log(`\n[dev] Received ${signal}, stopping local services...`);
-  for (const proc of [webProc, apiProc]) {
-    if (proc && !proc.killed) {
-      proc.kill('SIGTERM');
-    }
+  console.log(
+    `\n[dev] Received ${signal}, stopping Vite${startedWorker ? ' and local Worker' : ''}...`,
+  );
+  if (webProc?.pid) {
+    stopTree(webProc.pid);
   }
-  setTimeout(() => process.exit(0), 400);
+  if (startedWorker) {
+    const stopArgs = ['stop', '--port', String(workerInfo.port)];
+    if (workerInfo.persistDir) {
+      stopArgs.push('--persist-to', workerInfo.persistDir);
+    }
+    const stopRes = runWorker(stopArgs);
+    if (stopRes.stdout) console.log(stopRes.stdout.trim());
+    if (stopRes.stderr) console.error(stopRes.stderr.trim());
+  }
+  setTimeout(() => process.exit(0), 250);
 }
+
+webProc.on('exit', (code) => {
+  if (!shuttingDown && code && code !== 0) {
+    console.error(`[dev] web exited with code ${code}`);
+    shutdown('EXIT');
+  }
+});
 
 process.on('SIGINT', () => shutdown('SIGINT'));
 process.on('SIGTERM', () => shutdown('SIGTERM'));

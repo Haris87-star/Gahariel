@@ -176,6 +176,21 @@ export const requireAuth: MiddlewareHandler<AppEnv> = async (c, next) => {
   await next();
 };
 
+function isPrivateDevHost(hostname: string): boolean {
+  const lower = hostname.toLowerCase();
+  if (lower === 'localhost' || lower === '127.0.0.1' || lower === '::1' || lower === '[::1]') {
+    return true;
+  }
+  const m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(lower);
+  if (!m) return false;
+  const a = Number(m[1]);
+  const b = Number(m[2]);
+  if (a === 10) return true;
+  if (a === 192 && b === 168) return true;
+  if (a === 172 && b >= 16 && b <= 31) return true;
+  return false;
+}
+
 export const requireCsrf: MiddlewareHandler<AppEnv> = async (c, next) => {
   const method = c.req.method.toUpperCase();
   if (method === 'GET' || method === 'HEAD' || method === 'OPTIONS') {
@@ -185,30 +200,52 @@ export const requireCsrf: MiddlewareHandler<AppEnv> = async (c, next) => {
 
   const session = c.get('session');
   if (!session) {
-    throw new ApiHttpError(401, 'UNAUTHENTICATED', 'Authentication is required.');
+    throw new ApiHttpError(401, 'UNAUTHENTICATED', 'Authentication is required.', {
+      messageKn: 'ದಯವಿಟ್ಟು ಮೊದಲು ಲಾಗಿನ್ ಮಾಡಿ.',
+    });
   }
 
   const origin = c.req.header('origin');
   const expectedOrigin = c.env?.EXPECTED_ORIGIN ?? 'http://127.0.0.1:5173';
   const allowedOrigin = c.env?.ALLOWED_ORIGIN ?? expectedOrigin;
   const isHostedEnv = c.env?.APP_ENV === 'staging' || c.env?.APP_ENV === 'production';
+
+  let allowedLocalDevSameOrigin = false;
+  if (!isHostedEnv && origin) {
+    try {
+      const reqUrl = new URL(c.req.url);
+      if (origin === reqUrl.origin && isPrivateDevHost(reqUrl.hostname)) {
+        allowedLocalDevSameOrigin = true;
+      }
+    } catch {
+      allowedLocalDevSameOrigin = false;
+    }
+  }
+
   if (
     origin &&
     origin !== expectedOrigin &&
     origin !== allowedOrigin &&
+    !allowedLocalDevSameOrigin &&
     (isHostedEnv || origin !== 'http://localhost:5173')
   ) {
-    throw new ApiHttpError(403, 'CSRF_ORIGIN_MISMATCH', 'Cross-origin request rejected.');
+    throw new ApiHttpError(403, 'CSRF_ORIGIN_MISMATCH', 'Cross-origin request rejected.', {
+      messageKn: 'ಅನಧಿಕೃತ ಮೂಲದಿಂದ ಬಂದ ವಿನಂತಿಯನ್ನು ತಿರಸ್ಕರಿಸಲಾಗಿದೆ.',
+    });
   }
 
   const csrfToken = c.req.header('x-csrf-token');
   if (!csrfToken) {
-    throw new ApiHttpError(403, 'CSRF_TOKEN_MISSING', 'Missing CSRF protection token.');
+    throw new ApiHttpError(403, 'CSRF_TOKEN_MISSING', 'Missing CSRF protection token.', {
+      messageKn: 'ಭದ್ರತಾ ಟೋಕನ್ ಕಾಣುತ್ತಿಲ್ಲ. ದಯವಿಟ್ಟು ಪುಟವನ್ನು ಮರುಲೋಡ್ ಮಾಡಿ.',
+    });
   }
 
   const expectedCsrfToken = await sha256Hex(`${session.id}:${session.csrfSecretHash}`);
   if (!constantTimeEqual(csrfToken, expectedCsrfToken)) {
-    throw new ApiHttpError(403, 'CSRF_TOKEN_INVALID', 'Invalid CSRF protection token.');
+    throw new ApiHttpError(403, 'CSRF_TOKEN_INVALID', 'Invalid CSRF protection token.', {
+      messageKn: 'ಭದ್ರತಾ ಟೋಕನ್ ಅಮಾನ್ಯವಾಗಿದೆ. ದಯವಿಟ್ಟು ಮತ್ತೆ ಲಾಗಿನ್ ಮಾಡಿ.',
+    });
   }
 
   await next();
@@ -223,6 +260,7 @@ export const requireRecentAuth: MiddlewareHandler<AppEnv> = async (c, next) => {
   if (
     session.authMethod === 'recovery_code' ||
     session.authMethod === 'otp_sms' ||
+    session.authMethod === 'otp_whatsapp' ||
     session.authMethod === 'otp_email' ||
     Number.isNaN(recentMs) ||
     Date.now() - recentMs > RECENT_AUTH_MAX_AGE_SECONDS * 1000
@@ -242,7 +280,11 @@ export const requirePlatformAdmin: MiddlewareHandler<AppEnv> = async (c, next) =
   if (!user || !session) {
     throw new ApiHttpError(401, 'UNAUTHENTICATED', 'Authentication is required.');
   }
-  if (session.authMethod === 'otp_sms' || session.authMethod === 'otp_email') {
+  if (
+    session.authMethod === 'otp_sms' ||
+    session.authMethod === 'otp_whatsapp' ||
+    session.authMethod === 'otp_email'
+  ) {
     throw new ApiHttpError(
       403,
       'OTP_SESSION_NOT_PERMITTED',

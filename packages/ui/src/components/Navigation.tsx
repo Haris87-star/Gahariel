@@ -80,7 +80,7 @@ export function MobileBottomNav({
     <nav
       aria-label={navAriaLabel}
       data-testid="mobile-bottom-nav"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-[rgba(198,164,119,0.28)] bg-[#101113] pb-[env(safe-area-inset-bottom)] lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-[rgba(198,164,119,0.28)] bg-[#101113]/90 backdrop-blur-md pb-[env(safe-area-inset-bottom)] lg:hidden"
     >
       <ul className={`mx-auto grid max-w-lg ${colsClass} gap-1 px-2 py-1.5`}>
         {visibleItems.map((item) => (
@@ -134,18 +134,25 @@ export function AppShell({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   return (
-    <div className="flex min-h-screen bg-[#101113] text-[#F1EDE6]">
+    <div className="relative flex min-h-screen bg-[#101113] text-[#F1EDE6]">
+      {/* Persistent viewport-locked workspace atmosphere */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-0 bg-[radial-gradient(ellipse_75%_45%_at_80%_0%,rgba(198,164,119,0.14)_0%,transparent_60%),radial-gradient(ellipse_65%_55%_at_10%_95%,rgba(44,46,52,0.72)_0%,transparent_65%),linear-gradient(180deg,#101113_0%,#141519_50%,#101113_100%)]"
+      />
       <a href="#main-content" className="nn-skip-link">
         {skipToContentLabel}
       </a>
-      <DesktopSidebar
-        items={navItems}
-        roleLabel={roleLabel}
-        footerSlot={sidebarFooter}
-        navAriaLabel={navAriaLabel}
-      />
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 border-b border-[rgba(198,164,119,0.2)] bg-[#101113] pt-[env(safe-area-inset-top)]">
+      <div className="relative z-20 hidden lg:block">
+        <DesktopSidebar
+          items={navItems}
+          roleLabel={roleLabel}
+          footerSlot={sidebarFooter}
+          navAriaLabel={navAriaLabel}
+        />
+      </div>
+      <div className="relative z-10 flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-30 border-b border-[rgba(198,164,119,0.2)] bg-[#101113]/88 backdrop-blur-md pt-[env(safe-area-inset-top)]">
           <div className="flex min-h-[60px] items-center justify-between gap-2 px-3 py-2 sm:px-6">
             <div className="flex min-w-0 items-center gap-3">
               <NavLink to="/" className="shrink-0 rounded-[4px] lg:hidden">
@@ -199,9 +206,9 @@ export function AppShell({
         {/* Explicit bottom padding prevents fixed MobileBottomNav from obstructing scrollable content */}
         <main
           id="main-content"
-          className="flex-1 px-4 pt-6 pb-[calc(5.75rem+env(safe-area-inset-bottom))] sm:px-6 lg:pt-8 lg:pb-12"
+          className="relative flex-1 overflow-x-hidden px-4 pt-6 pb-[calc(5.75rem+env(safe-area-inset-bottom))] sm:px-6 lg:pt-8 lg:pb-12"
         >
-          <div className="mx-auto max-w-6xl">{children}</div>
+          <div className="relative z-10 mx-auto max-w-6xl">{children}</div>
         </main>
         <MobileBottomNav items={navItems} navAriaLabel={navAriaLabel} />
       </div>

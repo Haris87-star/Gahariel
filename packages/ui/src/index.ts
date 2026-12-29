@@ -54,3 +54,20 @@ export {
   LanguageSelector,
   VoiceControlButton,
 } from './components/AccessibilityControls.js';
+
+export { ArchitecturalHairline, ArchitecturalReveal } from './components/Motion.js';
+export type {
+  ArchitecturalHairlineProps,
+  ArchitecturalRevealProps,
+} from './components/Motion.js';
+
+export {
+  EcosystemNodeGraph,
+  FinancialFlowBar,
+  LifecycleTimeline,
+} from './components/ConstructionIntelligence.js';
+export type {
+  EcosystemNodeGraphProps,
+  FinancialFlowBarProps,
+  LifecycleTimelineProps,
+} from './components/ConstructionIntelligence.js';

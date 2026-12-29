@@ -1,20 +1,19 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Link, useParams } from 'react-router';
-import { CheckCircle2, Copy, Mail, MapPin, Phone, QrCode, Share2, ShieldCheck } from 'lucide-react';
+import { useParams } from 'react-router';
+import { CheckCircle2, Copy, Mail, MapPin, Phone, QrCode, Share2 } from 'lucide-react';
 import {
   Button,
   EmptyState,
   InputField,
-  LanguageSelector,
-  LoadingState,
-  GaharielWordmark,
   SelectField,
   StatusIndicator,
   SurfaceCard,
   useToast,
 } from '@gahariel/ui';
 import { z } from 'zod';
+import { SkeletonCard } from '../components/AppStateViews.js';
 import { ProfileQrCard } from '../components/ProfileQrCard.js';
+import { PublicFooter, PublicHeader } from '../components/PublicSiteChrome.js';
 import { localizeApiError, localizeApiErrorToast } from '../i18n/errorMessages.js';
 import { humanizeStatus } from '../i18n/statusLabels.js';
 import { apiRequest } from '../lib/apiClient.js';
@@ -65,7 +64,7 @@ const publicProfileResponseSchema = z.object({
 
 export default function PublicBusinessProfilePage() {
   const { tenantSlug = '' } = useParams();
-  const { locale, setLocale, t } = usePreferences();
+  const { locale } = usePreferences();
   const { pushToast } = useToast();
 
   const [loading, setLoading] = useState(true);
@@ -173,22 +172,14 @@ export default function PublicBusinessProfilePage() {
 
   return (
     <div className="min-h-screen bg-[#101113] text-[#F1EDE6]">
-      <header className="border-b border-[rgba(198,164,119,0.22)] bg-[#101113] pt-[env(safe-area-inset-top)]">
-        <div className="mx-auto flex min-h-[64px] max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <Link to="/" className="shrink-0">
-            <GaharielWordmark compact />
-          </Link>
-          <LanguageSelector
-            locale={locale}
-            onChange={setLocale}
-            label={t.meta.languageGroupLabel}
-          />
-        </div>
-      </header>
+      <PublicHeader />
 
-      <main id="main-content" className="mx-auto max-w-5xl space-y-10 px-4 py-10 sm:px-6">
+      <main id="main-content" className="nn-arch-grid mx-auto max-w-5xl space-y-10 px-4 py-10 sm:px-6">
         {loading ? (
-          <LoadingState label={t.statusPage.loadingLabel} />
+          <div className="space-y-6">
+            <SkeletonCard lines={3} />
+            <SkeletonCard lines={4} />
+          </div>
         ) : error || !profile ? (
           <EmptyState
             title={locale === 'kn' ? 'ವ್ಯಾಪಾರ ಪುಟ ಲಭ್ಯವಿಲ್ಲ' : 'Profile Not Published'}
@@ -507,17 +498,7 @@ export default function PublicBusinessProfilePage() {
         )}
       </main>
 
-      <footer className="border-t border-[rgba(241,237,230,0.1)] py-8">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 text-xs text-[#929395] sm:px-6">
-          <span className="inline-flex items-center gap-1.5">
-            <ShieldCheck className="h-4 w-4 text-[#C6A477]" aria-hidden="true" />
-            {locale === 'kn' ? 'ಗಹಾರಿಯೆಲ್ ಲೀಡ್‌ಕನೆಕ್ಟ್ ವ್ಯಾಪಾರ ಪುಟ' : 'Published via Gahariel LeadConnect'}
-          </span>
-          <Link to="/about" className="text-[#C6A477] hover:underline">
-            {locale === 'kn' ? 'ಗಹಾರಿಯೆಲ್ ಬಗ್ಗೆ' : 'About Gahariel'}
-          </Link>
-        </div>
-      </footer>
+      <PublicFooter showMissionBand={false} />
     </div>
   );
 }

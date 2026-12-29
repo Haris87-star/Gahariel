@@ -1,0 +1,498 @@
+// @vitest-environment node
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { getPlatformProxy, unstable_splitSqlQuery, type PlatformProxy } from 'wrangler';
+import { createApp } from '../../apps/api/src/app.js';
+import { sha256Hex } from '../../apps/api/src/lib/crypto.js';
+import { BREVO_SMTP_EMAIL_API_URL } from '../../apps/api/src/lib/email-brevo.js';
+import { readIsolatedTestRecoveryOtpForTestOnly } from '../../apps/api/src/routes/password-auth.js';
+import type { ApiBindings } from '../../apps/api/src/types.js';
+
+const ORIGIN = 'https://gahariel.gahariel-api.workers.dev';
+const PILOT_CODE = 'pilot-code-test-2026';
+
+let tmpDir: string;
+let proxy: PlatformProxy<{ DB: D1Database }>;
+let db: D1Database;
+let pilotCodeHash: string;
+
+function makeEnv(overrides: Partial<ApiBindings> = {}): ApiBindings {
+  return {
+    DB: db,
+    APP_ENV: 'staging',
+    APP_VERSION: '0.13.2-password-auth',
+    ALLOWED_ORIGIN: ORIGIN,
+    EXPECTED_ORIGIN: ORIGIN,
+    RP_ID: 'gahariel.gahariel-api.workers.dev',
+    RP_NAME: 'Gahariel',
+    REGISTRATION_MODE: 'restricted',
+    TESTER_ACCESS_CODE_SHA256: pilotCodeHash,
+    ...overrides,
+  };
+}
+
+describe('Email + Password Authentication & Email OTP Recovery', () => {
+  beforeAll(async () => {
+    pilotCodeHash = await sha256Hex(PILOT_CODE);
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gahariel-pw-auth-'));
+    proxy = await getPlatformProxy<{ DB: D1Database }>({
+      configPath: path.resolve('apps/api/wrangler.toml'),
+      persist: { path: tmpDir },
+    });
+    db = proxy.env.DB;
+
+    const migDir = path.resolve('db/migrations');
+    const migFiles = fs
+      .readdirSync(migDir)
+      .filter((f) => f.endsWith('.sql'))
+      .sort();
+    for (const file of migFiles) {
+      const sql = fs.readFileSync(path.join(migDir, file), 'utf8');
+      const statements = unstable_splitSqlQuery(sql)
+        .map((s) => s.trim())
+        .filter((s) => s.length > 0);
+      if (statements.length > 0) {
+        await db.batch(statements.map((s) => db.prepare(s)));
+      }
+    }
+  }, 30_000);
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  afterAll(async () => {
+    await proxy.dispose();
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  });
+
+  it('registers with Email + Password, enforces pilot code, logs in, rejects wrong password & unknown email identically, and leaks zero secrets', async () => {
+    const app = createApp();
+    const env = makeEnv();
+
+    // Missing pilot code rejected in restricted mode
+    const noCodeRes = await app.request(
+      `${ORIGIN}/api/v1/auth/password/register`,
+      {
+        method: 'POST',
+        headers: { Origin: ORIGIN, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: 'builder@example.com',
+          password: 'StrongPassword!2026',
+          displayName: 'Builder One',
+          businessName: 'Builder Co',
+        }),
+      },
+      env,
+    );
+    expect(noCodeRes.status).toBe(403);
+
+    // Valid registration
+    const regRes = await app.request(
+      `${ORIGIN}/api/v1/auth/password/register`,
+      {
+        method: 'POST',
+        headers: { Origin: ORIGIN, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: 'builder@example.com',
+          password: 'StrongPassword!2026',
+          displayName: 'Builder One',
+          businessName: 'Builder Co',
+          businessCity: 'Bengaluru',
+          testerAccessCode: PILOT_CODE,
+        }),
+      },
+      env,
+    );
+    expect(regRes.status).toBe(201);
+    const regText = await regRes.text();
+    expect(regText).not.toContain('StrongPassword!2026');
+    const regJson = JSON.parse(regText) as {
+      data: { userId: string; activeTenantId: string | null; csrfToken: string };
+    };
+    expect(regJson.data.activeTenantId).toBeTruthy();
+
+    // Newly registered user MUST be able to sign in with their own password
+    // immediately (even before separate email verification) — no lockout,
+    // and wrong password still returns generic 401 INVALID_CREDENTIALS.
+    const immediateLoginRes = await app.request(
+      `${ORIGIN}/api/v1/auth/password/login`,
+      {
+        method: 'POST',
+        headers: { Origin: ORIGIN, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: 'builder@example.com',
+          password: 'StrongPassword!2026',
+        }),
+      },
+      env,
+    );
+    expect(immediateLoginRes.status).toBe(200);
+
+    // Duplicate registration rejected
+    const dupRes = await app.request(
+      `${ORIGIN}/api/v1/auth/password/register`,
+      {
+        method: 'POST',
+        headers: { Origin: ORIGIN, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: 'builder@example.com',
+          password: 'AnotherStrongPassword!2026',
+          displayName: 'Builder Dup',
+          testerAccessCode: PILOT_CODE,
+        }),
+      },
+      env,
+    );
+    expect(dupRes.status).toBe(409);
+
+    // Correct password login
+    const loginRes = await app.request(
+      `${ORIGIN}/api/v1/auth/password/login`,
+      {
+        method: 'POST',
+        headers: { Origin: ORIGIN, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: 'builder@example.com',
+          password: 'StrongPassword!2026',
+        }),
+      },
+      env,
+    );
+    expect(loginRes.status).toBe(200);
+    const loginText = await loginRes.text();
+    expect(loginText).not.toContain('StrongPassword!2026');
+    const loginJson = JSON.parse(loginText) as {
+      data: { authenticated: boolean; csrfToken: string; activeTenantId: string | null };
+    };
+    expect(loginJson.data.authenticated).toBe(true);
+    expect(loginJson.data.activeTenantId).toBe(regJson.data.activeTenantId);
+    const cookie = (loginRes.headers.get('set-cookie') ?? '').split(';')[0]!;
+    expect(cookie).toContain('__Host-nn_session=');
+
+    // CSRF enforcement on authenticated mutation
+    const noCsrf = await app.request(
+      `${ORIGIN}/api/v1/auth/preferences`,
+      {
+        method: 'PATCH',
+        headers: { Origin: ORIGIN, Cookie: cookie, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ preferredLocale: 'en' }),
+      },
+      env,
+    );
+    expect(noCsrf.status).toBe(403);
+
+    const withCsrf = await app.request(
+      `${ORIGIN}/api/v1/auth/preferences`,
+      {
+        method: 'PATCH',
+        headers: {
+          Origin: ORIGIN,
+          Cookie: cookie,
+          'X-CSRF-Token': loginJson.data.csrfToken,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ preferredLocale: 'en' }),
+      },
+      env,
+    );
+    expect(withCsrf.status).toBe(200);
+
+    // Wrong password vs unknown email return identical generic 401 INVALID_CREDENTIALS
+    const wrongPwRes = await app.request(
+      `${ORIGIN}/api/v1/auth/password/login`,
+      {
+        method: 'POST',
+        headers: { Origin: ORIGIN, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: 'builder@example.com',
+          password: 'WrongPassword!123',
+        }),
+      },
+      env,
+    );
+    const unknownRes = await app.request(
+      `${ORIGIN}/api/v1/auth/password/login`,
+      {
+        method: 'POST',
+        headers: { Origin: ORIGIN, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: 'nobody@example.com',
+          password: 'WrongPassword!123',
+        }),
+      },
+      env,
+    );
+    expect(wrongPwRes.status).toBe(401);
+    expect(unknownRes.status).toBe(401);
+    const wrongJson = await wrongPwRes.json<{ error: { code: string; message: string } }>();
+    const unknownJson = await unknownRes.json<{ error: { code: string; message: string } }>();
+    expect(wrongJson.error.code).toBe('INVALID_CREDENTIALS');
+    expect(unknownJson.error.code).toBe('INVALID_CREDENTIALS');
+    expect(wrongJson.error.message).toBe(unknownJson.error.message);
+  });
+
+  it('enforces password reset via Email OTP, supports legacy password enrolment, revokes ALL prior sessions, and blocks OTP replay', async () => {
+    const app = createApp();
+    const env = makeEnv({
+      APP_ENV: 'test',
+      OTP_CHANNEL_MODE: 'isolated_test',
+      OTP_PEPPER_SECRET: 'test-only-otp-pepper-secret-0123456789',
+    });
+
+    const legacyEmail = 'legacy-pw-enrol@example.com';
+    const legacyUserId = 'usr_legacy_pw_enrol';
+    const tenantId = 'ten_legacy_pw_enrol';
+    const nowIso = new Date().toISOString();
+    await db
+      .prepare(
+        `INSERT INTO users (id, email, display_name, preferred_locale, high_contrast_pref, status, is_platform_admin, version, created_at, updated_at)
+         VALUES (?, ?, 'Legacy User', 'en', 0, 'active', 0, 1, ?, ?)`,
+      )
+      .bind(legacyUserId, legacyEmail, nowIso, nowIso)
+      .run();
+    await db
+      .prepare(
+        `INSERT INTO tenants (id, name, slug, status, owner_user_id, created_at, updated_at)
+         VALUES (?, 'Legacy Biz', 'legacy-biz', 'active', ?, ?, ?)`,
+      )
+      .bind(tenantId, legacyUserId, nowIso, nowIso)
+      .run();
+    await db
+      .prepare(
+        `INSERT INTO tenant_memberships (id, tenant_id, user_id, role_code, status, joined_at, updated_at)
+         VALUES ('tm_legacy_pw', ?, ?, 'contractor_owner', 'active', ?, ?)`,
+      )
+      .bind(tenantId, legacyUserId, nowIso, nowIso)
+      .run();
+
+    // Seed an existing active session that MUST be revoked on password reset/enrolment
+    const oldTokenRaw = 'old-session-raw-token-0123456789abcdef';
+    const oldTokenHash = await sha256Hex(oldTokenRaw);
+    await db
+      .prepare(
+        `INSERT INTO sessions (id, user_id, token_hash, csrf_secret_hash, active_tenant_id, auth_method, recent_auth_at, idle_expires_at, expires_at, created_at)
+         VALUES ('ses_old_to_revoke', ?, ?, 'csrf_old', ?, 'passkey', ?, ?, ?, ?)`,
+      )
+      .bind(
+        legacyUserId,
+        oldTokenHash,
+        tenantId,
+        nowIso,
+        new Date(Date.now() + 3600_000).toISOString(),
+        new Date(Date.now() + 86400_000).toISOString(),
+        nowIso,
+      )
+      .run();
+
+    // Request recovery OTP
+    const reqRes = await app.request(
+      `${ORIGIN}/api/v1/auth/password/reset/request`,
+      {
+        method: 'POST',
+        headers: { Origin: ORIGIN, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: legacyEmail }),
+      },
+      env,
+    );
+    expect(reqRes.status).toBe(202);
+    const reqJson = await reqRes.json<{ data: { challenge_id: string } }>();
+    const challengeId = reqJson.data.challenge_id;
+    const otpCode = readIsolatedTestRecoveryOtpForTestOnly(challengeId)!;
+    expect(otpCode).toMatch(/^\d{6}$/);
+
+    // Confirm recovery OTP & set new password
+    const confirmRes = await app.request(
+      `${ORIGIN}/api/v1/auth/password/reset/confirm`,
+      {
+        method: 'POST',
+        headers: { Origin: ORIGIN, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          challengeId,
+          code: otpCode,
+          newPassword: 'EnrolledPassword!2026',
+        }),
+      },
+      env,
+    );
+    expect(confirmRes.status).toBe(200);
+    const confirmText = await confirmRes.text();
+    expect(confirmText).not.toContain('EnrolledPassword!2026');
+    expect(confirmText).not.toContain(otpCode);
+    const confirmJson = JSON.parse(confirmText) as {
+      data: { authenticated: boolean; passwordSet: boolean; activeTenantId: string | null };
+    };
+    expect(confirmJson.data.authenticated).toBe(true);
+    expect(confirmJson.data.passwordSet).toBe(true);
+    expect(confirmJson.data.activeTenantId).toBe(tenantId);
+
+    // Prior session MUST be revoked
+    const oldSessionRow = await db
+      .prepare(`SELECT revoked_at FROM sessions WHERE id = 'ses_old_to_revoke'`)
+      .first<{ revoked_at: string | null }>();
+    expect(oldSessionRow?.revoked_at).not.toBeNull();
+
+    // OTP replay rejected
+    const replayRes = await app.request(
+      `${ORIGIN}/api/v1/auth/password/reset/confirm`,
+      {
+        method: 'POST',
+        headers: { Origin: ORIGIN, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          challengeId,
+          code: otpCode,
+          newPassword: 'ReplayPassword!2026',
+        }),
+      },
+      env,
+    );
+    expect(replayRes.status).toBe(401);
+
+    // Legacy user can now log in with the enrolled password
+    const pwLogin = await app.request(
+      `${ORIGIN}/api/v1/auth/password/login`,
+      {
+        method: 'POST',
+        headers: { Origin: ORIGIN, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: legacyEmail,
+          password: 'EnrolledPassword!2026',
+        }),
+      },
+      env,
+    );
+    expect(pwLogin.status).toBe(200);
+  });
+
+  it('rejects duplicate email ownership conflict on password reset with 409 ACCOUNT_CONFLICT and zero side effects', async () => {
+    const captured: string[] = [];
+    vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      if (url === BREVO_SMTP_EMAIL_API_URL) {
+        const rawBody = typeof init?.body === 'string' ? init.body : '{}';
+        const body = JSON.parse(rawBody) as { textContent?: string };
+        const match = /\b(\d{6})\b/.exec(body.textContent ?? '');
+        if (match?.[1]) captured.push(match[1]);
+        return Promise.resolve(
+          new Response(JSON.stringify({ messageId: '<msg-pw-conflict>' }), {
+            status: 201,
+            headers: { 'content-type': 'application/json' },
+          }),
+        );
+      }
+      return Promise.resolve(new Response('unexpected', { status: 500 }));
+    });
+
+    const app = createApp();
+    const env = makeEnv({
+      BREVO_API_KEY: 'xkeysib-test-only-placeholder-key-000000',
+      BREVO_SENDER_EMAIL: 'noreply@example.com',
+      OTP_PEPPER_SECRET: 'test-only-otp-pepper-secret-0123456789',
+    });
+
+    const sharedEmail = 'pw-conflict@example.com';
+    const nowIso = new Date().toISOString();
+    await db
+      .prepare(
+        `INSERT INTO users (id, email, display_name, preferred_locale, high_contrast_pref, status, is_platform_admin, version, created_at, updated_at)
+         VALUES ('usr_pw_conflict_a', ?, 'Conflict A', 'en', 0, 'active', 0, 1, ?, ?)`,
+      )
+      .bind(sharedEmail, nowIso, nowIso)
+      .run();
+    await db
+      .prepare(
+        `INSERT INTO users (id, email, display_name, preferred_locale, high_contrast_pref, status, is_platform_admin, version, created_at, updated_at)
+         VALUES ('usr_pw_conflict_b', 'other-pw-b@example.com', 'Conflict B', 'en', 0, 'active', 0, 1, ?, ?)`,
+      )
+      .bind(nowIso, nowIso)
+      .run();
+    await db
+      .prepare(
+        `INSERT INTO user_contacts (id, user_id, contact_type, contact_value, verified_at, verification_provenance, created_at, updated_at)
+         VALUES ('uct_pw_conflict_b', 'usr_pw_conflict_b', 'email', ?, ?, 'webauthn_registration', ?, ?)`,
+      )
+      .bind(sharedEmail, nowIso, nowIso, nowIso)
+      .run();
+
+    const reqRes = await app.request(
+      `${ORIGIN}/api/v1/auth/password/reset/request`,
+      {
+        method: 'POST',
+        headers: { Origin: ORIGIN, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: sharedEmail }),
+      },
+      env,
+    );
+    expect(reqRes.status).toBe(202);
+    const reqJson = await reqRes.json<{ data: { challenge_id: string } }>();
+
+    const confirmRes = await app.request(
+      `${ORIGIN}/api/v1/auth/password/reset/confirm`,
+      {
+        method: 'POST',
+        headers: { Origin: ORIGIN, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          challengeId: reqJson.data.challenge_id,
+          code: captured[0]!,
+          newPassword: 'ConflictPassword!2026',
+        }),
+      },
+      env,
+    );
+    expect(confirmRes.status).toBe(409);
+    expect(confirmRes.headers.get('set-cookie')).toBeNull();
+    const errJson = await confirmRes.json<{ error: { code: string } }>();
+    expect(errJson.error.code).toBe('ACCOUNT_CONFLICT');
+  });
+
+  it('enforces brute-force rate limiting on password login (429 RATE_LIMITED)', async () => {
+    const app = createApp();
+    const env = makeEnv();
+
+    let lastStatus = 0;
+    for (let i = 0; i < 6; i += 1) {
+      const res = await app.request(
+        `${ORIGIN}/api/v1/auth/password/login`,
+        {
+          method: 'POST',
+          headers: { Origin: ORIGIN, 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email: 'ratelimit-target@example.com',
+            password: 'WrongPassword!123',
+          }),
+        },
+        env,
+      );
+      lastStatus = res.status;
+    }
+    expect(lastStatus).toBe(429);
+  });
+
+  it('blocks normal login_email OTP in non-test environments with 403 OTP_LOGIN_DISABLED', async () => {
+    const app = createApp();
+    const env = makeEnv({
+      BREVO_API_KEY: 'xkeysib-test-only-placeholder-key-000000',
+      BREVO_SENDER_EMAIL: 'noreply@example.com',
+      OTP_PEPPER_SECRET: 'test-only-otp-pepper-secret-0123456789',
+    });
+
+    const res = await app.request(
+      `${ORIGIN}/api/v1/auth/otp/request`,
+      {
+        method: 'POST',
+        headers: { Origin: ORIGIN, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          channel: 'email',
+          destination: 'someone@example.com',
+          purpose: 'login_email',
+        }),
+      },
+      env,
+    );
+    expect(res.status).toBe(403);
+    const json = await res.json<{ error: { code: string } }>();
+    expect(json.error.code).toBe('OTP_LOGIN_DISABLED');
+  });
+});

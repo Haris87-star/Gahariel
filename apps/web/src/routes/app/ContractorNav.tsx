@@ -30,17 +30,17 @@ export function useContractorNavItems(locale: Locale): NavItem[] {
     },
     {
       to: '/app/contractor/customers',
-      label: locale === 'kn' ? 'ಗ್ರಾಹಕರು' : 'Clients & Leads',
+      label: locale === 'kn' ? 'ಗ್ರಾಹಕರು' : 'Clients',
       icon: <Users className="h-5 w-5" aria-hidden="true" />,
     },
     {
       to: '/app/contractor/profitguard',
-      label: locale === 'kn' ? 'ಹಣ-ಲಾಭ' : 'Money & Profit',
+      label: locale === 'kn' ? 'ಹಣ-ಲಾಭ' : 'Money',
       icon: <IndianRupee className="h-5 w-5" aria-hidden="true" />,
     },
     {
       to: '/app/contractor/simple',
-      label: locale === 'kn' ? 'ಸುಲಭ ಮೋಡ್' : 'Simple Mode',
+      label: locale === 'kn' ? 'ಸುಲಭ ಮೋಡ್' : 'Simple',
       icon: <Mic className="h-5 w-5" aria-hidden="true" />,
     },
   ];

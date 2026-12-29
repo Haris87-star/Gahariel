@@ -7,6 +7,7 @@ import {
   otpVerifySchema,
 } from '@gahariel/schemas';
 import { setSessionCookie } from '../lib/cookies.js';
+import { isBrevoEmailConfigured, sendBrevoOtpEmail } from '../lib/email-brevo.js';
 import { constantTimeEqual, randomTokenBase64Url, sha256Hex } from '../lib/crypto.js';
 import { ApiHttpError, buildAuditInsert, executeAtomicBatch, requireDb } from '../lib/d1.js';
 import { checkAndIncrementRateLimit, recordSecurityEvent } from '../lib/security-events.js';
@@ -54,8 +55,9 @@ async function computeOtpHmacHex(pepper: string, payload: string): Promise<strin
 }
 
 function resolveOtpPepper(c: Context<AppEnv>): string {
-  if (c.env?.OTP_PEPPER_SECRET && c.env.OTP_PEPPER_SECRET.length >= 16) {
-    return c.env.OTP_PEPPER_SECRET;
+  const configured = c.env?.OTP_PEPPER_SECRET?.trim() ?? '';
+  if (configured.length >= 16) {
+    return configured;
   }
   if (isIsolatedTestOtpAllowed(c)) {
     return 'isolated-test-only-otp-hmac-pepper-2026';
@@ -106,7 +108,10 @@ export function createPhase9IdentityOtpRoutes(): Hono<AppEnv> {
     c.header('Cache-Control', 'no-store, private');
     const db = requireDb(c.env?.DB);
 
-    if (!isIsolatedTestOtpAllowed(c)) {
+    const isolatedTest = isIsolatedTestOtpAllowed(c);
+    const brevoEmailEnabled = isBrevoEmailConfigured(c.env);
+
+    if (!isolatedTest && !brevoEmailEnabled) {
       await recordSecurityEvent(db, {
         eventType: 'DISABLED_OTP_REQUEST_ATTEMPT',
         severity: 'info',
@@ -116,18 +121,58 @@ export function createPhase9IdentityOtpRoutes(): Hono<AppEnv> {
       throw new ApiHttpError(
         503,
         'OTP_PROVIDER_DISABLED',
-        'Email and SMS OTP providers are disabled under the ₹0 closed-pilot policy. Use WebAuthn passkeys or recovery codes.',
+        'One-time verification codes (Email, Mobile SMS, WhatsApp) are not enabled yet in this environment. Please sign in with your passkey or recover your account.',
         {
-          messageKn: 'ಇಮೇಲ್ ಮತ್ತು SMS OTP ಸೇವೆಗಳು ಪ್ರಸ್ತುತ ನಿಷ್ಕ್ರಿಯಗೊಂಡಿವೆ. ದಯವಿಟ್ಟು ಪಾಸ್‌ಕೀ ಅಥವಾ ರಿಕವರಿ ಕೋಡ್ ಬಳಸಿ.',
+          messageKn:
+            'ಇಮೇಲ್, ಮೊಬೈಲ್ SMS ಮತ್ತು WhatsApp ಪರಿಶೀಲನಾ ಕೋಡ್‌ಗಳು ಈ ಪರಿಸರದಲ್ಲಿ ಇನ್ನೂ ಸಕ್ರಿಯಗೊಂಡಿಲ್ಲ. ದಯವಿಟ್ಟು ಪಾಸ್‌ಕೀ ಬಳಸಿ ಸೈನ್ ಇನ್ ಮಾಡಿ ಅಥವಾ ಖಾತೆಯನ್ನು ಮರುಪಡೆಯಿರಿ.',
         },
       );
     }
 
     const body = await parseValidatedJson(c, otpRequestSchema);
-    const normalizedDest =
-      body.channel === 'email'
-        ? normalizeEmailContact(body.destination)
-        : normalizeE164Phone(body.destination);
+    // Email OTP is restricted to password recovery/enrolment and contact
+    // verification; normal login uses Email + Password or Passkey.
+    if (!isolatedTest && (body.purpose === 'login_email' || body.purpose === 'login_phone')) {
+      throw new ApiHttpError(
+        403,
+        'OTP_LOGIN_DISABLED',
+        'Sign in with your email and password, or use your passkey. Email codes are for password recovery and verification.',
+        {
+          messageKn:
+            'ಇಮೇಲ್ ಮತ್ತು ಪಾಸ್‌ವರ್ಡ್ ಅಥವಾ ಪಾಸ್‌ಕೀ ಮೂಲಕ ಲಾಗಿನ್ ಮಾಡಿ. ಇಮೇಲ್ ಕೋಡ್ ಪಾಸ್‌ವರ್ಡ್ ಮರುಹೊಂದಿಸಲು ಮತ್ತು ಪರಿಶೀಲನೆಗೆ ಮಾತ್ರ.',
+        },
+      );
+    }
+    const isEmailChannel = body.channel === 'email';
+    if (!isolatedTest && !isEmailChannel) {
+      throw new ApiHttpError(
+        503,
+        'OTP_PROVIDER_DISABLED',
+        'SMS and WhatsApp verification codes are not enabled yet in this environment. Please use Passkey or Email.',
+        {
+          messageKn:
+            'SMS ಮತ್ತು WhatsApp ಪರಿಶೀಲನಾ ಕೋಡ್‌ಗಳು ಇನ್ನೂ ಸಕ್ರಿಯಗೊಂಡಿಲ್ಲ. ದಯವಿಟ್ಟು ಪಾಸ್‌ಕೀ ಅಥವಾ ಇಮೇಲ್ ಬಳಸಿ.',
+        },
+      );
+    }
+    if (
+      (isEmailChannel &&
+        (body.purpose === 'login_phone' || body.purpose === 'register_phone')) ||
+      (!isEmailChannel &&
+        (body.purpose === 'login_email' || body.purpose === 'register_email'))
+    ) {
+      throw new ApiHttpError(
+        400,
+        'OTP_CHANNEL_PURPOSE_MISMATCH',
+        'Please enter a matching contact for the chosen verification method.',
+        {
+          messageKn: 'ಆಯ್ಕೆ ಮಾಡಿದ ಪರಿಶೀಲನಾ ವಿಧಾನಕ್ಕೆ ಸರಿಯಾದ ಇಮೇಲ್ ಅಥವಾ ಮೊಬೈಲ್ ಸಂಖ್ಯೆಯನ್ನು ನಮೂದಿಸಿ.',
+        },
+      );
+    }
+    const normalizedDest = isEmailChannel
+      ? normalizeEmailContact(body.destination)
+      : normalizeE164Phone(body.destination);
 
     const now = new Date();
     const nowIso = now.toISOString();
@@ -181,36 +226,66 @@ export function createPhase9IdentityOtpRoutes(): Hono<AppEnv> {
       now.getTime() + OTP_RESEND_COOLDOWN_SECONDS * 1000,
     ).toISOString();
 
-    await db
-      .prepare(
-        `INSERT INTO otp_challenges (
-          id, user_id, channel, destination, purpose, code_hmac_sha256,
-          attempt_count, max_attempts, resend_available_at, expires_at, created_at
-        ) VALUES (?, NULL, ?, ?, ?, ?, 0, ?, ?, ?, ?)`,
-      )
-      .bind(
-        challengeId,
-        body.channel,
-        normalizedDest,
-        body.purpose,
-        hmacHex,
-        OTP_MAX_ATTEMPTS,
-        resendAvailableAt,
-        expiresAt,
-        nowIso,
-      )
-      .run();
+    // Supersede any prior unconsumed OTP challenge for this destination & purpose
+    // across channels so only the single user-chosen channel has an active code.
+    await executeAtomicBatch(db, [
+      db
+        .prepare(
+          `UPDATE otp_challenges SET consumed_at = ?
+           WHERE destination = ? AND purpose = ? AND consumed_at IS NULL`,
+        )
+        .bind(nowIso, normalizedDest, body.purpose),
+      db
+        .prepare(
+          `INSERT INTO otp_challenges (
+            id, user_id, channel, destination, purpose, code_hmac_sha256,
+            attempt_count, max_attempts, resend_available_at, expires_at, created_at
+          ) VALUES (?, NULL, ?, ?, ?, ?, 0, ?, ?, ?, ?)`,
+        )
+        .bind(
+          challengeId,
+          body.channel,
+          normalizedDest,
+          body.purpose,
+          hmacHex,
+          OTP_MAX_ATTEMPTS,
+          resendAvailableAt,
+          expiresAt,
+          nowIso,
+        ),
+    ]);
 
-    // Isolated test-only sink; NEVER logged or returned in HTTP responses
-    isolatedTestOtpSink.set(challengeId, code);
+    if (isolatedTest) {
+      // Isolated test-only sink; NEVER logged or returned in HTTP responses
+      isolatedTestOtpSink.set(challengeId, code);
+    } else if (isEmailChannel && brevoEmailEnabled) {
+      try {
+        await sendBrevoOtpEmail({
+          env: c.env,
+          toEmail: normalizedDest,
+          code,
+          ttlMinutes: Math.floor(OTP_TTL_SECONDS / 60),
+          purpose: body.purpose,
+        });
+      } catch (err) {
+        // Invalidate the challenge immediately if provider delivery fails so
+        // no undelivered code can remain active.
+        await db
+          .prepare(`UPDATE otp_challenges SET consumed_at = ? WHERE id = ?`)
+          .bind(new Date().toISOString(), challengeId)
+          .run();
+        throw err;
+      }
+    }
 
-    // Generic anti-enumeration response
+    // Generic anti-enumeration response — reports strictly the single chosen channel
     return c.json(
       {
         ok: true,
         request_id: c.get('requestId'),
         data: {
           challenge_id: challengeId,
+          channel: body.channel,
           expires_in_seconds: OTP_TTL_SECONDS,
           resend_cooldown_seconds: OTP_RESEND_COOLDOWN_SECONDS,
           message: 'If eligible, a verification code has been issued.',
@@ -225,15 +300,30 @@ export function createPhase9IdentityOtpRoutes(): Hono<AppEnv> {
     c.header('Cache-Control', 'no-store, private');
     const db = requireDb(c.env?.DB);
 
-    if (!isIsolatedTestOtpAllowed(c)) {
+    const isolatedTest = isIsolatedTestOtpAllowed(c);
+    const brevoEmailEnabled = isBrevoEmailConfigured(c.env);
+    if (!isolatedTest && !brevoEmailEnabled) {
       throw new ApiHttpError(
         503,
         'OTP_PROVIDER_DISABLED',
-        'Email and SMS OTP providers are disabled in this environment.',
+        'One-time verification codes are not enabled yet in this environment.',
+        {
+          messageKn: 'ಪರಿಶೀಲನಾ ಕೋಡ್ ಸೇವೆ ಈ ಪರಿಸರದಲ್ಲಿ ಇನ್ನೂ ಸಕ್ರಿಯಗೊಂಡಿಲ್ಲ.',
+        },
       );
     }
 
     const body = await parseValidatedJson(c, otpVerifySchema);
+    if (!isolatedTest && (body.purpose === 'login_email' || body.purpose === 'login_phone')) {
+      throw new ApiHttpError(
+        403,
+        'OTP_LOGIN_DISABLED',
+        'Sign in with your email and password, or use your passkey.',
+        {
+          messageKn: 'ಇಮೇಲ್ ಮತ್ತು ಪಾಸ್‌ವರ್ಡ್ ಅಥವಾ ಪಾಸ್‌ಕೀ ಮೂಲಕ ಲಾಗಿನ್ ಮಾಡಿ.',
+        },
+      );
+    }
     const now = new Date();
     const nowIso = now.toISOString();
 
@@ -243,7 +333,7 @@ export function createPhase9IdentityOtpRoutes(): Hono<AppEnv> {
       .first<{
         id: string;
         user_id: string | null;
-        channel: 'email' | 'sms';
+        channel: 'email' | 'sms' | 'whatsapp';
         destination: string;
         purpose: string;
         code_hmac_sha256: string;
@@ -258,6 +348,14 @@ export function createPhase9IdentityOtpRoutes(): Hono<AppEnv> {
         401,
         'OTP_INVALID_OR_EXPIRED',
         'Verification code is invalid, expired, or does not match this action.',
+      );
+    }
+
+    if (!isolatedTest && ch.channel !== 'email') {
+      throw new ApiHttpError(
+        503,
+        'OTP_PROVIDER_DISABLED',
+        'SMS and WhatsApp verification codes are not enabled yet in this environment.',
       );
     }
 
@@ -301,8 +399,89 @@ export function createPhase9IdentityOtpRoutes(): Hono<AppEnv> {
 
     let targetUserId = existingContact?.user_id ?? null;
     const extraStmts: D1PreparedStatement[] = [];
+    let isLegacyContactBackfill = false;
+
+    // Cross-table conflict guard: if an active user_contacts row exists for this
+    // normalized email, verify no OTHER active user row in `users` claims the
+    // same email. Never silently pick one user or merge accounts.
+    if (targetUserId && contactType === 'email') {
+      const otherLegacyOwner = await db
+        .prepare(
+          `SELECT id FROM users
+           WHERE lower(email) = ? AND status = 'active' AND id != ?
+           LIMIT 1`,
+        )
+        .bind(ch.destination, targetUserId)
+        .first<{ id: string }>();
+      if (otherLegacyOwner) {
+        throw new ApiHttpError(
+          409,
+          'ACCOUNT_CONFLICT',
+          'Multiple accounts match this email address. Please contact support to resolve your account.',
+          {
+            messageKn:
+              'ಈ ಇಮೇಲ್ ವಿಳಾಸಕ್ಕೆ ಹಲವು ಖಾತೆಗಳು ಹೊಂದಿಕೆಯಾಗುತ್ತಿವೆ. ದಯವಿಟ್ಟು ಬೆಂಬಲ ತಂಡವನ್ನು ಸಂಪರ್ಕಿಸಿ.',
+          },
+        );
+      }
+    }
+
+    // Legacy account resolution (strictly AFTER HMAC verification succeeds):
+    // If an active user exists in `users.email` without a `user_contacts` row,
+    // link that exact user atomically ONLY when there is a single unambiguous owner.
+    // Uses plain INSERT (never INSERT OR IGNORE) so any concurrent unique-index
+    // conflict rolls back the entire D1 batch (OTP consumption + session creation).
+    if (!targetUserId && contactType === 'email' && body.purpose === 'login_email') {
+      const legacyUsers = await db
+        .prepare(
+          `SELECT id FROM users
+           WHERE lower(email) = ? AND status = 'active'
+           LIMIT 2`,
+        )
+        .bind(ch.destination)
+        .all<{ id: string }>();
+
+      const matches = legacyUsers.results ?? [];
+      if (matches.length > 1) {
+        throw new ApiHttpError(
+          409,
+          'ACCOUNT_CONFLICT',
+          'Multiple accounts match this email address. Please contact support to resolve your account.',
+          {
+            messageKn:
+              'ಈ ಇಮೇಲ್ ವಿಳಾಸಕ್ಕೆ ಹಲವು ಖಾತೆಗಳು ಹೊಂದಿಕೆಯಾಗುತ್ತಿವೆ. ದಯವಿಟ್ಟು ಬೆಂಬಲ ತಂಡವನ್ನು ಸಂಪರ್ಕಿಸಿ.',
+          },
+        );
+      }
+
+      if (matches.length === 1) {
+        const legacyUserId = matches[0]!.id;
+        targetUserId = legacyUserId;
+        isLegacyContactBackfill = true;
+        extraStmts.push(
+          db
+            .prepare(
+              `INSERT INTO user_contacts (
+                id, user_id, contact_type, contact_value, verified_at, verification_provenance, created_at, updated_at
+              ) VALUES (?, ?, 'email', ?, ?, 'otp_email', ?, ?)`,
+            )
+            .bind(`uct_${crypto.randomUUID()}`, legacyUserId, ch.destination, nowIso, nowIso, nowIso),
+        );
+      }
+    }
 
     if (!targetUserId) {
+      if (body.purpose === 'login_email') {
+        throw new ApiHttpError(
+          401,
+          'ACCOUNT_NOT_FOUND',
+          'No Gahariel account is linked to this email yet. Create an account first.',
+          {
+            messageKn:
+              'ಈ ಇಮೇಲ್‌ಗೆ ಇನ್ನೂ ಯಾವುದೇ ಗಹಾರಿಯೆಲ್ ಖಾತೆ ಲಿಂಕ್ ಆಗಿಲ್ಲ. ದಯವಿಟ್ಟು ಮೊದಲು ಹೊಸ ಖಾತೆ ತೆರೆಯಿರಿ.',
+          },
+        );
+      }
       if (body.purpose !== 'register_phone' && body.purpose !== 'register_email') {
         throw new ApiHttpError(401, 'OTP_INVALID_OR_EXPIRED', 'Invalid verification code.');
       }
@@ -337,7 +516,11 @@ export function createPhase9IdentityOtpRoutes(): Hono<AppEnv> {
             contactType,
             ch.destination,
             nowIso,
-            ch.channel === 'email' ? 'otp_email' : 'otp_sms',
+            ch.channel === 'email'
+              ? 'otp_email'
+              : ch.channel === 'whatsapp'
+                ? 'otp_whatsapp'
+                : 'otp_sms',
             nowIso,
             nowIso,
           ),
@@ -348,48 +531,88 @@ export function createPhase9IdentityOtpRoutes(): Hono<AppEnv> {
     const rawSessionToken = randomTokenBase64Url(32);
     const tokenHash = await sha256Hex(rawSessionToken);
     const csrfSecretHash = await sha256Hex(randomTokenBase64Url(24));
-    const authMethod = ch.channel === 'email' ? 'otp_email' : 'otp_sms';
+    const authMethod =
+      ch.channel === 'email'
+        ? 'otp_email'
+        : ch.channel === 'whatsapp'
+          ? 'otp_whatsapp'
+          : 'otp_sms';
     const expiresAt = new Date(now.getTime() + SESSION_ABSOLUTE_TTL_SECONDS * 1000).toISOString();
     const idleExpiresAt = new Date(now.getTime() + SESSION_IDLE_TTL_SECONDS * 1000).toISOString();
 
-    await executeAtomicBatch(db, [
-      db
-        .prepare(`INSERT INTO otp_consumptions (challenge_id, consumed_at) VALUES (?, ?)`)
-        .bind(ch.id, nowIso),
-      db
-        .prepare(`UPDATE otp_challenges SET consumed_at = ? WHERE id = ? AND consumed_at IS NULL`)
-        .bind(nowIso, ch.id),
-      ...extraStmts,
-      db
-        .prepare(
-          `INSERT INTO sessions (
-            id, user_id, token_hash, csrf_secret_hash, active_tenant_id,
-            auth_method, recent_auth_at, idle_expires_at, expires_at, created_at
-          ) VALUES (?, ?, ?, ?, NULL, ?, ?, ?, ?, ?)`,
-        )
-        .bind(
-          sessionId,
-          targetUserId,
-          tokenHash,
-          csrfSecretHash,
-          authMethod,
-          nowIso,
-          idleExpiresAt,
-          expiresAt,
-          nowIso,
-        ),
-    ]);
+    // Match passkey login tenant selection: select only an active membership
+    // belonging to the authenticated user, ordered deterministically.
+    const firstMembership = await db
+      .prepare(
+        `SELECT tenant_id FROM tenant_memberships
+         WHERE user_id = ?1 AND status = 'active'
+         ORDER BY joined_at ASC, tenant_id ASC LIMIT 1`,
+      )
+      .bind(targetUserId)
+      .first<{ tenant_id: string }>();
+    const activeTenantId = firstMembership?.tenant_id ?? null;
+
+    try {
+      await executeAtomicBatch(db, [
+        db
+          .prepare(`INSERT INTO otp_consumptions (challenge_id, consumed_at) VALUES (?, ?)`)
+          .bind(ch.id, nowIso),
+        db
+          .prepare(`UPDATE otp_challenges SET consumed_at = ? WHERE id = ? AND consumed_at IS NULL`)
+          .bind(nowIso, ch.id),
+        ...extraStmts,
+        db
+          .prepare(
+            `INSERT INTO sessions (
+              id, user_id, token_hash, csrf_secret_hash, active_tenant_id,
+              auth_method, recent_auth_at, idle_expires_at, expires_at, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          )
+          .bind(
+            sessionId,
+            targetUserId,
+            tokenHash,
+            csrfSecretHash,
+            activeTenantId,
+            authMethod,
+            nowIso,
+            idleExpiresAt,
+            expiresAt,
+            nowIso,
+          ),
+      ]);
+    } catch (err) {
+      if (isLegacyContactBackfill) {
+        const msg = err instanceof Error ? err.message : String(err);
+        if (msg.toLowerCase().includes('unique')) {
+          throw new ApiHttpError(
+            409,
+            'ACCOUNT_CONFLICT',
+            'This email address is already linked to another account. Please contact support to resolve your account.',
+            {
+              messageKn:
+                'ಈ ಇಮೇಲ್ ವಿಳಾಸವು ಈಗಾಗಲೇ ಬೇರೆ ಖಾತೆಗೆ ಲಿಂಕ್ ಆಗಿದೆ. ದಯವಿಟ್ಟು ಬೆಂಬಲ ತಂಡವನ್ನು ಸಂಪರ್ಕಿಸಿ.',
+            },
+          );
+        }
+      }
+      throw err;
+    }
 
     isolatedTestOtpSink.delete(ch.id);
     setSessionCookie(c, rawSessionToken, SESSION_ABSOLUTE_TTL_SECONDS);
+    const csrfToken = await sha256Hex(`${sessionId}:${csrfSecretHash}`);
 
     return c.json({
       ok: true,
       request_id: c.get('requestId'),
       data: {
         user_id: targetUserId,
+        active_tenant_id: activeTenantId,
         auth_method: authMethod,
+        channel: ch.channel,
         session_rotated: true,
+        csrfToken,
       },
     });
   });
@@ -501,7 +724,7 @@ export function createPhase9IdentityOtpRoutes(): Hono<AppEnv> {
         .bind(body.challengeId, user.id)
         .first<{
           id: string;
-          channel: 'email' | 'sms';
+          channel: 'email' | 'sms' | 'whatsapp';
           destination: string;
           code_hmac_sha256: string;
           attempt_count: number;
@@ -555,7 +778,11 @@ export function createPhase9IdentityOtpRoutes(): Hono<AppEnv> {
             contactType,
             ch.destination,
             nowIso,
-            ch.channel === 'email' ? 'otp_email' : 'otp_sms',
+            ch.channel === 'email'
+              ? 'otp_email'
+              : ch.channel === 'whatsapp'
+                ? 'otp_whatsapp'
+                : 'otp_sms',
             nowIso,
             nowIso,
           ),

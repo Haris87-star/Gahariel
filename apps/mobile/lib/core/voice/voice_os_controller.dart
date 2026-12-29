@@ -98,7 +98,7 @@ class VoiceOsService {
       '/api/v1/voice/drafts/${draft.id}',
       body: {
         'expectedVersion': draft.version,
-        if (projectId != null) 'projectId': projectId,
+        'projectId': ?projectId,
         'parsedIntent': updatedIntent,
       },
     );

@@ -22,6 +22,14 @@ interface AuthContextValue {
   activeMembership: MembershipSummary | null;
   memberships: MembershipSummary[];
   registrationMode: AuthMeResponse['registrationMode'];
+  authChannels: {
+    password?: boolean | undefined;
+    passkey: boolean;
+    emailOtp: boolean;
+    emailRecovery?: boolean | undefined;
+    smsOtp: boolean;
+    whatsappOtp: boolean;
+  };
   refreshAuth: () => Promise<AuthMeResponse | null>;
   logout: () => Promise<void>;
   markSessionExpired: () => void;
@@ -189,6 +197,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       activeMembership: authData.activeMembership,
       memberships: authData.memberships,
       registrationMode: authData.registrationMode,
+      authChannels: authData.authChannels ?? {
+        password: true,
+        passkey: true,
+        emailOtp: false,
+        emailRecovery: false,
+        smsOtp: false,
+        whatsappOtp: false,
+      },
       refreshAuth,
       logout,
       markSessionExpired,

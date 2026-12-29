@@ -108,6 +108,7 @@ export default function RecoverPage() {
 
   return (
     <AuthPageShell
+      purpose="recover"
       title={t.auth.recoverLink}
       subtitle={
         step === 'redeem'

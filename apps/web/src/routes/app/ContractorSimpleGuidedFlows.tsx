@@ -32,6 +32,7 @@ import {
 import { useAuth } from '../../state/AuthContext.js';
 import { usePreferences } from '../../state/PreferencesContext.js';
 import { AuthenticatedShell } from './AppShellGuards.js';
+import { ContextualPageHeader } from '../../components/ReferenceBDossier.js';
 import { useContractorNavItems } from './ContractorNav.js';
 
 type ActiveSimpleFlow =
@@ -449,26 +450,27 @@ export function ContractorSimpleGuidedView({
   return (
     <AuthenticatedShell roleLabel={t.shells.roles.contractorSimple} navItems={navItems}>
       <div className="space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[rgba(198,164,119,0.2)] pb-4">
-          <div>
-            <p className="text-xs font-semibold tracking-wider text-[#C6A477] uppercase">
-              {tenantName} · {projects.length}{' '}
-              {locale === 'kn' ? 'ಸೈಟ್' : projects.length === 1 ? 'Site' : 'Sites'}
-            </p>
-            <h1 className="mt-1 font-editorial text-3xl font-semibold text-[#F1EDE6]">
-              {t.simplified.heading}
-            </h1>
-          </div>
-          <Link
-            to="/app/contractor"
-            className="inline-flex min-h-[48px] items-center rounded-[6px] border border-[rgba(198,164,119,0.45)] bg-[#17181B] px-4 py-2 text-sm font-semibold text-[#F1EDE6] hover:border-[#C6A477]"
-          >
-            {t.shells.professionalSwitch}
-          </Link>
-        </div>
+        <ContextualPageHeader
+          eyebrow={`${tenantName} · ${projects.length} ${locale === 'kn' ? 'ಸೈಟ್' : projects.length === 1 ? 'Site' : 'Sites'}`}
+          title={t.simplified.heading}
+          subtitle={
+            locale === 'kn'
+              ? 'ದೈನಂದಿನ ಹಾಜರಾತಿ, ಖರ್ಚು ಮತ್ತು ಪಾವತಿಗಳ ಸರಳ ಮಾರ್ಗದರ್ಶಿ.'
+              : 'Calm, guided daily site operations with voice and quick-touch actions.'
+          }
+          imageSrc="/images/hero-construction.jpg"
+          actions={
+            <Link
+              to="/app/contractor"
+              className="inline-flex min-h-[48px] items-center rounded-[6px] border border-[rgba(198,164,119,0.45)] bg-[#101113]/85 px-4 py-2 text-sm font-semibold text-[#F1EDE6] backdrop-blur-sm hover:border-[#C6A477]"
+            >
+              {t.shells.professionalSwitch}
+            </Link>
+          }
+        />
 
         {/* Calm Daily Business Summary Strip + Spoken Read-Back Entry */}
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-[rgba(198,164,119,0.28)] bg-[#17181B] px-4 py-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-[rgba(198,164,119,0.28)] bg-[#17181B]/80 px-4 py-3.5 backdrop-blur-md">
           <div className="flex flex-wrap gap-5 text-sm">
             <div>
               <p className="text-xs text-[#929395]">{locale === 'kn' ? 'ಬಂದ ಹಣ' : 'Received'}</p>
@@ -501,7 +503,7 @@ export function ContractorSimpleGuidedView({
         </div>
 
         {/* Single Prominent Centered VoiceOS Entry Point */}
-        <div className="flex flex-col items-center justify-center rounded-[8px] border border-[#C6A477] bg-[#17181B] px-5 py-6 text-center">
+        <div className="flex flex-col items-center justify-center rounded-[8px] border border-[#C6A477] bg-[#17181B]/80 px-5 py-6 text-center backdrop-blur-md">
           <button
             type="button"
             onClick={() => void navigate('/app/contractor/voice')}

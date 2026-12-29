@@ -9,6 +9,7 @@ import '../../core/i18n/app_strings.dart';
 import '../../core/network/api_client.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/theme/imperial_noir_theme.dart';
+import '../../core/ui/financial_flow_card.dart';
 import '../../core/ui/state_views.dart';
 import 'quotes_scopelock_screen.dart';
 import 'suppliers_sheet.dart';
@@ -589,6 +590,11 @@ class _FinanceOverviewScreenState extends ConsumerState<FinanceOverviewScreen> {
     final locale = ref.watch(localeProvider);
     final isKn = locale == AppLocale.kn;
     final cs = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final hairline = cs.onSurface.withValues(alpha: 0.09);
+    final surfaceBento = isDark
+        ? const Color(0xFF17191D)
+        : ImperialNoirColors.warmCard;
     final statement = _saturday?['statement'] as Map<String, dynamic>?;
     final netCashflowPaise =
         (statement?['netConstructionCashflowPaise'] as num?)?.toInt();
@@ -599,37 +605,110 @@ class _FinanceOverviewScreenState extends ConsumerState<FinanceOverviewScreen> {
     final totalPayablesPaise = (statement?['totalPayablesPaise'] as num?)
         ?.toInt();
 
+    Widget sectionEyebrow(String text) => Padding(
+      padding: const EdgeInsets.only(top: 22, bottom: 6),
+      child: Row(
+        children: [
+          Text(
+            text,
+            style: TextStyle(
+              fontSize: 10.5,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 1.5,
+              color: cs.onSurface.withValues(alpha: 0.52),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(child: Divider(height: 1, color: hairline)),
+        ],
+      ),
+    );
+
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+        padding: const EdgeInsets.fromLTRB(20, 14, 20, 28),
         children: [
+          // Editorial Masthead (no enclosing card)
           Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Expanded(
-                child: ElevatedButton.icon(
-                  onPressed: _recordExpenseOfflineSafe,
-                  icon: const Icon(Icons.receipt_long_outlined, size: 18),
-                  label: Text(isKn ? 'ಖರ್ಚು ದಾಖಲಿಸಿ' : 'Expense'),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      isKn ? 'ಖಜಾನೆ · ಗಹಾರಿಯೆಲ್' : 'TREASURY · GAHARIEL',
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 1.6,
+                        color: cs.primary,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      isKn ? 'ಹಣಕಾಸು & ಲೆಕ್ಕ' : 'Accounts & Ledger',
+                      style: TextStyle(
+                        fontSize: 28,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.6,
+                        height: 1.1,
+                        color: cs.onSurface,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: ElevatedButton.icon(
-                  onPressed: _recordCustomerPaymentOfflineSafe,
-                  icon: const Icon(Icons.payments_outlined, size: 18),
-                  label: Text(isKn ? 'ಪಾವತಿ ಸ್ವೀಕಾರ' : 'Payment'),
-                ),
-              ),
-              const SizedBox(width: 8),
-              OutlinedButton.icon(
+              IconButton.outlined(
                 onPressed: _exportAndShareReport,
-                icon: const Icon(Icons.ios_share, size: 18),
-                label: Text(isKn ? 'ರಫ್ತು' : 'Export'),
+                tooltip: isKn ? 'ರಫ್ತು' : 'Export',
+                icon: const Icon(Icons.ios_share_rounded, size: 19),
               ),
             ],
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
+          // Primary cashflow action strip
+          Row(
+            children: [
+              Expanded(
+                child: FilledButton.icon(
+                  onPressed: _recordExpenseOfflineSafe,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: context.gTokens.accent,
+                    foregroundColor: context.gTokens.accentForeground,
+                    minimumSize: const Size(48, 48),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                  ),
+                  icon: const Icon(Icons.receipt_long_outlined, size: 18),
+                  label: Text(
+                    isKn ? 'ಖರ್ಚು ದಾಖಲಿಸಿ' : 'Expense',
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: _recordCustomerPaymentOfflineSafe,
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(48, 48),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                  ),
+                  icon: const Icon(Icons.payments_outlined, size: 18),
+                  label: Text(
+                    isKn ? 'ಪಾವತಿ ಸ್ವೀಕಾರ' : 'Payment',
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 18),
           if (_loading)
             const Column(
               children: [
@@ -647,18 +726,28 @@ class _FinanceOverviewScreenState extends ConsumerState<FinanceOverviewScreen> {
               onRetry: _load,
             )
           else ...[
+            if (statement != null) ...[
+              FinancialFlowCard(
+                locale: locale,
+                agreedContractPaise: totalIncomePaise ?? 0,
+                paymentsReceivedPaise: totalIncomePaise ?? 0,
+                expensesIncurredPaise: totalExpensePaise ?? 0,
+                wagesEarnedPaise: totalPayablesPaise ?? 0,
+              ),
+              const SizedBox(height: 14),
+            ],
+            // Anchor Weekly Cashflow Bento Block
             Container(
               decoration: BoxDecoration(
-                color: cs.surface,
-                borderRadius: BorderRadius.circular(14),
+                color: surfaceBento,
+                borderRadius: BorderRadius.circular(18),
                 border: Border.all(
-                  color: ImperialNoirColors.champagneGold.withValues(
-                    alpha: 0.45,
+                  color: context.gTokens.accent.withValues(
+                    alpha: isDark ? 0.3 : 0.38,
                   ),
-                  width: 1.2,
                 ),
               ),
-              padding: const EdgeInsets.all(18),
+              padding: const EdgeInsets.all(20),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -670,29 +759,30 @@ class _FinanceOverviewScreenState extends ConsumerState<FinanceOverviewScreen> {
                         style: TextStyle(
                           color: cs.primary,
                           fontWeight: FontWeight.w800,
-                          fontSize: 11,
-                          letterSpacing: 1.1,
+                          fontSize: 10.5,
+                          letterSpacing: 1.4,
                         ),
                       ),
                       Icon(
                         Icons.account_balance_wallet_outlined,
                         size: 18,
-                        color: cs.primary,
+                        color: cs.primary.withValues(alpha: 0.85),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 12),
                   Text(
                     formatOptionalInrFromPaise(netCashflowPaise),
                     style: TextStyle(
-                      fontSize: 32,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.5,
+                      fontSize: 36,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -1.0,
+                      height: 1.05,
                       color: cs.onSurface,
                       fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 5),
                   Text(
                     netCashflowPaise == null
                         ? (isKn
@@ -703,31 +793,26 @@ class _FinanceOverviewScreenState extends ConsumerState<FinanceOverviewScreen> {
                               : 'Net construction cashflow (7-day)'),
                     style: TextStyle(
                       fontSize: 12,
-                      color: cs.onSurface.withValues(alpha: 0.65),
+                      color: cs.onSurface.withValues(alpha: 0.6),
                     ),
                   ),
                   Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    child: Divider(
-                      height: 1,
-                      color: ImperialNoirColors.champagneGold.withValues(
-                        alpha: 0.22,
-                      ),
-                    ),
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    child: Divider(height: 1, color: context.gTokens.hairline),
                   ),
                   Row(
                     children: [
                       Expanded(
                         child: _FinanceMetric(
-                          label: isKn ? 'ಗ್ರಾಹಕ ಹಣ' : 'Receipts',
+                          label: isKn ? 'ಗ್ರಾಹಕ ಹಣ' : 'Receipts (In)',
                           value: formatOptionalInrFromPaise(totalIncomePaise),
-                          color: ImperialNoirColors.verifiedGreen,
+                          color: context.gTokens.success,
                         ),
                       ),
-                      const SizedBox(width: 10),
+                      const SizedBox(width: 12),
                       Expanded(
                         child: _FinanceMetric(
-                          label: isKn ? 'ನಗದು ವೆಚ್ಚ' : 'Outflow',
+                          label: isKn ? 'ನಗದು ವೆಚ್ಚ' : 'Outflow (Out)',
                           value: formatOptionalInrFromPaise(totalExpensePaise),
                           color: ImperialNoirColors.attentionAmber,
                         ),
@@ -735,149 +820,319 @@ class _FinanceOverviewScreenState extends ConsumerState<FinanceOverviewScreen> {
                     ],
                   ),
                   if (totalPayablesPaise != null) ...[
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 12),
                     Container(
                       width: double.infinity,
                       padding: const EdgeInsets.symmetric(
                         horizontal: 12,
-                        vertical: 8,
+                        vertical: 9,
                       ),
                       decoration: BoxDecoration(
-                        color: cs.surfaceContainerHighest.withValues(
-                          alpha: 0.5,
-                        ),
-                        borderRadius: BorderRadius.circular(8),
+                        color: isDark
+                            ? const Color(0xFF0B0C0E)
+                            : const Color(0xFFECE7DC),
+                        borderRadius: BorderRadius.circular(10),
                       ),
-                      child: Text(
-                        '${isKn ? 'ಬಾಕಿ ಪಾವತಿಗಳು:' : 'Outstanding Payables:'} ${formatOptionalInrFromPaise(totalPayablesPaise)}',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: cs.onSurface.withValues(alpha: 0.85),
-                          fontFeatures: const [FontFeature.tabularFigures()],
-                        ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            isKn ? 'ಬಾಕಿ ಪಾವತಿಗಳು' : 'Outstanding Payables',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: cs.onSurface.withValues(alpha: 0.7),
+                            ),
+                          ),
+                          Text(
+                            formatOptionalInrFromPaise(totalPayablesPaise),
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              color: cs.onSurface,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],
                 ],
               ),
             ),
-            const SizedBox(height: 10),
-            Card(
-              child: ListTile(
-                leading: Icon(Icons.local_shipping_outlined, color: cs.primary),
-                title: Text(
-                  isKn
-                      ? 'ಸಪ್ಲೈಯರ್‌ಗಳು ಮತ್ತು ಕ್ರೆಡಿಟ್'
-                      : 'Suppliers & Credit Ledger',
-                  style: const TextStyle(fontWeight: FontWeight.w700),
+
+            sectionEyebrow(
+              isKn ? 'ಲೆಡ್ಜರ್ & ಒಪ್ಪಂದಗಳು' : 'LEDGERS & CONTRACTS',
+            ),
+
+            InkWell(
+              onTap: () {
+                showModalBottomSheet<void>(
+                  context: context,
+                  isScrollControlled: true,
+                  builder: (_) => SuppliersSheet(
+                    projects: widget.projects,
+                    onMutated: _load,
+                  ),
+                );
+              },
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  vertical: 15,
+                  horizontal: 4,
                 ),
-                subtitle: Text(
-                  isKn
-                      ? '${_suppliers.length} ಸಕ್ರಿಯ ಸಪ್ಲೈಯರ್‌ಗಳು'
-                      : '${_suppliers.length} active ${_suppliers.length == 1 ? 'supplier' : 'suppliers'}',
-                ),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () {
-                  showModalBottomSheet<void>(
-                    context: context,
-                    isScrollControlled: true,
-                    builder: (_) => SuppliersSheet(
-                      projects: widget.projects,
-                      onMutated: _load,
+                child: Row(
+                  children: [
+                    SizedBox(
+                      width: 34,
+                      child: Text(
+                        '01',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w500,
+                          color: cs.primary.withValues(alpha: 0.85),
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
                     ),
-                  );
-                },
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            isKn
+                                ? 'ಸಪ್ಲೈಯರ್‌ಗಳು ಮತ್ತು ಕ್ರೆಡಿಟ್'
+                                : 'Suppliers & Credit Ledger',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w600,
+                              fontSize: 16,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            isKn
+                                ? '${_suppliers.length} ಸಕ್ರಿಯ ಸಪ್ಲೈಯರ್‌ಗಳು'
+                                : '${_suppliers.length} active ${_suppliers.length == 1 ? 'supplier' : 'suppliers'}',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: cs.onSurface.withValues(alpha: 0.6),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Icon(
+                      Icons.arrow_forward_ios_rounded,
+                      size: 13,
+                      color: cs.onSurface.withValues(alpha: 0.35),
+                    ),
+                  ],
+                ),
               ),
             ),
-            const SizedBox(height: 10),
-            Card(
-              child: ListTile(
-                leading: Icon(Icons.description_outlined, color: cs.primary),
-                title: Text(
-                  isKn ? 'ಕೊಟೇಶನ್ ಮತ್ತು ಒಪ್ಪಂದಗಳು' : 'Quotations & Contracts',
-                  style: const TextStyle(fontWeight: FontWeight.w700),
+            Divider(height: 1, thickness: 1, color: hairline),
+            InkWell(
+              onTap: () async {
+                await Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) =>
+                        QuotesScopeLockScreen(projects: widget.projects),
+                  ),
+                );
+                await _load();
+              },
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  vertical: 15,
+                  horizontal: 4,
                 ),
-                subtitle: Text(
-                  '${_quotes.length} ${isKn ? 'ಕೊಟೇಶನ್‌ಗಳು' : 'quotations'}',
-                ),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () async {
-                  await Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) =>
-                          QuotesScopeLockScreen(projects: widget.projects),
+                child: Row(
+                  children: [
+                    SizedBox(
+                      width: 34,
+                      child: Text(
+                        '02',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w500,
+                          color: cs.primary.withValues(alpha: 0.85),
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
                     ),
-                  );
-                  await _load();
-                },
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            isKn
+                                ? 'ಕೊಟೇಶನ್ ಮತ್ತು ಒಪ್ಪಂದಗಳು'
+                                : 'Quotations & Contracts',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w600,
+                              fontSize: 16,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            isKn
+                                ? '${_quotes.length} ಕೊಟೇಶನ್‌ಗಳು'
+                                : '${_quotes.length} ${_quotes.length == 1 ? 'quotation' : 'quotations'}',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: cs.onSurface.withValues(alpha: 0.6),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Icon(
+                      Icons.arrow_forward_ios_rounded,
+                      size: 13,
+                      color: cs.onSurface.withValues(alpha: 0.35),
+                    ),
+                  ],
+                ),
               ),
             ),
+            Divider(height: 1, thickness: 1, color: hairline),
+
             if (_expenses.isNotEmpty) ...[
-              const SizedBox(height: 14),
-              Text(
-                isKn ? 'ಇತ್ತೀಚಿನ ಖರ್ಚುಗಳು' : 'Recent Expenses',
-                style: Theme.of(context).textTheme.titleSmall
-                    ?.copyWith(fontWeight: FontWeight.w700),
+              sectionEyebrow(
+                isKn ? 'ಇತ್ತೀಚಿನ ಖರ್ಚುಗಳು' : 'RECENT EXPENSES · OUTFLOW',
               ),
-              const SizedBox(height: 8),
               ..._expenses.take(5).map((e) {
                 final desc = e['description'] as String? ?? 'Expense';
                 final date = e['expenseDate'] as String? ?? '';
                 final amt =
                     (e['totalPaise'] as num?)?.toInt() ??
                     (e['amountPaise'] as num?)?.toInt();
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Card(
-                    child: ListTile(
-                      title: Text(
-                        desc,
-                        style: const TextStyle(fontWeight: FontWeight.w600),
+                return Column(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 13,
+                        horizontal: 4,
                       ),
-                      subtitle: Text(date),
-                      trailing: Text(
-                        formatOptionalInrFromPaise(amt),
-                        style: TextStyle(
-                          color: cs.primary,
-                          fontWeight: FontWeight.w700,
-                        ),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 7,
+                            height: 7,
+                            decoration: const BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: ImperialNoirColors.attentionAmber,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  desc,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 14.5,
+                                  ),
+                                ),
+                                if (date.isNotEmpty)
+                                  Text(
+                                    date,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: cs.onSurface.withValues(
+                                        alpha: 0.56,
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                          Text(
+                            '− ${formatOptionalInrFromPaise(amt)}',
+                            style: const TextStyle(
+                              color: ImperialNoirColors.attentionAmber,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 14.5,
+                              fontFeatures: [FontFeature.tabularFigures()],
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                  ),
+                    Divider(height: 1, thickness: 1, color: hairline),
+                  ],
                 );
               }),
             ],
             if (_payments.isNotEmpty) ...[
-              const SizedBox(height: 10),
-              Text(
-                isKn ? 'ಇತ್ತೀಚಿನ ಗ್ರಾಹಕ ಪಾವತಿಗಳು' : 'Recent Customer Receipts',
-                style: Theme.of(context).textTheme.titleSmall
-                    ?.copyWith(fontWeight: FontWeight.w700),
+              sectionEyebrow(
+                isKn ? 'ಇತ್ತೀಚಿನ ಗ್ರಾಹಕ ಪಾವತಿಗಳು' : 'RECENT RECEIPTS · INFLOW',
               ),
-              const SizedBox(height: 8),
               ..._payments.take(5).map((p) {
                 final date = p['receivedAt'] as String? ?? '';
                 final method = p['method'] as String? ?? '';
                 final amt = (p['amountPaise'] as num?)?.toInt();
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Card(
-                    child: ListTile(
-                      title: Text(
-                        humanizeStatus(method, locale),
-                        style: const TextStyle(fontWeight: FontWeight.w600),
+                return Column(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 13,
+                        horizontal: 4,
                       ),
-                      subtitle: Text(date),
-                      trailing: Text(
-                        formatOptionalInrFromPaise(amt),
-                        style: const TextStyle(
-                          color: ImperialNoirColors.verifiedGreen,
-                          fontWeight: FontWeight.w700,
-                        ),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 7,
+                            height: 7,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: context.gTokens.success,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  humanizeStatus(method, locale),
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 14.5,
+                                  ),
+                                ),
+                                if (date.isNotEmpty)
+                                  Text(
+                                    date,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: cs.onSurface.withValues(
+                                        alpha: 0.56,
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                          Text(
+                            '+ ${formatOptionalInrFromPaise(amt)}',
+                            style: TextStyle(
+                              color: context.gTokens.success,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 14.5,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                  ),
+                    Divider(height: 1, thickness: 1, color: hairline),
+                  ],
                 );
               }),
             ],

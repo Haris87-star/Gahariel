@@ -17,6 +17,7 @@ import {
 import { z } from 'zod';
 import { formatIndiaDate } from '@gahariel/domain';
 import { OfflineOutboxPanel } from '../../components/OfflineOutboxPanel.js';
+import { ContextualPageHeader } from '../../components/ReferenceBDossier.js';
 import { localizeApiError, localizeApiErrorToast } from '../../i18n/errorMessages.js';
 import { apiRequest } from '../../lib/apiClient.js';
 import { enqueueOfflineMutation, isOfflineNetworkError } from '../../lib/offlineOutbox.js';
@@ -351,14 +352,16 @@ export function ContractorExpensesPage() {
     <AuthenticatedShell roleLabel={t.shells.roles.contractor} navItems={navItems}>
       <div className="space-y-6">
         <ContractorSubNav locale={locale} />
-        <div className="border-b border-[rgba(198,164,119,0.2)] pb-4">
-          <p className="text-xs font-semibold tracking-wider text-[#C6A477] uppercase">
-            {locale === 'kn' ? 'ದೈನಂದಿನ ಖರ್ಚು ಲೆಕ್ಕ' : 'Daily Expense Ledger'}
-          </p>
-          <h1 className="mt-1 font-editorial text-3xl font-semibold text-[#F1EDE6]">
-            {locale === 'kn' ? 'ಸೈಟ್ ಮತ್ತು ಕಚೇರಿ ಖರ್ಚುಗಳು' : 'Construction Expenses'}
-          </h1>
-        </div>
+        <ContextualPageHeader
+          eyebrow={locale === 'kn' ? 'ದೈನಂದಿನ ಖರ್ಚು ಲೆಕ್ಕ' : 'Daily Expense Ledger'}
+          title={locale === 'kn' ? 'ಸೈಟ್ ಮತ್ತು ಕಚೇರಿ ಖರ್ಚುಗಳು' : 'Construction Expenses'}
+          subtitle={
+            locale === 'kn'
+              ? 'ಪ್ರತಿ ಸೈಟ್ ಖರ್ಚು, ಪಾವತಿ ಸ್ಥಿತಿ ಮತ್ತು ರಸೀದಿ ದಾಖಲೆಗಳನ್ನು ನಿಖರವಾಗಿ ನಿರ್ವಹಿಸಿ.'
+              : 'Track site expenses, vendor settlements, and receipt statuses across active builds.'
+          }
+          variant="ledger"
+        />
 
         {data ? (
           <div className="grid grid-cols-2 divide-x divide-[rgba(198,164,119,0.18)] border-y border-[rgba(198,164,119,0.18)] sm:grid-cols-4">
@@ -892,19 +895,16 @@ export function ContractorPaymentsPage() {
     <AuthenticatedShell roleLabel={t.shells.roles.contractor} navItems={navItems}>
       <div className="space-y-6">
         <ContractorSubNav locale={locale} />
-        <div className="border-b border-[rgba(198,164,119,0.2)] pb-4">
-          <p className="text-xs font-semibold tracking-wider text-[#C6A477] uppercase">
-            {locale === 'kn' ? 'ಗ್ರಾಹಕರ ಪಾವತಿ ಲೆಕ್ಕ (PayTrack)' : 'PayTrack Customer Payment Ledger'}
-          </p>
-          <h1 className="mt-1 font-editorial text-3xl font-semibold text-[#F1EDE6]">
-            {locale === 'kn' ? 'ಗ್ರಾಹಕರಿಂದ ಬಂದ ಪಾವತಿಗಳು' : 'Customer Payments & Acknowledgements'}
-          </h1>
-          <p className="mt-1 text-xs text-[#929395]">
-            {locale === 'kn'
+        <ContextualPageHeader
+          eyebrow={locale === 'kn' ? 'ಗ್ರಾಹಕರ ಪಾವತಿ ಲೆಕ್ಕ (PayTrack)' : 'PayTrack Customer Payment Ledger'}
+          title={locale === 'kn' ? 'ಗ್ರಾಹಕರಿಂದ ಬಂದ ಪಾವತಿಗಳು' : 'Customer Payments & Acknowledgements'}
+          subtitle={
+            locale === 'kn'
               ? 'ನಗದು, ಯುಪಿಐ, ಬ್ಯಾಂಕ್ ವರ್ಗಾವಣೆ ಮತ್ತು ಚೆಕ್ ರಸೀದಿಗಳನ್ನು ದಾಖಲಿಸುತ್ತದೆ. ಬ್ಯಾಂಕ್ ಪರಿಶೀಲನೆ ಸ್ವಯಂಚಾಲಿತವಲ್ಲ.'
-              : 'Records manual cash, UPI, bank transfer, and cheque receipts. Bank verification is not automated.'}
-          </p>
-        </div>
+              : 'Records manual cash, UPI, bank transfer, and cheque receipts. Bank verification is not automated.'
+          }
+          variant="ledger"
+        />
 
         {data ? (
           <div className="grid grid-cols-2 divide-x divide-[rgba(198,164,119,0.18)] border-y border-[rgba(198,164,119,0.18)] sm:grid-cols-5">

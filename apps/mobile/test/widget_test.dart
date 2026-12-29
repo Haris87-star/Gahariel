@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gahariel_mobile/core/auth/auth_error_messages.dart';
 import 'package:gahariel_mobile/core/i18n/app_strings.dart';
@@ -43,11 +44,33 @@ void main() {
       AppEnvironment.stagingOrigin,
       'https://nirmaan-nexus-staging.gahariel-api.workers.dev',
     );
+    expect(
+      formatAuthError(
+        ApiException(
+          statusCode: 403,
+          code: 'CSRF_TOKEN_INVALID',
+          message: 'Invalid CSRF protection token.',
+        ),
+        AppLocale.en,
+      ),
+      isNot(contains('Wi-Fi')),
+    );
+    expect(
+      formatAuthError(
+        ApiException(
+          statusCode: 0,
+          code: 'NETWORK_TIMEOUT',
+          message: 'Connection timed out',
+        ),
+        AppLocale.en,
+      ),
+      contains('timed out'),
+    );
     expect(AppEnvironment.defaultBaseUrl, AppEnvironment.brandedOrigin);
   });
 
   testWidgets(
-    'LoginScreen renders approved GH emblem and Imperial Noir passkey sign-in in Kannada & English',
+    'LoginScreen renders approved GH emblem and Email + Password primary login with Passkey alternative',
     (tester) async {
       await tester.pumpWidget(
         ProviderScope(
@@ -60,7 +83,11 @@ void main() {
       expect(find.text('ಗಹಾರಿಯೆಲ್'), findsWidgets);
       expect(find.byType(Image), findsOneWidget);
       await tester.tap(find.text('EN'));
-      await tester.pumpAndSettle();
+      await tester.pump();
+      expect(find.text('Sign in'), findsOneWidget);
+      expect(find.text('Email & Password'), findsOneWidget);
+      await tester.tap(find.text('Passkey'));
+      await tester.pump();
       expect(find.text('Sign in with Passkey'), findsOneWidget);
     },
   );
@@ -124,14 +151,14 @@ void main() {
         PlatformException(code: 'PASSKEY_NOT_FOUND'),
         AppLocale.en,
       ),
-      contains('128-bit code'),
+      contains('Recover Account'),
     );
     expect(
       formatAuthError(
         PlatformException(code: 'PASSKEY_NOT_FOUND'),
         AppLocale.kn,
       ),
-      contains('ರಿಕವರಿ ಕೋಡ್'),
+      contains('ಖಾತೆ ಮರುಪಡೆಯುವಿಕೆ'),
     );
     expect(
       formatAuthError(
@@ -160,7 +187,7 @@ void main() {
         ),
         AppLocale.en,
       ),
-      contains('unused 128-bit code'),
+      contains('unused account recovery code'),
     );
   });
 
@@ -247,14 +274,14 @@ void main() {
         PlatformException(code: 'PASSKEY_NOT_FOUND'),
         AppLocale.en,
       ),
-      contains('128-bit code'),
+      contains('Recover Account'),
     );
     expect(
       formatAuthError(
         PlatformException(code: 'PASSKEY_NOT_FOUND'),
         AppLocale.kn,
       ),
-      contains('ರಿಕವರಿ ಕೋಡ್'),
+      contains('ಖಾತೆ ಮರುಪಡೆಯುವಿಕೆ'),
     );
     expect(
       formatAuthError(
@@ -283,7 +310,7 @@ void main() {
         ),
         AppLocale.en,
       ),
-      contains('unused 128-bit code'),
+      contains('unused account recovery code'),
     );
   });
 
@@ -333,7 +360,14 @@ void main() {
     (tester) async {
       await tester.pumpWidget(
         ProviderScope(
-          overrides: [localeProvider.overrideWith((ref) => AppLocale.en)],
+          overrides: [
+            localeProvider.overrideWith(
+              (ref) => PersistedLocaleNotifier(
+                ref.watch(secureStorageProvider),
+                initial: AppLocale.en,
+              ),
+            ),
+          ],
           child: MaterialApp(
             theme: buildImperialNoirTheme(),
             home: Scaffold(
@@ -368,7 +402,14 @@ void main() {
     (tester) async {
       await tester.pumpWidget(
         ProviderScope(
-          overrides: [localeProvider.overrideWith((ref) => AppLocale.en)],
+          overrides: [
+            localeProvider.overrideWith(
+              (ref) => PersistedLocaleNotifier(
+                ref.watch(secureStorageProvider),
+                initial: AppLocale.en,
+              ),
+            ),
+          ],
           child: MaterialApp(
             theme: buildImperialNoirTheme(),
             home: Scaffold(
@@ -387,4 +428,307 @@ void main() {
       expect(find.text('Select Target Site'), findsOneWidget);
     },
   );
+
+  test(
+    'formatAuthError covers all 8 distinct states in English and Kannada',
+    () {
+      expect(
+        formatAuthError(
+          ApiException(
+            statusCode: 403,
+            code: 'REGISTRATION_DISABLED',
+            message: 'disabled',
+          ),
+          AppLocale.en,
+        ),
+        contains('unavailable'),
+      );
+      expect(
+        formatAuthError(
+          ApiException(
+            statusCode: 403,
+            code: 'RESTRICTED_REGISTRATION',
+            message: 'restricted',
+          ),
+          AppLocale.en,
+        ),
+        contains('Registration policy rejected'),
+      );
+      expect(
+        formatAuthError(
+          ApiException(
+            statusCode: 403,
+            code: 'CSRF_ORIGIN_MISMATCH',
+            message: 'Cross-origin request rejected.',
+          ),
+          AppLocale.en,
+        ),
+        contains('origin rejected'),
+      );
+      expect(
+        formatAuthError(
+          ApiException(
+            statusCode: 401,
+            code: 'CHALLENGE_UNAVAILABLE',
+            message: 'expired',
+          ),
+          AppLocale.en,
+        ),
+        contains('challenge expired'),
+      );
+      expect(
+        formatAuthError(
+          ApiException(
+            statusCode: 401,
+            code: 'WEBAUTHN_VERIFICATION_FAILED',
+            message: 'mismatch',
+            details: const {'reason': 'origin_mismatch'},
+          ),
+          AppLocale.en,
+        ),
+        contains('relying-party ID'),
+      );
+      expect(
+        formatAuthError(
+          ApiException(
+            statusCode: 400,
+            code: 'VALIDATION_ERROR',
+            message: 'Request validation failed. (Invalid email address)',
+          ),
+          AppLocale.kn,
+        ),
+        contains('ಇಮೇಲ್'),
+      );
+      expect(
+        formatAuthError(
+          ApiException(
+            statusCode: 0,
+            code: 'NETWORK_ERROR',
+            message: 'offline',
+          ),
+          AppLocale.en,
+        ),
+        contains('Wi-Fi or mobile data'),
+      );
+    },
+  );
+
+  testWidgets(
+    'Light and Dark themes supply semantic tokens, overlay styles, and LoginScreen renders cleanly in Light theme',
+    (tester) async {
+      final dark = buildImperialNoirTheme();
+      final light = buildImperialLightTheme();
+      expect(dark.extension<GaharielTokens>(), isNotNull);
+      expect(light.extension<GaharielTokens>(), isNotNull);
+      expect(
+        dark.appBarTheme.systemOverlayStyle?.statusBarIconBrightness,
+        Brightness.light,
+      );
+      expect(
+        light.appBarTheme.systemOverlayStyle?.statusBarIconBrightness,
+        Brightness.dark,
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            theme: light,
+            darkTheme: dark,
+            themeMode: ThemeMode.light,
+            home: const LoginScreen(),
+          ),
+        ),
+      );
+      expect(find.byTooltip('ಥೀಮ್ ಆಯ್ಕೆ'), findsOneWidget);
+      expect(find.text('ಗಹಾರಿಯೆಲ್'), findsWidgets);
+    },
+  );
+
+  test('humanizeStatus localizes role codes and field statuses in EN and KN', () {
+    expect(humanizeStatus('supervisor_engineer', AppLocale.en), 'Site Supervisor');
+    expect(humanizeStatus('supervisor_engineer', AppLocale.kn), 'ಸೈಟ್ ಮೇಲ್ವಿಚಾರಕರು');
+    expect(humanizeStatus('worker_subcontractor', AppLocale.en), 'Worker / Subcontractor');
+    expect(humanizeStatus('worker_subcontractor', AppLocale.kn), 'ಕಾರ್ಮಿಕರು / ಉಪ-ಗುತ್ತಿಗೆದಾರ');
+    expect(humanizeStatus('acknowledged', AppLocale.en), 'Acknowledged');
+    expect(humanizeStatus('acknowledged', AppLocale.kn), 'ಒಪ್ಪಲಾಗಿದೆ');
+    expect(humanizeStatus('half_day', AppLocale.en), 'Half Day');
+    expect(humanizeStatus('half_day', AppLocale.kn), 'ಅರ್ಧ ದಿನ');
+  });
+
+  testWidgets(
+    'Worker workspace renders backend wageSummary, pending shift actions, and attendance',
+    (tester) async {
+      String? ackPath;
+      Object? ackBody;
+      final fakeApi = _RoleFakeApiClient(
+        onGet: (path) async {
+          if (path == '/api/v1/worker/overview') {
+            return {
+              'linkedProfile': {
+                'id': 'w1',
+                'displayName': 'Ramesh',
+                'tradeType': 'mason',
+                'dailyRatePaise': 90000,
+              },
+              'wageSummary': {
+                'earnedWagesPaise': 450000,
+                'paidTotalPaise': 200000,
+                'outstandingWagesPaise': 250000,
+                'unadjustedAdvancePaise': 50000,
+              },
+              'shifts': [
+                {
+                  'id': 'sh_1',
+                  'project_name': 'Jayanagar Villa',
+                  'scheduled_date': '2026-12-29',
+                  'shift_type': 'morning',
+                  'work_description': 'Plastering ground floor',
+                  'worker_ack_status': 'pending',
+                  'version': 1,
+                },
+              ],
+              'attendance': [
+                {
+                  'id': 'att_1',
+                  'project_name': 'Jayanagar Villa',
+                  'work_date': '2026-12-28',
+                  'attendance_status': 'present',
+                  'wage_accrued_paise': 90000,
+                },
+              ],
+              'settlements': const [],
+            };
+          }
+          return const {};
+        },
+        onPost: (path, body) async {
+          ackPath = path;
+          ackBody = body;
+          return {'ok': true};
+        },
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            apiClientProvider.overrideWithValue(fakeApi),
+            localeProvider.overrideWith(
+              (ref) => PersistedLocaleNotifier(
+                ref.watch(secureStorageProvider),
+                initial: AppLocale.en,
+              ),
+            ),
+          ],
+          child: MaterialApp(
+            theme: buildImperialNoirTheme(),
+            home: const GenericRoleWorkspaceScreen(
+              roleCode: 'worker_subcontractor',
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('₹2,500'), findsOneWidget);
+      expect(find.text('₹4,500'), findsOneWidget);
+      expect(find.text('₹2,000'), findsOneWidget);
+      expect(find.text('₹500'), findsOneWidget);
+      expect(find.text('Jayanagar Villa'), findsWidgets);
+      expect(find.text('Accept'), findsOneWidget);
+      expect(find.text('Decline'), findsOneWidget);
+
+      await tester.tap(find.text('Accept'));
+      await tester.pumpAndSettle();
+      expect(ackPath, '/api/v1/shifts/sh_1/acknowledge');
+      expect(ackBody, {'expectedVersion': 1, 'decision': 'acknowledged'});
+    },
+  );
+
+  testWidgets(
+    'Supervisor workspace renders field quick actions, site counts, and active sites',
+    (tester) async {
+      final fakeApi = _RoleFakeApiClient(
+        onGet: (path) async {
+          if (path == '/api/v1/projects') {
+            return {
+              'projects': [
+                {
+                  'id': 'p1',
+                  'code': 'JYN-01',
+                  'name': 'Jayanagar Villa',
+                  'city': 'Bengaluru',
+                  'status': 'active',
+                },
+                {
+                  'id': 'p2',
+                  'code': 'IND-02',
+                  'name': 'Indiranagar Annex',
+                  'city': 'Bengaluru',
+                  'status': 'completed',
+                },
+              ],
+            };
+          }
+          if (path == '/api/v1/workers') {
+            return {
+              'workers': [
+                {'id': 'w1', 'displayName': 'Ramesh', 'dailyRatePaise': 90000},
+              ],
+            };
+          }
+          return const {};
+        },
+        onPost: (_, _) async => const {},
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            apiClientProvider.overrideWithValue(fakeApi),
+            localeProvider.overrideWith(
+              (ref) => PersistedLocaleNotifier(
+                ref.watch(secureStorageProvider),
+                initial: AppLocale.en,
+              ),
+            ),
+          ],
+          child: MaterialApp(
+            theme: buildImperialNoirTheme(),
+            home: const GenericRoleWorkspaceScreen(
+              roleCode: 'supervisor_engineer',
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Mark Attendance'), findsOneWidget);
+      expect(find.text('Operations'), findsOneWidget);
+      expect(find.text('Jayanagar Villa'), findsOneWidget);
+      expect(find.text('Indiranagar Annex'), findsOneWidget);
+    },
+  );
+}
+
+class _RoleFakeApiClient extends ApiClient {
+  _RoleFakeApiClient({
+    required this.onGet,
+    required this.onPost,
+  }) : super(secureStorage: const FlutterSecureStorage());
+
+  final Future<Map<String, dynamic>> Function(String path) onGet;
+  final Future<Map<String, dynamic>> Function(String path, Object? body) onPost;
+
+  @override
+  Future<Map<String, dynamic>> get(
+    String path, {
+    Map<String, dynamic>? query,
+  }) => onGet(path);
+
+  @override
+  Future<Map<String, dynamic>> post(
+    String path, {
+    Object? body,
+    String? idempotencyKey,
+    Map<String, String>? extraHeaders,
+  }) => onPost(path, body);
 }

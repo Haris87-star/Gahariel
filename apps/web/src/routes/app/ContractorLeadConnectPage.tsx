@@ -24,6 +24,7 @@ import {
 } from '@gahariel/ui';
 import { z } from 'zod';
 import { ProfileQrCard } from '../../components/ProfileQrCard.js';
+import { ContextualPageHeader } from '../../components/ReferenceBDossier.js';
 import { localizeApiError, localizeApiErrorToast } from '../../i18n/errorMessages.js';
 import { humanizeStatus } from '../../i18n/statusLabels.js';
 import { apiRequest } from '../../lib/apiClient.js';
@@ -427,65 +428,67 @@ export default function ContractorLeadConnectPage() {
       <div className="space-y-8">
         <ContractorSubNav locale={locale} />
 
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[rgba(198,164,119,0.22)] pb-4">
-          <div>
-            <p className="text-xs font-semibold tracking-widest text-[#C6A477] uppercase">
-              {activeMembership?.tenantName ?? ''} · LeadConnect
-            </p>
-            <h1 className="mt-1 font-editorial text-3xl font-semibold text-[#F1EDE6]">
-              {locale === 'kn' ? 'ವ್ಯಾಪಾರ ಪುಟ ಮತ್ತು ಗ್ರಾಹಕ ವಿಚಾರಣೆಗಳು' : 'LeadConnect & Business Page'}
-            </h1>
-          </div>
-          {publicUrlPath && profileData?.profile?.isPublished ? (
-            <div className="flex flex-wrap gap-2">
-              <Link
-                to={publicUrlPath}
-                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[6px] border border-[#C6A477] px-3.5 py-2 text-sm font-semibold text-[#C6A477] hover:bg-[#17181B]"
-              >
-                <Globe className="h-4 w-4" aria-hidden="true" />
-                <span>{locale === 'kn' ? 'ಸಾರ್ವಜನಿಕ ಪುಟ ನೋಡಿ' : 'View Live Page'}</span>
-                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-              </Link>
-              <a
-                href={buildManualWhatsAppShareUrl(
-                  `${profileData.profile.businessDisplayName} — Construction Enquiry`,
-                  publicUrlPath,
-                )}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[6px] border border-[rgba(198,164,119,0.4)] bg-[#17181B] px-3.5 py-2 text-sm font-semibold text-[#F1EDE6] hover:border-[#C6A477]"
-              >
-                <Share2 className="h-4 w-4 text-[#C6A477]" aria-hidden="true" />
-                <span>{locale === 'kn' ? 'WhatsApp ಹಂಚಿ' : 'WhatsApp Share'}</span>
-              </a>
-              <Button
-                type="button"
-                variant="ghost"
-                size="md"
-                onClick={() => {
-                  void navigator.clipboard.writeText(buildShareOriginUrl(publicUrlPath));
-                  pushToast({
-                    title: 'Public link copied',
-                    titleKn: 'ಸಾರ್ವಜನಿಕ ಲಿಂಕ್ ನಕಲಿಸಲಾಗಿದೆ',
-                    tone: 'verified',
-                  });
-                }}
-                leftIcon={<Copy className="h-4 w-4" aria-hidden="true" />}
-              >
-                {locale === 'kn' ? 'ನಕಲಿಸಿ' : 'Copy'}
-              </Button>
-              <Button
-                type="button"
-                variant="secondary"
-                size="md"
-                onClick={() => setShowQrModal((prev) => !prev)}
-                leftIcon={<QrCode className="h-4 w-4" aria-hidden="true" />}
-              >
-                {locale === 'kn' ? 'QR ಕೋಡ್' : 'QR Code'}
-              </Button>
-            </div>
-          ) : null}
-        </div>
+        <ContextualPageHeader
+          eyebrow={`${activeMembership?.tenantName ?? ''} · LeadConnect`}
+          title={locale === 'kn' ? 'ವ್ಯಾಪಾರ ಪುಟ ಮತ್ತು ಗ್ರಾಹಕ ವಿಚಾರಣೆಗಳು' : 'LeadConnect & Business Page'}
+          subtitle={
+            locale === 'kn'
+              ? 'ನಿಮ್ಮ ನಿರ್ಮಾಣ ವ್ಯಾಪಾರದ ಸಾರ್ವಜನಿಕ ಪ್ರೊಫೈಲ್, ಕ್ಯೂಆರ್ ಕೋಡ್ ಮತ್ತು ಗ್ರಾಹಕ ವಿಚಾರಣೆಗಳು.'
+              : 'Manage your public construction business profile, QR share card, and incoming homeowner leads.'
+          }
+          imageSrc="/images/construction-materials.jpg"
+          actions={
+            publicUrlPath && profileData?.profile?.isPublished ? (
+              <div className="flex flex-wrap gap-2">
+                <Link
+                  to={publicUrlPath}
+                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[6px] border border-[#C6A477] bg-[#101113]/85 px-3.5 py-2 text-sm font-semibold text-[#C6A477] hover:bg-[#17181B]"
+                >
+                  <Globe className="h-4 w-4" aria-hidden="true" />
+                  <span>{locale === 'kn' ? 'ಸಾರ್ವಜನಿಕ ಪುಟ ನೋಡಿ' : 'View Live Page'}</span>
+                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                </Link>
+                <a
+                  href={buildManualWhatsAppShareUrl(
+                    `${profileData.profile.businessDisplayName} — Construction Enquiry`,
+                    publicUrlPath,
+                  )}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[6px] bg-[#C6A477] px-3.5 py-2 text-sm font-bold text-[#101113] hover:bg-[#d3b68d]"
+                >
+                  <Share2 className="h-4 w-4" aria-hidden="true" />
+                  <span>{locale === 'kn' ? 'ವಾಟ್ಸಾಪ್ ಹಂಚಿ' : 'Share on WhatsApp'}</span>
+                </a>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="md"
+                  onClick={() => {
+                    void navigator.clipboard.writeText(buildShareOriginUrl(publicUrlPath));
+                    pushToast({
+                      title: 'Public link copied',
+                      titleKn: 'ಸಾರ್ವಜನಿಕ ಲಿಂಕ್ ನಕಲಿಸಲಾಗಿದೆ',
+                      tone: 'verified',
+                    });
+                  }}
+                  leftIcon={<Copy className="h-4 w-4" aria-hidden="true" />}
+                >
+                  {locale === 'kn' ? 'ನಕಲಿಸಿ' : 'Copy'}
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="md"
+                  onClick={() => setShowQrModal((prev) => !prev)}
+                  leftIcon={<QrCode className="h-4 w-4" aria-hidden="true" />}
+                >
+                  {locale === 'kn' ? 'QR ಕೋಡ್' : 'QR Code'}
+                </Button>
+              </div>
+            ) : undefined
+          }
+        />
 
         {showQrModal && profileData?.profile?.isPublished && publicUrlPath ? (
           <SurfaceCard>

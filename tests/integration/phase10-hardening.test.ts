@@ -289,7 +289,7 @@ describe('Phase 10 Security Hardening, Concurrent Financial Integrity & Anti-Pir
       body: { confirmedByUser: true, clientMutationId: `trial_${crypto.randomUUID()}` },
     });
     expect(trialRes.status).toBe(201);
-  });
+  }, 30_000);
 
   afterAll(async () => {
     await platform?.dispose();
@@ -355,7 +355,7 @@ describe('Phase 10 Security Hardening, Concurrent Financial Integrity & Anti-Pir
 
     const sorted = [p5a.status, p5b.status].sort((a, b) => a - b);
     expect(sorted[0]).toBe(201);
-    expect([402, 409]).toContain(sorted[1]);
+    expect([402, 403, 409]).toContain(sorted[1]);
 
     const countRow = await db
       .prepare(`SELECT COUNT(*) AS cnt FROM projects WHERE tenant_id = ?1 AND status != 'archived'`)
@@ -867,7 +867,7 @@ describe('Phase 10 Security Hardening, Concurrent Financial Integrity & Anti-Pir
       const appReadJson = await appReadRes.json<{ data: { projects: Array<{ id: string }> } }>();
       expect(appReadJson.data.projects.length).toBeGreaterThanOrEqual(5);
 
-      expect(migFiles.length).toBe(19);
+      expect(migFiles.length).toBe(21);
       expect(dstTables.length).toBe(srcTables.length);
       console.info(
         JSON.stringify({

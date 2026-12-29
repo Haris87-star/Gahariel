@@ -250,9 +250,78 @@ export function WorkerWorkspaceContent({
   const earned =
     overview.wageSummary.wagesEarnedPaise ?? overview.wageSummary.earnedWagesPaise ?? 0;
   const paid = overview.wageSummary.wagesPaidTotalPaise ?? overview.wageSummary.paidTotalPaise ?? 0;
+  const awaitingShifts = overview.shifts.filter(
+    (sh) => sh.status === 'scheduled' && sh.worker_ack_status === 'awaiting',
+  );
 
   return (
     <div className="space-y-6">
+      {/* Worker Identity & Daily Rate Strip */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-[rgba(198,164,119,0.24)] bg-[#141518] px-4 py-3">
+        <div>
+          <p className="text-sm font-semibold text-[#F1EDE6]">
+            {overview.linkedProfile.displayName}
+          </p>
+          <p className="text-xs text-[#929395]">
+            {humanizeStatus(overview.linkedProfile.tradeType, locale).label} ·{' '}
+            {humanizeStatus(overview.linkedProfile.engagementType, locale).label}
+          </p>
+        </div>
+        <div className="text-right">
+          <p className="text-[11px] font-semibold tracking-wider text-[#C6A477] uppercase">
+            {locale === 'kn' ? 'ದಿನದ ದರ' : 'Daily Rate'}
+          </p>
+          <MoneyAmount
+            paise={overview.linkedProfile.dailyRatePaise}
+            className="text-base font-semibold text-[#F1EDE6]"
+          />
+        </div>
+      </div>
+
+      {/* Urgent Shift Confirmation Banner */}
+      {awaitingShifts.length > 0 ? (
+        <SurfaceCard elevated>
+          <p className="text-xs font-semibold tracking-wider text-[#C6A477] uppercase">
+            {locale === 'kn' ? 'ತಕ್ಷಣ ದೃಢೀಕರಿಸಿ' : 'Action Required · Confirm Shift'}
+          </p>
+          <div className="mt-3 space-y-3">
+            {awaitingShifts.map((sh) => (
+              <div
+                key={sh.id}
+                className="flex flex-col gap-3 rounded-[6px] border border-[#C6A477]/50 bg-[#101113] p-4 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div>
+                  <p className="font-semibold text-[#F1EDE6]">{sh.project_name}</p>
+                  <p className="text-sm text-[#b9babd]">
+                    {formatIndiaDate(sh.scheduled_date, locale)} ·{' '}
+                    {humanizeStatus(sh.shift_type, locale).label}
+                  </p>
+                </div>
+                <div className="grid grid-cols-2 gap-2 sm:flex">
+                  <Button
+                    size="accessible"
+                    loading={saving}
+                    leftIcon={<CheckCircle2 className="h-4 w-4" aria-hidden="true" />}
+                    onClick={() => void handleAckShift(sh.id, sh.version, 'acknowledged')}
+                  >
+                    {locale === 'kn' ? 'ಒಪ್ಪಿ' : 'Confirm'}
+                  </Button>
+                  <Button
+                    size="accessible"
+                    variant="ghost"
+                    loading={saving}
+                    leftIcon={<XCircle className="h-4 w-4" aria-hidden="true" />}
+                    onClick={() => void handleAckShift(sh.id, sh.version, 'declined')}
+                  >
+                    {locale === 'kn' ? 'ಸಾಧ್ಯವಿಲ್ಲ' : 'Decline'}
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </SurfaceCard>
+      ) : null}
+
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div className="rounded-[8px] border border-[rgba(198,164,119,0.28)] bg-[#17181B] p-4">
           <p className="text-xs font-semibold text-[#C6A477] uppercase">
@@ -336,7 +405,7 @@ export function WorkerWorkspaceContent({
         </div>
       </SurfaceCard>
 
-      {/* Request Leave */}
+      {/* Request Leave & Recent Leave Status */}
       <SurfaceCard>
         <h2 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
           {locale === 'kn' ? 'ರಜೆ ಕೇಳಿ' : 'Request Leave'}
@@ -370,54 +439,162 @@ export function WorkerWorkspaceContent({
           </div>
           <Button
             type="submit"
+            size="accessible"
             loading={saving}
             leftIcon={<CalendarCheck className="h-4 w-4" aria-hidden="true" />}
           >
             {locale === 'kn' ? 'ರಜೆ ವಿನಂತಿ ಕಳುಹಿಸಿ' : 'Submit Leave Request'}
           </Button>
         </form>
+        {overview.leaves.length > 0 ? (
+          <div className="mt-4 space-y-2 border-t border-[rgba(241,237,230,0.1)] pt-3">
+            <p className="text-xs font-semibold tracking-wider text-[#C6A477] uppercase">
+              {locale === 'kn' ? 'ರಜೆ ವಿನಂತಿಗಳ ಸ್ಥಿತಿ' : 'Your Leave Requests'}
+            </p>
+            <ul className="divide-y divide-[rgba(241,237,230,0.08)]">
+              {overview.leaves.slice(0, 5).map((lv) => {
+                const st = humanizeStatus(lv.status, locale);
+                return (
+                  <li
+                    key={lv.id}
+                    className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm"
+                  >
+                    <span className="text-[#F1EDE6]">
+                      {formatIndiaDate(lv.start_date, locale)} ·{' '}
+                      {humanizeStatus(lv.leave_kind, locale).label}
+                    </span>
+                    <StatusIndicator tone={st.tone} label={st.label} />
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ) : null}
       </SurfaceCard>
 
+      {/* Wage Settlements History */}
+      {overview.settlements.length > 0 ? (
+        <SurfaceCard>
+          <h2 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
+            {locale === 'kn' ? 'ಇತ್ತೀಚಿನ ಕೂಲಿ ಪಾವತಿಗಳು' : 'Recent Wage Payouts'}
+          </h2>
+          <ul className="mt-3 divide-y divide-[rgba(241,237,230,0.08)]">
+            {overview.settlements.slice(0, 6).map((stl) => (
+              <li
+                key={stl.id}
+                className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm"
+              >
+                <div>
+                  <p className="font-medium text-[#F1EDE6]">
+                    {formatIndiaDate(stl.settlement_date, locale)}
+                  </p>
+                  <p className="text-xs text-[#929395]">
+                    {locale === 'kn' ? 'ಉಳಿದ ಬಾಕಿ:' : 'Closing balance:'}{' '}
+                    <MoneyAmount paise={stl.closing_outstanding_paise} />
+                  </p>
+                </div>
+                <MoneyAmount
+                  paise={stl.payout_paise}
+                  className="text-base font-semibold text-[#63c18c]"
+                />
+              </li>
+            ))}
+          </ul>
+        </SurfaceCard>
+      ) : null}
+
       {/* Attendance & Correction */}
-      <DataTable
-        caption={locale === 'kn' ? 'ನನ್ನ ಹಾಜರಾತಿ' : 'My Attendance Logs'}
-        rows={overview.attendance}
-        rowKey={(a) => a.id}
-        emptyLabel={locale === 'kn' ? 'ಹಾಜರಾತಿ ದಾಖಲೆಗಳಿಲ್ಲ' : 'No attendance logs yet'}
-        columns={[
-          {
-            key: 'date',
-            header: locale === 'kn' ? 'ದಿನಾಂಕ' : 'Date',
-            render: (a) => formatIndiaDate(a.work_date, locale),
-          },
-          { key: 'site', header: locale === 'kn' ? 'ಸೈಟ್' : 'Site', render: (a) => a.project_name },
-          {
-            key: 'wage',
-            header: locale === 'kn' ? 'ಕೂಲಿ' : 'Wage',
-            align: 'right',
-            render: (a) => <MoneyAmount paise={a.wage_accrued_paise} />,
-          },
-          {
-            key: 'action',
-            header: locale === 'kn' ? 'ತಿದ್ದುಪಡಿ' : 'Review',
-            render: (a) =>
-              a.attendance_status !== 'present' ? (
-                <Button
-                  size="md"
-                  variant="ghost"
-                  onClick={() => void handleRequestCorrection(a.id)}
-                >
-                  {locale === 'kn' ? 'ತಿದ್ದುಪಡಿ ಕೇಳಿ' : 'Request Review'}
-                </Button>
-              ) : (
+      <div className="space-y-3 md:hidden">
+        <h2 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
+          {locale === 'kn' ? 'ನನ್ನ ಹಾಜರಾತಿ' : 'My Attendance Logs'}
+        </h2>
+        {overview.attendance.length === 0 ? (
+          <p className="text-sm text-[#929395]">
+            {locale === 'kn' ? 'ಹಾಜರಾತಿ ದಾಖಲೆಗಳಿಲ್ಲ' : 'No attendance logs yet'}
+          </p>
+        ) : (
+          overview.attendance.map((a) => (
+            <div
+              key={a.id}
+              className="flex flex-col gap-2.5 rounded-[6px] border border-[rgba(198,164,119,0.2)] bg-[#17181B] p-4"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <p className="font-semibold text-[#F1EDE6]">{a.project_name}</p>
+                  <p className="text-xs text-[#929395]">
+                    {formatIndiaDate(a.work_date, locale)} ·{' '}
+                    {humanizeStatus(a.shift_slot, locale).label}
+                  </p>
+                </div>
+                <MoneyAmount
+                  paise={a.wage_accrued_paise}
+                  className="font-semibold text-[#F1EDE6]"
+                />
+              </div>
+              <div className="flex items-center justify-between border-t border-[rgba(241,237,230,0.08)] pt-2">
                 <StatusIndicator
                   tone={humanizeStatus(a.attendance_status, locale).tone}
                   label={humanizeStatus(a.attendance_status, locale).label}
                 />
-              ),
-          },
-        ]}
-      />
+                {a.attendance_status !== 'present' ? (
+                  <Button
+                    size="md"
+                    variant="secondary"
+                    onClick={() => void handleRequestCorrection(a.id)}
+                  >
+                    {locale === 'kn' ? 'ತಿದ್ದುಪಡಿ ಕೇಳಿ' : 'Request Review'}
+                  </Button>
+                ) : null}
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+      <div className="hidden md:block">
+        <DataTable
+          caption={locale === 'kn' ? 'ನನ್ನ ಹಾಜರಾತಿ' : 'My Attendance Logs'}
+          rows={overview.attendance}
+          rowKey={(a) => a.id}
+          emptyLabel={locale === 'kn' ? 'ಹಾಜರಾತಿ ದಾಖಲೆಗಳಿಲ್ಲ' : 'No attendance logs yet'}
+          columns={[
+            {
+              key: 'date',
+              header: locale === 'kn' ? 'ದಿನಾಂಕ' : 'Date',
+              render: (a) => formatIndiaDate(a.work_date, locale),
+            },
+            {
+              key: 'site',
+              header: locale === 'kn' ? 'ಸೈಟ್' : 'Site',
+              render: (a) => a.project_name,
+            },
+            {
+              key: 'wage',
+              header: locale === 'kn' ? 'ಕೂಲಿ' : 'Wage',
+              align: 'right',
+              render: (a) => <MoneyAmount paise={a.wage_accrued_paise} />,
+            },
+            {
+              key: 'action',
+              header: locale === 'kn' ? 'ತಿದ್ದುಪಡಿ' : 'Review',
+              render: (a) =>
+                a.attendance_status !== 'present' ? (
+                  <Button
+                    size="md"
+                    variant="ghost"
+                    onClick={() => void handleRequestCorrection(a.id)}
+                  >
+                    {locale === 'kn' ? 'ತಿದ್ದುಪಡಿ ಕೇಳಿ' : 'Request Review'}
+                  </Button>
+                ) : (
+                  <StatusIndicator
+                    tone={humanizeStatus(a.attendance_status, locale).tone}
+                    label={humanizeStatus(a.attendance_status, locale).label}
+                  />
+                ),
+            },
+          ]}
+        />
+      </div>
     </div>
   );
 }
@@ -548,8 +725,132 @@ export function SupervisorWorkspaceContent({
     }
   }
 
+  const pendingDeliveries = pos.filter((p) => p.status !== 'delivered' && p.status !== 'cancelled');
+  const verifiedDeliveries = pos.filter((p) => p.status === 'delivered');
+
   return (
     <div className="space-y-6">
+      {/* Field Operations Quick Strip */}
+      <div className="grid grid-cols-3 gap-px border border-[rgba(198,164,119,0.22)] bg-[rgba(198,164,119,0.16)]">
+        <div className="bg-[#101113] px-3 py-3.5">
+          <p className="text-[11px] font-semibold tracking-wider text-[#C6A477] uppercase">
+            {locale === 'kn' ? 'ನಿಯೋಜಿತ ಸೈಟ್‌ಗಳು' : 'Assigned Sites'}
+          </p>
+          <p className="mt-1 font-editorial text-2xl font-semibold tabular-nums text-[#F1EDE6]">
+            {projects.length}
+          </p>
+        </div>
+        <div className="bg-[#101113] px-3 py-3.5">
+          <p className="text-[11px] font-semibold tracking-wider text-[#C6A477] uppercase">
+            {locale === 'kn' ? 'ಬಾಕಿ ಸ್ವೀಕೃತಿ' : 'Pending Receipts'}
+          </p>
+          <p className="mt-1 font-editorial text-2xl font-semibold tabular-nums text-[#C68B3C]">
+            {pendingDeliveries.length}
+          </p>
+        </div>
+        <div className="bg-[#101113] px-3 py-3.5">
+          <p className="text-[11px] font-semibold tracking-wider text-[#C6A477] uppercase">
+            {locale === 'kn' ? 'ದೃಢೀಕೃತ' : 'Verified'}
+          </p>
+          <p className="mt-1 font-editorial text-2xl font-semibold tabular-nums text-[#63c18c]">
+            {verifiedDeliveries.length}
+          </p>
+        </div>
+      </div>
+
+      {/* Pending Site Deliveries — First for immediate on-site verification */}
+      {pos.length > 0 ? (
+        <SurfaceCard elevated={pendingDeliveries.length > 0}>
+          <h2 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
+            {locale === 'kn' ? 'ಸೈಟ್ ಸಾಮಗ್ರಿ ಸ್ವೀಕೃತಿ ದೃಢೀಕರಣ' : 'Site Delivery Verification'}
+          </h2>
+          <div className="mt-3 space-y-2.5 md:hidden">
+            {pos.map((po) => {
+              const s = humanizeStatus(po.status, locale);
+              const pendingLines = po.items.filter(
+                (it) => it.ordered_qty_milli > it.delivered_qty_milli,
+              ).length;
+              return (
+                <div
+                  key={po.id}
+                  className="flex flex-col gap-2.5 rounded-[6px] border border-[rgba(198,164,119,0.2)] bg-[#101113] p-3.5"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <p className="font-mono text-xs text-[#C6A477]">{po.po_number}</p>
+                      <p className="text-sm font-medium text-[#F1EDE6]">{po.project_name ?? '—'}</p>
+                      <p className="text-xs text-[#929395]">
+                        {pendingLines} {locale === 'kn' ? 'ಬಾಕಿ ವಸ್ತುಗಳು' : 'items pending'}
+                      </p>
+                    </div>
+                    <StatusIndicator tone={s.tone} label={s.label} />
+                  </div>
+                  {po.status !== 'delivered' && po.status !== 'cancelled' ? (
+                    <Button
+                      size="accessible"
+                      loading={saving}
+                      leftIcon={<PackageCheck className="h-4 w-4" aria-hidden="true" />}
+                      onClick={() => void handleVerifyDelivery(po)}
+                    >
+                      {locale === 'kn' ? 'ಸ್ವೀಕೃತಿ ದೃಢೀಕರಿಸಿ' : 'Verify Receipt'}
+                    </Button>
+                  ) : null}
+                </div>
+              );
+            })}
+          </div>
+          <div className="mt-3 hidden md:block">
+            <DataTable
+              caption={locale === 'kn' ? 'ಬಾಕಿ ಸಾಮಗ್ರಿ ಸ್ವೀಕೃತಿ' : 'Pending Site Deliveries'}
+              rows={pos}
+              rowKey={(po) => po.id}
+              emptyLabel={locale === 'kn' ? 'ಯಾವುದೇ ಬಾಕಿ ವಿತರಣೆ ಇಲ್ಲ' : 'No pending deliveries'}
+              columns={[
+                {
+                  key: 'po',
+                  header: 'PO',
+                  render: (po) => <span className="font-mono">{po.po_number}</span>,
+                },
+                {
+                  key: 'site',
+                  header: locale === 'kn' ? 'ಸೈಟ್' : 'Site',
+                  render: (po) => po.project_name ?? '—',
+                },
+                {
+                  key: 'items',
+                  header: locale === 'kn' ? 'ಬಾಕಿ ವಸ್ತುಗಳು' : 'Remaining Items',
+                  render: (po) =>
+                    po.items.filter((it) => it.ordered_qty_milli > it.delivered_qty_milli).length,
+                },
+                {
+                  key: 'status',
+                  header: locale === 'kn' ? 'ಸ್ಥಿತಿ' : 'Status',
+                  render: (po) => {
+                    const s = humanizeStatus(po.status, locale);
+                    return <StatusIndicator tone={s.tone} label={s.label} />;
+                  },
+                },
+                {
+                  key: 'verify',
+                  header: locale === 'kn' ? 'ದೃಢೀಕರಣ' : 'Verify',
+                  render: (po) =>
+                    po.status !== 'delivered' && po.status !== 'cancelled' ? (
+                      <Button
+                        size="md"
+                        loading={saving}
+                        leftIcon={<PackageCheck className="h-4 w-4" aria-hidden="true" />}
+                        onClick={() => void handleVerifyDelivery(po)}
+                      >
+                        {locale === 'kn' ? 'ಸ್ವೀಕೃತಿ ದೃಢೀಕರಿಸಿ' : 'Verify Receipt'}
+                      </Button>
+                    ) : null,
+                },
+              ]}
+            />
+          </div>
+        </SurfaceCard>
+      ) : null}
+
       <SurfaceCard>
         <h2 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
           {locale === 'kn' ? 'ಸೈಟ್ ಸಾಮಗ್ರಿ ವಿನಂತಿಸಿ' : 'Request Site Material'}
@@ -585,6 +886,7 @@ export function SupervisorWorkspaceContent({
           </div>
           <Button
             type="submit"
+            size="accessible"
             loading={saving}
             leftIcon={<Send className="h-4 w-4" aria-hidden="true" />}
           >
@@ -592,40 +894,6 @@ export function SupervisorWorkspaceContent({
           </Button>
         </form>
       </SurfaceCard>
-
-      {pos.length > 0 ? (
-        <DataTable
-          caption={locale === 'kn' ? 'ಬಾಕಿ ಸಾಮಗ್ರಿ ಸ್ವೀಕೃತಿ' : 'Pending Site Deliveries'}
-          rows={pos}
-          rowKey={(po) => po.id}
-          emptyLabel={locale === 'kn' ? 'ಯಾವುದೇ ಬಾಕಿ ವಿತರಣೆ ಇಲ್ಲ' : 'No pending deliveries'}
-          columns={[
-            { key: 'po', header: 'PO', render: (po) => po.po_number },
-            {
-              key: 'status',
-              header: locale === 'kn' ? 'ಸ್ಥಿತಿ' : 'Status',
-              render: (po) => {
-                const s = humanizeStatus(po.status, locale);
-                return <StatusIndicator tone={s.tone} label={s.label} />;
-              },
-            },
-            {
-              key: 'verify',
-              header: locale === 'kn' ? 'ದೃಢೀಕರಣ' : 'Verify',
-              render: (po) =>
-                po.status !== 'delivered' && po.status !== 'cancelled' ? (
-                  <Button
-                    size="md"
-                    leftIcon={<PackageCheck className="h-4 w-4" aria-hidden="true" />}
-                    onClick={() => void handleVerifyDelivery(po)}
-                  >
-                    {locale === 'kn' ? 'ಸ್ವೀಕೃತಿ ದೃಢೀಕರಿಸಿ' : 'Verify Receipt'}
-                  </Button>
-                ) : null,
-            },
-          ]}
-        />
-      ) : null}
     </div>
   );
 }
@@ -660,6 +928,7 @@ export function SupplierWorkspaceContent({
   const [loading, setLoading] = useState(true);
   const [pos, setPos] = useState<z.infer<typeof supplierPoSchema>[]>([]);
   const [challanNo, setChallanNo] = useState('');
+  const [pipelineFilter, setPipelineFilter] = useState<'all' | 'awaiting' | 'delivered'>('all');
   const [saving, setSaving] = useState(false);
 
   async function loadPos() {
@@ -736,61 +1005,228 @@ export function SupplierWorkspaceContent({
 
   if (loading) return <LoadingState label={loadingLabel} />;
 
+  const awaitingPos = pos.filter((p) => p.status !== 'delivered' && p.status !== 'cancelled');
+  const deliveredPos = pos.filter((p) => p.status === 'delivered');
+  const totalOrderValuePaise = pos.reduce((sum, p) => sum + p.total_paise, 0);
+  const filteredPos =
+    pipelineFilter === 'awaiting'
+      ? awaitingPos
+      : pipelineFilter === 'delivered'
+        ? deliveredPos
+        : pos;
+
   return (
-    <div className="space-y-4">
-      <InputField
-        label={locale === 'kn' ? 'ಚಲನ್ / ಬಿಲ್ ಸಂಖ್ಯೆ (ಐಚ್ಛಿಕ)' : 'Delivery Challan / Bill No (optional)'}
-        placeholder="DC-2026-01"
-        value={challanNo}
-        onChange={(e) => setChallanNo(e.target.value)}
-      />
-      <DataTable
-        caption={locale === 'kn' ? 'ನಿಯೋಜಿತ ಖರೀದಿ ಆದೇಶಗಳು' : 'Assigned Purchase Orders'}
-        rows={pos}
-        rowKey={(po) => po.id}
-        emptyLabel={locale === 'kn' ? 'ನಿಯೋಜಿತ ಖರೀದಿ ಆದೇಶಗಳಿಲ್ಲ' : 'No assigned purchase orders yet'}
-        columns={[
-          {
-            key: 'po',
-            header: locale === 'kn' ? 'ಆದೇಶ' : 'Order',
-            render: (po) => (
-              <div>
-                <p className="font-mono text-xs text-[#C6A477]">{po.po_number}</p>
-                <p className="text-xs text-[#929395]">{po.project_name ?? ''}</p>
-              </div>
-            ),
-          },
-          {
-            key: 'total',
-            header: locale === 'kn' ? 'ಮೊತ್ತ' : 'Amount',
-            align: 'right',
-            render: (po) => <MoneyAmount paise={po.total_paise} />,
-          },
-          {
-            key: 'status',
-            header: locale === 'kn' ? 'ಸ್ಥಿತಿ' : 'Status',
-            render: (po) => {
-              const s = humanizeStatus(po.status, locale);
-              return <StatusIndicator tone={s.tone} label={s.label} />;
+    <div className="space-y-6">
+      {/* Procurement Pipeline Summary Strip */}
+      <div className="grid grid-cols-2 gap-px border border-[rgba(198,164,119,0.22)] bg-[rgba(198,164,119,0.16)] sm:grid-cols-4">
+        <div className="bg-[#101113] px-3.5 py-4">
+          <p className="text-xs font-semibold text-[#C6A477] uppercase">
+            {locale === 'kn' ? 'ಒಟ್ಟು ಆದೇಶಗಳು' : 'Assigned POs'}
+          </p>
+          <p className="mt-1 font-editorial text-2xl font-semibold tabular-nums text-[#F1EDE6]">
+            {pos.length}
+          </p>
+        </div>
+        <div className="bg-[#101113] px-3.5 py-4">
+          <p className="text-xs font-semibold text-[#C6A477] uppercase">
+            {locale === 'kn' ? 'ರವಾನೆಗೆ ಬಾಕಿ' : 'Awaiting Dispatch'}
+          </p>
+          <p className="mt-1 font-editorial text-2xl font-semibold tabular-nums text-[#C68B3C]">
+            {awaitingPos.length}
+          </p>
+        </div>
+        <div className="bg-[#101113] px-3.5 py-4">
+          <p className="text-xs font-semibold text-[#C6A477] uppercase">
+            {locale === 'kn' ? 'ವಿತರಿಸಿದ ಆದೇಶ' : 'Delivered'}
+          </p>
+          <p className="mt-1 font-editorial text-2xl font-semibold tabular-nums text-[#63c18c]">
+            {deliveredPos.length}
+          </p>
+        </div>
+        <div className="bg-[#101113] px-3.5 py-4">
+          <p className="text-xs font-semibold text-[#C6A477] uppercase">
+            {locale === 'kn' ? 'ಆದೇಶ ಮೌಲ್ಯ' : 'Pipeline Value'}
+          </p>
+          <MoneyAmount
+            paise={totalOrderValuePaise}
+            className="mt-1 font-editorial text-2xl font-semibold text-[#F1EDE6]"
+          />
+        </div>
+      </div>
+
+      {/* Pipeline Filter & Challan Input */}
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div
+          role="tablist"
+          aria-label={locale === 'kn' ? 'ಖರೀದಿ ಆದೇಶ ಫಿಲ್ಟರ್' : 'Procurement pipeline filter'}
+          className="flex gap-2 overflow-x-auto"
+        >
+          {(
+            [
+              { id: 'all', en: `All (${pos.length})`, kn: `ಎಲ್ಲಾ (${pos.length})` },
+              {
+                id: 'awaiting',
+                en: `Awaiting Dispatch (${awaitingPos.length})`,
+                kn: `ಬಾಕಿ ರವಾನೆ (${awaitingPos.length})`,
+              },
+              {
+                id: 'delivered',
+                en: `Delivered (${deliveredPos.length})`,
+                kn: `ವಿತರಿಸಿದ (${deliveredPos.length})`,
+              },
+            ] as const
+          ).map((tab) => {
+            const active = pipelineFilter === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setPipelineFilter(tab.id)}
+                className={`min-h-[42px] shrink-0 cursor-pointer rounded-[6px] border px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors ${
+                  active
+                    ? 'border-[#C6A477] bg-[#242528] text-[#F1EDE6]'
+                    : 'border-[rgba(198,164,119,0.22)] bg-[#141518] text-[#929395] hover:text-[#F1EDE6]'
+                }`}
+              >
+                {locale === 'kn' ? tab.kn : tab.en}
+              </button>
+            );
+          })}
+        </div>
+        <div className="w-full sm:max-w-xs">
+          <InputField
+            label={
+              locale === 'kn' ? 'ಚಲನ್ / ಬಿಲ್ ಸಂಖ್ಯೆ (ಐಚ್ಛಿಕ)' : 'Delivery Challan / Bill No (optional)'
+            }
+            placeholder="DC-2026-01"
+            value={challanNo}
+            onChange={(e) => setChallanNo(e.target.value)}
+          />
+        </div>
+      </div>
+
+      {/* Mobile Stacked PO Cards */}
+      <div className="space-y-3 md:hidden">
+        {filteredPos.length === 0 ? (
+          <p className="text-sm text-[#929395]">
+            {locale === 'kn' ? 'ನಿಯೋಜಿತ ಖರೀದಿ ಆದೇಶಗಳಿಲ್ಲ' : 'No purchase orders in this stage'}
+          </p>
+        ) : (
+          filteredPos.map((po) => {
+            const s = humanizeStatus(po.status, locale);
+            return (
+              <SurfaceCard key={po.id}>
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <p className="font-mono text-xs text-[#C6A477]">{po.po_number}</p>
+                    <p className="font-semibold text-[#F1EDE6]">{po.project_name ?? '—'}</p>
+                  </div>
+                  <StatusIndicator tone={s.tone} label={s.label} />
+                </div>
+                {po.items.length > 0 ? (
+                  <ul className="mt-2.5 space-y-1 border-t border-[rgba(241,237,230,0.08)] pt-2 text-xs text-[#b9babd]">
+                    {po.items.map((it) => (
+                      <li key={it.id} className="flex justify-between gap-2">
+                        <span>{it.description}</span>
+                        <span className="tabular-nums text-[#F1EDE6]">
+                          {(it.delivered_qty_milli / 1000).toFixed(1)} /{' '}
+                          {(it.ordered_qty_milli / 1000).toFixed(1)} {it.unit}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+                <div className="mt-3 flex items-center justify-between border-t border-[rgba(241,237,230,0.08)] pt-3">
+                  <MoneyAmount
+                    paise={po.total_paise}
+                    className="font-editorial text-lg font-bold text-[#F1EDE6]"
+                  />
+                  {po.status !== 'delivered' && po.status !== 'cancelled' ? (
+                    <Button
+                      size="md"
+                      loading={saving}
+                      leftIcon={<Truck className="h-4 w-4" aria-hidden="true" />}
+                      onClick={() => void handleSubmitDispatch(po)}
+                    >
+                      {locale === 'kn' ? 'ರವಾನೆ ವರದಿ' : 'Submit Dispatch'}
+                    </Button>
+                  ) : null}
+                </div>
+              </SurfaceCard>
+            );
+          })
+        )}
+      </div>
+
+      {/* Desktop Procurement Table */}
+      <div className="hidden md:block">
+        <DataTable
+          caption={locale === 'kn' ? 'ನಿಯೋಜಿತ ಖರೀದಿ ಆದೇಶಗಳು' : 'Assigned Purchase Orders'}
+          rows={filteredPos}
+          rowKey={(po) => po.id}
+          emptyLabel={locale === 'kn' ? 'ನಿಯೋಜಿತ ಖರೀದಿ ಆದೇಶಗಳಿಲ್ಲ' : 'No assigned purchase orders yet'}
+          columns={[
+            {
+              key: 'po',
+              header: locale === 'kn' ? 'ಆದೇಶ' : 'Order',
+              render: (po) => (
+                <div>
+                  <p className="font-mono text-xs text-[#C6A477]">{po.po_number}</p>
+                  <p className="text-xs text-[#929395]">{po.project_name ?? ''}</p>
+                </div>
+              ),
             },
-          },
-          {
-            key: 'action',
-            header: locale === 'kn' ? 'ರವಾನೆ' : 'Dispatch',
-            render: (po) =>
-              po.status !== 'delivered' && po.status !== 'cancelled' ? (
-                <Button
-                  size="md"
-                  loading={saving}
-                  leftIcon={<Truck className="h-4 w-4" aria-hidden="true" />}
-                  onClick={() => void handleSubmitDispatch(po)}
-                >
-                  {locale === 'kn' ? 'ರವಾನೆ ವರದಿ' : 'Submit Dispatch'}
-                </Button>
-              ) : null,
-          },
-        ]}
-      />
+            {
+              key: 'items',
+              header: locale === 'kn' ? 'ಸಾಮಗ್ರಿ ವಿವರ' : 'Line Items',
+              render: (po) => (
+                <ul className="space-y-0.5 text-xs text-[#b9babd]">
+                  {po.items.slice(0, 3).map((it) => (
+                    <li key={it.id}>
+                      {it.description} ({(it.delivered_qty_milli / 1000).toFixed(1)}/
+                      {(it.ordered_qty_milli / 1000).toFixed(1)} {it.unit})
+                    </li>
+                  ))}
+                  {po.items.length > 3 ? (
+                    <li className="text-[#929395]">+{po.items.length - 3} more</li>
+                  ) : null}
+                </ul>
+              ),
+            },
+            {
+              key: 'total',
+              header: locale === 'kn' ? 'ಮೊತ್ತ' : 'Amount',
+              align: 'right',
+              render: (po) => <MoneyAmount paise={po.total_paise} />,
+            },
+            {
+              key: 'status',
+              header: locale === 'kn' ? 'ಸ್ಥಿತಿ' : 'Status',
+              render: (po) => {
+                const s = humanizeStatus(po.status, locale);
+                return <StatusIndicator tone={s.tone} label={s.label} />;
+              },
+            },
+            {
+              key: 'action',
+              header: locale === 'kn' ? 'ರವಾನೆ' : 'Dispatch',
+              render: (po) =>
+                po.status !== 'delivered' && po.status !== 'cancelled' ? (
+                  <Button
+                    size="md"
+                    loading={saving}
+                    leftIcon={<Truck className="h-4 w-4" aria-hidden="true" />}
+                    onClick={() => void handleSubmitDispatch(po)}
+                  >
+                    {locale === 'kn' ? 'ರವಾನೆ ವರದಿ' : 'Submit Dispatch'}
+                  </Button>
+                ) : null,
+            },
+          ]}
+        />
+      </div>
     </div>
   );
 }

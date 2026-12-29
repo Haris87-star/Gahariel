@@ -82,7 +82,7 @@ export const en: TranslationDictionary = {
     voiceBody:
       'Oversized operational icons, short local Kannada labels, and clear confirm-or-fix steps help site owners track expenses and attendance without reading dense forms.',
     voiceHonestNote:
-      'Kannada spoken recognition is rolling out progressively ahead of our pilot; offline audio-note capture and big-touch controls ensure honest fallback when network signal drops.',
+      'Kannada spoken recognition is expanding across field workflows; offline audio-note capture and big-touch controls ensure honest fallback when network signal drops.',
     capabilitiesTitle: 'Built to replace scattered notebooks and guesswork',
     capabilitiesSubtitle: 'Every construction module connects back to one verified project record.',
     capabilities: [
@@ -111,7 +111,7 @@ export const en: TranslationDictionary = {
     faqs: [
       {
         q: 'Why does Gahariel prioritize Kannada and large visual controls?',
-        a: 'Our pilot partner is a Bengaluru contracting business whose founder relies on spoken Kannada rather than written forms. Clear iconography, local terms, and calm high-contrast layouts are core requirements from day one.',
+        a: 'Gahariel is built for Bengaluru contracting teams whose founders rely on spoken Kannada rather than dense written forms. Clear iconography, local terms, and calm high-contrast layouts are core requirements from day one.',
       },
       {
         q: 'Can homeowners see contractor vendor rates or profit margins?',
@@ -123,12 +123,11 @@ export const en: TranslationDictionary = {
       },
       {
         q: 'Is Gahariel open for public sign-up right now?',
-        a: 'We are currently onboarding through private pilot invitations and verified business access in Bengaluru while field ledgers and Kannada voice capture complete validation.',
+        a: 'Contracting businesses in Bengaluru can create a workspace directly or join via an existing team invitation link, with a card-free trial available after sign-up.',
       },
     ],
     footerOrigin: 'Crafted in Bengaluru, Karnataka · Construction Operating System',
-    footerDisclaimer:
-      'Private pre-pilot release — no synthetic client reviews, inflated metrics, or unverified claims.',
+    footerDisclaimer: '© 2026 Gahariel. Built in Bengaluru.',
   },
   shells: {
     devBanner:

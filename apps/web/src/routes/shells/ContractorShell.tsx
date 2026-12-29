@@ -3,7 +3,6 @@ import { Link } from 'react-router';
 import {
   Building2,
   ClipboardCheck,
-  FileSpreadsheet,
   GitBranch,
   LayoutDashboard,
   SlidersHorizontal,
@@ -53,11 +52,6 @@ export default function ContractorShell() {
       to: '/preview/customer',
       label: t.shells.roles.customer,
       icon: <ClipboardCheck className="h-5 w-5" />,
-    },
-    {
-      to: '/system-status',
-      label: t.nav.systemStatus,
-      icon: <FileSpreadsheet className="h-5 w-5" />,
     },
   ];
 

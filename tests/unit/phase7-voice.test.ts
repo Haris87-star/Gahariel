@@ -181,4 +181,94 @@ describe('Phase 7 VoiceOS Domain Parser (Kannada & English Only)', () => {
     expect(absKn.parsedIntent.intentType).toBe('mark_attendance');
     expect(absKn.parsedIntent.attendanceStatus).toBe('absent');
   });
+
+  it('guards Saturday accounts, EN/KN navigation aliases, absent/half-day attendance & shorthand aliases against regressions', () => {
+    // 1. Kannada expense read-back phrase
+    const qKnRead = parseVoiceUtterance({
+      transcriptText: 'ಖರ್ಚು ಓದು',
+      locale: 'kn-IN',
+      referenceDate: '2026-12-25',
+    });
+    expect(qKnRead.parsedIntent.intentType).toBe('query_financial_summary');
+    expect(qKnRead.parsedIntent.confidenceBps).toBeGreaterThanOrEqual(9100);
+
+    // 2. Saturday Accounts in EN & KN
+    for (const phrase of [
+      { text: 'Saturday accounts', locale: 'en-IN' as const },
+      { text: 'Open Saturday accounts', locale: 'en-IN' as const },
+      { text: 'ಶನಿವಾರ ಲೆಕ್ಕ', locale: 'kn-IN' as const },
+      { text: 'ಶನಿವಾರ ಲೆಕ್ಕ ತೋರಿಸು', locale: 'kn-IN' as const },
+    ]) {
+      const res = parseVoiceUtterance({
+        transcriptText: phrase.text,
+        locale: phrase.locale,
+        referenceDate: '2026-12-25',
+      });
+      expect(res.parsedIntent.intentType).toBe('query_saturday_accounts');
+    }
+
+    // 3. EN & KN navigation aliases (including sites, labour, finance, clients)
+    const navCases: Array<{ text: string; locale: 'en-IN' | 'kn-IN'; target: string }> = [
+      { text: 'Open sites', locale: 'en-IN', target: 'projects' },
+      { text: 'Go to labour', locale: 'en-IN', target: 'workers' },
+      { text: 'Show finance', locale: 'en-IN', target: 'money' },
+      { text: 'Open clients', locale: 'en-IN', target: 'customers' },
+      { text: 'ಸೈಟ್ ತೆರೆ', locale: 'kn-IN', target: 'projects' },
+      { text: 'ಹಣ ತೋರಿಸು', locale: 'kn-IN', target: 'money' },
+      { text: 'ಗ್ರಾಹಕರು ತೋರಿಸು', locale: 'kn-IN', target: 'customers' },
+      { text: 'ಕೆಲಸಗಾರರು ತೆರೆ', locale: 'kn-IN', target: 'workers' },
+    ];
+    for (const nc of navCases) {
+      const res = parseVoiceUtterance({
+        transcriptText: nc.text,
+        locale: nc.locale,
+        referenceDate: '2026-12-25',
+      });
+      expect(res.parsedIntent.intentType).toBe('navigate_workspace');
+      expect(res.parsedIntent.navigationTarget).toBe(nc.target);
+      expect(res.confirmationSummary.requiresExplicitConfirm).toBe(false);
+    }
+
+    // 4. Kannada absent (ಗೈರು) & half-day (ಅರ್ಧ ದಿನ) attendance
+    const gairu = parseVoiceUtterance({
+      transcriptText: 'ರಮೇಶ್ ಇವತ್ತು ಗೈರು',
+      locale: 'kn-IN',
+      referenceDate: '2026-12-25',
+    });
+    expect(gairu.parsedIntent.intentType).toBe('mark_attendance');
+    expect(gairu.parsedIntent.attendanceStatus).toBe('absent');
+
+    const halfKn = parseVoiceUtterance({
+      transcriptText: 'ರಮೇಶ್ ಇವತ್ತು ಅರ್ಧ ದಿನ ಕೆಲಸ ಮಾಡಿದ್ದಾರೆ',
+      locale: 'kn-IN',
+      referenceDate: '2026-12-25',
+    });
+    expect(halfKn.parsedIntent.intentType).toBe('mark_attendance');
+    expect(halfKn.parsedIntent.attendanceStatus).toBe('half_day');
+
+    // 5. Shorthand aliases (expense & customer payment)
+    const cement = parseVoiceUtterance({
+      transcriptText: 'cement 5000',
+      locale: 'en-IN',
+      referenceDate: '2026-12-25',
+    });
+    expect(cement.parsedIntent.intentType).toBe('record_expense');
+    expect(cement.parsedIntent.amountPaise).toBe(500000);
+
+    const glass = parseVoiceUtterance({
+      transcriptText: 'glass 8000',
+      locale: 'en-IN',
+      referenceDate: '2026-12-25',
+    });
+    expect(glass.parsedIntent.intentType).toBe('record_expense');
+    expect(glass.parsedIntent.amountPaise).toBe(800000);
+
+    const recv = parseVoiceUtterance({
+      transcriptText: 'received 50000',
+      locale: 'en-IN',
+      referenceDate: '2026-12-25',
+    });
+    expect(recv.parsedIntent.intentType).toBe('record_customer_payment');
+    expect(recv.parsedIntent.amountPaise).toBe(5000000);
+  });
 });

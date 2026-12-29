@@ -18,6 +18,7 @@ import {
 } from '@gahariel/schemas';
 import { parseValidatedJson } from '../lib/validation.js';
 import { clearSessionCookie, setSessionCookie } from '../lib/cookies.js';
+import { isBrevoEmailConfigured } from '../lib/email-brevo.js';
 import {
   constantTimeEqual,
   fromBase64Url,
@@ -88,6 +89,54 @@ function getRegistrationMode(env?: AppEnv['Bindings']): 'open' | 'restricted' | 
   return 'restricted';
 }
 
+function toWebAuthnFailureError(
+  err: unknown,
+  mode: 'registration' | 'auth' | 'step_up',
+): ApiHttpError {
+  const raw = (err instanceof Error ? err.message : String(err)).toLowerCase();
+  const isAuth = mode !== 'registration';
+  const code = isAuth ? 'INVALID_CREDENTIALS_OR_CHALLENGE' : 'WEBAUTHN_VERIFICATION_FAILED';
+
+  if (raw.includes('origin')) {
+    return new ApiHttpError(
+      401,
+      code,
+      'Passkey origin did not match the authorized application domain.',
+      {
+        messageKn: 'ಪಾಸ್‌ಕೀ ಮೂಲವು ಅಧಿಕೃತ ಗಹಾರಿಯೆಲ್ ಡೊಮೇನ್‌ಗೆ ಹೊಂದಿಕೆಯಾಗಿಲ್ಲ.',
+        details: { reason: 'origin_mismatch' },
+      },
+    );
+  }
+  if (raw.includes('rp id') || raw.includes('rpid')) {
+    return new ApiHttpError(401, code, 'Passkey relying-party domain did not match Gahariel.', {
+      messageKn: 'ಪಾಸ್‌ಕೀ ಡೊಮೇನ್ ಪರಿಶೀಲನೆ ವಿಫಲವಾಗಿದೆ.',
+      details: { reason: 'rp_id_mismatch' },
+    });
+  }
+  if (raw.includes('challenge')) {
+    return new ApiHttpError(
+      401,
+      code,
+      'Passkey challenge did not match or has expired. Please retry.',
+      {
+        messageKn: 'ಪಾಸ್‌ಕೀ ಸವಾಲು ಹೊಂದಿಕೆಯಾಗಿಲ್ಲ ಅಥವಾ ಅವಧಿ ಮುಗಿದಿದೆ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
+        details: { reason: 'challenge_mismatch' },
+      },
+    );
+  }
+  const message =
+    mode === 'step_up'
+      ? 'Step-up passkey verification failed.'
+      : isAuth
+        ? 'Authentication verification failed.'
+        : 'Passkey verification failed. Challenge, origin, or signature mismatch.';
+  return new ApiHttpError(401, code, message, {
+    messageKn: 'ಪಾಸ್‌ಕೀ ಪರಿಶೀಲನೆ ವಿಫಲವಾಗಿದೆ. ದಯವಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
+    details: { reason: 'signature_or_format' },
+  });
+}
+
 export function createAuthRoutes(): Hono<AppEnv> {
   const auth = new Hono<AppEnv>();
 
@@ -98,6 +147,19 @@ export function createAuthRoutes(): Hono<AppEnv> {
     const activeMembership = c.get('activeMembership') ?? null;
     const memberships = c.get('memberships') ?? [];
     const registrationMode = getRegistrationMode(c.env);
+    const isolatedTestOtp =
+      c.env?.APP_ENV === 'test' && c.env?.OTP_CHANNEL_MODE === 'isolated_test';
+    const emailRecoveryEnabled = isolatedTestOtp || isBrevoEmailConfigured(c.env);
+    const authChannels = {
+      password: true,
+      passkey: true,
+      // Email OTP is reserved for password recovery/enrolment and verification,
+      // not routine login.
+      emailOtp: false,
+      emailRecovery: emailRecoveryEnabled,
+      smsOtp: false,
+      whatsappOtp: false,
+    };
 
     // Issue/refresh a matching CSRF token for an active authenticated session only when requested via cookie session
     // Wait: we don't store plaintext csrfToken in DB; instead we rotate or derive? Wait:
@@ -131,6 +193,7 @@ export function createAuthRoutes(): Hono<AppEnv> {
         activeMembership,
         memberships,
         registrationMode,
+        authChannels,
       },
     });
   });
@@ -308,13 +371,18 @@ export function createAuthRoutes(): Hono<AppEnv> {
       );
     }
 
-    const verification = await verifyRegistrationResponse({
-      response: body.credential as unknown as RegistrationResponseJSON,
-      expectedChallenge: challengeRow.challenge,
-      expectedOrigin: resolveExpectedOrigins(challengeRow.expected_origin, c.env),
-      expectedRPID: challengeRow.expected_rp_id,
-      requireUserVerification: true,
-    });
+    let verification: Awaited<ReturnType<typeof verifyRegistrationResponse>>;
+    try {
+      verification = await verifyRegistrationResponse({
+        response: body.credential as unknown as RegistrationResponseJSON,
+        expectedChallenge: challengeRow.challenge,
+        expectedOrigin: resolveExpectedOrigins(challengeRow.expected_origin, c.env),
+        expectedRPID: challengeRow.expected_rp_id,
+        requireUserVerification: true,
+      });
+    } catch (err) {
+      throw toWebAuthnFailureError(err, 'registration');
+    }
 
     if (!verification.verified || !verification.registrationInfo) {
       throw new ApiHttpError(401, 'WEBAUTHN_VERIFICATION_FAILED', 'Passkey verification failed.');
@@ -421,12 +489,14 @@ export function createAuthRoutes(): Hono<AppEnv> {
 
     await executeAtomicBatch(db, statements);
     setSessionCookie(c, session.rawSessionToken, SESSION_ABSOLUTE_TTL_SECONDS);
+    const csrfToken = await sha256Hex(`${session.sessionId}:${session.csrfSecretHash}`);
 
     return c.json(
       {
         ok: true,
         request_id: c.get('requestId'),
         data: {
+          csrfToken,
           user: {
             id: pending.userId,
             email: pending.email,
@@ -602,13 +672,18 @@ export function createAuthRoutes(): Hono<AppEnv> {
       );
     }
 
-    const verification = await verifyRegistrationResponse({
-      response: body.credential as unknown as RegistrationResponseJSON,
-      expectedChallenge: challengeRow.challenge,
-      expectedOrigin: resolveExpectedOrigins(challengeRow.expected_origin, c.env),
-      expectedRPID: challengeRow.expected_rp_id,
-      requireUserVerification: false,
-    });
+    let verification: Awaited<ReturnType<typeof verifyRegistrationResponse>>;
+    try {
+      verification = await verifyRegistrationResponse({
+        response: body.credential as unknown as RegistrationResponseJSON,
+        expectedChallenge: challengeRow.challenge,
+        expectedOrigin: resolveExpectedOrigins(challengeRow.expected_origin, c.env),
+        expectedRPID: challengeRow.expected_rp_id,
+        requireUserVerification: false,
+      });
+    } catch (err) {
+      throw toWebAuthnFailureError(err, 'registration');
+    }
 
     if (!verification.verified || !verification.registrationInfo) {
       throw new ApiHttpError(401, 'WEBAUTHN_VERIFICATION_FAILED', 'Passkey verification failed.');
@@ -850,6 +925,7 @@ export function createAuthRoutes(): Hono<AppEnv> {
 
     await executeAtomicBatch(db, statements);
     setSessionCookie(c, session.rawSessionToken, SESSION_ABSOLUTE_TTL_SECONDS);
+    const csrfToken = await sha256Hex(`${session.sessionId}:${session.csrfSecretHash}`);
 
     return c.json(
       {
@@ -858,6 +934,7 @@ export function createAuthRoutes(): Hono<AppEnv> {
         data: {
           userId: pending.userId,
           activeTenantId,
+          csrfToken,
           recoveryCodes: recovery.plaintextCodes,
         },
       },
@@ -994,19 +1071,24 @@ export function createAuthRoutes(): Hono<AppEnv> {
       );
     }
 
-    const verification = await verifyAuthenticationResponse({
-      response: authResponse,
-      expectedChallenge: challengeRow.challenge,
-      expectedOrigin: resolveExpectedOrigins(challengeRow.expected_origin, c.env),
-      expectedRPID: challengeRow.expected_rp_id,
-      requireUserVerification: credRow.is_platform_admin === 1,
-      credential: {
-        id: credRow.id,
-        publicKey: fromBase64Url(credRow.public_key_b64),
-        counter: credRow.counter,
-        transports: JSON.parse(credRow.transports_json) as AuthenticatorTransport[],
-      },
-    });
+    let verification: Awaited<ReturnType<typeof verifyAuthenticationResponse>>;
+    try {
+      verification = await verifyAuthenticationResponse({
+        response: authResponse,
+        expectedChallenge: challengeRow.challenge,
+        expectedOrigin: resolveExpectedOrigins(challengeRow.expected_origin, c.env),
+        expectedRPID: challengeRow.expected_rp_id,
+        requireUserVerification: credRow.is_platform_admin === 1,
+        credential: {
+          id: credRow.id,
+          publicKey: fromBase64Url(credRow.public_key_b64),
+          counter: credRow.counter,
+          transports: JSON.parse(credRow.transports_json) as AuthenticatorTransport[],
+        },
+      });
+    } catch (err) {
+      throw toWebAuthnFailureError(err, 'auth');
+    }
 
     if (!verification.verified) {
       throw new ApiHttpError(
@@ -1085,6 +1167,7 @@ export function createAuthRoutes(): Hono<AppEnv> {
 
     await executeAtomicBatch(db, batch);
     setSessionCookie(c, session.rawSessionToken, SESSION_ABSOLUTE_TTL_SECONDS);
+    const csrfToken = await sha256Hex(`${session.sessionId}:${session.csrfSecretHash}`);
 
     const loaded = await loadSessionContext(db, session.rawSessionToken);
     return c.json({
@@ -1092,6 +1175,7 @@ export function createAuthRoutes(): Hono<AppEnv> {
       request_id: c.get('requestId'),
       data: {
         authenticated: true,
+        csrfToken,
         user: loaded?.user ?? null,
         activeMembership: loaded?.activeMembership ?? null,
       },
@@ -1185,19 +1269,24 @@ export function createAuthRoutes(): Hono<AppEnv> {
       throw new ApiHttpError(401, 'INVALID_CREDENTIALS_OR_CHALLENGE', 'Passkey mismatch.');
     }
 
-    const verification = await verifyAuthenticationResponse({
-      response: authResponse,
-      expectedChallenge: challengeRow.challenge,
-      expectedOrigin: resolveExpectedOrigins(challengeRow.expected_origin, c.env),
-      expectedRPID: challengeRow.expected_rp_id,
-      requireUserVerification: true,
-      credential: {
-        id: credRow.id,
-        publicKey: fromBase64Url(credRow.public_key_b64),
-        counter: credRow.counter,
-        transports: JSON.parse(credRow.transports_json) as AuthenticatorTransport[],
-      },
-    });
+    let verification: Awaited<ReturnType<typeof verifyAuthenticationResponse>>;
+    try {
+      verification = await verifyAuthenticationResponse({
+        response: authResponse,
+        expectedChallenge: challengeRow.challenge,
+        expectedOrigin: resolveExpectedOrigins(challengeRow.expected_origin, c.env),
+        expectedRPID: challengeRow.expected_rp_id,
+        requireUserVerification: true,
+        credential: {
+          id: credRow.id,
+          publicKey: fromBase64Url(credRow.public_key_b64),
+          counter: credRow.counter,
+          transports: JSON.parse(credRow.transports_json) as AuthenticatorTransport[],
+        },
+      });
+    } catch (err) {
+      throw toWebAuthnFailureError(err, 'step_up');
+    }
 
     if (!verification.verified) {
       throw new ApiHttpError(401, 'INVALID_CREDENTIALS_OR_CHALLENGE', 'Step-up auth failed.');
@@ -1245,10 +1334,11 @@ export function createAuthRoutes(): Hono<AppEnv> {
     ]);
 
     setSessionCookie(c, rotated.rawSessionToken, SESSION_ABSOLUTE_TTL_SECONDS);
+    const csrfToken = await sha256Hex(`${rotated.sessionId}:${rotated.csrfSecretHash}`);
     return c.json({
       ok: true,
       request_id: c.get('requestId'),
-      data: { recentAuthAt: rotated.nowIso },
+      data: { recentAuthAt: rotated.nowIso, csrfToken },
     });
   });
 
@@ -1348,10 +1438,11 @@ export function createAuthRoutes(): Hono<AppEnv> {
     ]);
 
     setSessionCookie(c, session.rawSessionToken, SESSION_ABSOLUTE_TTL_SECONDS);
+    const csrfToken = await sha256Hex(`${session.sessionId}:${session.csrfSecretHash}`);
     return c.json({
       ok: true,
       request_id: c.get('requestId'),
-      data: { recovered: true, requiresPasskeyEnrollment: true },
+      data: { recovered: true, requiresPasskeyEnrollment: true, csrfToken },
     });
   });
 
@@ -1475,13 +1566,18 @@ export function createAuthRoutes(): Hono<AppEnv> {
       throw new ApiHttpError(401, 'CHALLENGE_UNAVAILABLE', 'Passkey challenge expired or invalid.');
     }
 
-    const verification = await verifyRegistrationResponse({
-      response: body.credential as unknown as RegistrationResponseJSON,
-      expectedChallenge: challengeRow.challenge,
-      expectedOrigin: resolveExpectedOrigins(challengeRow.expected_origin, c.env),
-      expectedRPID: challengeRow.expected_rp_id,
-      requireUserVerification: user.isPlatformAdmin,
-    });
+    let verification: Awaited<ReturnType<typeof verifyRegistrationResponse>>;
+    try {
+      verification = await verifyRegistrationResponse({
+        response: body.credential as unknown as RegistrationResponseJSON,
+        expectedChallenge: challengeRow.challenge,
+        expectedOrigin: resolveExpectedOrigins(challengeRow.expected_origin, c.env),
+        expectedRPID: challengeRow.expected_rp_id,
+        requireUserVerification: user.isPlatformAdmin,
+      });
+    } catch (err) {
+      throw toWebAuthnFailureError(err, 'registration');
+    }
 
     if (!verification.verified || !verification.registrationInfo) {
       throw new ApiHttpError(401, 'WEBAUTHN_VERIFICATION_FAILED', 'Passkey verification failed.');

@@ -43,7 +43,8 @@ async function computeProjectObligations(db: D1Database, tenantId: string, proje
         `SELECT COALESCE(SUM(COALESCE(NULLIF(c.agreed_amount_paise, 0), cv.revised_value_paise, 0)), 0) AS contracted_paise
          FROM contracts c
          LEFT JOIN contract_versions cv ON cv.id = c.current_version_id AND cv.tenant_id = c.tenant_id
-         WHERE c.tenant_id = ?1 AND c.project_id = ?2 AND c.status != 'terminated'`,
+         WHERE c.tenant_id = ?1 AND c.project_id = ?2 AND c.status != 'terminated'
+           AND c.contract_stage IN ('issued','accepted_in_app','externally_agreed')`,
       )
       .bind(tenantId, projectId)
       .first<{ contracted_paise: number }>(),

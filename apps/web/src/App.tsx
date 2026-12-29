@@ -167,7 +167,6 @@ export function AppRoutes() {
         <Route path="/" element={<PublicLandingPage />} />
         <Route path="/about" element={<FounderVisionPage />} />
         <Route path="/b/:tenantSlug" element={<PublicBusinessProfilePage />} />
-        <Route path="/system-status" element={<SystemStatusPage />} />
         <Route path="/install" element={<InstallGuidePage />} />
 
         {/* Auth & Onboarding */}
@@ -242,6 +241,8 @@ export function AppRoutes() {
         {/* Isolated Founder Command Centre */}
         <Route element={<RequirePlatformAdmin />}>
           <Route path="/app/admin" element={<FounderCommandCentrePage />} />
+          <Route path="/app/admin/system-status" element={<SystemStatusPage />} />
+          <Route path="/system-status" element={<SystemStatusPage />} />
         </Route>
 
         {/* Dev Previews (dev-only) */}

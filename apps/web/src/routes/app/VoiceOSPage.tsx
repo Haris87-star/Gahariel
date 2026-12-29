@@ -16,6 +16,7 @@ import type { VoiceAmbiguityFlag, VoiceLocale, VoiceParsedIntent } from '@gahari
 import { Button } from '@gahariel/ui';
 import { z } from 'zod';
 import { localizeApiErrorToast } from '../../i18n/errorMessages.js';
+import { ContextualPageHeader } from '../../components/ReferenceBDossier.js';
 import { apiRequest } from '../../lib/apiClient.js';
 import { useAuth } from '../../state/AuthContext.js';
 import { usePreferences } from '../../state/PreferencesContext.js';
@@ -486,43 +487,50 @@ export function VoiceOSPage() {
   const keypadKeys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '00', '0', '.'];
 
   return (
-    <div className="mx-auto max-w-2xl space-y-5 px-4 py-5 pb-28 text-[#F1EDE6]">
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[#34363B] pb-4">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#C6A477]">
-            Gahariel VoiceOS
-          </p>
-          <h1 className="text-2xl font-bold text-[#F1EDE6]">
-            {isKn ? 'ಧ್ವನಿ ಮತ್ತು ಕೀಪ್ಯಾಡ್ ಸಹಾಯಕ' : 'Voice & Keypad Assistant'}
-          </h1>
-        </div>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setVoiceLocale('kn-IN')}
-            aria-pressed={voiceLocale === 'kn-IN'}
-            className={`min-h-[48px] rounded-md border px-4 text-sm font-semibold ${
-              voiceLocale === 'kn-IN'
-                ? 'border-[#C6A477] bg-[#C6A477] text-[#101113]'
-                : 'border-[#34363B] bg-[#242528] text-[#F1EDE6]'
-            }`}
-          >
-            ಕನ್ನಡ
-          </button>
-          <button
-            type="button"
-            onClick={() => setVoiceLocale('en-IN')}
-            aria-pressed={voiceLocale === 'en-IN'}
-            className={`min-h-[48px] rounded-md border px-4 text-sm font-semibold ${
-              voiceLocale === 'en-IN'
-                ? 'border-[#C6A477] bg-[#C6A477] text-[#101113]'
-                : 'border-[#34363B] bg-[#242528] text-[#F1EDE6]'
-            }`}
-          >
-            English
-          </button>
-        </div>
-      </header>
+    <div className="relative min-h-screen bg-[#101113] text-[#F1EDE6]">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-0 bg-[radial-gradient(ellipse_75%_45%_at_80%_0%,rgba(198,164,119,0.14)_0%,transparent_60%),radial-gradient(ellipse_65%_55%_at_10%_95%,rgba(44,46,52,0.72)_0%,transparent_65%),linear-gradient(180deg,#101113_0%,#141519_50%,#101113_100%)]"
+      />
+      <div className="relative z-10 mx-auto max-w-2xl space-y-5 px-4 py-5 pb-28">
+        <ContextualPageHeader
+          eyebrow="Gahariel VoiceOS"
+          title={isKn ? 'ಧ್ವನಿ ಮತ್ತು ಕೀಪ್ಯಾಡ್ ಸಹಾಯಕ' : 'Voice & Keypad Assistant'}
+          subtitle={
+            isKn
+              ? 'ಕನ್ನಡ ಮತ್ತು ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ ಸೈಟ್ ಹಾಜರಾತಿ, ಖರ್ಚು ಮತ್ತು ಪ್ರಗತಿ ದಾಖಲಿಸಿ.'
+              : 'Record site attendance, expenses, and progress updates in Kannada or English.'
+          }
+          imageSrc="/images/supervisor-tablet.jpg"
+          actions={
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setVoiceLocale('kn-IN')}
+                aria-pressed={voiceLocale === 'kn-IN'}
+                className={`min-h-[44px] rounded-md border px-3.5 text-sm font-semibold ${
+                  voiceLocale === 'kn-IN'
+                    ? 'border-[#C6A477] bg-[#C6A477] text-[#101113]'
+                    : 'border-[rgba(198,164,119,0.34)] bg-[#101113]/85 text-[#F1EDE6]'
+                }`}
+              >
+                ಕನ್ನಡ
+              </button>
+              <button
+                type="button"
+                onClick={() => setVoiceLocale('en-IN')}
+                aria-pressed={voiceLocale === 'en-IN'}
+                className={`min-h-[44px] rounded-md border px-3.5 text-sm font-semibold ${
+                  voiceLocale === 'en-IN'
+                    ? 'border-[#C6A477] bg-[#C6A477] text-[#101113]'
+                    : 'border-[rgba(198,164,119,0.34)] bg-[#101113]/85 text-[#F1EDE6]'
+                }`}
+              >
+                English
+              </button>
+            </div>
+          }
+        />
 
       {/* Honest Device Capability Banner */}
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#34363B] bg-[#242528] p-3 text-xs text-[#F1EDE6]">
@@ -897,6 +905,7 @@ export function VoiceOSPage() {
         >
           {isKn ? '← ಸುಲಭ ಮೋಡ್‌ಗೆ ಹಿಂತಿರುಗಿ' : '← Back to Simple Mode'}
         </Link>
+      </div>
       </div>
     </div>
   );

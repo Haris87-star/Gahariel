@@ -6,7 +6,10 @@ import '../../core/i18n/app_strings.dart';
 import '../../core/network/api_client.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/theme/imperial_noir_theme.dart';
+import '../../core/ui/reference_b_dossier.dart';
 import '../../core/ui/state_views.dart';
+import '../../core/ui/theme_mode_button.dart';
+import '../../core/ui/trial_onboarding_card.dart';
 import '../contractor/attendance_sheet.dart';
 import '../contractor/customers_leads_screen.dart';
 import '../contractor/finance_screens.dart';
@@ -154,7 +157,7 @@ class _ContractorWorkspaceScreenState
                       child: Text(
                         isKn
                             ? 'ಬಾಕಿ ಸಿಂಕ್ ಸರದಿ (${items.length})'
-                            : 'Offline Sync Queue (${items.length})',
+                            : 'Pending updates (${items.length})',
                         style: const TextStyle(
                           fontWeight: FontWeight.w700,
                           fontSize: 16,
@@ -278,7 +281,6 @@ class _ContractorWorkspaceScreenState
   @override
   Widget build(BuildContext context) {
     final locale = ref.watch(localeProvider);
-    final themeMode = ref.watch(themeModeProvider);
     final isOnline = ref.watch(isOnlineProvider).valueOrNull ?? true;
     final isKn = locale == AppLocale.kn;
     final cs = Theme.of(context).colorScheme;
@@ -298,21 +300,10 @@ class _ContractorWorkspaceScreenState
             ),
           Icon(
             isOnline ? Icons.cloud_done_outlined : Icons.cloud_off_outlined,
-            size: 20,
-            color: isOnline
-                ? ImperialNoirColors.verifiedGreen
-                : ImperialNoirColors.attentionAmber,
+            size: 19,
+            color: isOnline ? context.gTokens.success : context.gTokens.warning,
           ),
-          IconButton(
-            tooltip: isKn ? 'ಥೀಮ್ ಬದಲಿಸಿ' : 'Switch Theme',
-            onPressed: () => ref.read(themeModeProvider.notifier).state =
-                themeMode == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark,
-            icon: Icon(
-              themeMode == ThemeMode.dark
-                  ? Icons.light_mode_outlined
-                  : Icons.dark_mode_outlined,
-            ),
-          ),
+          const GaharielThemeModeButton(),
           TextButton(
             onPressed: () => ref.read(localeProvider.notifier).state = isKn
                 ? AppLocale.en
@@ -534,7 +525,7 @@ class _OperationsTab extends ConsumerWidget {
       final statusText = humanizeStatus(statusRaw, locale);
       final statusColor = isDone
           ? ImperialNoirColors.verifiedGreen
-          : ImperialNoirColors.champagneGold;
+          : context.gTokens.accent;
       final numLabel = (idx + 1).toString().padLeft(2, '0');
 
       return Column(
@@ -650,6 +641,18 @@ class _OperationsTab extends ConsumerWidget {
         padding: const EdgeInsets.fromLTRB(20, 14, 20, 28),
         children: [
           // Editorial Masthead (directly on open canvas — no enclosing card)
+          if (activeSites.isNotEmpty) ...[
+            ReferenceBProjectBanner(
+              code: activeSites.first['code'] as String? ?? '',
+              title: activeSites.first['name'] as String? ?? 'Site',
+              subtitle: activeSites.first['city'] as String? ?? '',
+              actionLabel: isKn ? 'ತೆರೆಯಿರಿ' : 'Open Dossier',
+              onTap: () => context.push(
+                '/app/contractor/projects/${activeSites.first['id']}',
+              ),
+            ),
+            const SizedBox(height: 18),
+          ],
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
@@ -685,14 +688,14 @@ class _OperationsTab extends ConsumerWidget {
               FilledButton.icon(
                 onPressed: () => _showNewSiteDialog(context, ref),
                 style: FilledButton.styleFrom(
-                  backgroundColor: ImperialNoirColors.champagneGold,
-                  foregroundColor: ImperialNoirColors.imperialBlack,
+                  backgroundColor: context.gTokens.accent,
+                  foregroundColor: context.gTokens.accentForeground,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 14,
                     vertical: 11,
                   ),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(100),
+                    borderRadius: BorderRadius.circular(10),
                   ),
                 ),
                 icon: const Icon(Icons.add_rounded, size: 18),
@@ -708,6 +711,8 @@ class _OperationsTab extends ConsumerWidget {
           ),
           const SizedBox(height: 20),
 
+          TrialOnboardingCard(onActivated: onRefresh),
+
           // Asymmetric Architectural Bento Grid (Real data only)
           IntrinsicHeight(
             child: Row(
@@ -721,7 +726,7 @@ class _OperationsTab extends ConsumerWidget {
                       color: surfaceBento,
                       borderRadius: BorderRadius.circular(18),
                       border: Border.all(
-                        color: ImperialNoirColors.champagneGold.withValues(
+                        color: context.gTokens.accent.withValues(
                           alpha: isDark ? 0.28 : 0.35,
                         ),
                       ),
@@ -792,14 +797,14 @@ class _OperationsTab extends ConsumerWidget {
                                   Expanded(
                                     flex: activeCount,
                                     child: Container(
-                                      color: ImperialNoirColors.champagneGold,
+                                      color: context.gTokens.accent,
                                     ),
                                   ),
                                 if (completedCount > 0)
                                   Expanded(
                                     flex: completedCount,
                                     child: Container(
-                                      color: ImperialNoirColors.verifiedGreen,
+                                      color: context.gTokens.success,
                                     ),
                                   ),
                                 if (totalCount == 0)
@@ -973,58 +978,6 @@ class _OperationsTab extends ConsumerWidget {
   }
 }
 
-class _KpiTile extends StatelessWidget {
-  const _KpiTile({
-    required this.label,
-    required this.value,
-    required this.icon,
-    this.accent,
-  });
-
-  final String label;
-  final String value;
-  final IconData icon;
-  final Color? accent;
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final color = accent ?? cs.primary;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(icon, size: 18, color: color),
-            const SizedBox(height: 6),
-            Text(
-              value,
-              style: TextStyle(
-                fontWeight: FontWeight.w800,
-                fontSize: 16,
-                color: cs.onSurface,
-              ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-            const SizedBox(height: 2),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 11,
-                color: cs.onSurface.withValues(alpha: 0.65),
-              ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 class _WorkersTab extends StatefulWidget {
   const _WorkersTab({
     required this.projects,
@@ -1086,35 +1039,70 @@ class _WorkersTabState extends State<_WorkersTab> {
                   children: [
                     Text(
                       isKn
-                          ? 'ಕಾರ್ಮಿಕರ ತಂಡ (${widget.workers.length})'
-                          : 'Workforce (${widget.workers.length})',
-                      style: Theme.of(context).textTheme.titleMedium
-                          ?.copyWith(fontWeight: FontWeight.w700),
+                          ? 'ಕಾರ್ಮಿಕರ ತಂಡ · ಗಹಾರಿಯೆಲ್'
+                          : 'WORKFORCE · GAHARIEL',
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 1.6,
+                        color: cs.primary,
+                      ),
                     ),
+                    const SizedBox(height: 4),
+                    Text(
+                      isKn
+                          ? 'ತಂಡ (${widget.workers.length})'
+                          : 'Team & Trades (${widget.workers.length})',
+                      style: TextStyle(
+                        fontSize: 26,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.5,
+                        height: 1.1,
+                        color: cs.onSurface,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
                     Text(
                       isKn
                           ? '27 ವೃತ್ತಿಗಳು · ಬಹು-ಕೌಶಲ್ಯ ಬೆಂಬಲ'
                           : '27 Construction Trades · Multi-Skill Support',
                       style: TextStyle(
                         fontSize: 12,
-                        color: cs.onSurface.withValues(alpha: 0.65),
+                        color: cs.onSurface.withValues(alpha: 0.6),
                       ),
                     ),
                   ],
                 ),
               ),
-              ElevatedButton.icon(
+              FilledButton.icon(
                 onPressed: () => showModalBottomSheet<void>(
                   context: context,
                   isScrollControlled: true,
                   builder: (_) => AddWorkerSheet(onCreated: widget.onRefresh),
                 ),
-                icon: const Icon(Icons.person_add_outlined, size: 18),
-                label: Text(isKn ? 'ಸೇರಿಸಿ' : 'Add Worker'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: context.gTokens.accent,
+                  foregroundColor: context.gTokens.accentForeground,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 11,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+                icon: const Icon(Icons.person_add_outlined, size: 17),
+                label: Text(
+                  isKn ? 'ಸೇರಿಸಿ' : 'Add Worker',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13,
+                  ),
+                ),
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           SizedBox(
             width: double.infinity,
             child: OutlinedButton.icon(
@@ -1136,16 +1124,27 @@ class _WorkersTabState extends State<_WorkersTab> {
             ),
           ),
           const SizedBox(height: 12),
-          TextField(
-            onChanged: (v) => setState(() => _query = v),
-            decoration: InputDecoration(
-              prefixIcon: const Icon(Icons.search),
-              hintText: isKn
-                  ? 'ಹೆಸರು ಅಥವಾ ವೃತ್ತಿ ಹುಡುಕಿ...'
-                  : 'Search worker name or trade...',
+          Container(
+            decoration: BoxDecoration(
+              color: context.gTokens.surfaceMuted,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: context.gTokens.hairline),
+            ),
+            child: TextField(
+              onChanged: (v) => setState(() => _query = v),
+              decoration: InputDecoration(
+                filled: false,
+                border: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
+                prefixIcon: const Icon(Icons.search_rounded, size: 20),
+                hintText: isKn
+                    ? 'ಹೆಸರು ಅಥವಾ ವೃತ್ತಿ ಹುಡುಕಿ...'
+                    : 'Search worker name or trade...',
+              ),
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
           if (filtered.isEmpty)
             GaharielEmptyState(
               icon: Icons.engineering_outlined,
@@ -1157,7 +1156,9 @@ class _WorkersTabState extends State<_WorkersTab> {
                   : 'Try another name or trade, or add a new worker.',
             )
           else
-            ...filtered.map((w) {
+            ...filtered.asMap().entries.map((entry) {
+              final idx = entry.key;
+              final w = entry.value;
               final name = w['displayName'] as String? ?? 'Worker';
               final trade = w['tradeType'] as String? ?? 'other';
               final label = _tradeLabel(
@@ -1170,33 +1171,31 @@ class _WorkersTabState extends State<_WorkersTab> {
                       .map((e) => _tradeLabel(e.toString()))
                       .toList();
               final ratePaise = (w['dailyRatePaise'] as num?)?.toInt();
-              final initials = name
-                  .trim()
-                  .split(RegExp(r'\s+'))
-                  .take(2)
-                  .map((s) => s.isNotEmpty ? s[0].toUpperCase() : '')
-                  .join();
+              final numLabel = (idx + 1).toString().padLeft(2, '0');
 
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(14),
+              return Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: 14,
+                      horizontal: 4,
+                    ),
                     child: Row(
                       children: [
-                        CircleAvatar(
-                          radius: 21,
-                          backgroundColor: cs.primary.withValues(alpha: 0.16),
+                        SizedBox(
+                          width: 34,
                           child: Text(
-                            initials.isEmpty ? 'W' : initials,
+                            numLabel,
                             style: TextStyle(
-                              color: cs.primary,
-                              fontWeight: FontWeight.w800,
                               fontSize: 13,
+                              fontWeight: FontWeight.w500,
+                              color: cs.primary.withValues(alpha: 0.85),
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
                             ),
                           ),
                         ),
-                        const SizedBox(width: 12),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1204,20 +1203,21 @@ class _WorkersTabState extends State<_WorkersTab> {
                               Text(
                                 name,
                                 style: const TextStyle(
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 15,
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 16,
+                                  letterSpacing: -0.2,
                                 ),
                               ),
                               const SizedBox(height: 2),
                               Text(
                                 label,
                                 style: TextStyle(
-                                  fontSize: 13,
-                                  color: cs.onSurface.withValues(alpha: 0.72),
+                                  fontSize: 12.5,
+                                  color: cs.onSurface.withValues(alpha: 0.65),
                                 ),
                               ),
                               if (secondary.isNotEmpty) ...[
-                                const SizedBox(height: 4),
+                                const SizedBox(height: 3),
                                 Text(
                                   '+ ${secondary.join(', ')}',
                                   style: TextStyle(
@@ -1236,15 +1236,18 @@ class _WorkersTabState extends State<_WorkersTab> {
                               formatOptionalInrFromPaise(ratePaise),
                               style: TextStyle(
                                 color: cs.primary,
-                                fontWeight: FontWeight.w800,
+                                fontWeight: FontWeight.w700,
                                 fontSize: 15,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
                               ),
                             ),
                             Text(
                               isKn ? '/ ದಿನ' : '/ day',
                               style: TextStyle(
                                 fontSize: 11,
-                                color: cs.onSurface.withValues(alpha: 0.6),
+                                color: cs.onSurface.withValues(alpha: 0.55),
                               ),
                             ),
                             IconButton(
@@ -1272,7 +1275,12 @@ class _WorkersTabState extends State<_WorkersTab> {
                       ],
                     ),
                   ),
-                ),
+                  Divider(
+                    height: 1,
+                    thickness: 1,
+                    color: cs.onSurface.withValues(alpha: 0.09),
+                  ),
+                ],
               );
             }),
         ],

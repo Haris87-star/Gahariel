@@ -193,6 +193,50 @@ String humanizeStatus(String raw, AppLocale locale) {
       return isKn ? 'ನೀಡಲಾಗಿದೆ' : 'Issued';
     case 'draft':
       return isKn ? 'ಕರಡು' : 'Draft';
+    case 'acknowledged':
+      return isKn ? 'ಒಪ್ಪಲಾಗಿದೆ' : 'Acknowledged';
+    case 'declined':
+      return isKn ? 'ತಿರಸ್ಕರಿಸಲಾಗಿದೆ' : 'Declined';
+    case 'assigned':
+      return isKn ? 'ನಿಯೋಜಿಸಲಾಗಿದೆ' : 'Assigned';
+    case 'present':
+      return isKn ? 'ಹಾಜರು' : 'Present';
+    case 'absent':
+      return isKn ? 'ಗೈರು' : 'Absent';
+    case 'half_day':
+      return isKn ? 'ಅರ್ಧ ದಿನ' : 'Half Day';
+    case 'paid':
+      return isKn ? 'ಪಾವತಿಸಲಾಗಿದೆ' : 'Paid';
+    case 'unpaid':
+      return isKn ? 'ಪಾವತಿ ಬಾಕಿ' : 'Unpaid';
+    case 'verified':
+      return isKn ? 'ಪರಿಶೀಲಿತ' : 'Verified';
+    case 'rejected':
+      return isKn ? 'ತಿರಸ್ಕೃತ' : 'Rejected';
+    case 'morning':
+      return isKn ? 'ಬೆಳಗಿನ ಪಾಳಿ' : 'Morning Shift';
+    case 'afternoon':
+      return isKn ? 'ಮಧ್ಯಾಹ್ನದ ಪಾಳಿ' : 'Afternoon Shift';
+    case 'night':
+      return isKn ? 'ರಾತ್ರಿ ಪಾಳಿ' : 'Night Shift';
+    case 'full_day':
+      return isKn ? 'ಪೂರ್ಣ ದಿನ' : 'Full Day';
+    case 'contractor_owner':
+      return isKn ? 'ಗುತ್ತಿಗೆದಾರರು (ಮಾಲೀಕರು)' : 'Contractor Owner';
+    case 'contractor_manager':
+      return isKn ? 'ಯೋಜನಾ ವ್ಯವಸ್ಥಾಪಕರು' : 'Project Manager';
+    case 'supervisor_engineer':
+      return isKn ? 'ಸೈಟ್ ಮೇಲ್ವಿಚಾರಕರು' : 'Site Supervisor';
+    case 'worker_subcontractor':
+      return isKn ? 'ಕಾರ್ಮಿಕರು / ಉಪ-ಗುತ್ತಿಗೆದಾರ' : 'Worker / Subcontractor';
+    case 'supplier':
+      return isKn ? 'ಸಾಮಗ್ರಿ ಪೂರೈಕೆದಾರರು' : 'Material Supplier';
+    case 'accountant':
+      return isKn ? 'ಲೆಕ್ಕಪರಿಶೋಧಕರು' : 'Accountant';
+    case 'customer':
+      return isKn ? 'ಮನೆ ಮಾಲೀಕರು / ಗ್ರಾಹಕ' : 'Customer';
+    case 'platform_admin':
+      return isKn ? 'ವೇದಿಕೆ ನಿರ್ವಾಹಕರು' : 'Platform Admin';
     default:
       return raw.replaceAll('_', ' ');
   }

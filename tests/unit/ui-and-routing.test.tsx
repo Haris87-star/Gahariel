@@ -145,7 +145,7 @@ describe('Design System Primitives, Routing, i18n, and Production Preview Bounda
     expect(window.localStorage.getItem('nn_locale')).toBe('en');
     expect(
       screen.getByRole('heading', {
-        name: /Architectural discipline for every site, worker, and rupee/i,
+        name: /Plan\. Build\.\s*Grow\./i,
       }),
     ).toBeInTheDocument();
 

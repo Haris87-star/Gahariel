@@ -105,10 +105,10 @@ export function SurfaceCard({
 }) {
   return (
     <section
-      className={`rounded-[6px] border ${
+      className={`rounded-[6px] border backdrop-blur-md ${
         elevated
-          ? 'border-[rgba(198,164,119,0.28)] bg-[#1C1D20]'
-          : 'border-[rgba(241,237,230,0.1)] bg-[#151619]'
+          ? 'border-[rgba(198,164,119,0.32)] bg-[#1C1D20]/84 shadow-[0_12px_36px_rgba(0,0,0,0.42)]'
+          : 'border-[rgba(241,237,230,0.12)] bg-[#151619]/78 shadow-[0_8px_32px_rgba(0,0,0,0.32)]'
       } p-5 sm:p-6 ${className}`}
     >
       {children}

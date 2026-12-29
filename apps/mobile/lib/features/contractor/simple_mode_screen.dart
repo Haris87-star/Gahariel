@@ -705,9 +705,9 @@ class _SimpleModeScreenState extends ConsumerState<SimpleModeScreen> {
               border: Border.all(
                 color:
                     (isListening
-                            ? ImperialNoirColors.criticalRed
-                            : ImperialNoirColors.champagneGold)
-                        .withValues(alpha: 0.16),
+                            ? context.gTokens.danger
+                            : context.gTokens.accent)
+                        .withValues(alpha: 0.18),
                 width: 1,
               ),
             ),
@@ -719,15 +719,15 @@ class _SimpleModeScreenState extends ConsumerState<SimpleModeScreen> {
                 shape: BoxShape.circle,
                 color:
                     (isListening
-                            ? ImperialNoirColors.criticalRed
-                            : ImperialNoirColors.champagneGold)
-                        .withValues(alpha: 0.06),
+                            ? context.gTokens.danger
+                            : context.gTokens.accent)
+                        .withValues(alpha: 0.08),
                 border: Border.all(
                   color:
                       (isListening
-                              ? ImperialNoirColors.criticalRed
-                              : ImperialNoirColors.champagneGold)
-                          .withValues(alpha: 0.34),
+                              ? context.gTokens.danger
+                              : context.gTokens.accent)
+                          .withValues(alpha: 0.36),
                   width: 1,
                 ),
               ),
@@ -741,13 +741,13 @@ class _SimpleModeScreenState extends ConsumerState<SimpleModeScreen> {
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     color: isListening
-                        ? ImperialNoirColors.criticalRed
-                        : ImperialNoirColors.champagneGold,
+                        ? context.gTokens.danger
+                        : context.gTokens.accent,
                   ),
                   child: Icon(
                     isListening ? Icons.stop_rounded : Icons.mic_rounded,
-                    size: 48,
-                    color: ImperialNoirColors.imperialBlack,
+                    size: 46,
+                    color: context.gTokens.accentForeground,
                   ),
                 ),
               ),
@@ -845,13 +845,9 @@ class _SimpleModeScreenState extends ConsumerState<SimpleModeScreen> {
         const SizedBox(height: 16),
         Container(
           decoration: BoxDecoration(
-            color: Theme.of(context).brightness == Brightness.dark
-                ? const Color(0xFF0B0C0E)
-                : const Color(0xFFECE7DC),
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: ImperialNoirColors.champagneGold.withValues(alpha: 0.25),
-            ),
+            color: context.gTokens.surfaceMuted,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: context.gTokens.hairline),
           ),
           padding: const EdgeInsets.fromLTRB(14, 4, 6, 4),
           child: Row(
@@ -868,16 +864,19 @@ class _SimpleModeScreenState extends ConsumerState<SimpleModeScreen> {
                     enabledBorder: InputBorder.none,
                     focusedBorder: InputBorder.none,
                     hintText: isKn
-                        ? 'ಅಥವಾ ಆಜ್ಞೆ ಟೈಪ್ ಮಾಡಿ (ಉದಾ: ಸಿಮೆಂಟ್ 5000)...'
-                        : 'Or type command (e.g. cement expense 5000)...',
+                        ? 'ಆಜ್ಞೆ ಟೈಪ್ ಮಾಡಿ (ಉದಾ: ಸಿಮೆಂಟ್ 5000)'
+                        : 'Type command (e.g. cement 5000)',
                   ),
                 ),
               ),
               const SizedBox(width: 6),
               IconButton.filled(
                 style: IconButton.styleFrom(
-                  backgroundColor: ImperialNoirColors.champagneGold,
-                  foregroundColor: ImperialNoirColors.imperialBlack,
+                  backgroundColor: context.gTokens.accent,
+                  foregroundColor: context.gTokens.accentForeground,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
                 ),
                 onPressed: _phase == VoiceOsPhase.processing
                     ? null

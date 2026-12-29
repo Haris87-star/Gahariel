@@ -1195,7 +1195,7 @@ export function createPhase8PassportMediaRoutes(): Hono<AppEnv> {
            WHERE user_id = ?1 AND contact_type = 'email'
              AND LOWER(contact_value) = ?2
              AND verified_at IS NOT NULL AND revoked_at IS NULL
-             AND verification_provenance IN ('otp_email', 'otp_sms', 'invitation', 'founder_bootstrap')
+             AND verification_provenance IN ('otp_email', 'otp_sms', 'otp_whatsapp', 'invitation', 'founder_bootstrap')
            LIMIT 1`,
         )
         .bind(user.id, normalizedGrantEmail)

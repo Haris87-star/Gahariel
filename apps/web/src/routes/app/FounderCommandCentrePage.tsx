@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { startAuthentication } from '@simplewebauthn/browser';
 import type { PublicKeyCredentialRequestOptionsJSON } from '@simplewebauthn/browser';
-import { Activity, Building2, ShieldCheck } from 'lucide-react';
+import { Activity, Building2, RefreshCw, ShieldCheck } from 'lucide-react';
 import {
   Button,
   DataTable,
@@ -16,6 +16,7 @@ import {
 import { z } from 'zod';
 import { formatIndiaDate } from '@gahariel/domain';
 import { localizeApiError } from '../../i18n/errorMessages.js';
+import { ContextualPageHeader } from '../../components/ReferenceBDossier.js';
 import { apiRequest, ClientApiError, webauthnOptionsResponseSchema } from '../../lib/apiClient.js';
 import { humanizeRole, humanizeStatus } from '../../i18n/statusLabels.js';
 import { useAuth } from '../../state/AuthContext.js';
@@ -106,6 +107,9 @@ export default function FounderCommandCentrePage() {
     null,
   );
   const [supportError, setSupportError] = useState<string | null>(null);
+  const [adminTab, setAdminTab] = useState<'tenants' | 'users' | 'governance' | 'audit'>('tenants');
+  const [tenantSearch, setTenantSearch] = useState('');
+  const [userSearch, setUserSearch] = useState('');
 
   async function reloadAdminConsole() {
     setLoading(true);
@@ -312,6 +316,12 @@ export default function FounderCommandCentrePage() {
       end: true,
     },
     {
+      to: '/app/admin/system-status',
+      label: isKn ? 'ಸಿಸ್ಟಮ್ ಪರಿಶೀಲನೆ' : 'System Check',
+      icon: <Activity className="h-5 w-5" aria-hidden="true" />,
+      end: true,
+    },
+    {
       to: '/app?manage=1',
       label: isKn ? 'ಕಾರ್ಯಕ್ಷೇತ್ರಗಳು' : 'Workspaces',
       icon: <Building2 className="h-5 w-5" aria-hidden="true" />,
@@ -322,19 +332,28 @@ export default function FounderCommandCentrePage() {
   return (
     <AuthenticatedShell roleLabel={t.shells.roles.admin} navItems={navItems}>
       <div className="space-y-8">
-        <div className="border-b border-[rgba(198,164,119,0.24)] pb-5">
-          <p className="text-xs font-semibold tracking-widest text-[#C6A477] uppercase">
-            {isKn ? 'ವೇದಿಕೆ ಆಡಳಿತ ಮತ್ತು ಆರೋಗ್ಯ ಸ್ಥಿತಿ' : 'Platform Governance & Health'}
-          </p>
-          <h1 className="mt-1 font-editorial text-3xl font-semibold text-[#F1EDE6] sm:text-4xl">
-            {t.shells.roles.admin}
-          </h1>
-          <p className="mt-2 max-w-2xl text-[15px] text-[#b9babd]">
-            {isKn
+        <ContextualPageHeader
+          eyebrow={isKn ? 'ವೇದಿಕೆ ಆಡಳಿತ ಮತ್ತು ಆರೋಗ್ಯ ಸ್ಥಿತಿ' : 'Platform Governance & Health'}
+          title={t.shells.roles.admin}
+          subtitle={
+            isKn
               ? 'ಡೇಟಾಬೇಸ್ ಸ್ಥಿತಿ, ನಿರ್ಮಾಣ ಸಂಸ್ಥೆಗಳ ನಿಯಂತ್ರಣ, ಭದ್ರತಾ ಆಡಿಟ್ ದಾಖಲೆಗಳು ಮತ್ತು ಮಾಲೀಕರ ಅನುಮತಿ ಆಧಾರಿತ ಬೆಂಬಲ ವೀಕ್ಷಣೆ.'
-              : 'Live database telemetry, tenant lifecycle controls, security audit trail, and owner-authorized support access.'}
-          </p>
-        </div>
+              : 'Live database telemetry, tenant lifecycle controls, security audit trail, and owner-authorized support access.'
+          }
+          imageSrc="/images/hero-construction.jpg"
+          actions={
+            <Button
+              type="button"
+              variant="secondary"
+              size="md"
+              loading={loading}
+              leftIcon={<RefreshCw className="h-4 w-4" aria-hidden="true" />}
+              onClick={() => void reloadAdminConsole()}
+            >
+              {isKn ? 'ನವೀಕರಿಸಿ' : 'Refresh Telemetry'}
+            </Button>
+          }
+        />
 
         {loading || !overview ? (
           <LoadingState label={t.statusPage.loadingLabel} />
@@ -342,9 +361,9 @@ export default function FounderCommandCentrePage() {
           <StatusIndicator tone="critical" label={loadError} />
         ) : (
           <>
-            {/* Editorial Flat Hairline Metric Strip (Replaces Generic Box Grid) */}
-            <div className="grid grid-cols-2 divide-x divide-[rgba(198,164,119,0.2)] border-y border-[rgba(198,164,119,0.2)] sm:grid-cols-3 lg:grid-cols-5">
-              <div className="px-4 py-4">
+            {/* Editorial Flat Hairline Metric Strip */}
+            <div className="grid grid-cols-2 gap-px border border-[rgba(198,164,119,0.22)] bg-[rgba(198,164,119,0.16)] sm:grid-cols-3 lg:grid-cols-5">
+              <div className="bg-[#101113] px-4 py-4">
                 <p className="text-xs font-semibold tracking-wider text-[#C6A477] uppercase">
                   {isKn ? 'ಸಂಸ್ಥೆಗಳು' : 'Businesses'}
                 </p>
@@ -352,7 +371,7 @@ export default function FounderCommandCentrePage() {
                   {overview.registeredBusinesses}
                 </p>
               </div>
-              <div className="px-4 py-4">
+              <div className="bg-[#101113] px-4 py-4">
                 <p className="text-xs font-semibold tracking-wider text-[#C6A477] uppercase">
                   {isKn ? 'ಸಕ್ರಿಯ ಸಂಸ್ಥೆಗಳು' : 'Active Tenants'}
                 </p>
@@ -360,7 +379,7 @@ export default function FounderCommandCentrePage() {
                   {overview.activeBusinesses}
                 </p>
               </div>
-              <div className="border-t border-[rgba(198,164,119,0.2)] px-4 py-4 sm:border-t-0">
+              <div className="bg-[#101113] px-4 py-4">
                 <p className="text-xs font-semibold tracking-wider text-[#C6A477] uppercase">
                   {isKn ? 'ಬಳಕೆದಾರರು' : 'Users'}
                 </p>
@@ -368,7 +387,7 @@ export default function FounderCommandCentrePage() {
                   {overview.registeredUsers}
                 </p>
               </div>
-              <div className="border-t border-[rgba(198,164,119,0.2)] px-4 py-4 lg:border-t-0">
+              <div className="bg-[#101113] px-4 py-4">
                 <p className="text-xs font-semibold tracking-wider text-[#C6A477] uppercase">
                   {isKn ? 'ಸಕ್ರಿಯ ಸೆಷನ್‌ಗಳು' : 'Active Sessions'}
                 </p>
@@ -376,7 +395,7 @@ export default function FounderCommandCentrePage() {
                   {overview.activeSessions}
                 </p>
               </div>
-              <div className="border-t border-[rgba(198,164,119,0.2)] px-4 py-4 lg:border-t-0">
+              <div className="col-span-2 bg-[#101113] px-4 py-4 sm:col-span-1">
                 <p className="text-xs font-semibold tracking-wider text-[#C6A477] uppercase">
                   {isKn ? 'ಆಡಿಟ್ ಘಟನೆಗಳು' : 'Audit Events'}
                 </p>
@@ -408,119 +427,120 @@ export default function FounderCommandCentrePage() {
               </span>
             </div>
 
-            <section className="space-y-3">
-              <h2 className="font-editorial text-2xl font-semibold text-[#F1EDE6]">
-                {isKn ? 'ನೋಂದಾಯಿತ ನಿರ್ಮಾಣ ಸಂಸ್ಥೆಗಳು' : 'Registered Construction Businesses'}
-              </h2>
-              <DataTable
-                caption={isKn ? 'ನೋಂದಾಯಿತ ನಿರ್ಮಾಣ ಸಂಸ್ಥೆಗಳು' : 'Platform Tenants'}
-                rows={tenants}
-                rowKey={(tn) => tn.id}
-                emptyLabel={isKn ? 'ಇನ್ನೂ ಯಾವುದೇ ಸಂಸ್ಥೆ ನೋಂದಾಯಿಸಿಲ್ಲ' : 'No businesses registered yet'}
-                columns={[
+            {/* Governance Command Tabs */}
+            <div
+              role="tablist"
+              aria-label={isKn ? 'ಆಡಳಿತ ವಿಭಾಗಗಳು' : 'Founder governance sections'}
+              className="flex gap-5 overflow-x-auto border-b border-[rgba(198,164,119,0.22)] pb-px"
+            >
+              {(
+                [
                   {
-                    key: 'id',
-                    header: isKn ? 'ಸಂಸ್ಥೆ ಐಡಿ' : 'Tenant ID',
-                    render: (tn) => <span className="font-mono text-xs">{tn.id}</span>,
-                  },
-                  { key: 'name', header: isKn ? 'ಹೆಸರು' : 'Name', render: (tn) => tn.name },
-                  { key: 'city', header: isKn ? 'ನಗರ' : 'City', render: (tn) => tn.city },
-                  {
-                    key: 'members',
-                    header: isKn ? 'ಸದಸ್ಯರು' : 'Members',
-                    render: (tn) => tn.memberCount,
+                    id: 'tenants',
+                    en: `Businesses (${tenants.length})`,
+                    kn: `ಸಂಸ್ಥೆಗಳು (${tenants.length})`,
                   },
                   {
-                    key: 'status',
-                    header: isKn ? 'ಸ್ಥಿತಿ' : 'Status',
-                    render: (tn) => {
-                      const s = humanizeStatus(tn.status, locale);
-                      return (
-                        <StatusIndicator tone={s.tone} label={`${s.label} (v${tn.version})`} />
-                      );
-                    },
+                    id: 'users',
+                    en: `Users (${users.length})`,
+                    kn: `ಬಳಕೆದಾರರು (${users.length})`,
                   },
                   {
-                    key: 'action',
-                    header: isKn ? 'ನಿರ್ವಹಣೆ' : 'Governance',
-                    render: (tn) => (
-                      <Button
-                        type="button"
-                        size="md"
-                        variant={tn.status === 'active' ? 'danger' : 'secondary'}
-                        onClick={() => void handleToggleTenantStatus(tn)}
-                      >
-                        {tn.status === 'active'
-                          ? isKn
-                            ? 'ಸ್ಥಗಿತಗೊಳಿಸಿ'
-                            : 'Suspend'
-                          : isKn
-                            ? 'ಪುನಃ ಸಕ್ರಿಯಗೊಳಿಸಿ'
-                            : 'Reactivate'}
-                      </Button>
-                    ),
+                    id: 'governance',
+                    en: 'Support & Controls',
+                    kn: 'ಬೆಂಬಲ ಮತ್ತು ನಿಯಂತ್ರಣ',
                   },
-                ]}
-              />
-            </section>
+                  {
+                    id: 'audit',
+                    en: `Audit Trail (${auditLogs.length})`,
+                    kn: `ಆಡಿಟ್ ದಾಖಲೆ (${auditLogs.length})`,
+                  },
+                ] as const
+              ).map((tab) => {
+                const active = adminTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setAdminTab(tab.id)}
+                    className={`min-h-[44px] shrink-0 cursor-pointer border-b-2 px-1 py-2.5 text-sm font-semibold whitespace-nowrap transition-colors ${
+                      active
+                        ? 'border-[#C6A477] text-[#C6A477]'
+                        : 'border-transparent text-[#929395] hover:text-[#F1EDE6]'
+                    }`}
+                  >
+                    {isKn ? tab.kn : tab.en}
+                  </button>
+                );
+              })}
+            </div>
 
-            <section className="space-y-3">
-              <h2 className="font-editorial text-2xl font-semibold text-[#F1EDE6]">
-                {isKn ? 'ವೇದಿಕೆ ಬಳಕೆದಾರರು' : 'Platform Users'}
-              </h2>
-              <DataTable
-                caption={isKn ? 'ವೇದಿಕೆ ಬಳಕೆದಾರರು' : 'Platform Users'}
-                rows={users}
-                rowKey={(u) => u.id}
-                emptyLabel={isKn ? 'ಬಳಕೆದಾರರಿಲ್ಲ' : 'No users'}
-                columns={[
-                  { key: 'name', header: isKn ? 'ಹೆಸರು' : 'Name', render: (u) => u.displayName },
-                  {
-                    key: 'email',
-                    header: isKn ? 'ಇಮೇಲ್' : 'Email',
-                    render: (u) => u.email ?? '—',
-                  },
-                  {
-                    key: 'passkeys',
-                    header: isKn ? 'ಪಾಸ್‌ಕೀಗಳು' : 'Passkeys',
-                    render: (u) => u.passkeyCount,
-                  },
-                  {
-                    key: 'role',
-                    header: isKn ? 'ವ್ಯಾಪ್ತಿ' : 'Scope',
-                    render: (u) =>
-                      u.isPlatformAdmin
-                        ? isKn
-                          ? 'ಸ್ಥಾಪಕ ಆಡಳಿತ'
-                          : 'Founder Admin'
-                        : isKn
-                          ? 'ಕಾರ್ಯಕ್ಷೇತ್ರ ಬಳಕೆದಾರ'
-                          : 'Workspace User',
-                  },
-                  {
-                    key: 'status',
-                    header: isKn ? 'ಸ್ಥಿತಿ' : 'Status',
-                    render: (u) => {
-                      const s = humanizeStatus(u.status, locale);
-                      return <StatusIndicator tone={s.tone} label={s.label} />;
+            {adminTab === 'tenants' ? (
+              <section className="space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <h2 className="font-editorial text-2xl font-semibold text-[#F1EDE6]">
+                    {isKn ? 'ನೋಂದಾಯಿತ ನಿರ್ಮಾಣ ಸಂಸ್ಥೆಗಳು' : 'Registered Construction Businesses'}
+                  </h2>
+                  {tenants.length > 3 ? (
+                    <div className="w-full sm:w-64">
+                      <InputField
+                        label={isKn ? 'ಸಂಸ್ಥೆ ಹುಡುಕಿ' : 'Filter businesses'}
+                        placeholder={isKn ? 'ಹೆಸರು ಅಥವಾ ನಗರ' : 'Name, city, or ID'}
+                        value={tenantSearch}
+                        onChange={(e) => setTenantSearch(e.target.value)}
+                      />
+                    </div>
+                  ) : null}
+                </div>
+                <DataTable
+                  caption={isKn ? 'ನೋಂದಾಯಿತ ನಿರ್ಮಾಣ ಸಂಸ್ಥೆಗಳು' : 'Platform Tenants'}
+                  rows={tenants.filter((tn) => {
+                    const q = tenantSearch.trim().toLowerCase();
+                    if (!q) return true;
+                    return (
+                      tn.name.toLowerCase().includes(q) ||
+                      tn.city.toLowerCase().includes(q) ||
+                      tn.id.toLowerCase().includes(q)
+                    );
+                  })}
+                  rowKey={(tn) => tn.id}
+                  emptyLabel={isKn ? 'ಇನ್ನೂ ಯಾವುದೇ ಸಂಸ್ಥೆ ನೋಂದಾಯಿಸಿಲ್ಲ' : 'No businesses registered yet'}
+                  columns={[
+                    {
+                      key: 'id',
+                      header: isKn ? 'ಸಂಸ್ಥೆ ಐಡಿ' : 'Tenant ID',
+                      render: (tn) => <span className="font-mono text-xs">{tn.id}</span>,
                     },
-                  },
-                  {
-                    key: 'action',
-                    header: isKn ? 'ನಿಯಂತ್ರಣ' : 'Moderation',
-                    render: (u) =>
-                      u.isPlatformAdmin ? (
-                        <span className="text-xs text-[#929395]">
-                          {isKn ? 'ಸಂರಕ್ಷಿತ' : 'Protected'}
-                        </span>
-                      ) : (
+                    { key: 'name', header: isKn ? 'ಹೆಸರು' : 'Name', render: (tn) => tn.name },
+                    { key: 'city', header: isKn ? 'ನಗರ' : 'City', render: (tn) => tn.city },
+                    {
+                      key: 'members',
+                      header: isKn ? 'ಸದಸ್ಯರು' : 'Members',
+                      render: (tn) => tn.memberCount,
+                    },
+                    {
+                      key: 'status',
+                      header: isKn ? 'ಸ್ಥಿತಿ' : 'Status',
+                      render: (tn) => {
+                        const s = humanizeStatus(tn.status, locale);
+                        return (
+                          <StatusIndicator tone={s.tone} label={`${s.label} (v${tn.version})`} />
+                        );
+                      },
+                    },
+                    {
+                      key: 'action',
+                      header: isKn ? 'ನಿರ್ವಹಣೆ' : 'Governance',
+                      render: (tn) => (
                         <Button
                           type="button"
                           size="md"
-                          variant={u.status === 'active' ? 'danger' : 'secondary'}
-                          onClick={() => void handleToggleUserStatus(u)}
+                          variant={tn.status === 'active' ? 'danger' : 'secondary'}
+                          onClick={() => void handleToggleTenantStatus(tn)}
                         >
-                          {u.status === 'active'
+                          {tn.status === 'active'
                             ? isKn
                               ? 'ಸ್ಥಗಿತಗೊಳಿಸಿ'
                               : 'Suspend'
@@ -529,123 +549,221 @@ export default function FounderCommandCentrePage() {
                               : 'Reactivate'}
                         </Button>
                       ),
-                  },
-                ]}
-              />
-            </section>
+                    },
+                  ]}
+                />
+              </section>
+            ) : null}
 
-            <SurfaceCard elevated>
-              <div className="space-y-1">
-                <h2 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
-                  {isKn ? 'ಸಂಸ್ಥೆಯ ಬೆಂಬಲ ಸಾರಾಂಶ ಪರಿಶೀಲನೆ' : 'Tenant Support Summary Inspection'}
-                </h2>
-                <p className="text-sm text-[#929395]">
-                  {isKn
-                    ? 'ಸಂಸ್ಥೆಯ ಮಾಲೀಕರು ನೀಡಿದ ಸಕ್ರಿಯ ಅನುಮತಿ (Support Grant) ಅಗತ್ಯವಿದೆ. ಅನುಮತಿ ಇಲ್ಲದೆ ವೀಕ್ಷಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ.'
-                    : 'Requires an active tenant-owner authorization grant. Unlicensed tenant reads return HTTP 403.'}
-                </p>
-              </div>
-              <form
-                onSubmit={(e) => void handleSupportSummary(e)}
-                className="space-y-4 pt-4"
-                noValidate
-              >
-                <div className="flex flex-wrap items-end gap-3">
-                  <div className="min-w-[260px] flex-1">
-                    <InputField
-                      label={isKn ? 'ಸಂಸ್ಥೆ ಐಡಿ (Tenant ID)' : 'Target Tenant ID'}
-                      placeholder="ten_..."
-                      value={supportTenantId}
-                      onChange={(e) => setSupportTenantId(e.target.value)}
-                      required
-                    />
-                  </div>
-                  <Button type="submit" variant="secondary">
-                    {isKn ? 'ಬೆಂಬಲ ಸಾರಾಂಶ ಪರಿಶೀಲಿಸಿ' : 'Inspect Support Summary'}
-                  </Button>
+            {adminTab === 'users' ? (
+              <section className="space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <h2 className="font-editorial text-2xl font-semibold text-[#F1EDE6]">
+                    {isKn ? 'ವೇದಿಕೆ ಬಳಕೆದಾರರು' : 'Platform Users'}
+                  </h2>
+                  {users.length > 3 ? (
+                    <div className="w-full sm:w-64">
+                      <InputField
+                        label={isKn ? 'ಬಳಕೆದಾರರನ್ನು ಹುಡುಕಿ' : 'Filter users'}
+                        placeholder={isKn ? 'ಹೆಸರು ಅಥವಾ ಇಮೇಲ್' : 'Name or email'}
+                        value={userSearch}
+                        onChange={(e) => setUserSearch(e.target.value)}
+                      />
+                    </div>
+                  ) : null}
                 </div>
-                {supportError ? (
-                  <p role="alert" className="text-sm font-medium text-[#ff9393]">
-                    {supportError}
-                  </p>
-                ) : null}
-                {supportSummary ? (
-                  <div className="rounded-[6px] border border-[#3D7A5A] bg-[#101113] p-4 text-sm text-[#F1EDE6]">
-                    {isKn ? 'ಅನುಮತಿ' : 'Grant'}{' '}
-                    <span className="font-mono">{supportSummary.grantId}</span> (
-                    {supportSummary.scope}) · {supportSummary.tenant?.name} ·{' '}
-                    {supportSummary.projectCount} {isKn ? 'ಸೈಟ್‌ಗಳು' : 'projects'}
-                  </div>
-                ) : null}
-              </form>
-            </SurfaceCard>
+                <DataTable
+                  caption={isKn ? 'ವೇದಿಕೆ ಬಳಕೆದಾರರು' : 'Platform Users'}
+                  rows={users.filter((u) => {
+                    const q = userSearch.trim().toLowerCase();
+                    if (!q) return true;
+                    return (
+                      u.displayName.toLowerCase().includes(q) ||
+                      (u.email ?? '').toLowerCase().includes(q)
+                    );
+                  })}
+                  rowKey={(u) => u.id}
+                  emptyLabel={isKn ? 'ಬಳಕೆದಾರರಿಲ್ಲ' : 'No users'}
+                  columns={[
+                    { key: 'name', header: isKn ? 'ಹೆಸರು' : 'Name', render: (u) => u.displayName },
+                    {
+                      key: 'email',
+                      header: isKn ? 'ಇಮೇಲ್' : 'Email',
+                      render: (u) => u.email ?? '—',
+                    },
+                    {
+                      key: 'passkeys',
+                      header: isKn ? 'ಪಾಸ್‌ಕೀಗಳು' : 'Passkeys',
+                      render: (u) => u.passkeyCount,
+                    },
+                    {
+                      key: 'role',
+                      header: isKn ? 'ವ್ಯಾಪ್ತಿ' : 'Scope',
+                      render: (u) =>
+                        u.isPlatformAdmin
+                          ? isKn
+                            ? 'ಸ್ಥಾಪಕ ಆಡಳಿತ'
+                            : 'Founder Admin'
+                          : isKn
+                            ? 'ಕಾರ್ಯಕ್ಷೇತ್ರ ಬಳಕೆದಾರ'
+                            : 'Workspace User',
+                    },
+                    {
+                      key: 'status',
+                      header: isKn ? 'ಸ್ಥಿತಿ' : 'Status',
+                      render: (u) => {
+                        const s = humanizeStatus(u.status, locale);
+                        return <StatusIndicator tone={s.tone} label={s.label} />;
+                      },
+                    },
+                    {
+                      key: 'action',
+                      header: isKn ? 'ನಿಯಂತ್ರಣ' : 'Moderation',
+                      render: (u) =>
+                        u.isPlatformAdmin ? (
+                          <span className="text-xs text-[#929395]">
+                            {isKn ? 'ಸಂರಕ್ಷಿತ' : 'Protected'}
+                          </span>
+                        ) : (
+                          <Button
+                            type="button"
+                            size="md"
+                            variant={u.status === 'active' ? 'danger' : 'secondary'}
+                            onClick={() => void handleToggleUserStatus(u)}
+                          >
+                            {u.status === 'active'
+                              ? isKn
+                                ? 'ಸ್ಥಗಿತಗೊಳಿಸಿ'
+                                : 'Suspend'
+                              : isKn
+                                ? 'ಪುನಃ ಸಕ್ರಿಯಗೊಳಿಸಿ'
+                                : 'Reactivate'}
+                          </Button>
+                        ),
+                    },
+                  ]}
+                />
+              </section>
+            ) : null}
 
-            <section className="space-y-3">
-              <h2 className="font-editorial text-2xl font-semibold text-[#F1EDE6]">
-                {isKn ? 'ಸ್ಥಾಪಕರ ಪುಟ ಪ್ರಕಟಣೆ ನಿಯಂತ್ರಣ' : 'Founder & Vision Publication Controls'}
-              </h2>
-              <SurfaceCard>
-                <p className="text-sm text-[#b9babd]">
-                  {isKn
-                    ? 'ಸ್ಥಾಪಕ ಹರೀಶ್ ಪಿ. ಅವರ ಜೀವನಚರಿತ್ರೆ ಮತ್ತು ಭಾವಚಿತ್ರವನ್ನು ಸ್ಪಷ್ಟ ಅನುಮೋದನೆಯ ನಂತರ ಮಾತ್ರ /about ಪುಟದಲ್ಲಿ ಪ್ರಕಟಿಸಿ.'
-                    : 'Keep personal founder biography and portrait unpublished on /about until explicitly approved for publication.'}
-                </p>
-                <div className="mt-4 flex flex-wrap gap-3">
-                  <Link
-                    to="/about"
-                    className="inline-flex min-h-[44px] items-center rounded-[6px] border border-[rgba(198,164,119,0.4)] px-3.5 py-2 text-sm font-semibold text-[#C6A477] hover:bg-[#17181B]"
+            {adminTab === 'governance' ? (
+              <div className="space-y-6">
+                <SurfaceCard elevated>
+                  <div className="space-y-1">
+                    <h2 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
+                      {isKn ? 'ಸಂಸ್ಥೆಯ ಬೆಂಬಲ ಸಾರಾಂಶ ಪರಿಶೀಲನೆ' : 'Tenant Support Summary Inspection'}
+                    </h2>
+                    <p className="text-sm text-[#929395]">
+                      {isKn
+                        ? 'ಸಂಸ್ಥೆಯ ಮಾಲೀಕರು ನೀಡಿದ ಸಕ್ರಿಯ ಅನುಮತಿ (Support Grant) ಅಗತ್ಯವಿದೆ. ಅನುಮತಿ ಇಲ್ಲದೆ ವೀಕ್ಷಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ.'
+                        : 'Requires an active tenant-owner authorization grant. Unlicensed tenant reads return HTTP 403.'}
+                    </p>
+                  </div>
+                  <form
+                    onSubmit={(e) => void handleSupportSummary(e)}
+                    className="space-y-4 pt-4"
+                    noValidate
                   >
-                    {isKn ? 'ಸ್ಥಾಪಕರ ಪುಟ ನೋಡಿ (/about)' : 'Preview /about Page'}
-                  </Link>
-                </div>
-              </SurfaceCard>
-            </section>
+                    <div className="flex flex-wrap items-end gap-3">
+                      <div className="min-w-[260px] flex-1">
+                        <InputField
+                          label={isKn ? 'ಸಂಸ್ಥೆ ಐಡಿ (Tenant ID)' : 'Target Tenant ID'}
+                          placeholder="ten_..."
+                          value={supportTenantId}
+                          onChange={(e) => setSupportTenantId(e.target.value)}
+                          required
+                        />
+                      </div>
+                      <Button type="submit" variant="secondary">
+                        {isKn ? 'ಬೆಂಬಲ ಸಾರಾಂಶ ಪರಿಶೀಲಿಸಿ' : 'Inspect Support Summary'}
+                      </Button>
+                    </div>
+                    {supportError ? (
+                      <p role="alert" className="text-sm font-medium text-[#ff9393]">
+                        {supportError}
+                      </p>
+                    ) : null}
+                    {supportSummary ? (
+                      <div className="rounded-[6px] border border-[#3D7A5A] bg-[#101113] p-4 text-sm text-[#F1EDE6]">
+                        {isKn ? 'ಅನುಮತಿ' : 'Grant'}{' '}
+                        <span className="font-mono">{supportSummary.grantId}</span> (
+                        {supportSummary.scope}) · {supportSummary.tenant?.name} ·{' '}
+                        {supportSummary.projectCount} {isKn ? 'ಸೈಟ್‌ಗಳು' : 'projects'}
+                      </div>
+                    ) : null}
+                  </form>
+                </SurfaceCard>
 
-            <FounderPhase9Controls
-              onStepUpRequired={async () => {
-                await performStepUpReauth();
-                return true;
-              }}
-            />
+                <section className="space-y-3">
+                  <h2 className="font-editorial text-2xl font-semibold text-[#F1EDE6]">
+                    {isKn ? 'ಸ್ಥಾಪಕರ ಪುಟ ಪ್ರಕಟಣೆ ನಿಯಂತ್ರಣ' : 'Founder & Vision Publication Controls'}
+                  </h2>
+                  <SurfaceCard>
+                    <p className="text-sm text-[#b9babd]">
+                      {isKn
+                        ? 'ಸ್ಥಾಪಕ ಹರೀಶ್ ಪಿ. ಅವರ ಜೀವನಚರಿತ್ರೆ ಮತ್ತು ಭಾವಚಿತ್ರವನ್ನು ಸ್ಪಷ್ಟ ಅನುಮೋದನೆಯ ನಂತರ ಮಾತ್ರ /about ಪುಟದಲ್ಲಿ ಪ್ರಕಟಿಸಿ.'
+                        : 'Keep personal founder biography and portrait unpublished on /about until explicitly approved for publication.'}
+                    </p>
+                    <div className="mt-4 flex flex-wrap gap-3">
+                      <Link
+                        to="/about"
+                        className="inline-flex min-h-[44px] items-center rounded-[6px] border border-[rgba(198,164,119,0.4)] px-3.5 py-2 text-sm font-semibold text-[#C6A477] hover:bg-[#17181B]"
+                      >
+                        {isKn ? 'ಸ್ಥಾಪಕರ ಪುಟ ನೋಡಿ (/about)' : 'Preview /about Page'}
+                      </Link>
+                    </div>
+                  </SurfaceCard>
+                </section>
 
-            <section className="space-y-3">
-              <h2 className="font-editorial text-2xl font-semibold text-[#F1EDE6]">
-                {isKn ? 'ಭದ್ರತೆ ಮತ್ತು ಆಡಳಿತ ಆಡಿಟ್ ದಾಖಲೆ' : 'Security & Governance Audit Trail'}
-              </h2>
-              <DataTable
-                caption={isKn ? 'ಆಡಿಟ್ ದಾಖಲೆಗಳು' : 'Audit Logs'}
-                rows={auditLogs}
-                rowKey={(a) => a.id}
-                emptyLabel={isKn ? 'ಇನ್ನೂ ಆಡಿಟ್ ದಾಖಲೆಗಳಿಲ್ಲ' : 'No audit logs yet'}
-                columns={[
-                  {
-                    key: 'action',
-                    header: isKn ? 'ಕ್ರಿಯೆ' : 'Action',
-                    render: (a) => <span className="font-mono text-xs">{a.action}</span>,
-                  },
-                  {
-                    key: 'tenant',
-                    header: isKn ? 'ಸಂಸ್ಥೆ' : 'Tenant',
-                    render: (a) => <span className="font-mono text-xs">{a.tenantId}</span>,
-                  },
-                  {
-                    key: 'actor',
-                    header: isKn ? 'ಪಾತ್ರ' : 'Actor Role',
-                    render: (a) => humanizeRole(a.actorRole, locale),
-                  },
-                  {
-                    key: 'entity',
-                    header: isKn ? 'ಘಟಕ' : 'Entity',
-                    render: (a) => `${a.entityType}:${a.entityId.slice(0, 12)}`,
-                  },
-                  {
-                    key: 'time',
-                    header: isKn ? 'ಸಮಯ' : 'Timestamp',
-                    render: (a) => formatIndiaDate(a.createdAt, locale),
-                  },
-                ]}
-              />
-            </section>
+                <FounderPhase9Controls
+                  onStepUpRequired={async () => {
+                    await performStepUpReauth();
+                    return true;
+                  }}
+                />
+              </div>
+            ) : null}
+
+            {adminTab === 'audit' ? (
+              <section className="space-y-3">
+                <h2 className="font-editorial text-2xl font-semibold text-[#F1EDE6]">
+                  {isKn ? 'ಭದ್ರತೆ ಮತ್ತು ಆಡಳಿತ ಆಡಿಟ್ ದಾಖಲೆ' : 'Security & Governance Audit Trail'}
+                </h2>
+                <DataTable
+                  caption={isKn ? 'ಆಡಿಟ್ ದಾಖಲೆಗಳು' : 'Audit Logs'}
+                  rows={auditLogs}
+                  rowKey={(a) => a.id}
+                  emptyLabel={isKn ? 'ಇನ್ನೂ ಆಡಿಟ್ ದಾಖಲೆಗಳಿಲ್ಲ' : 'No audit logs yet'}
+                  columns={[
+                    {
+                      key: 'action',
+                      header: isKn ? 'ಕ್ರಿಯೆ' : 'Action',
+                      render: (a) => <span className="font-mono text-xs">{a.action}</span>,
+                    },
+                    {
+                      key: 'tenant',
+                      header: isKn ? 'ಸಂಸ್ಥೆ' : 'Tenant',
+                      render: (a) => <span className="font-mono text-xs">{a.tenantId}</span>,
+                    },
+                    {
+                      key: 'actor',
+                      header: isKn ? 'ಪಾತ್ರ' : 'Actor Role',
+                      render: (a) => humanizeRole(a.actorRole, locale),
+                    },
+                    {
+                      key: 'entity',
+                      header: isKn ? 'ಘಟಕ' : 'Entity',
+                      render: (a) => `${a.entityType}:${a.entityId.slice(0, 12)}`,
+                    },
+                    {
+                      key: 'time',
+                      header: isKn ? 'ಸಮಯ' : 'Timestamp',
+                      render: (a) => formatIndiaDate(a.createdAt, locale),
+                    },
+                  ]}
+                />
+              </section>
+            ) : null}
           </>
         )}
       </div>

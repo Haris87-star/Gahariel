@@ -9,7 +9,7 @@
     "./storage": "./src/storage/adapter.ts"
   },
   "scripts": {
-    "dev": "wrangler dev --port 8787 --ip 127.0.0.1",
+    "dev": "node ../../scripts/local-worker.mjs start --foreground",
     "build": "wrangler deploy --dry-run --outdir dist",
     "typecheck": "tsc --noEmit"
   },

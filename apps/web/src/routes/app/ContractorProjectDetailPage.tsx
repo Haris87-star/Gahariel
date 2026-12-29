@@ -19,7 +19,9 @@ import {
 import {
   Button,
   EmptyState,
+  FinancialFlowBar,
   InputField,
+  LifecycleTimeline,
   LoadingState,
   MoneyAmount,
   SelectField,
@@ -30,6 +32,7 @@ import {
 import { z } from 'zod';
 import { formatIndiaDate } from '@gahariel/domain';
 import { localizeApiError, localizeApiErrorToast } from '../../i18n/errorMessages.js';
+import { ProgressRing } from '../../components/ReferenceBDossier.js';
 import { Phase6MaterialPulsePanel } from './Phase6MaterialPulsePanel.js';
 import { ProjectLifecyclePanel } from './ProjectLifecyclePanel.js';
 import { apiRequest } from '../../lib/apiClient.js';
@@ -203,6 +206,7 @@ export default function ContractorProjectDetailPage() {
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [detailTab, setDetailTab] = useState<'overview' | 'materials' | 'closure'>('overview');
   const [project, setProject] = useState<z.infer<typeof projectDetailSchema>['project'] | null>(
     null,
   );
@@ -611,61 +615,81 @@ export default function ContractorProjectDetailPage() {
           />
         ) : (
           <>
-            {/* Architectural Non-Photographic Site Datum Header (Deferred Remote Media Safe) */}
-            <div className="rounded-[8px] border border-[rgba(198,164,119,0.32)] bg-[#17181B] p-5 sm:p-6">
-              <div className="flex flex-wrap items-start justify-between gap-4">
-                <div className="space-y-1.5">
+            {/* Reference B Architectural Project Dossier Header */}
+            <div className="relative overflow-hidden rounded-[10px] border border-[rgba(198,164,119,0.32)] bg-[#17181B] p-5 sm:p-6">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-y-0 right-0 w-full sm:w-[58%]"
+              >
+                <img
+                  src="/images/site-structure.jpg"
+                  alt=""
+                  className="h-full w-full object-cover object-center opacity-40 sm:opacity-65 [data-contrast=high]:opacity-15"
+                />
+                <div className="absolute inset-0 bg-[linear-gradient(90deg,#17181B_0%,rgba(23,24,27,0.85)_30%,rgba(23,24,27,0.32)_75%,rgba(23,24,27,0.5)_100%)]" />
+              </div>
+              <div className="relative z-10 flex flex-wrap items-start justify-between gap-6">
+                <div className="space-y-2">
                   <div className="flex flex-wrap items-center gap-2.5">
-                    <span className="inline-flex items-center gap-1.5 rounded-[4px] border border-[rgba(198,164,119,0.35)] bg-[#101113] px-2.5 py-1 font-mono text-xs text-[#C6A477]">
+                    <span className="inline-flex items-center gap-1.5 rounded-[4px] border border-[rgba(198,164,119,0.35)] bg-[#101113]/90 px-2.5 py-1 font-mono text-xs text-[#C6A477]">
                       <Building2 className="h-3.5 w-3.5" aria-hidden="true" />
                       {project.code}
                     </span>
-                    <span className="text-xs text-[#929395]">
+                    <span className="text-xs text-[#b9babd]">
                       {labelFromCatalog(
                         CONSTRUCTION_CATEGORIES,
                         project.constructionCategory ?? 'residential_new',
                         locale,
                       )}
                     </span>
+                    <StatusIndicator
+                      tone={humanizeStatus(project.status, locale).tone}
+                      label={humanizeStatus(project.status, locale).label}
+                    />
                   </div>
-                  <h1 className="font-editorial text-3xl font-semibold text-[#F1EDE6]">
+                  <h1 className="font-editorial text-3xl font-semibold text-[#F1EDE6] sm:text-4xl">
                     {project.name}
                   </h1>
-                  <p className="text-sm text-[#b9babd]">
+                  <p className="text-sm text-[#d4d2cc]">
                     {project.siteAddress}, {project.city}
                     {project.customerName ? ` · ${project.customerName}` : ''}
                   </p>
+                  {(project.startDate || project.targetEndDate) ? (
+                    <p className="text-xs text-[#929395]">
+                      {project.startDate
+                        ? `${locale === 'kn' ? 'ಪ್ರಾರಂಭ:' : 'Start:'} ${formatIndiaDate(project.startDate, locale)}`
+                        : ''}
+                      {project.startDate && project.targetEndDate ? ' · ' : ''}
+                      {project.targetEndDate
+                        ? `${locale === 'kn' ? 'ಗುರಿ ಮುಕ್ತಾಯ:' : 'Expected Completion:'} ${formatIndiaDate(project.targetEndDate, locale)}`
+                        : ''}
+                    </p>
+                  ) : null}
                   {project.scopeSummary ? (
-                    <p className="max-w-2xl pt-1 text-sm text-[#929395]">{project.scopeSummary}</p>
+                    <p className="max-w-2xl pt-1 text-sm text-[#b9babd]">{project.scopeSummary}</p>
                   ) : null}
                 </div>
-                <div className="space-y-2 text-right">
-                  <StatusIndicator
-                    tone={humanizeStatus(project.status, locale).tone}
-                    label={humanizeStatus(project.status, locale).label}
+
+                <div className="rounded-[8px] border border-[rgba(198,164,119,0.22)] bg-[#101113]/80 p-4 backdrop-blur-sm">
+                  <ProgressRing
+                    percent={summaryData.progress.progressPercent}
+                    hasMilestones={summaryData.progress.hasMilestones}
+                    locale={locale}
+                    size={84}
                   />
-                  <p className="text-xs text-[#929395]">
-                    {summaryData.progress.hasMilestones
-                      ? locale === 'kn'
-                        ? `ನಿಜವಾದ ಪ್ರಗತಿ: ${summaryData.progress.progressPercent}% (${summaryData.progress.completedCount}/${summaryData.progress.totalCount} ಹಂತಗಳು)`
-                        : `Verified progress: ${summaryData.progress.progressPercent}% (${summaryData.progress.completedCount}/${summaryData.progress.totalCount} milestones)`
-                      : locale === 'kn'
-                        ? 'ಪ್ರಗತಿ ಅಳೆಯಲು ಹಂತಗಳನ್ನು ಸೇರಿಸಿ'
-                        : 'Add milestones to measure real progress'}
-                  </p>
                 </div>
               </div>
 
               {/* Honest Milestone Progress Bar */}
-              <div className="mt-4 h-2 w-full overflow-hidden rounded-full bg-[#101113]">
+              <div className="relative z-10 mt-5 h-2 w-full overflow-hidden rounded-full bg-[#101113]">
                 <div
                   className="h-full bg-[#C6A477] transition-all"
                   style={{ width: `${summaryData.progress.progressPercent}%` }}
                 />
               </div>
 
-              {/* Direct Module Shortcuts */}
-              <div className="mt-5 flex flex-wrap gap-2.5">
+              {/* Primary Site Workflows */}
+              <div className="relative z-10 mt-5 flex flex-wrap items-center gap-2.5">
                 <Link
                   to={`/app/contractor/quotes?projectId=${project.id}`}
                   className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] border border-[rgba(198,164,119,0.4)] bg-[#101113] px-3.5 py-2 text-sm font-medium text-[#F1EDE6] hover:border-[#C6A477]"
@@ -678,59 +702,64 @@ export default function ContractorProjectDetailPage() {
                   className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] border border-[rgba(198,164,119,0.4)] bg-[#101113] px-3.5 py-2 text-sm font-medium text-[#F1EDE6] hover:border-[#C6A477]"
                 >
                   <FileSignature className="h-4 w-4 text-[#C6A477]" aria-hidden="true" />
-                  <span>{locale === 'kn' ? 'ಒಪ್ಪಂದಗಳು' : 'SmartContract v1'}</span>
+                  <span>{locale === 'kn' ? 'ಒಪ್ಪಂದಗಳು' : 'SmartContract'}</span>
                 </Link>
                 <Link
                   to={`/app/contractor/projects/${project.id}/scopelock`}
                   className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] border border-[rgba(198,164,119,0.4)] bg-[#101113] px-3.5 py-2 text-sm font-medium text-[#F1EDE6] hover:border-[#C6A477]"
                 >
                   <GitBranch className="h-4 w-4 text-[#C6A477]" aria-hidden="true" />
-                  <span>{locale === 'kn' ? 'ಕೆಲಸ ಬದಲಾವಣೆ (ScopeLock)' : 'ScopeLock Changes'}</span>
-                </Link>
-                <Link
-                  to={`/app/contractor/projects/${project.id}/profitguard`}
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] border border-[rgba(198,164,119,0.4)] bg-[#101113] px-3.5 py-2 text-sm font-medium text-[#F1EDE6] hover:border-[#C6A477]"
-                >
-                  <Layers className="h-4 w-4 text-[#C6A477]" aria-hidden="true" />
-                  <span>{locale === 'kn' ? 'ಲಾಭ-ವೆಚ್ಚ (ProfitGuard)' : 'ProfitGuard Forecast'}</span>
-                </Link>
-                <Link
-                  to={`/app/contractor/projects/${project.id}/intelligence`}
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] border border-[rgba(198,164,119,0.4)] bg-[#101113] px-3.5 py-2 text-sm font-medium text-[#F1EDE6] hover:border-[#C6A477]"
-                >
-                  <GitBranch className="h-4 w-4 text-[#C6A477]" aria-hidden="true" />
-                  <span>
-                    {locale === 'kn' ? 'ಕೆಲಸದ ಸರಣಿ ಮತ್ತು ಅಡಗಿದ ಕೆಲಸ' : 'Site Intelligence & HiddenWorks'}
-                  </span>
-                </Link>
-                <Link
-                  to={`/app/contractor/projects/${project.id}/passport`}
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] border border-[rgba(198,164,119,0.4)] bg-[#101113] px-3.5 py-2 text-sm font-medium text-[#F1EDE6] hover:border-[#C6A477]"
-                >
-                  <CheckCircle2 className="h-4 w-4 text-[#C6A477]" aria-hidden="true" />
-                  <span>{locale === 'kn' ? 'ಕಟ್ಟಡ ಪಾಸ್‌ಪೋರ್ಟ್' : 'BuildingLife Passport'}</span>
-                </Link>
-                <Link
-                  to={`/app/contractor/expenses?projectId=${project.id}`}
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] border border-[rgba(198,164,119,0.4)] bg-[#101113] px-3.5 py-2 text-sm font-medium text-[#F1EDE6] hover:border-[#C6A477]"
-                >
-                  <ReceiptText className="h-4 w-4 text-[#C6A477]" aria-hidden="true" />
-                  <span>{locale === 'kn' ? 'ಸೈಟ್ ಖರ್ಚುಗಳು' : 'Site Expenses'}</span>
-                </Link>
-                <Link
-                  to={`/app/contractor/payments?projectId=${project.id}`}
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] border border-[rgba(198,164,119,0.4)] bg-[#101113] px-3.5 py-2 text-sm font-medium text-[#F1EDE6] hover:border-[#C6A477]"
-                >
-                  <IndianRupee className="h-4 w-4 text-[#C6A477]" aria-hidden="true" />
-                  <span>{locale === 'kn' ? 'ಗ್ರಾಹಕ ಪಾವತಿ' : 'Payments'}</span>
+                  <span>{locale === 'kn' ? 'ಕೆಲಸ ಬದಲಾವಣೆ' : 'ScopeLock'}</span>
                 </Link>
                 <Link
                   to={`/app/contractor/labour?projectId=${project.id}`}
                   className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] border border-[rgba(198,164,119,0.4)] bg-[#101113] px-3.5 py-2 text-sm font-medium text-[#F1EDE6] hover:border-[#C6A477]"
                 >
                   <HardHat className="h-4 w-4 text-[#C6A477]" aria-hidden="true" />
-                  <span>{locale === 'kn' ? 'ಹಾಜರಾತಿ ಮತ್ತು ಕೂಲಿ' : 'Labour & Attendance'}</span>
+                  <span>{locale === 'kn' ? 'ಹಾಜರಾತಿ ಮತ್ತು ಕೂಲಿ' : 'Labour'}</span>
                 </Link>
+                <details className="relative">
+                  <summary className="inline-flex min-h-[44px] cursor-pointer list-none items-center gap-1.5 rounded-[6px] border border-[rgba(241,237,230,0.22)] bg-[#17181B] px-3.5 py-2 text-sm font-medium text-[#b9babd] hover:border-[#C6A477] hover:text-[#F1EDE6]">
+                    <span>{locale === 'kn' ? 'ಹೆಚ್ಚಿನ ಸೈಟ್ ಉಪಕರಣಗಳು' : 'More Site Tools'}</span>
+                  </summary>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    <Link
+                      to={`/app/contractor/projects/${project.id}/profitguard`}
+                      className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] border border-[rgba(198,164,119,0.3)] bg-[#101113] px-3 py-1.5 text-sm text-[#F1EDE6] hover:border-[#C6A477]"
+                    >
+                      <Layers className="h-4 w-4 text-[#C6A477]" aria-hidden="true" />
+                      <span>{locale === 'kn' ? 'ಲಾಭ-ವೆಚ್ಚ' : 'ProfitGuard'}</span>
+                    </Link>
+                    <Link
+                      to={`/app/contractor/expenses?projectId=${project.id}`}
+                      className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] border border-[rgba(198,164,119,0.3)] bg-[#101113] px-3 py-1.5 text-sm text-[#F1EDE6] hover:border-[#C6A477]"
+                    >
+                      <ReceiptText className="h-4 w-4 text-[#C6A477]" aria-hidden="true" />
+                      <span>{locale === 'kn' ? 'ಸೈಟ್ ಖರ್ಚುಗಳು' : 'Site Expenses'}</span>
+                    </Link>
+                    <Link
+                      to={`/app/contractor/payments?projectId=${project.id}`}
+                      className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] border border-[rgba(198,164,119,0.3)] bg-[#101113] px-3 py-1.5 text-sm text-[#F1EDE6] hover:border-[#C6A477]"
+                    >
+                      <IndianRupee className="h-4 w-4 text-[#C6A477]" aria-hidden="true" />
+                      <span>{locale === 'kn' ? 'ಗ್ರಾಹಕ ಪಾವತಿ' : 'Payments'}</span>
+                    </Link>
+                    <Link
+                      to={`/app/contractor/projects/${project.id}/intelligence`}
+                      className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] border border-[rgba(198,164,119,0.3)] bg-[#101113] px-3 py-1.5 text-sm text-[#F1EDE6] hover:border-[#C6A477]"
+                    >
+                      <GitBranch className="h-4 w-4 text-[#C6A477]" aria-hidden="true" />
+                      <span>{locale === 'kn' ? 'ಅಡಗಿದ ಕೆಲಸ' : 'Site Intelligence'}</span>
+                    </Link>
+                    <Link
+                      to={`/app/contractor/projects/${project.id}/passport`}
+                      className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] border border-[rgba(198,164,119,0.3)] bg-[#101113] px-3 py-1.5 text-sm text-[#F1EDE6] hover:border-[#C6A477]"
+                    >
+                      <CheckCircle2 className="h-4 w-4 text-[#C6A477]" aria-hidden="true" />
+                      <span>{locale === 'kn' ? 'ಕಟ್ಟಡ ಪಾಸ್‌ಪೋರ್ಟ್' : 'BuildingLife Passport'}</span>
+                    </Link>
+                  </div>
+                </details>
               </div>
             </div>
 
@@ -816,10 +845,72 @@ export default function ContractorProjectDetailPage() {
                   ? '— ಇದರಲ್ಲಿ ಬಾಕಿ ಬಿಲ್‌ಗಳು ಸೇರಿಲ್ಲ ಮತ್ತು ಇದು ಅಂತಿಮ ಲಾಭವಲ್ಲ.'
                   : '— excludes unpaid liabilities and is not final project profit.'}
               </p>
+              <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
+                <LifecycleTimeline
+                  locale={locale}
+                  projectStatus={project.status}
+                  progressPercent={summaryData.progress.progressPercent}
+                  hasMilestones={summaryData.progress.hasMilestones}
+                />
+                <FinancialFlowBar
+                  locale={locale}
+                  agreedContractPaise={summaryData.summary.agreedContractValuePaise}
+                  paymentsReceivedPaise={summaryData.summary.paymentsReceivedPaise}
+                  expensesIncurredPaise={summaryData.summary.expensesIncurredPaise}
+                  wagesEarnedPaise={summaryData.summary.wagesEarnedPaise}
+                />
+              </div>
             </section>
 
-            {/* Milestones */}
-            <SurfaceCard>
+            {/* Progressive-Disclosure Workspace Sub-Tabs */}
+            <div
+              role="tablist"
+              aria-label={locale === 'kn' ? 'ಸೈಟ್ ವಿಭಾಗಗಳು' : 'Project workspace sections'}
+              className="flex flex-wrap gap-2 border-b border-[rgba(198,164,119,0.22)] pb-3"
+            >
+              {(
+                [
+                  {
+                    id: 'overview',
+                    en: 'Milestones & Client Updates',
+                    kn: 'ಹಂತಗಳು ಮತ್ತು ಪ್ರಗತಿ ವರದಿ',
+                  },
+                  {
+                    id: 'materials',
+                    en: 'Materials & Stock',
+                    kn: 'ಸಾಮಗ್ರಿ ಮತ್ತು ದಾಸ್ತಾನು',
+                  },
+                  {
+                    id: 'closure',
+                    en: 'Handover & Closure',
+                    kn: 'ಹಸ್ತಾಂತರ ಮತ್ತು ಮುಕ್ತಾಯ',
+                  },
+                ] as const
+              ).map((tab) => {
+                const active = detailTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setDetailTab(tab.id)}
+                    className={`min-h-[44px] cursor-pointer rounded-[6px] border px-4 py-2 text-sm font-semibold transition-colors ${
+                      active
+                        ? 'border-[#C6A477] bg-[#C6A477] text-[#101113]'
+                        : 'border-[rgba(198,164,119,0.3)] bg-[#17181B] text-[#F1EDE6] hover:border-[#C6A477]'
+                    }`}
+                  >
+                    {locale === 'kn' ? tab.kn : tab.en}
+                  </button>
+                );
+              })}
+            </div>
+
+            {detailTab === 'overview' ? (
+              <>
+                {/* Milestones */}
+                <SurfaceCard>
               <h2 className="font-editorial text-2xl font-semibold text-[#F1EDE6]">
                 {locale === 'kn' ? 'ನಿರ್ಮಾಣ ಹಂತಗಳು' : 'Construction Milestones'}
               </h2>
@@ -1199,27 +1290,33 @@ export default function ContractorProjectDetailPage() {
                 </div>
               </div>
             </details>
+              </>
+            ) : null}
 
-            {/* MaterialPulse Site Stock, Requests, POs & Inter-Site Transfers */}
-            <Phase6MaterialPulsePanel
-              projectId={project.id}
-              locale={locale}
-              csrfToken={csrfToken}
-            />
+            {detailTab === 'materials' ? (
+              /* MaterialPulse Site Stock, Requests, POs & Inter-Site Transfers */
+              <Phase6MaterialPulsePanel
+                projectId={project.id}
+                locale={locale}
+                csrfToken={csrfToken}
+              />
+            ) : null}
 
-            {/* Phase 11 BuildingLife, Completion, Handover & Warranty/Defect Panel */}
-            <ProjectLifecyclePanel
-              projectId={project.id}
-              projectName={project.name}
-              siteAddress={project.siteAddress}
-              city={project.city}
-              locale={locale}
-              csrfToken={csrfToken}
-              onLifecycleChanged={loadProjectWorkspace}
-            />
+            {detailTab === 'closure' ? (
+              <>
+                {/* Phase 11 BuildingLife, Completion, Handover & Warranty/Defect Panel */}
+                <ProjectLifecyclePanel
+                  projectId={project.id}
+                  projectName={project.name}
+                  siteAddress={project.siteAddress}
+                  city={project.city}
+                  locale={locale}
+                  csrfToken={csrfToken}
+                  onLifecycleChanged={loadProjectWorkspace}
+                />
 
-            {/* Lifecycle & Safe Archive / Delete Controls */}
-            <SurfaceCard>
+                {/* Lifecycle & Safe Archive / Delete Controls */}
+                <SurfaceCard>
               <h2 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
                 {locale === 'kn' ? 'ಸೈಟ್ ಸ್ಥಿತಿ ಮತ್ತು ನಿರ್ವಹಣೆ' : 'Site Status & Archive Controls'}
               </h2>
@@ -1265,6 +1362,8 @@ export default function ContractorProjectDetailPage() {
                   : 'Sites with issued agreements or financial history cannot be silently deleted or terminated without formal settlement.'}
               </p>
             </SurfaceCard>
+              </>
+            ) : null}
           </>
         )}
       </div>

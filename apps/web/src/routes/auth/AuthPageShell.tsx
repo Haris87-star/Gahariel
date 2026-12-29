@@ -1,8 +1,16 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
-import { WifiOff } from 'lucide-react';
-import { ContrastToggle, LanguageSelector, NirmaanWordmark } from '@gahariel/ui';
+import { ShieldCheck, WifiOff } from 'lucide-react';
+import {
+  ArchitecturalReveal,
+  ContrastToggle,
+  GaharielWordmark,
+  LanguageSelector,
+} from '@gahariel/ui';
+import { CinematicBackdrop, type CinematicScene } from '../../components/CinematicBackdrop.js';
 import { usePreferences } from '../../state/PreferencesContext.js';
+
+export type AuthShellPurpose = 'login' | 'register' | 'recover' | 'utility';
 
 export interface AuthPageShellProps {
   title: string;
@@ -10,6 +18,8 @@ export interface AuthPageShellProps {
   children: ReactNode;
   footer?: ReactNode;
   maxWidthClass?: string;
+  variant?: 'centered' | 'cinematic';
+  purpose?: AuthShellPurpose;
 }
 
 export function AuthPageShell({
@@ -18,8 +28,24 @@ export function AuthPageShell({
   children,
   footer,
   maxWidthClass = 'max-w-lg',
+  variant = 'centered',
+  purpose,
 }: AuthPageShellProps) {
   const { locale, contrast, isOnline, setLocale, toggleContrast, t } = usePreferences();
+  const isKn = locale === 'kn';
+
+  const resolvedPurpose: AuthShellPurpose =
+    purpose ?? (variant === 'cinematic' ? 'login' : 'utility');
+
+  const scene: CinematicScene =
+    resolvedPurpose === 'login'
+      ? 'login'
+      : resolvedPurpose === 'register'
+        ? 'register'
+        : 'recover';
+
+  const cardClasses =
+    'rounded-[12px] border border-[rgba(198,164,119,0.28)] bg-[#141518]/88 p-6 shadow-[0_24px_60px_rgba(0,0,0,0.65)] backdrop-blur-md sm:p-9';
 
   return (
     <div className="flex min-h-screen flex-col bg-[#101113] text-[#F1EDE6]">
@@ -27,10 +53,10 @@ export function AuthPageShell({
         {t.meta.skipToContent}
       </a>
 
-      <header className="border-b border-[rgba(198,164,119,0.22)] bg-[#101113]">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6">
+      <header className="sticky top-0 z-30 border-b border-[rgba(198,164,119,0.18)] bg-[#101113]/82 backdrop-blur-md pt-[env(safe-area-inset-top)]">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
           <Link to="/" className="rounded-[4px]" aria-label={t.meta.brandName}>
-            <NirmaanWordmark compact />
+            <GaharielWordmark compact />
           </Link>
           <div className="flex flex-wrap items-center gap-2.5">
             <LanguageSelector
@@ -61,21 +87,157 @@ export function AuthPageShell({
         )}
       </header>
 
-      <main id="main-content" className="flex flex-1 items-center justify-center px-4 py-8 sm:px-6">
-        <div className={`w-full ${maxWidthClass}`}>
-          <section className="rounded-[8px] border border-[rgba(198,164,119,0.28)] bg-[#242528] p-6 sm:p-8">
-            <div className="border-b border-[rgba(241,237,230,0.12)] pb-5">
-              <h1 className="font-display text-3xl font-semibold tracking-tight text-[#F1EDE6]">
-                {title}
-              </h1>
-              {subtitle ? (
-                <p className="mt-2 text-[15px] leading-relaxed text-[#b9babd]">{subtitle}</p>
-              ) : null}
+      <main id="main-content" className="relative flex flex-1 items-center overflow-hidden bg-[#101113]">
+        <CinematicBackdrop scene={scene} />
+
+        {resolvedPurpose === 'login' ? (
+          <div className="relative z-10 mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-10 px-4 py-10 sm:px-6 lg:grid-cols-12 lg:gap-12 lg:py-16">
+            {/* Confident Sign-In Editorial Anchor */}
+            <aside className="hidden space-y-6 lg:col-span-6 lg:block">
+              <div className="flex items-center gap-3">
+                <span className="text-xs font-semibold tracking-[0.22em] text-[#C6A477] uppercase">
+                  {isKn ? 'ನಿರ್ಮಾಣ ಬುದ್ಧಿಮತ್ತೆ ವೇದಿಕೆ' : 'CONSTRUCTION INTELLIGENCE'}
+                </span>
+                <span className="h-px w-12 bg-[rgba(198,164,119,0.5)]" aria-hidden="true" />
+              </div>
+              <h2 className="font-editorial text-5xl font-semibold leading-[1.02] text-[#F1EDE6] xl:text-6xl">
+                {isKn ? (
+                  <>
+                    ಯೋಜಿಸಿ. ನಿರ್ಮಿಸಿ. <span className="text-[#C6A477]">ಬೆಳೆಯಿರಿ.</span>
+                  </>
+                ) : (
+                  <>
+                    Plan. Build. <span className="text-[#C6A477]">Grow.</span>
+                  </>
+                )}
+              </h2>
+              <p className="max-w-md text-base leading-relaxed text-[#d4d2cc]">
+                {isKn
+                  ? 'ಪ್ರತಿ ಸೈಟ್, ಕಾರ್ಮಿಕರ ಹಾಜರಾತಿ, ಸಾಮಗ್ರಿ ವೆಚ್ಚ ಮತ್ತು ಗ್ರಾಹಕ ಒಪ್ಪಂದವನ್ನು ಒಂದೇ ವಿಶ್ವಾಸಾರ್ಹ ಕಾರ್ಯಕ್ಷೇತ್ರದಲ್ಲಿ ನಿರ್ವಹಿಸಿ.'
+                  : 'Every active site, crew ledger, scope agreement, and rupee tracked in one unified operating workspace.'}
+              </p>
+            </aside>
+
+            <div className="flex justify-center lg:col-span-6 lg:justify-end">
+              <ArchitecturalReveal className={`w-full ${maxWidthClass}`}>
+                <p className="mb-3 text-center text-[11px] font-semibold tracking-[0.22em] text-[#C6A477] uppercase lg:hidden">
+                  {isKn ? 'ನಿರ್ಮಾಣ ಬುದ್ಧಿಮತ್ತೆ ವೇದಿಕೆ' : 'CONSTRUCTION INTELLIGENCE'}
+                </p>
+                <section className={cardClasses}>
+                  <div className="border-b border-[rgba(241,237,230,0.12)] pb-5">
+                    <h1 className="font-editorial text-3xl font-semibold tracking-tight text-[#F1EDE6] sm:text-4xl">
+                      {title}
+                    </h1>
+                    {subtitle ? (
+                      <p className="mt-2 text-[15px] leading-relaxed text-[#b9babd]">{subtitle}</p>
+                    ) : null}
+                  </div>
+                  <div className="mt-6">{children}</div>
+                </section>
+                {footer ? (
+                  <div className="mt-6 text-center text-sm text-[#b9babd]">{footer}</div>
+                ) : null}
+              </ArchitecturalReveal>
             </div>
-            <div className="mt-6">{children}</div>
-          </section>
-          {footer ? <div className="mt-5 text-center text-sm text-[#b9babd]">{footer}</div> : null}
-        </div>
+          </div>
+        ) : resolvedPurpose === 'register' ? (
+          <div className="relative z-10 mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-10 px-4 py-10 sm:px-6 lg:grid-cols-12 lg:gap-12 lg:py-14">
+            {/* Welcoming Business Onboarding Composition */}
+            <aside className="hidden space-y-7 lg:col-span-5 lg:block">
+              <div className="flex items-center gap-3">
+                <span className="text-xs font-semibold tracking-[0.22em] text-[#C6A477] uppercase">
+                  {isKn ? 'ಹೊಸ ಕಾರ್ಯಕ್ಷೇತ್ರ' : 'NEW WORKSPACE'}
+                </span>
+                <span className="h-px w-12 bg-[rgba(198,164,119,0.5)]" aria-hidden="true" />
+              </div>
+              <h2 className="font-editorial text-4xl font-semibold leading-[1.06] text-[#F1EDE6] xl:text-5xl">
+                {isKn ? (
+                  <>
+                    ನಕ್ಷೆಯಿಂದ <span className="text-[#C6A477]">ಹಸ್ತಾಂತರದವರೆಗೆ</span> ಒಂದೇ ವ್ಯವಸ್ಥೆ.
+                  </>
+                ) : (
+                  <>
+                    Built from <span className="text-[#C6A477]">blueprint to handover.</span>
+                  </>
+                )}
+              </h2>
+              <ul className="space-y-4 border-l border-[rgba(198,164,119,0.28)] pl-5 text-sm leading-relaxed text-[#d4d2cc]">
+                <li>
+                  <span className="block font-semibold text-[#F1EDE6]">
+                    {isKn ? 'ಸೈಟ್ ಮತ್ತು ಸ್ಕೋಪ್‌ಲಾಕ್' : 'Sites & ScopeLock'}
+                  </span>
+                  {isKn
+                    ? 'ಬದಲಾವಣೆ ಆದೇಶಗಳು ಮತ್ತು ಅನುಮೋದನೆಗಳನ್ನು ಪಾರದರ್ಶಕವಾಗಿ ದಾಖಲಿಸಿ.'
+                    : 'Document change orders and client approvals before work begins.'}
+                </li>
+                <li>
+                  <span className="block font-semibold text-[#F1EDE6]">
+                    {isKn ? 'ಕಾರ್ಮಿಕರು ಮತ್ತು ಶನಿವಾರದ ಲೆಕ್ಕ' : 'Crew & Saturday Accounts'}
+                  </span>
+                  {isKn
+                    ? 'ದೈನಂದಿನ ಹಾಜರಾತಿ ಮತ್ತು ಪೈಸೆ-ನಿಖರ ವಾರದ ಪಾವತಿ ಲೆಕ್ಕ.'
+                    : 'Daily site attendance paired with exact paise weekly settlements.'}
+                </li>
+                <li>
+                  <span className="block font-semibold text-[#F1EDE6]">
+                    {isKn ? 'ಕನ್ನಡ ಮತ್ತು ಇಂಗ್ಲಿಷ್ ವಾಯ್ಸ್‌ಓಎಸ್' : 'Kannada & English VoiceOS'}
+                  </span>
+                  {isKn
+                    ? 'ಸೈಟ್‌ನಿಂದಲೇ ಮಾತನಾಡಿ ಹಾಜರಾತಿ ಮತ್ತು ವೆಚ್ಚ ದಾಖಲಿಸಿ.'
+                    : 'Record field updates naturally in Kannada or English.'}
+                </li>
+              </ul>
+            </aside>
+
+            <div className="flex justify-center lg:col-span-7 lg:justify-end">
+              <ArchitecturalReveal className={`w-full ${maxWidthClass}`}>
+                <p className="mb-3 text-center text-[11px] font-semibold tracking-[0.22em] text-[#C6A477] uppercase lg:hidden">
+                  {isKn ? 'ಹೊಸ ಕಾರ್ಯಕ್ಷೇತ್ರ' : 'NEW WORKSPACE'}
+                </p>
+                <section className={cardClasses}>
+                  <div className="border-b border-[rgba(241,237,230,0.12)] pb-5">
+                    <h1 className="font-editorial text-3xl font-semibold tracking-tight text-[#F1EDE6] sm:text-4xl">
+                      {title}
+                    </h1>
+                    {subtitle ? (
+                      <p className="mt-2 text-[15px] leading-relaxed text-[#b9babd]">{subtitle}</p>
+                    ) : null}
+                  </div>
+                  <div className="mt-6">{children}</div>
+                </section>
+                {footer ? (
+                  <div className="mt-6 text-center text-sm text-[#b9babd]">{footer}</div>
+                ) : null}
+              </ArchitecturalReveal>
+            </div>
+          </div>
+        ) : (
+          /* Focused, Reassuring Recovery & Utility Composition */
+          <div className="relative z-10 mx-auto flex w-full max-w-7xl justify-center px-4 py-10 sm:px-6 lg:py-16">
+            <ArchitecturalReveal className={`w-full ${maxWidthClass}`}>
+              {resolvedPurpose === 'recover' ? (
+                <div className="mb-4 flex items-center justify-center gap-2 text-xs font-semibold tracking-[0.2em] text-[#C6A477] uppercase">
+                  <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                  <span>{isKn ? 'ಸುರಕ್ಷಿತ ಖಾತೆ ಮರುಪಡೆಯುವಿಕೆ' : 'SECURE ACCOUNT RECOVERY'}</span>
+                </div>
+              ) : null}
+              <section className={cardClasses}>
+                <div className="border-b border-[rgba(241,237,230,0.12)] pb-5">
+                  <h1 className="font-editorial text-3xl font-semibold tracking-tight text-[#F1EDE6] sm:text-4xl">
+                    {title}
+                  </h1>
+                  {subtitle ? (
+                    <p className="mt-2 text-[15px] leading-relaxed text-[#b9babd]">{subtitle}</p>
+                  ) : null}
+                </div>
+                <div className="mt-6">{children}</div>
+              </section>
+              {footer ? (
+                <div className="mt-6 text-center text-sm text-[#b9babd]">{footer}</div>
+              ) : null}
+            </ArchitecturalReveal>
+          </div>
+        )}
       </main>
     </div>
   );

@@ -91,8 +91,8 @@ class _AddWorkerSheetState extends ConsumerState<AddWorkerSheet> {
           children: [
             Text(
               isKn ? 'ಹೊಸ ಕಾರ್ಮಿಕರನ್ನು ಸೇರಿಸಿ' : 'Add Construction Worker',
-              style: const TextStyle(
-                color: ImperialNoirColors.champagneGold,
+              style: TextStyle(
+                color: context.gTokens.accent,
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
               ),
@@ -164,8 +164,8 @@ class _AddWorkerSheetState extends ConsumerState<AddWorkerSheet> {
               isKn
                   ? 'ಹೆಚ್ಚುವರಿ ಕೌಶಲ್ಯಗಳು (ಐಚ್ಛಿಕ)'
                   : 'Secondary Skills (optional)',
-              style: const TextStyle(
-                color: ImperialNoirColors.platinumGrey,
+              style: TextStyle(
+                color: context.gTokens.textSecondary,
                 fontSize: 12,
               ),
             ),

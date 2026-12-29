@@ -1,10 +1,19 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import { ArrowLeft, Download, FileSpreadsheet, FileText, Share2, Volume2 } from 'lucide-react';
-import { Button, InputField, SelectField, SurfaceCard, useToast } from '@gahariel/ui';
+import {
+  ArrowLeft,
+  Download,
+  FileSpreadsheet,
+  FileText,
+  Share2,
+  Volume2,
+  WifiOff,
+} from 'lucide-react';
+import { Button, InputField, LoadingState, SelectField, SurfaceCard, useToast } from '@gahariel/ui';
 import type { ExportCategory, ExportFormat } from '@gahariel/schemas';
 import { z } from 'zod';
 import { apiRequest } from '../../lib/apiClient.js';
+import { ContextualPageHeader } from '../../components/ReferenceBDossier.js';
 import { useAuth } from '../../state/AuthContext.js';
 import { usePreferences } from '../../state/PreferencesContext.js';
 import { AuthenticatedShell } from './AppShellGuards.js';
@@ -22,7 +31,7 @@ const workersMiniSchema = z.object({
 
 export default function DocumentExportCentrePage() {
   const { csrfToken } = useAuth();
-  const { locale } = usePreferences();
+  const { locale, isOnline } = usePreferences();
   const { pushToast } = useToast();
   const navItems = useContractorNavItems(locale);
   const isKn = locale === 'kn';
@@ -37,6 +46,9 @@ export default function DocumentExportCentrePage() {
   const [projects, setProjects] = useState<Array<{ id: string; name: string }>>([]);
   const [suppliers, setSuppliers] = useState<Array<{ id: string; displayName: string }>>([]);
   const [workers, setWorkers] = useState<Array<{ id: string; displayName: string }>>([]);
+  const [filtersLoading, setFiltersLoading] = useState(true);
+  const [filtersError, setFiltersError] = useState<string | null>(null);
+  const [dateError, setDateError] = useState<string | null>(null);
   const [offset, setOffset] = useState(0);
   const [lastFormat, setLastFormat] = useState<ExportFormat>('xlsx');
   const [batchInfo, setBatchInfo] = useState<{
@@ -47,8 +59,23 @@ export default function DocumentExportCentrePage() {
   } | null>(null);
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => {
-    void Promise.allSettled([
+  const categoryLabels: Record<ExportCategory, { en: string; kn: string }> = {
+    saturday_accounts: { en: 'Saturday Business Accounts', kn: 'ಶನಿವಾರ ವ್ಯವಹಾರ ಖಾತೆಗಳು' },
+    supplier_statement: { en: 'Supplier Account Statement', kn: 'ಪೂರೈಕೆದಾರರ ಖಾತೆ ವಿವರ' },
+    purchase_bill: { en: 'Purchase Bills (MaterialPulse)', kn: 'ಖರೀದಿ ಬಿಲ್‌ಗಳು (MaterialPulse)' },
+    worker_settlements: { en: 'Worker Settlements', kn: 'ಕಾರ್ಮಿಕರ ವೇತನ ಪಾವತಿಗಳು' },
+    customer_receipts: { en: 'Customer Receipts', kn: 'ಗ್ರಾಹಕರ ರಸೀದಿಗಳು' },
+    quotations_contracts: { en: 'Quotations & Contracts', kn: 'ಕೋಟೇಶನ್‌ಗಳು ಮತ್ತು ಒಪ್ಪಂದಗಳು' },
+    scopelock: { en: 'ScopeLock Change Orders', kn: 'ಸ್ಕೋಪ್‌ಲಾಕ್ ಕೆಲಸದ ಬದಲಾವಣೆಗಳು' },
+    profitguard: { en: 'ProfitGuard Financial Summary', kn: 'ಪ್ರಾಫಿಟ್‌ಗಾರ್ಡ್ ಹಣಕಾಸು ಸಾರಾಂಶ' },
+    building_passport: { en: 'BuildingLife Handover Passport', kn: 'ಬಿಲ್ಡಿಂಗ್‌ಲೈಫ್ ಹಸ್ತಾಂತರ ದಾಖಲೆ' },
+    full_business_bundle: { en: 'Complete Business Export', kn: 'ಸಂಪೂರ್ಣ ವ್ಯವಹಾರ ರಫ್ತು' },
+  };
+
+  const loadFilters = useCallback(async () => {
+    setFiltersLoading(true);
+    setFiltersError(null);
+    const results = await Promise.allSettled([
       apiRequest('/api/v1/projects?limit=50', projectsMiniSchema).then((r) =>
         setProjects(r.data.projects),
       ),
@@ -57,7 +84,47 @@ export default function DocumentExportCentrePage() {
       ),
       apiRequest('/api/v1/workers', workersMiniSchema).then((r) => setWorkers(r.data.workers)),
     ]);
-  }, []);
+    if (results.every((r) => r.status === 'rejected')) {
+      setFiltersError(
+        isKn
+          ? 'ಸೈಟ್, ಸಪ್ಲೈಯರ್ ಮತ್ತು ಕಾರ್ಮಿಕ ಫಿಲ್ಟರ್‌ಗಳನ್ನು ಲೋಡ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.'
+          : 'Unable to load site, supplier, and worker filters.',
+      );
+    }
+    setFiltersLoading(false);
+  }, [isKn]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      void loadFilters();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [loadFilters]);
+
+  const validateCustomRange = (): boolean => {
+    if (period !== 'custom') {
+      setDateError(null);
+      return true;
+    }
+    if (!startDate || !endDate) {
+      setDateError(
+        isKn
+          ? 'ದಯವಿಟ್ಟು ಪ್ರಾರಂಭ ಮತ್ತು ಅಂತಿಮ ದಿನಾಂಕ ಎರಡನ್ನೂ ಆಯ್ಕೆಮಾಡಿ.'
+          : 'Please select both a start date and an end date for a custom range.',
+      );
+      return false;
+    }
+    if (startDate > endDate) {
+      setDateError(
+        isKn
+          ? 'ಪ್ರಾರಂಭ ದಿನಾಂಕವು ಅಂತಿಮ ದಿನಾಂಕಕ್ಕಿಂತ ಮುಂಚಿತವಾಗಿರಬೇಕು.'
+          : 'Start date must be on or before end date.',
+      );
+      return false;
+    }
+    setDateError(null);
+    return true;
+  };
 
   const speakGuidance = () => {
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
@@ -72,6 +139,7 @@ export default function DocumentExportCentrePage() {
   };
 
   const handleDownload = async (format: ExportFormat, targetOffset = offset) => {
+    if (!isOnline || !validateCustomRange()) return;
     setBusy(true);
     setLastFormat(format);
     setOffset(targetOffset);
@@ -114,6 +182,7 @@ export default function DocumentExportCentrePage() {
       if (format === 'print_html') {
         const url = URL.createObjectURL(blob);
         window.open(url, '_blank', 'noopener,noreferrer');
+        setTimeout(() => URL.revokeObjectURL(url), 60_000);
       } else {
         const ext =
           format === 'xlsx' ? 'xlsx' : format === 'zip' ? 'zip' : format === 'csv' ? 'csv' : 'json';
@@ -125,12 +194,14 @@ export default function DocumentExportCentrePage() {
       }
 
       pushToast({
-        title: isKn ? 'ವರದಿ ಡೌನ್‌ಲೋಡ್ ಸಿದ್ಧವಾಗಿದೆ' : `Exported ${category} (${format.toUpperCase()})`,
+        title: `Exported ${categoryLabels[category].en} (${format.toUpperCase()})`,
+        titleKn: `${categoryLabels[category].kn} ವರದಿ ಡೌನ್‌ಲೋಡ್ ಸಿದ್ಧವಾಗಿದೆ`,
         tone: 'verified',
       });
     } catch {
       pushToast({
-        title: isKn ? 'ರಫ್ತು ವಿಫಲವಾಗಿದೆ' : 'Unable to generate export',
+        title: 'Unable to generate export',
+        titleKn: 'ರಫ್ತು ವಿಫಲವಾಗಿದೆ',
         tone: 'critical',
       });
     } finally {
@@ -139,7 +210,9 @@ export default function DocumentExportCentrePage() {
   };
 
   const handleShare = async () => {
+    if (!isOnline || !validateCustomRange()) return;
     if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      setBusy(true);
       try {
         const res = await fetch('/api/v1/exports/generate', {
           method: 'POST',
@@ -172,22 +245,28 @@ export default function DocumentExportCentrePage() {
             return;
           }
         }
-      } catch {
-        // Fall through to text share
-      }
-      await navigator
-        .share({
+        await navigator.share({
           title: 'Gahariel Business Report',
           text: isKn
             ? 'ಗಹಾರಿಯೆಲ್ ದಾಖಲೆ ಮತ್ತು ವರದಿ ಕೇಂದ್ರದಿಂದ ರಫ್ತು ಮಾಡಲಾಗಿದೆ.'
             : 'Exported from Gahariel Document & Export Centre.',
-        })
-        .catch(() => undefined);
+        });
+      } catch (err) {
+        if (err instanceof DOMException && err.name === 'AbortError') {
+          return;
+        }
+        pushToast({
+          title: 'Unable to share report directly',
+          titleKn: 'ವರದಿಯನ್ನು ನೇರವಾಗಿ ಹಂಚಿಕೊಳ್ಳಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ',
+          tone: 'critical',
+        });
+      } finally {
+        setBusy(false);
+      }
     } else {
       pushToast({
-        title: isKn
-          ? 'ಡೌನ್‌ಲೋಡ್ ಮಾಡಿದ ಫೈಲ್ ಅನ್ನು ನಿಮ್ಮ ಫೋನ್‌ನಿಂದ ನೇರವಾಗಿ ಹಂಚಿಕೊಳ್ಳಿ'
-          : 'Download the file above and share manually via your device apps.',
+        title: 'Download the file above and share manually via your device apps.',
+        titleKn: 'ಡೌನ್‌ಲೋಡ್ ಮಾಡಿದ ಫೈಲ್ ಅನ್ನು ನಿಮ್ಮ ಫೋನ್‌ನಿಂದ ನೇರವಾಗಿ ಹಂಚಿಕೊಳ್ಳಿ',
         tone: 'verified',
       });
     }
@@ -213,60 +292,81 @@ export default function DocumentExportCentrePage() {
           </Button>
         </div>
 
-        <SurfaceCard className="space-y-5 p-5">
-          <div>
-            <h1 className="font-editorial text-2xl font-semibold text-[#F1EDE6]">
-              {isKn
-                ? 'ಗಹಾರಿಯೆಲ್ ಡೇಟಾ ಸ್ವಾತಂತ್ರ್ಯ — ದಾಖಲೆ ಕೇಂದ್ರ'
-                : 'Gahariel Data Freedom — Document & Export Centre'}
-            </h1>
-            <p className="mt-1 text-sm text-[#929395]">
-              {isKn
-                ? 'ನಿಮ್ಮ ವ್ಯವಹಾರದ ಎಲ್ಲಾ ಅಧಿಕೃತ ದಾಖಲೆಗಳನ್ನು ಯಾವುದೇ ಹೆಚ್ಚುವರಿ ಶುಲ್ಕವಿಲ್ಲದೆ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ. ಬಾಕಿ ಆಫ್‌ಲೈನ್ ಕರಡುಗಳು ಪ್ರತ್ಯೇಕವಾಗಿರುತ್ತವೆ.'
-                : 'Download your authorized business records at zero extra export fee, even after subscription expiry. Pending offline drafts are excluded from authoritative totals.'}
-            </p>
-          </div>
+        <ContextualPageHeader
+          eyebrow={isKn ? 'ಗಹಾರಿಯೆಲ್ ಡೇಟಾ ಸ್ವಾತಂತ್ರ್ಯ' : 'Gahariel Data Freedom'}
+          title={isKn ? 'ದಾಖಲೆ ಮತ್ತು ರಫ್ತು ಕೇಂದ್ರ' : 'Document & Export Centre'}
+          subtitle={
+            isKn
+              ? 'ನಿಮ್ಮ ವ್ಯವಹಾರದ ಎಲ್ಲಾ ಅಧಿಕೃತ ದಾಖಲೆಗಳನ್ನು ಯಾವುದೇ ಹೆಚ್ಚುವರಿ ಶುಲ್ಕವಿಲ್ಲದೆ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ. ಬಾಕಿ ಆಫ್‌ಲೈನ್ ಕರಡುಗಳು ಪ್ರತ್ಯೇಕವಾಗಿರುತ್ತವೆ.'
+              : 'Download your authorized business records at zero extra export fee, even after subscription expiry. Pending offline drafts are excluded from authoritative totals.'
+          }
+          imageSrc="/images/skyline-tomorrow.jpg"
+        />
 
+        {!isOnline ? (
+          <div
+            role="status"
+            className="flex items-start gap-3 rounded-[8px] border border-[#C68B3C] bg-[rgba(198,139,60,0.14)] p-3.5 text-sm text-[#F1EDE6]"
+          >
+            <WifiOff className="mt-0.5 h-4 w-4 shrink-0 text-[#f0b65a]" aria-hidden="true" />
+            <span>
+              {isKn
+                ? 'ನೀವು ಆಫ್‌ಲೈನ್‌ನಲ್ಲಿದ್ದೀರಿ. ಅಧಿಕೃತ ದಾಖಲೆಗಳನ್ನು ರಫ್ತು ಮಾಡಲು ಮತ್ತು ಹಂಚಿಕೊಳ್ಳಲು ಇಂಟರ್ನೆಟ್ ಸಂಪರ್ಕ ಅಗತ್ಯವಿದೆ.'
+                : 'You are offline. Generating and sharing authoritative business exports requires an internet connection.'}
+            </span>
+          </div>
+        ) : null}
+
+        <SurfaceCard className="space-y-5 p-5">
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <SelectField
               label={isKn ? 'ದಾಖಲೆ ವರ್ಗ' : 'Document Category'}
               value={category}
-              onChange={(e) => setCategory(e.target.value as ExportCategory)}
+              onChange={(e) => {
+                setCategory(e.target.value as ExportCategory);
+                setOffset(0);
+                setBatchInfo(null);
+              }}
               options={[
                 {
                   value: 'saturday_accounts',
-                  label: isKn ? 'ಶನಿವಾರ ವ್ಯವಹಾರ ಖಾತೆಗಳು' : 'Saturday Business Accounts',
+                  label: categoryLabels.saturday_accounts[isKn ? 'kn' : 'en'],
                 },
                 {
                   value: 'supplier_statement',
-                  label: isKn ? 'ಪೂರೈಕೆದಾರರ ಖಾತೆ ವಿವರ' : 'Supplier Account Statement',
+                  label: categoryLabels.supplier_statement[isKn ? 'kn' : 'en'],
                 },
                 {
                   value: 'purchase_bill',
-                  label: isKn ? 'ಖರೀದಿ ಬಿಲ್‌ಗಳು (MaterialPulse)' : 'Purchase Bills (MaterialPulse)',
+                  label: categoryLabels.purchase_bill[isKn ? 'kn' : 'en'],
                 },
                 {
                   value: 'worker_settlements',
-                  label: isKn ? 'ಕಾರ್ಮಿಕರ ವೇತನ ಪಾವತಿಗಳು' : 'Worker Settlements',
+                  label: categoryLabels.worker_settlements[isKn ? 'kn' : 'en'],
                 },
                 {
                   value: 'customer_receipts',
-                  label: isKn ? 'ಗ್ರಾಹಕರ ರಸೀದಿಗಳು' : 'Customer Receipts',
+                  label: categoryLabels.customer_receipts[isKn ? 'kn' : 'en'],
                 },
                 {
                   value: 'quotations_contracts',
-                  label: isKn ? 'ಕೋಟೇಶನ್‌ಗಳು ಮತ್ತು ಒಪ್ಪಂದಗಳು' : 'Quotations & Contracts',
+                  label: categoryLabels.quotations_contracts[isKn ? 'kn' : 'en'],
                 },
                 {
                   value: 'full_business_bundle',
-                  label: isKn ? 'ಸಂಪೂರ್ಣ ವ್ಯವಹಾರ ರಫ್ತು' : 'Complete Business Export',
+                  label: categoryLabels.full_business_bundle[isKn ? 'kn' : 'en'],
                 },
               ]}
             />
             <SelectField
               label={isKn ? 'ಅವಧಿ' : 'Accounting Period'}
               value={period}
-              onChange={(e) => setPeriod(e.target.value)}
+              onChange={(e) => {
+                setPeriod(e.target.value);
+                setDateError(null);
+                setOffset(0);
+                setBatchInfo(null);
+              }}
               options={[
                 { value: 'weekly', label: isKn ? 'ವಾರದ ವರದಿ' : 'Weekly' },
                 { value: 'saturday', label: isKn ? 'ಶನಿವಾರ ಸೈಕಲ್' : 'Saturday Cycle' },
@@ -279,23 +379,58 @@ export default function DocumentExportCentrePage() {
           </div>
 
           {period === 'custom' && (
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <InputField
-                label={isKn ? 'ಪ್ರಾರಂಭ ದಿನಾಂಕ' : 'Start Date'}
-                type="date"
-                value={startDate}
-                onChange={(e) => setStartDate(e.target.value)}
-              />
-              <InputField
-                label={isKn ? 'ಅಂತಿಮ ದಿನಾಂಕ' : 'End Date'}
-                type="date"
-                value={endDate}
-                onChange={(e) => setEndDate(e.target.value)}
-              />
+            <div className="space-y-3">
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                <InputField
+                  label={isKn ? 'ಪ್ರಾರಂಭ ದಿನಾಂಕ' : 'Start Date'}
+                  type="date"
+                  value={startDate}
+                  onChange={(e) => {
+                    setStartDate(e.target.value);
+                    setDateError(null);
+                    setOffset(0);
+                    setBatchInfo(null);
+                  }}
+                />
+                <InputField
+                  label={isKn ? 'ಅಂತಿಮ ದಿನಾಂಕ' : 'End Date'}
+                  type="date"
+                  value={endDate}
+                  onChange={(e) => {
+                    setEndDate(e.target.value);
+                    setDateError(null);
+                    setOffset(0);
+                    setBatchInfo(null);
+                  }}
+                />
+              </div>
+              {dateError ? (
+                <div
+                  role="alert"
+                  className="rounded-[6px] border border-[#B54B4B] bg-[rgba(181,75,75,0.16)] p-3 text-sm font-medium text-[#ff9393]"
+                >
+                  {dateError}
+                </div>
+              ) : null}
             </div>
           )}
 
-          {(projects.length > 0 || suppliers.length > 0 || workers.length > 0) && (
+          {filtersLoading ? (
+            <LoadingState label={isKn ? 'ಫಿಲ್ಟರ್ ಆಯ್ಕೆಗಳನ್ನು ಲೋಡ್ ಮಾಡಲಾಗುತ್ತಿದೆ...' : 'Loading filter options...'} />
+          ) : filtersError ? (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-[6px] border border-[#C68B3C] bg-[rgba(198,139,60,0.12)] p-3 text-sm text-[#F1EDE6]">
+              <span>{filtersError}</span>
+              <Button
+                type="button"
+                size="md"
+                variant="secondary"
+                className="min-h-[44px]"
+                onClick={() => void loadFilters()}
+              >
+                {isKn ? 'ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ' : 'Retry'}
+              </Button>
+            </div>
+          ) : (projects.length > 0 || suppliers.length > 0 || workers.length > 0) && (
             <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
               {projects.length > 0 && (
                 <SelectField
@@ -304,6 +439,7 @@ export default function DocumentExportCentrePage() {
                   onChange={(e) => {
                     setProjectId(e.target.value);
                     setOffset(0);
+                    setBatchInfo(null);
                   }}
                   options={[
                     { value: '', label: isKn ? 'ಎಲ್ಲಾ ಸೈಟ್‌ಗಳು' : 'All Authorized Sites' },
@@ -318,6 +454,7 @@ export default function DocumentExportCentrePage() {
                   onChange={(e) => {
                     setSupplierId(e.target.value);
                     setOffset(0);
+                    setBatchInfo(null);
                   }}
                   options={[
                     { value: '', label: isKn ? 'ಎಲ್ಲಾ ಸಪ್ಲೈಯರ್‌ಗಳು' : 'All Suppliers' },
@@ -332,6 +469,7 @@ export default function DocumentExportCentrePage() {
                   onChange={(e) => {
                     setWorkerId(e.target.value);
                     setOffset(0);
+                    setBatchInfo(null);
                   }}
                   options={[
                     { value: '', label: isKn ? 'ಎಲ್ಲಾ ಕಾರ್ಮಿಕರು' : 'All Workers' },
@@ -342,63 +480,69 @@ export default function DocumentExportCentrePage() {
             </div>
           )}
 
-          <div className="flex flex-wrap gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <Button
               size="md"
-              className="min-h-[48px]"
-              disabled={busy}
+              className="min-h-[48px] w-full"
+              disabled={busy || !isOnline}
+              loading={busy && lastFormat === 'print_html'}
               onClick={() => void handleDownload('print_html')}
             >
-              <FileText className="mr-2 h-4 w-4" />
+              <FileText className="mr-2 h-4 w-4" aria-hidden="true" />
               <span>{isKn ? 'ಬ್ರೌಸರ್ ಪ್ರಿಂಟ್ / Save as PDF' : 'Print / Save as PDF (Browser)'}</span>
             </Button>
             <Button
               size="md"
               variant="secondary"
-              className="min-h-[48px]"
-              disabled={busy}
+              className="min-h-[48px] w-full"
+              disabled={busy || !isOnline}
+              loading={busy && lastFormat === 'xlsx'}
               onClick={() => void handleDownload('xlsx')}
             >
-              <FileSpreadsheet className="mr-2 h-4 w-4" />
+              <FileSpreadsheet className="mr-2 h-4 w-4" aria-hidden="true" />
               <span>{isKn ? 'Excel (.xlsx)' : 'Excel (.xlsx)'}</span>
             </Button>
             <Button
               size="md"
               variant="secondary"
-              className="min-h-[48px]"
-              disabled={busy}
+              className="min-h-[48px] w-full"
+              disabled={busy || !isOnline}
+              loading={busy && lastFormat === 'csv'}
               onClick={() => void handleDownload('csv')}
             >
-              <Download className="mr-2 h-4 w-4" />
+              <Download className="mr-2 h-4 w-4" aria-hidden="true" />
               <span>{isKn ? 'CSV (Excel-safe)' : 'CSV (Excel-safe)'}</span>
             </Button>
             <Button
               size="md"
               variant="secondary"
-              className="min-h-[48px]"
-              disabled={busy}
+              className="min-h-[48px] w-full"
+              disabled={busy || !isOnline}
+              loading={busy && lastFormat === 'zip'}
               onClick={() => void handleDownload('zip')}
             >
-              <Download className="mr-2 h-4 w-4" />
+              <Download className="mr-2 h-4 w-4" aria-hidden="true" />
               <span>{isKn ? 'ZIP ಆರ್ಕೈವ್' : 'ZIP Archive'}</span>
             </Button>
             <Button
               size="md"
               variant="secondary"
-              className="min-h-[48px]"
-              disabled={busy}
+              className="min-h-[48px] w-full"
+              disabled={busy || !isOnline}
+              loading={busy && lastFormat === 'json'}
               onClick={() => void handleDownload('json')}
             >
-              <Download className="mr-2 h-4 w-4" />
+              <Download className="mr-2 h-4 w-4" aria-hidden="true" />
               <span>JSON</span>
             </Button>
             <Button
               size="md"
               variant="secondary"
-              className="min-h-[48px]"
+              className="min-h-[48px] w-full"
+              disabled={busy || !isOnline}
               onClick={() => void handleShare()}
             >
-              <Share2 className="mr-2 h-4 w-4" />
+              <Share2 className="mr-2 h-4 w-4" aria-hidden="true" />
               <span>{isKn ? 'ಹಂಚಿಕೊಳ್ಳಿ' : 'Share'}</span>
             </Button>
           </div>

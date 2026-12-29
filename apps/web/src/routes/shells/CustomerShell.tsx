@@ -1,4 +1,4 @@
-import { FileCheck2, GitBranch, Home, ReceiptIndianRupee, ShieldCheck } from 'lucide-react';
+import { GitBranch, Home, ReceiptIndianRupee, ShieldCheck } from 'lucide-react';
 import {
   DataTable,
   MoneyAmount,
@@ -37,11 +37,6 @@ export default function CustomerShell() {
       to: '/preview/customer#payments',
       label: t.shells.finance,
       icon: <ReceiptIndianRupee className="h-5 w-5" />,
-    },
-    {
-      to: '/system-status',
-      label: t.nav.systemStatus,
-      icon: <FileCheck2 className="h-5 w-5" />,
     },
   ];
 
