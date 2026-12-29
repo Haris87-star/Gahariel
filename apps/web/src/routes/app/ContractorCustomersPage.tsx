@@ -281,8 +281,7 @@ export default function ContractorCustomersPage() {
           <ContextualPageHeader
             eyebrow={locale === 'kn' ? 'ಗ್ರಾಹಕ ವಿವರ' : 'Client Dossier'}
             title={
-              detail?.customer.displayName ??
-              (locale === 'kn' ? 'ಗ್ರಾಹಕ ವಿವರ' : 'Customer Record')
+              detail?.customer.displayName ?? (locale === 'kn' ? 'ಗ್ರಾಹಕ ವಿವರ' : 'Customer Record')
             }
             subtitle={
               detail?.customer.phone ??

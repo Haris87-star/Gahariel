@@ -66,13 +66,7 @@ async function createSessionForUser(params: {
         `INSERT INTO tenant_memberships (id, tenant_id, user_id, role_code, status, joined_at, updated_at)
          VALUES (?1, ?2, ?3, ?4, 'active', ?5, ?5)`,
       )
-      .bind(
-        `tm_${crypto.randomUUID()}`,
-        params.tenantId,
-        params.userId,
-        params.roleCode,
-        nowIso,
-      )
+      .bind(`tm_${crypto.randomUUID()}`, params.tenantId, params.userId, params.roleCode, nowIso)
       .run();
   }
 
@@ -160,11 +154,7 @@ describe('System Check Founder-Only Access Control', () => {
       });
 
       for (const endpoint of ['/api/v1/admin/system-check', '/api/v1/storage/status']) {
-        const res = await app.request(
-          endpoint,
-          { method: 'GET', headers: { cookie } },
-          env,
-        );
+        const res = await app.request(endpoint, { method: 'GET', headers: { cookie } }, env);
         expect(res.status).toBe(403);
       }
     }

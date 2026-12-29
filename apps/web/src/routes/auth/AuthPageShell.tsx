@@ -38,11 +38,7 @@ export function AuthPageShell({
     purpose ?? (variant === 'cinematic' ? 'login' : 'utility');
 
   const scene: CinematicScene =
-    resolvedPurpose === 'login'
-      ? 'login'
-      : resolvedPurpose === 'register'
-        ? 'register'
-        : 'recover';
+    resolvedPurpose === 'login' ? 'login' : resolvedPurpose === 'register' ? 'register' : 'recover';
 
   const cardClasses =
     'rounded-[12px] border border-[rgba(198,164,119,0.28)] bg-[#141518]/88 p-6 shadow-[0_24px_60px_rgba(0,0,0,0.65)] backdrop-blur-md sm:p-9';
@@ -87,7 +83,10 @@ export function AuthPageShell({
         )}
       </header>
 
-      <main id="main-content" className="relative flex flex-1 items-center overflow-hidden bg-[#101113]">
+      <main
+        id="main-content"
+        className="relative flex flex-1 items-center overflow-hidden bg-[#101113]"
+      >
         <CinematicBackdrop scene={scene} />
 
         {resolvedPurpose === 'login' ? (

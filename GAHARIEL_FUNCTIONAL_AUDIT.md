@@ -1,4 +1,3 @@
-
 # Gahariel — Full Application & Mobile Functional Audit
 
 **Audit Date:** 2026-12-06  

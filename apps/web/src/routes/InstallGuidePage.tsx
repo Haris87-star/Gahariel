@@ -108,11 +108,7 @@ export default function InstallGuidePage() {
                 variant="ghost"
                 className="min-h-[44px]"
                 onClick={() =>
-                  void copyText(
-                    APK_SHA256,
-                    'SHA-256 checksum copied',
-                    'SHA-256 ಚೆಕ್‌ಸಮ್ ನಕಲಿಸಲಾಗಿದೆ',
-                  )
+                  void copyText(APK_SHA256, 'SHA-256 checksum copied', 'SHA-256 ಚೆಕ್‌ಸಮ್ ನಕಲಿಸಲಾಗಿದೆ')
                 }
                 leftIcon={<Copy className="h-3.5 w-3.5" aria-hidden="true" />}
               >

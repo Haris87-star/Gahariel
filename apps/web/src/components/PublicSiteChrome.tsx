@@ -1,12 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { ArrowRight, Menu, X } from 'lucide-react';
-import {
-  ContrastToggle,
-  GaharielMonogram,
-  GaharielWordmark,
-  LanguageSelector,
-} from '@gahariel/ui';
+import { ContrastToggle, GaharielMonogram, GaharielWordmark, LanguageSelector } from '@gahariel/ui';
 import { isDevPreviewsEnabled } from '../config/devMode.js';
 import { useAuth } from '../state/AuthContext.js';
 import { usePreferences } from '../state/PreferencesContext.js';
@@ -224,8 +219,7 @@ export function PublicFooter({ showMissionBand = true }: { showMissionBand?: boo
                   </>
                 ) : (
                   <>
-                    Building a smarter,{' '}
-                    <span className="text-[#C6A477]">stronger tomorrow.</span>
+                    Building a smarter, <span className="text-[#C6A477]">stronger tomorrow.</span>
                   </>
                 )}
               </h2>
@@ -252,14 +246,23 @@ export function PublicFooter({ showMissionBand = true }: { showMissionBand?: boo
         <div className="mx-auto flex max-w-7xl flex-col justify-between gap-4 px-4 sm:flex-row sm:items-center sm:px-6">
           <p className="text-xs text-[#b9babd]">{t.landing.footerDisclaimer}</p>
           <div className="flex flex-wrap items-center gap-5 text-xs text-[#d4d2cc]">
-            <Link to="/about" className="min-h-[36px] inline-flex items-center hover:text-[#C6A477]">
+            <Link
+              to="/about"
+              className="min-h-[36px] inline-flex items-center hover:text-[#C6A477]"
+            >
               {locale === 'kn' ? 'ಸ್ಥಾಪಕರು ಮತ್ತು ದೃಷ್ಟಿಕೋನ' : 'Founder & Vision'}
             </Link>
-            <Link to="/install" className="min-h-[36px] inline-flex items-center hover:text-[#C6A477]">
+            <Link
+              to="/install"
+              className="min-h-[36px] inline-flex items-center hover:text-[#C6A477]"
+            >
               {locale === 'kn' ? 'ಆಂಡ್ರಾಯ್ಡ್ ಆ್ಯಪ್' : 'Android App'}
             </Link>
             {devPreviews ? (
-              <Link to="/preview/contractor" className="min-h-[36px] inline-flex items-center text-[#C6A477] hover:underline">
+              <Link
+                to="/preview/contractor"
+                className="min-h-[36px] inline-flex items-center text-[#C6A477] hover:underline"
+              >
                 {t.nav.devPreviews}
               </Link>
             ) : null}

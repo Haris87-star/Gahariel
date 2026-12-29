@@ -27,7 +27,10 @@ function getPoint(id: EcosystemParticipantId | 'core'): { x: number; y: number }
   return { x: node.x, y: node.y };
 }
 
-function buildCurvedPath(from: EcosystemParticipantId | 'core', to: EcosystemParticipantId | 'core'): string {
+function buildCurvedPath(
+  from: EcosystemParticipantId | 'core',
+  to: EcosystemParticipantId | 'core',
+): string {
   const p1 = getPoint(from);
   const p2 = getPoint(to);
   const mx = (p1.x + p2.x) / 2;
@@ -51,7 +54,10 @@ export function LivingNetworkGraph({
   const isKn = locale === 'kn';
   const selectedNode = getParticipantById(selectedId);
 
-  const isEdgeActive = (from: EcosystemParticipantId | 'core', to: EcosystemParticipantId | 'core') => {
+  const isEdgeActive = (
+    from: EcosystemParticipantId | 'core',
+    to: EcosystemParticipantId | 'core',
+  ) => {
     if (from === selectedId || to === selectedId) return true;
     if (
       from !== 'core' &&
@@ -255,25 +261,31 @@ export function LivingNetworkGraph({
                 stroke="rgba(198,164,119,0.16)"
                 strokeDasharray="4 6"
               />
-              {NETWORK_EDGES.filter((e) => e.from === 'core' || e.to === 'core').map((edge, idx) => {
-                const active = isEdgeActive(edge.from, edge.to);
-                const d = buildCurvedPath(edge.from, edge.to);
-                return (
-                  <g key={edge.id}>
-                    <path
-                      d={d}
-                      fill="none"
-                      stroke={active ? 'rgba(198,164,119,0.85)' : 'rgba(241,237,230,0.16)'}
-                      strokeWidth={active ? 3 : 1.5}
-                    />
-                    {!reducedMotion && active ? (
-                      <circle r={5} fill="#F1EDE6">
-                        <animateMotion dur={`${2 + (idx % 2) * 0.4}s`} repeatCount="indefinite" path={d} />
-                      </circle>
-                    ) : null}
-                  </g>
-                );
-              })}
+              {NETWORK_EDGES.filter((e) => e.from === 'core' || e.to === 'core').map(
+                (edge, idx) => {
+                  const active = isEdgeActive(edge.from, edge.to);
+                  const d = buildCurvedPath(edge.from, edge.to);
+                  return (
+                    <g key={edge.id}>
+                      <path
+                        d={d}
+                        fill="none"
+                        stroke={active ? 'rgba(198,164,119,0.85)' : 'rgba(241,237,230,0.16)'}
+                        strokeWidth={active ? 3 : 1.5}
+                      />
+                      {!reducedMotion && active ? (
+                        <circle r={5} fill="#F1EDE6">
+                          <animateMotion
+                            dur={`${2 + (idx % 2) * 0.4}s`}
+                            repeatCount="indefinite"
+                            path={d}
+                          />
+                        </circle>
+                      ) : null}
+                    </g>
+                  );
+                },
+              )}
               <circle
                 cx={CORE_POS.x}
                 cy={CORE_POS.y}
@@ -372,7 +384,8 @@ export function LivingNetworkGraph({
               <div className="absolute inset-x-0 bottom-0 flex items-end justify-between p-5">
                 <div>
                   <p className="text-[11px] font-semibold tracking-[0.2em] text-[#C6A477] uppercase">
-                    {selectedNode.code} · {getLocalizedText(locale, selectedNode.enRole, selectedNode.knRole)}
+                    {selectedNode.code} ·{' '}
+                    {getLocalizedText(locale, selectedNode.enRole, selectedNode.knRole)}
                   </p>
                   <h3 className="mt-1 font-editorial text-2xl font-semibold text-[#F1EDE6] sm:text-3xl">
                     {getLocalizedText(locale, selectedNode.enName, selectedNode.knName)}
@@ -390,9 +403,7 @@ export function LivingNetworkGraph({
               <div className="space-y-2">
                 <p className="flex items-center gap-1.5 text-[11px] font-semibold tracking-[0.16em] text-[#d4d2cc] uppercase">
                   <Sparkles className="h-3.5 w-3.5 text-[#C6A477]" aria-hidden="true" />
-                  <span>
-                    {isKn ? 'ಸಂಪರ್ಕಿತ ಪಾಲುದಾರರು' : 'Live Connected Participants'}
-                  </span>
+                  <span>{isKn ? 'ಸಂಪರ್ಕಿತ ಪಾಲುದಾರರು' : 'Live Connected Participants'}</span>
                 </p>
                 <div className="flex flex-wrap gap-1.5">
                   {selectedNode.connectedTo.map((peerId) => {

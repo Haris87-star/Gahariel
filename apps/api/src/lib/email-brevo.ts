@@ -117,8 +117,7 @@ export async function sendBrevoOtpEmail(params: SendBrevoOtpEmailParams): Promis
         'EMAIL_DELIVERY_FAILED',
         'We could not deliver your verification email right now. Please try again shortly.',
         {
-          messageKn:
-            'ಪರಿಶೀಲನಾ ಇಮೇಲ್ ಕಳುಹಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
+          messageKn: 'ಪರಿಶೀಲನಾ ಇಮೇಲ್ ಕಳುಹಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
           details: { providerStatus: res.status },
         },
       );
@@ -130,8 +129,7 @@ export async function sendBrevoOtpEmail(params: SendBrevoOtpEmailParams): Promis
       'EMAIL_DELIVERY_FAILED',
       'We could not deliver your verification email right now. Please try again shortly.',
       {
-        messageKn:
-          'ಪರಿಶೀಲನಾ ಇಮೇಲ್ ಕಳುಹಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
+        messageKn: 'ಪರಿಶೀಲನಾ ಇಮೇಲ್ ಕಳುಹಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
       },
     );
   } finally {

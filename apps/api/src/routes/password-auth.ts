@@ -157,8 +157,7 @@ async function resolveUniqueActiveUserByEmail(
         'ACCOUNT_CONFLICT',
         'Multiple accounts match this email address. Please contact support.',
         {
-          messageKn:
-            'ಈ ಇಮೇಲ್ ವಿಳಾಸಕ್ಕೆ ಹಲವು ಖಾತೆಗಳು ಹೊಂದಿಕೆಯಾಗುತ್ತಿವೆ. ದಯವಿಟ್ಟು ಬೆಂಬಲ ತಂಡವನ್ನು ಸಂಪರ್ಕಿಸಿ.',
+          messageKn: 'ಈ ಇಮೇಲ್ ವಿಳಾಸಕ್ಕೆ ಹಲವು ಖಾತೆಗಳು ಹೊಂದಿಕೆಯಾಗುತ್ತಿವೆ. ದಯವಿಟ್ಟು ಬೆಂಬಲ ತಂಡವನ್ನು ಸಂಪರ್ಕಿಸಿ.',
         },
       );
     }
@@ -180,8 +179,7 @@ async function resolveUniqueActiveUserByEmail(
       'ACCOUNT_CONFLICT',
       'Multiple accounts match this email address. Please contact support.',
       {
-        messageKn:
-          'ಈ ಇಮೇಲ್ ವಿಳಾಸಕ್ಕೆ ಹಲವು ಖಾತೆಗಳು ಹೊಂದಿಕೆಯಾಗುತ್ತಿವೆ. ದಯವಿಟ್ಟು ಬೆಂಬಲ ತಂಡವನ್ನು ಸಂಪರ್ಕಿಸಿ.',
+        messageKn: 'ಈ ಇಮೇಲ್ ವಿಳಾಸಕ್ಕೆ ಹಲವು ಖಾತೆಗಳು ಹೊಂದಿಕೆಯಾಗುತ್ತಿವೆ. ದಯವಿಟ್ಟು ಬೆಂಬಲ ತಂಡವನ್ನು ಸಂಪರ್ಕಿಸಿ.',
       },
     );
   }
@@ -358,8 +356,7 @@ export function createPasswordAuthRoutes(): Hono<AppEnv> {
         'ACCOUNT_EXISTS',
         'An account with this email already exists. Sign in or reset your password.',
         {
-          messageKn:
-            'ಈ ಇಮೇಲ್‌ನಿಂದ ಈಗಾಗಲೇ ಖಾತೆ ಇದೆ. ದಯವಿಟ್ಟು ಲಾಗಿನ್ ಮಾಡಿ ಅಥವಾ ಪಾಸ್‌ವರ್ಡ್ ಮರುಹೊಂದಿಸಿ.',
+          messageKn: 'ಈ ಇಮೇಲ್‌ನಿಂದ ಈಗಾಗಲೇ ಖಾತೆ ಇದೆ. ದಯವಿಟ್ಟು ಲಾಗಿನ್ ಮಾಡಿ ಅಥವಾ ಪಾಸ್‌ವರ್ಡ್ ಮರುಹೊಂದಿಸಿ.',
         },
       );
     }
@@ -560,7 +557,15 @@ export function createPasswordAuthRoutes(): Hono<AppEnv> {
             attempt_count, max_attempts, resend_available_at, expires_at, created_at
           ) VALUES (?1, NULL, 'email', ?2, 'recovery', ?3, 0, ?4, ?5, ?6, ?7)`,
         )
-        .bind(challengeId, email, hmacHex, RECOVERY_OTP_MAX_ATTEMPTS, resendAvailableAt, expiresAt, nowIso),
+        .bind(
+          challengeId,
+          email,
+          hmacHex,
+          RECOVERY_OTP_MAX_ATTEMPTS,
+          resendAvailableAt,
+          expiresAt,
+          nowIso,
+        ),
     ]);
 
     if (isolatedTest) {
@@ -705,9 +710,7 @@ export function createPasswordAuthRoutes(): Hono<AppEnv> {
       }
     } else {
       const legacyUsers = await db
-        .prepare(
-          `SELECT id FROM users WHERE lower(email) = ?1 AND status = 'active' LIMIT 2`,
-        )
+        .prepare(`SELECT id FROM users WHERE lower(email) = ?1 AND status = 'active' LIMIT 2`)
         .bind(ch.destination)
         .all<{ id: string }>();
       const matches = legacyUsers.results ?? [];
@@ -739,8 +742,7 @@ export function createPasswordAuthRoutes(): Hono<AppEnv> {
         'ACCOUNT_NOT_FOUND',
         'No Gahariel account is linked to this email yet. Create an account first.',
         {
-          messageKn:
-            'ಈ ಇಮೇಲ್‌ಗೆ ಇನ್ನೂ ಯಾವುದೇ ಗಹಾರಿಯೆಲ್ ಖಾತೆ ಲಿಂಕ್ ಆಗಿಲ್ಲ. ದಯವಿಟ್ಟು ಮೊದಲು ಹೊಸ ಖಾತೆ ತೆರೆಯಿರಿ.',
+          messageKn: 'ಈ ಇಮೇಲ್‌ಗೆ ಇನ್ನೂ ಯಾವುದೇ ಗಹಾರಿಯೆಲ್ ಖಾತೆ ಲಿಂಕ್ ಆಗಿಲ್ಲ. ದಯವಿಟ್ಟು ಮೊದಲು ಹೊಸ ಖಾತೆ ತೆರೆಯಿರಿ.',
         },
       );
     }

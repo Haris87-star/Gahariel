@@ -92,9 +92,7 @@ export function TrialOnboardingCard({ onActivated }: { onActivated?: () => void 
       setJustActivated(true);
       pushToast({
         tone: 'verified',
-        title: isKn
-          ? '30-ದಿನಗಳ ಉಚಿತ ಪ್ರಯೋಗ ಸಕ್ರಿಯಗೊಂಡಿದೆ'
-          : '30-day free trial activated',
+        title: isKn ? '30-ದಿನಗಳ ಉಚಿತ ಪ್ರಯೋಗ ಸಕ್ರಿಯಗೊಂಡಿದೆ' : '30-day free trial activated',
         description: isKn
           ? 'ಈಗ ನೀವು ಸೈಟ್‌ಗಳು, ಗ್ರಾಹಕರು, ಕಾರ್ಮಿಕರು ಮತ್ತು ಖರ್ಚುಗಳನ್ನು ಸೇರಿಸಬಹುದು.'
           : 'You can now add sites, customers, workers, and expenses.',

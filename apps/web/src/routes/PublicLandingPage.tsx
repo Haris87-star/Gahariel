@@ -54,8 +54,7 @@ const STORY_CHAPTERS: StoryChapterSpec[] = [
     knTitle: 'ದೃಢ ಅಡಿಪಾಯ',
     enNote:
       'Itemized quotations convert cleanly into SmartContract v1 before excavation begins, locking scope and exclusions.',
-    knNote:
-      'ಕೆಲಸ ಆರಂಭವಾಗುವ ಮುನ್ನವೇ ಕೊಟೇಷನ್ ಮತ್ತು ಒಪ್ಪಂದದ ದರ ನಿಗದಿಯಾಗಿ ಅಡಿಪಾಯ ಸ್ಪಷ್ಟವಾಗುತ್ತದೆ.',
+    knNote: 'ಕೆಲಸ ಆರಂಭವಾಗುವ ಮುನ್ನವೇ ಕೊಟೇಷನ್ ಮತ್ತು ಒಪ್ಪಂದದ ದರ ನಿಗದಿಯಾಗಿ ಅಡಿಪಾಯ ಸ್ಪಷ್ಟವಾಗುತ್ತದೆ.',
   },
   {
     id: 'structural_frame',
@@ -68,8 +67,7 @@ const STORY_CHAPTERS: StoryChapterSpec[] = [
     knTitle: 'ರಚನಾತ್ಮಕ ಚೌಕಟ್ಟು',
     enNote:
       'Daily site attendance, supplier challans, and ScopeLock change orders stay separated in integer paise.',
-    knNote:
-      'ದೈನಂದಿನ ಹಾಜರಾತಿ, ಸಪ್ಲೈಯರ್ ಚಲನ್ ಮತ್ತು ಕೆಲಸ ಬದಲಾವಣೆಗಳು ಪೈಸೆ ನಿಖರತೆಯಲ್ಲಿ ದಾಖಲಾಗುತ್ತವೆ.',
+    knNote: 'ದೈನಂದಿನ ಹಾಜರಾತಿ, ಸಪ್ಲೈಯರ್ ಚಲನ್ ಮತ್ತು ಕೆಲಸ ಬದಲಾವಣೆಗಳು ಪೈಸೆ ನಿಖರತೆಯಲ್ಲಿ ದಾಖಲಾಗುತ್ತವೆ.',
   },
   {
     id: 'detail_light',
@@ -82,8 +80,7 @@ const STORY_CHAPTERS: StoryChapterSpec[] = [
     knTitle: 'ವಿನ್ಯಾಸ ಮತ್ತು ಬೆಳಕು',
     enNote:
       'Concealed-work inspections, finish schedules, and Saturday Accounts keep margins and homeowner trust aligned.',
-    knNote:
-      'ಅಡಗಿದ ಕೆಲಸದ ಪರಿಶೀಲನೆ ಮತ್ತು ಶನಿವಾರ ವ್ಯಾಪಾರ ಲೆಕ್ಕವು ಗುಣಮಟ್ಟ ಹಾಗೂ ನಂಬಿಕೆಯನ್ನು ಕಾಪಾಡುತ್ತವೆ.',
+    knNote: 'ಅಡಗಿದ ಕೆಲಸದ ಪರಿಶೀಲನೆ ಮತ್ತು ಶನಿವಾರ ವ್ಯಾಪಾರ ಲೆಕ್ಕವು ಗುಣಮಟ್ಟ ಹಾಗೂ ನಂಬಿಕೆಯನ್ನು ಕಾಪಾಡುತ್ತವೆ.',
   },
   {
     id: 'handover',
@@ -96,8 +93,7 @@ const STORY_CHAPTERS: StoryChapterSpec[] = [
     knTitle: 'ಕಟ್ಟಡ ಪಾಸ್‌ಪೋರ್ಟ್ ಹಸ್ತಾಂತರ',
     enNote:
       'Digital handover dossier, warranty tracking, and permanent BuildingLife identity preserved for the homeowner.',
-    knNote:
-      'ಹಸ್ತಾಂತರ ದೃಢೀಕರಣ, ವಾರಂಟಿ ಮತ್ತು ಶಾಶ್ವತ ಕಟ್ಟಡ ಪಾಸ್‌ಪೋರ್ಟ್ ಮನೆ ಮಾಲೀಕರಿಗೆ ಸುರಕ್ಷಿತ.',
+    knNote: 'ಹಸ್ತಾಂತರ ದೃಢೀಕರಣ, ವಾರಂಟಿ ಮತ್ತು ಶಾಶ್ವತ ಕಟ್ಟಡ ಪಾಸ್‌ಪೋರ್ಟ್ ಮನೆ ಮಾಲೀಕರಿಗೆ ಸುರಕ್ಷಿತ.',
   },
 ];
 
@@ -328,9 +324,7 @@ export default function PublicLandingPage() {
                   className="flex items-center gap-3"
                 >
                   <span className="text-xs font-semibold tracking-[0.22em] text-[#C6A477] uppercase">
-                    {locale === 'kn'
-                      ? 'ನಿರ್ಮಾಣ ಬುದ್ಧಿಮತ್ತೆ ವೇದಿಕೆ'
-                      : 'CONSTRUCTION INTELLIGENCE PLATFORM'}
+                    {locale === 'kn' ? 'ನಿರ್ಮಾಣ ಬುದ್ಧಿಮತ್ತೆ ವೇದಿಕೆ' : 'CONSTRUCTION INTELLIGENCE PLATFORM'}
                   </span>
                   <motion.span
                     initial={reducedMotion ? false : { scaleX: 0 }}
@@ -469,9 +463,7 @@ export default function PublicLandingPage() {
                 <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
               </motion.span>
               <span>
-                {locale === 'kn'
-                  ? 'ಜೀವಂತ ಪರಿಸರ ವ್ಯವಸ್ಥೆಯನ್ನು ಪ್ರವೇಶಿಸಿ'
-                  : 'Enter the Living Ecosystem'}
+                {locale === 'kn' ? 'ಜೀವಂತ ಪರಿಸರ ವ್ಯವಸ್ಥೆಯನ್ನು ಪ್ರವೇಶಿಸಿ' : 'Enter the Living Ecosystem'}
               </span>
             </motion.a>
           </div>
@@ -605,8 +597,7 @@ export default function PublicLandingPage() {
               <h2 className="font-editorial text-4xl font-semibold leading-[1.04] text-[#F1EDE6] sm:text-5xl">
                 {locale === 'kn' ? (
                   <>
-                    ನಕ್ಷೆಯಿಂದ{' '}
-                    <span className="text-[#C6A477]">ಕಟ್ಟಡದ ಪೂರ್ಣ ಜೀವನದವರೆಗೆ.</span>
+                    ನಕ್ಷೆಯಿಂದ <span className="text-[#C6A477]">ಕಟ್ಟಡದ ಪೂರ್ಣ ಜೀವನದವರೆಗೆ.</span>
                   </>
                 ) : (
                   <>
@@ -760,10 +751,7 @@ export default function PublicLandingPage() {
         <EcosystemInMotion locale={locale} authenticated={authenticated} />
 
         {/* 6. Concise FAQ */}
-        <section
-          id="faq"
-          className="bg-gradient-to-b from-[#101113] to-[#131417] py-16"
-        >
+        <section id="faq" className="bg-gradient-to-b from-[#101113] to-[#131417] py-16">
           <div className="mx-auto max-w-4xl px-4 sm:px-6">
             <h2 className="font-editorial text-3xl font-semibold text-[#F1EDE6] sm:text-4xl">
               {t.landing.faqTitle}

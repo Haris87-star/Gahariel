@@ -31,7 +31,12 @@ const STORYLINE_CHAPTERS: Array<{
   { id: 'patient_ground', en: 'Patient Ground', kn: 'ದೃಢ ಅಡಿಪಾಯ', firstStage: 'blueprint' },
   { id: 'structural_frame', en: 'Structural Frame', kn: 'ರಚನಾತ್ಮಕ ಚೌಕಟ್ಟು', firstStage: 'agreement' },
   { id: 'detail_light', en: 'Detail & Light', kn: 'ವಿನ್ಯಾಸ ಮತ್ತು ಬೆಳಕು', firstStage: 'execution' },
-  { id: 'handover', en: 'BuildingLife Handover', kn: 'ಕಟ್ಟಡ ಪಾಸ್‌ಪೋರ್ಟ್ ಹಸ್ತಾಂತರ', firstStage: 'handover' },
+  {
+    id: 'handover',
+    en: 'BuildingLife Handover',
+    kn: 'ಕಟ್ಟಡ ಪಾಸ್‌ಪೋರ್ಟ್ ಹಸ್ತಾಂತರ',
+    firstStage: 'handover',
+  },
 ];
 
 function EvolvingBuildingSvg({
@@ -82,10 +87,18 @@ function EvolvingBuildingSvg({
 
       {/* Elevation datum ruler on right edge */}
       <g fill="rgba(241,237,230,0.45)" fontSize="7" fontFamily="monospace">
-        <text x="378" y="236">+0.00</text>
-        <text x="378" y="186">+3.20</text>
-        <text x="378" y="140">+6.40</text>
-        <text x="378" y="96">+9.60</text>
+        <text x="378" y="236">
+          +0.00
+        </text>
+        <text x="378" y="186">
+          +3.20
+        </text>
+        <text x="378" y="140">
+          +6.40
+        </text>
+        <text x="378" y="96">
+          +9.60
+        </text>
       </g>
 
       {/* Ground datum line */}
@@ -118,7 +131,16 @@ function EvolvingBuildingSvg({
         animate={{ opacity: hasFoundation ? 1 : 0.12 }}
         transition={{ duration: 0.4 }}
       >
-        <rect x="92" y="230" width="256" height="8" rx="1" fill="#2A2B30" stroke="#C6A477" strokeWidth="1" />
+        <rect
+          x="92"
+          y="230"
+          width="256"
+          height="8"
+          rx="1"
+          fill="#2A2B30"
+          stroke="#C6A477"
+          strokeWidth="1"
+        />
         {[108, 180, 256, 328].map((colX) => (
           <rect
             key={colX}
@@ -161,15 +183,47 @@ function EvolvingBuildingSvg({
         animate={{ opacity: hasProcurement ? 1 : 0 }}
         transition={{ duration: 0.45 }}
       >
-        <rect x="102" y="186" width="236" height="6" fill="#2F3036" stroke="rgba(198,164,119,0.65)" strokeWidth="0.8" />
-        <rect x="102" y="140" width="236" height="6" fill="#2F3036" stroke="rgba(198,164,119,0.65)" strokeWidth="0.8" />
-        <rect x="96" y="94" width="248" height="7" fill="#35363D" stroke="#C6A477" strokeWidth="1" />
+        <rect
+          x="102"
+          y="186"
+          width="236"
+          height="6"
+          fill="#2F3036"
+          stroke="rgba(198,164,119,0.65)"
+          strokeWidth="0.8"
+        />
+        <rect
+          x="102"
+          y="140"
+          width="236"
+          height="6"
+          fill="#2F3036"
+          stroke="rgba(198,164,119,0.65)"
+          strokeWidth="0.8"
+        />
+        <rect
+          x="96"
+          y="94"
+          width="248"
+          height="7"
+          fill="#35363D"
+          stroke="#C6A477"
+          strokeWidth="1"
+        />
 
         <motion.g animate={{ opacity: hasHandover ? 0.18 : 0.92 }} transition={{ duration: 0.45 }}>
           <line x1="60" y1="238" x2="60" y2="42" stroke="#C6A477" strokeWidth="2.5" />
           <line x1="44" y1="54" x2="184" y2="54" stroke="#C6A477" strokeWidth="2" />
           <line x1="60" y1="42" x2="140" y2="54" stroke="rgba(198,164,119,0.65)" strokeWidth="1" />
-          <line x1="156" y1="54" x2="156" y2="82" stroke="#F1EDE6" strokeWidth="1" strokeDasharray="2 2" />
+          <line
+            x1="156"
+            y1="54"
+            x2="156"
+            y2="82"
+            stroke="#F1EDE6"
+            strokeWidth="1"
+            strokeDasharray="2 2"
+          />
           <rect x="148" y="82" width="16" height="8" fill="#C6A477" />
         </motion.g>
       </motion.g>
@@ -233,7 +287,16 @@ function EvolvingBuildingSvg({
         animate={{ opacity: hasHandover ? 1 : 0, scale: hasHandover ? 1 : 0.92 }}
         transition={{ duration: 0.4 }}
       >
-        <rect x="148" y="54" width="144" height="22" rx="11" fill="#101113" stroke="#C6A477" strokeWidth="1.2" />
+        <rect
+          x="148"
+          y="54"
+          width="144"
+          height="22"
+          rx="11"
+          fill="#101113"
+          stroke="#C6A477"
+          strokeWidth="1.2"
+        />
         <text x="220" y="68" textAnchor="middle" fill="#F1EDE6" fontSize="9.5" fontWeight="600">
           BUILDINGLIFE PASSPORT
         </text>
@@ -281,9 +344,7 @@ export function EvolvingBuildingJourney({
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <p className="text-[11px] font-semibold tracking-[0.22em] text-[#C6A477] uppercase">
-            {isKn
-              ? 'ನಿರಂತರ ನಿರ್ಮಾಣ ಪಯಣ (7 ಹಂತಗಳು)'
-              : 'CONTINUOUS CONSTRUCTION JOURNEY · 7 STAGES'}
+            {isKn ? 'ನಿರಂತರ ನಿರ್ಮಾಣ ಪಯಣ (7 ಹಂತಗಳು)' : 'CONTINUOUS CONSTRUCTION JOURNEY · 7 STAGES'}
           </p>
           <h3 className="mt-1.5 font-editorial text-2xl font-semibold text-[#F1EDE6] sm:text-3xl">
             {isKn
@@ -343,9 +404,7 @@ export function EvolvingBuildingJourney({
                   : 'text-[#b9babd] hover:bg-[#17181D] hover:text-[#F1EDE6]'
               }`}
             >
-              <span className="font-mono text-[11px] font-semibold text-[#C6A477]">
-                0{idx + 1}
-              </span>
+              <span className="font-mono text-[11px] font-semibold text-[#C6A477]">0{idx + 1}</span>
               <span className="text-xs font-medium">
                 {getLocalizedText(locale, chapter.en, chapter.kn)}
               </span>
@@ -511,9 +570,7 @@ export function EvolvingBuildingJourney({
                 </div>
 
                 <p className="mt-2.5 text-xs text-[#d4d2cc]">
-                  <strong className="text-[#F1EDE6]">
-                    {isKn ? 'ದಾಖಲೆ:' : 'Signal:'}
-                  </strong>{' '}
+                  <strong className="text-[#F1EDE6]">{isKn ? 'ದಾಖಲೆ:' : 'Signal:'}</strong>{' '}
                   {getLocalizedText(
                     locale,
                     currentStage.scenario.enPayload,
@@ -521,9 +578,7 @@ export function EvolvingBuildingJourney({
                   )}
                 </p>
                 <p className="mt-1 text-xs text-[#b9babd]">
-                  <strong className="text-[#C6A477]">
-                    {isKn ? 'ಫಲಿತಾಂಶ:' : 'Outcome:'}
-                  </strong>{' '}
+                  <strong className="text-[#C6A477]">{isKn ? 'ಫಲಿತಾಂಶ:' : 'Outcome:'}</strong>{' '}
                   {getLocalizedText(
                     locale,
                     currentStage.scenario.enOutcome,

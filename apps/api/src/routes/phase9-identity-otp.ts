@@ -156,10 +156,8 @@ export function createPhase9IdentityOtpRoutes(): Hono<AppEnv> {
       );
     }
     if (
-      (isEmailChannel &&
-        (body.purpose === 'login_phone' || body.purpose === 'register_phone')) ||
-      (!isEmailChannel &&
-        (body.purpose === 'login_email' || body.purpose === 'register_email'))
+      (isEmailChannel && (body.purpose === 'login_phone' || body.purpose === 'register_phone')) ||
+      (!isEmailChannel && (body.purpose === 'login_email' || body.purpose === 'register_email'))
     ) {
       throw new ApiHttpError(
         400,
@@ -419,8 +417,7 @@ export function createPhase9IdentityOtpRoutes(): Hono<AppEnv> {
           'ACCOUNT_CONFLICT',
           'Multiple accounts match this email address. Please contact support to resolve your account.',
           {
-            messageKn:
-              'ಈ ಇಮೇಲ್ ವಿಳಾಸಕ್ಕೆ ಹಲವು ಖಾತೆಗಳು ಹೊಂದಿಕೆಯಾಗುತ್ತಿವೆ. ದಯವಿಟ್ಟು ಬೆಂಬಲ ತಂಡವನ್ನು ಸಂಪರ್ಕಿಸಿ.',
+            messageKn: 'ಈ ಇಮೇಲ್ ವಿಳಾಸಕ್ಕೆ ಹಲವು ಖಾತೆಗಳು ಹೊಂದಿಕೆಯಾಗುತ್ತಿವೆ. ದಯವಿಟ್ಟು ಬೆಂಬಲ ತಂಡವನ್ನು ಸಂಪರ್ಕಿಸಿ.',
           },
         );
       }
@@ -448,8 +445,7 @@ export function createPhase9IdentityOtpRoutes(): Hono<AppEnv> {
           'ACCOUNT_CONFLICT',
           'Multiple accounts match this email address. Please contact support to resolve your account.',
           {
-            messageKn:
-              'ಈ ಇಮೇಲ್ ವಿಳಾಸಕ್ಕೆ ಹಲವು ಖಾತೆಗಳು ಹೊಂದಿಕೆಯಾಗುತ್ತಿವೆ. ದಯವಿಟ್ಟು ಬೆಂಬಲ ತಂಡವನ್ನು ಸಂಪರ್ಕಿಸಿ.',
+            messageKn: 'ಈ ಇಮೇಲ್ ವಿಳಾಸಕ್ಕೆ ಹಲವು ಖಾತೆಗಳು ಹೊಂದಿಕೆಯಾಗುತ್ತಿವೆ. ದಯವಿಟ್ಟು ಬೆಂಬಲ ತಂಡವನ್ನು ಸಂಪರ್ಕಿಸಿ.',
           },
         );
       }
@@ -465,7 +461,14 @@ export function createPhase9IdentityOtpRoutes(): Hono<AppEnv> {
                 id, user_id, contact_type, contact_value, verified_at, verification_provenance, created_at, updated_at
               ) VALUES (?, ?, 'email', ?, ?, 'otp_email', ?, ?)`,
             )
-            .bind(`uct_${crypto.randomUUID()}`, legacyUserId, ch.destination, nowIso, nowIso, nowIso),
+            .bind(
+              `uct_${crypto.randomUUID()}`,
+              legacyUserId,
+              ch.destination,
+              nowIso,
+              nowIso,
+              nowIso,
+            ),
         );
       }
     }
@@ -477,8 +480,7 @@ export function createPhase9IdentityOtpRoutes(): Hono<AppEnv> {
           'ACCOUNT_NOT_FOUND',
           'No Gahariel account is linked to this email yet. Create an account first.',
           {
-            messageKn:
-              'ಈ ಇಮೇಲ್‌ಗೆ ಇನ್ನೂ ಯಾವುದೇ ಗಹಾರಿಯೆಲ್ ಖಾತೆ ಲಿಂಕ್ ಆಗಿಲ್ಲ. ದಯವಿಟ್ಟು ಮೊದಲು ಹೊಸ ಖಾತೆ ತೆರೆಯಿರಿ.',
+            messageKn: 'ಈ ಇಮೇಲ್‌ಗೆ ಇನ್ನೂ ಯಾವುದೇ ಗಹಾರಿಯೆಲ್ ಖಾತೆ ಲಿಂಕ್ ಆಗಿಲ್ಲ. ದಯವಿಟ್ಟು ಮೊದಲು ಹೊಸ ಖಾತೆ ತೆರೆಯಿರಿ.',
           },
         );
       }
@@ -532,11 +534,7 @@ export function createPhase9IdentityOtpRoutes(): Hono<AppEnv> {
     const tokenHash = await sha256Hex(rawSessionToken);
     const csrfSecretHash = await sha256Hex(randomTokenBase64Url(24));
     const authMethod =
-      ch.channel === 'email'
-        ? 'otp_email'
-        : ch.channel === 'whatsapp'
-          ? 'otp_whatsapp'
-          : 'otp_sms';
+      ch.channel === 'email' ? 'otp_email' : ch.channel === 'whatsapp' ? 'otp_whatsapp' : 'otp_sms';
     const expiresAt = new Date(now.getTime() + SESSION_ABSOLUTE_TTL_SECONDS * 1000).toISOString();
     const idleExpiresAt = new Date(now.getTime() + SESSION_IDLE_TTL_SECONDS * 1000).toISOString();
 
@@ -590,8 +588,7 @@ export function createPhase9IdentityOtpRoutes(): Hono<AppEnv> {
             'ACCOUNT_CONFLICT',
             'This email address is already linked to another account. Please contact support to resolve your account.',
             {
-              messageKn:
-                'ಈ ಇಮೇಲ್ ವಿಳಾಸವು ಈಗಾಗಲೇ ಬೇರೆ ಖಾತೆಗೆ ಲಿಂಕ್ ಆಗಿದೆ. ದಯವಿಟ್ಟು ಬೆಂಬಲ ತಂಡವನ್ನು ಸಂಪರ್ಕಿಸಿ.',
+              messageKn: 'ಈ ಇಮೇಲ್ ವಿಳಾಸವು ಈಗಾಗಲೇ ಬೇರೆ ಖಾತೆಗೆ ಲಿಂಕ್ ಆಗಿದೆ. ದಯವಿಟ್ಟು ಬೆಂಬಲ ತಂಡವನ್ನು ಸಂಪರ್ಕಿಸಿ.',
             },
           );
         }

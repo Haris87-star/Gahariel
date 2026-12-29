@@ -174,7 +174,10 @@ export default function PublicBusinessProfilePage() {
     <div className="min-h-screen bg-[#101113] text-[#F1EDE6]">
       <PublicHeader />
 
-      <main id="main-content" className="nn-arch-grid mx-auto max-w-5xl space-y-10 px-4 py-10 sm:px-6">
+      <main
+        id="main-content"
+        className="nn-arch-grid mx-auto max-w-5xl space-y-10 px-4 py-10 sm:px-6"
+      >
         {loading ? (
           <div className="space-y-6">
             <SkeletonCard lines={3} />

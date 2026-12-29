@@ -60,11 +60,7 @@ export interface NetworkEdgeSpec {
   knFlowLabel: string;
 }
 
-export type StorylinePhaseId =
-  | 'patient_ground'
-  | 'structural_frame'
-  | 'detail_light'
-  | 'handover';
+export type StorylinePhaseId = 'patient_ground' | 'structural_frame' | 'detail_light' | 'handover';
 
 export interface JourneyStageSpec {
   id: JourneyStageId;
@@ -136,7 +132,14 @@ export const PARTICIPANT_NODES: ParticipantNodeSpec[] = [
       'Orchestrates quotations, SmartContracts, crew wages, material procurement, and customer handovers from one Construction Command Centre — including Kannada VoiceOS Simple Mode.',
     knSummary:
       'ಕೊಟೇಷನ್, ಒಪ್ಪಂದ, ಕೂಲಿ, ಸಾಮಗ್ರಿ ಖರೀದಿ ಮತ್ತು ಹಸ್ತಾಂತರವನ್ನು ಕಮಾಂಡ್ ಸೆಂಟರ್ ಮತ್ತು ಕನ್ನಡ ವಾಯ್ಸ್‌ಓಎಸ್ ಮೂಲಕ ನಿಯಂತ್ರಿಸಿ.',
-    connectedTo: ['customer', 'project_manager', 'supervisor', 'supplier', 'finance', 'founder_command'],
+    connectedTo: [
+      'customer',
+      'project_manager',
+      'supervisor',
+      'supplier',
+      'finance',
+      'founder_command',
+    ],
     capabilities: [
       { en: 'Command Centre', kn: 'ಕಮಾಂಡ್ ಸೆಂಟರ್', to: '/app/contractor' },
       { en: 'VoiceOS Simple Mode', kn: 'ಕನ್ನಡ ಸುಲಭ ಮೋಡ್', to: '/app/contractor/simple' },
@@ -156,8 +159,7 @@ export const PARTICIPANT_NODES: ParticipantNodeSpec[] = [
     knRole: 'ಯೋಜನೆ ಮತ್ತು ವ್ಯಾಪ್ತಿ ಮುಖ್ಯಸ್ಥರು',
     enSummary:
       'Turns architectural blueprints into phased BOQs, coordinates milestone schedules, and governs ScopeLock change-order impact before site work diverges.',
-    knSummary:
-      'ನಕ್ಷೆಯನ್ನು ಹಂತವಾರು ಬಿಒಕ್ಯು ಆಗಿ ಪರಿವರ್ತಿಸಿ, ವೇಳಾಪಟ್ಟಿ ಮತ್ತು ಸ್ಕೋಪ್‌ಲಾಕ್ ಬದಲಾವಣೆಗಳ ಪರಿಣಾಮವನ್ನು ನಿಯಂತ್ರಿಸಿ.',
+    knSummary: 'ನಕ್ಷೆಯನ್ನು ಹಂತವಾರು ಬಿಒಕ್ಯು ಆಗಿ ಪರಿವರ್ತಿಸಿ, ವೇಳಾಪಟ್ಟಿ ಮತ್ತು ಸ್ಕೋಪ್‌ಲಾಕ್ ಬದಲಾವಣೆಗಳ ಪರಿಣಾಮವನ್ನು ನಿಯಂತ್ರಿಸಿ.',
     connectedTo: ['customer', 'contractor', 'supervisor', 'finance'],
     capabilities: [
       { en: 'Quotations & BOQ', kn: 'ಕೊಟೇಷನ್ ಮತ್ತು ಬಿಒಕ್ಯು', to: '/app/contractor/quotes' },
@@ -178,8 +180,7 @@ export const PARTICIPANT_NODES: ParticipantNodeSpec[] = [
     knRole: 'ಸೈಟ್ ಎಂಜಿನಿಯರ್',
     enSummary:
       'Records daily progress, verifies concealed-work quality before pouring, marks crew attendance, and confirms supplier material deliveries on site.',
-    knSummary:
-      'ದೈನಂದಿನ ಪ್ರಗತಿ, ಗುಣಮಟ್ಟ ಪರಿಶೀಲನೆ, ಕಾರ್ಮಿಕರ ಹಾಜರಾತಿ ಮತ್ತು ಸಾಮಗ್ರಿ ವಿತರಣೆಯನ್ನು ಸೈಟ್‌ನಿಂದಲೇ ದೃಢೀಕರಿಸಿ.',
+    knSummary: 'ದೈನಂದಿನ ಪ್ರಗತಿ, ಗುಣಮಟ್ಟ ಪರಿಶೀಲನೆ, ಕಾರ್ಮಿಕರ ಹಾಜರಾತಿ ಮತ್ತು ಸಾಮಗ್ರಿ ವಿತರಣೆಯನ್ನು ಸೈಟ್‌ನಿಂದಲೇ ದೃಢೀಕರಿಸಿ.',
     connectedTo: ['contractor', 'project_manager', 'worker', 'supplier'],
     capabilities: [
       { en: 'Supervisor Workspace', kn: 'ಮೇಲ್ವಿಚಾರಕರ ವಿಭಾಗ', to: '/app/supervisor' },
@@ -200,8 +201,7 @@ export const PARTICIPANT_NODES: ParticipantNodeSpec[] = [
     knRole: 'ಮೇಸ್ತ್ರಿ ಮತ್ತು ಕುಶಲಕರ್ಮಿಗಳು',
     enSummary:
       'Checks assigned site shifts, daily attendance records, leave requests, and exact wage payouts and advances in clear Kannada or English.',
-    knSummary:
-      'ನಿಯೋಜಿತ ಸೈಟ್ ಶಿಫ್ಟ್, ದೈನಂದಿನ ಹಾಜರಾತಿ, ರಜೆ ಮತ್ತು ನಿಖರ ಕೂಲಿ ಪಾವತಿ ವಿವರಗಳನ್ನು ಕನ್ನಡದಲ್ಲೇ ನೋಡಿ.',
+    knSummary: 'ನಿಯೋಜಿತ ಸೈಟ್ ಶಿಫ್ಟ್, ದೈನಂದಿನ ಹಾಜರಾತಿ, ರಜೆ ಮತ್ತು ನಿಖರ ಕೂಲಿ ಪಾವತಿ ವಿವರಗಳನ್ನು ಕನ್ನಡದಲ್ಲೇ ನೋಡಿ.',
     connectedTo: ['supervisor', 'contractor', 'finance'],
     capabilities: [
       { en: 'Worker Portal', kn: 'ಕಾರ್ಮಿಕರ ವಿಭಾಗ', to: '/app/worker' },
@@ -222,8 +222,7 @@ export const PARTICIPANT_NODES: ParticipantNodeSpec[] = [
     knRole: 'ಸಾಮಗ್ರಿ ಸರಬರಾಜುದಾರರು',
     enSummary:
       'Receives structured purchase orders, submits delivery challans for supervisor sign-off, and reconciles credit balances cleanly with Finance.',
-    knSummary:
-      'ಖರೀದಿ ಆದೇಶಗಳನ್ನು ಸ್ವೀಕರಿಸಿ, ವಿತರಣೆ ಚಲನ್ ಸಲ್ಲಿಸಿ ಮತ್ತು ಹಣಕಾಸು ವಿಭಾಗದೊಂದಿಗೆ ಬಾಕಿ ಲೆಕ್ಕವನ್ನು ಸರಿಹೊಂದಿಸಿ.',
+    knSummary: 'ಖರೀದಿ ಆದೇಶಗಳನ್ನು ಸ್ವೀಕರಿಸಿ, ವಿತರಣೆ ಚಲನ್ ಸಲ್ಲಿಸಿ ಮತ್ತು ಹಣಕಾಸು ವಿಭಾಗದೊಂದಿಗೆ ಬಾಕಿ ಲೆಕ್ಕವನ್ನು ಸರಿಹೊಂದಿಸಿ.',
     connectedTo: ['contractor', 'supervisor', 'finance'],
     capabilities: [
       { en: 'Supplier Portal', kn: 'ಸಪ್ಲೈಯರ್ ವಿಭಾಗ', to: '/app/supplier' },
@@ -244,8 +243,7 @@ export const PARTICIPANT_NODES: ParticipantNodeSpec[] = [
     knRole: 'ಶನಿವಾರ ಲೆಕ್ಕ ಮತ್ತು ಪ್ರಾಫಿಟ್‌ಗಾರ್ಡ್',
     enSummary:
       'Keeps estimates, committed POs, and posted cashflow strictly separated in integer paise — powering weekly Saturday Accounts and margin alerts.',
-    knSummary:
-      'ಅಂದಾಜು, ಖರೀದಿ ಆದೇಶ ಮತ್ತು ನಿಜವಾದ ನಗದು ಹರಿವನ್ನು ಪೈಸೆ ನಿಖರತೆಯಲ್ಲಿ ಪ್ರತ್ಯೇಕವಾಗಿ ನಿರ್ವಹಿಸಿ.',
+    knSummary: 'ಅಂದಾಜು, ಖರೀದಿ ಆದೇಶ ಮತ್ತು ನಿಜವಾದ ನಗದು ಹರಿವನ್ನು ಪೈಸೆ ನಿಖರತೆಯಲ್ಲಿ ಪ್ರತ್ಯೇಕವಾಗಿ ನಿರ್ವಹಿಸಿ.',
     connectedTo: ['customer', 'contractor', 'project_manager', 'worker', 'supplier'],
     capabilities: [
       { en: 'Saturday Accounts', kn: 'ಶನಿವಾರ ವ್ಯಾಪಾರ ಲೆಕ್ಕ', to: '/app/contractor/accounts' },
@@ -266,8 +264,7 @@ export const PARTICIPANT_NODES: ParticipantNodeSpec[] = [
     knRole: 'ವೇದಿಕೆ ಆಡಳಿತ ಮತ್ತು ಆಡಿಟ್',
     enSummary:
       'Enforces tenant boundaries, subscription entitlements, immutable audit logs, and time-boxed support access across the Gahariel platform.',
-    knSummary:
-      'ಬಾಡಿಗೆದಾರರ ಗೌಪ್ಯತೆ, ಚಂದಾದಾರಿಕೆ ಹಕ್ಕುಗಳು ಮತ್ತು ಬದಲಾಯಿಸಲಾಗದ ಆಡಿಟ್ ದಾಖಲೆಗಳನ್ನು ಸುರಕ್ಷಿತವಾಗಿ ನಿಯಂತ್ರಿಸಿ.',
+    knSummary: 'ಬಾಡಿಗೆದಾರರ ಗೌಪ್ಯತೆ, ಚಂದಾದಾರಿಕೆ ಹಕ್ಕುಗಳು ಮತ್ತು ಬದಲಾಯಿಸಲಾಗದ ಆಡಿಟ್ ದಾಖಲೆಗಳನ್ನು ಸುರಕ್ಷಿತವಾಗಿ ನಿಯಂತ್ರಿಸಿ.',
     connectedTo: ['contractor', 'finance'],
     capabilities: [
       { en: 'Founder Governance', kn: 'ಸ್ಥಾಪಕರ ಆಡಳಿತ', to: '/app/admin' },
@@ -279,22 +276,112 @@ export const PARTICIPANT_NODES: ParticipantNodeSpec[] = [
 
 export const NETWORK_EDGES: NetworkEdgeSpec[] = [
   // Radial connections to Gahariel Operating Core
-  { id: 'core-customer', from: 'core', to: 'customer', enFlowLabel: 'Requirements & Approvals', knFlowLabel: 'ಅವಶ್ಯಕತೆ ಮತ್ತು ಒಪ್ಪಿಗೆ' },
-  { id: 'core-contractor', from: 'core', to: 'contractor', enFlowLabel: 'Command & VoiceOS', knFlowLabel: 'ಕಮಾಂಡ್ ಮತ್ತು ವಾಯ್ಸ್‌ಓಎಸ್' },
-  { id: 'core-pm', from: 'core', to: 'project_manager', enFlowLabel: 'BOQ & Schedule', knFlowLabel: 'ಬಿಒಕ್ಯು ಮತ್ತು ವೇಳಾಪಟ್ಟಿ' },
-  { id: 'core-supervisor', from: 'core', to: 'supervisor', enFlowLabel: 'Daily Site Logs', knFlowLabel: 'ದೈನಂದಿನ ಸೈಟ್ ದಾಖಲೆ' },
-  { id: 'core-worker', from: 'core', to: 'worker', enFlowLabel: 'Attendance & Wages', knFlowLabel: 'ಹಾಜರಾತಿ ಮತ್ತು ಕೂಲಿ' },
-  { id: 'core-supplier', from: 'core', to: 'supplier', enFlowLabel: 'POs & Challans', knFlowLabel: 'ಆದೇಶ ಮತ್ತು ಚಲನ್' },
-  { id: 'core-finance', from: 'core', to: 'finance', enFlowLabel: 'Paise Ledger Sync', knFlowLabel: 'ಪೈಸೆ ಲೆಡ್ಜರ್ ಸಿಂಕ್' },
-  { id: 'core-founder', from: 'core', to: 'founder_command', enFlowLabel: 'Audit & Entitlements', knFlowLabel: 'ಆಡಿಟ್ ಮತ್ತು ಹಕ್ಕುಗಳು' },
+  {
+    id: 'core-customer',
+    from: 'core',
+    to: 'customer',
+    enFlowLabel: 'Requirements & Approvals',
+    knFlowLabel: 'ಅವಶ್ಯಕತೆ ಮತ್ತು ಒಪ್ಪಿಗೆ',
+  },
+  {
+    id: 'core-contractor',
+    from: 'core',
+    to: 'contractor',
+    enFlowLabel: 'Command & VoiceOS',
+    knFlowLabel: 'ಕಮಾಂಡ್ ಮತ್ತು ವಾಯ್ಸ್‌ಓಎಸ್',
+  },
+  {
+    id: 'core-pm',
+    from: 'core',
+    to: 'project_manager',
+    enFlowLabel: 'BOQ & Schedule',
+    knFlowLabel: 'ಬಿಒಕ್ಯು ಮತ್ತು ವೇಳಾಪಟ್ಟಿ',
+  },
+  {
+    id: 'core-supervisor',
+    from: 'core',
+    to: 'supervisor',
+    enFlowLabel: 'Daily Site Logs',
+    knFlowLabel: 'ದೈನಂದಿನ ಸೈಟ್ ದಾಖಲೆ',
+  },
+  {
+    id: 'core-worker',
+    from: 'core',
+    to: 'worker',
+    enFlowLabel: 'Attendance & Wages',
+    knFlowLabel: 'ಹಾಜರಾತಿ ಮತ್ತು ಕೂಲಿ',
+  },
+  {
+    id: 'core-supplier',
+    from: 'core',
+    to: 'supplier',
+    enFlowLabel: 'POs & Challans',
+    knFlowLabel: 'ಆದೇಶ ಮತ್ತು ಚಲನ್',
+  },
+  {
+    id: 'core-finance',
+    from: 'core',
+    to: 'finance',
+    enFlowLabel: 'Paise Ledger Sync',
+    knFlowLabel: 'ಪೈಸೆ ಲೆಡ್ಜರ್ ಸಿಂಕ್',
+  },
+  {
+    id: 'core-founder',
+    from: 'core',
+    to: 'founder_command',
+    enFlowLabel: 'Audit & Entitlements',
+    knFlowLabel: 'ಆಡಿಟ್ ಮತ್ತು ಹಕ್ಕುಗಳು',
+  },
   // Peer-to-peer ecosystem links
-  { id: 'customer-contractor', from: 'customer', to: 'contractor', enFlowLabel: 'Brief -> Quotation', knFlowLabel: 'ಅವಶ್ಯಕತೆ -> ಕೊಟೇಷನ್' },
-  { id: 'contractor-pm', from: 'contractor', to: 'project_manager', enFlowLabel: 'ScopeLock Baseline', knFlowLabel: 'ಸ್ಕೋಪ್‌ಲಾಕ್ ಮೂಲ ಒಪ್ಪಂದ' },
-  { id: 'pm-supervisor', from: 'project_manager', to: 'supervisor', enFlowLabel: 'Execution Milestones', knFlowLabel: 'ಕಾರ್ಯಗತ ಹಂತಗಳು' },
-  { id: 'supervisor-worker', from: 'supervisor', to: 'worker', enFlowLabel: 'Shift & Task Allocation', knFlowLabel: 'ಶಿಫ್ಟ್ ಮತ್ತು ಕೆಲಸ ಹಂಚಿಕೆ' },
-  { id: 'supervisor-supplier', from: 'supervisor', to: 'supplier', enFlowLabel: 'Site Delivery Check', knFlowLabel: 'ಸೈಟ್ ವಿತರಣೆ ಪರಿಶೀಲನೆ' },
-  { id: 'supplier-finance', from: 'supplier', to: 'finance', enFlowLabel: 'Invoice & Credit Settlement', knFlowLabel: 'ಬಿಲ್ ಮತ್ತು ಕ್ರೆಡಿಟ್ ಪಾವತಿ' },
-  { id: 'finance-customer', from: 'finance', to: 'customer', enFlowLabel: 'Stage Payment Receipts', knFlowLabel: 'ಹಂತವಾರು ಪಾವತಿ ರಸೀದಿ' },
+  {
+    id: 'customer-contractor',
+    from: 'customer',
+    to: 'contractor',
+    enFlowLabel: 'Brief -> Quotation',
+    knFlowLabel: 'ಅವಶ್ಯಕತೆ -> ಕೊಟೇಷನ್',
+  },
+  {
+    id: 'contractor-pm',
+    from: 'contractor',
+    to: 'project_manager',
+    enFlowLabel: 'ScopeLock Baseline',
+    knFlowLabel: 'ಸ್ಕೋಪ್‌ಲಾಕ್ ಮೂಲ ಒಪ್ಪಂದ',
+  },
+  {
+    id: 'pm-supervisor',
+    from: 'project_manager',
+    to: 'supervisor',
+    enFlowLabel: 'Execution Milestones',
+    knFlowLabel: 'ಕಾರ್ಯಗತ ಹಂತಗಳು',
+  },
+  {
+    id: 'supervisor-worker',
+    from: 'supervisor',
+    to: 'worker',
+    enFlowLabel: 'Shift & Task Allocation',
+    knFlowLabel: 'ಶಿಫ್ಟ್ ಮತ್ತು ಕೆಲಸ ಹಂಚಿಕೆ',
+  },
+  {
+    id: 'supervisor-supplier',
+    from: 'supervisor',
+    to: 'supplier',
+    enFlowLabel: 'Site Delivery Check',
+    knFlowLabel: 'ಸೈಟ್ ವಿತರಣೆ ಪರಿಶೀಲನೆ',
+  },
+  {
+    id: 'supplier-finance',
+    from: 'supplier',
+    to: 'finance',
+    enFlowLabel: 'Invoice & Credit Settlement',
+    knFlowLabel: 'ಬಿಲ್ ಮತ್ತು ಕ್ರೆಡಿಟ್ ಪಾವತಿ',
+  },
+  {
+    id: 'finance-customer',
+    from: 'finance',
+    to: 'customer',
+    enFlowLabel: 'Stage Payment Receipts',
+    knFlowLabel: 'ಹಂತವಾರು ಪಾವತಿ ರಸೀದಿ',
+  },
 ];
 
 export const JOURNEY_STAGES: JourneyStageSpec[] = [
@@ -311,8 +398,7 @@ export const JOURNEY_STAGES: JourneyStageSpec[] = [
     knSubtitle: 'ಗ್ರಾಹಕರ ಅವಶ್ಯಕತೆ -> ಗುತ್ತಿಗೆದಾರರು',
     enDetail:
       'Architectural drawings and homeowner requirements enter the platform cleanly, establishing room dimensions, structural intent, and initial scope.',
-    knDetail:
-      'ಮನೆ ಮಾಲೀಕರ ಅವಶ್ಯಕತೆಗಳು ಮತ್ತು ಕಟ್ಟಡದ ನಕ್ಷೆಯು ವೇದಿಕೆಗೆ ಸೇರಿ, ಆರಂಭಿಕ ವ್ಯಾಪ್ತಿಯನ್ನು ಸ್ಪಷ್ಟಪಡಿಸುತ್ತದೆ.',
+    knDetail: 'ಮನೆ ಮಾಲೀಕರ ಅವಶ್ಯಕತೆಗಳು ಮತ್ತು ಕಟ್ಟಡದ ನಕ್ಷೆಯು ವೇದಿಕೆಗೆ ಸೇರಿ, ಆರಂಭಿಕ ವ್ಯಾಪ್ತಿಯನ್ನು ಸ್ಪಷ್ಟಪಡಿಸುತ್ತದೆ.',
     activeParticipants: ['customer', 'contractor', 'project_manager'],
     moduleLabelEn: 'Open Quotations',
     moduleLabelKn: 'ಕೊಟೇಷನ್ ತೆರೆಯಿರಿ',

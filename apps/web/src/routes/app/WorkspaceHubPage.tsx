@@ -169,9 +169,7 @@ export default function WorkspaceHubPage() {
         <ContextualPageHeader
           eyebrow={locale === 'kn' ? 'ಕಾರ್ಯಕ್ಷೇತ್ರ ಕೇಂದ್ರ' : 'Workspace Hub'}
           title={
-            locale === 'kn'
-              ? 'ನಿಮ್ಮ ನಿರ್ಮಾಣ ಸಂಸ್ಥೆ ಕಾರ್ಯಕ್ಷೇತ್ರಗಳು'
-              : 'Construction Business Workspaces'
+            locale === 'kn' ? 'ನಿಮ್ಮ ನಿರ್ಮಾಣ ಸಂಸ್ಥೆ ಕಾರ್ಯಕ್ಷೇತ್ರಗಳು' : 'Construction Business Workspaces'
           }
           subtitle={
             locale === 'kn'

@@ -619,11 +619,7 @@ export default function SecuritySettingsPage() {
       <Dialog
         open={confirmLogoutAllOpen}
         onClose={() => setConfirmLogoutAllOpen(false)}
-        title={
-          locale === 'kn'
-            ? 'ಎಲ್ಲಾ ಸಾಧನಗಳಿಂದ ಸೈನ್ ಔಟ್ ಮಾಡಬೇಕೇ?'
-            : 'Sign out from all devices?'
-        }
+        title={locale === 'kn' ? 'ಎಲ್ಲಾ ಸಾಧನಗಳಿಂದ ಸೈನ್ ಔಟ್ ಮಾಡಬೇಕೇ?' : 'Sign out from all devices?'}
         closeLabel={locale === 'kn' ? 'ಮುಚ್ಚಿ' : 'Close'}
         footer={
           <>

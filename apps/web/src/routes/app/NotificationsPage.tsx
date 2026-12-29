@@ -213,7 +213,11 @@ export default function NotificationsPage() {
         ) : null}
 
         {!loading && !error && items.length > 0 ? (
-          <div className="flex flex-wrap gap-2" role="group" aria-label={locale === 'kn' ? 'ಸೂಚನೆ ಫಿಲ್ಟರ್' : 'Notification filter'}>
+          <div
+            className="flex flex-wrap gap-2"
+            role="group"
+            aria-label={locale === 'kn' ? 'ಸೂಚನೆ ಫಿಲ್ಟರ್' : 'Notification filter'}
+          >
             <Button
               type="button"
               size="md"

@@ -1,19 +1,19 @@
 {
-    "$schema": "https://opencode.ai/config.json",
-    "provider": {
-        "freellmapi": {
-            "npm": "@ai-sdk/openai-compatible",
-            "name": "FreeLLMAPI",
-            "options": {
-                "baseURL": "http://127.0.0.1:31415/v1",
-                "apiKey": "freellmapi-45b9c2159e8c7a5d5bf0503e38a705f229646b1af48143cc"
-            },
-            "models": {
-                "auto:smart": {
-                    "name": "FreeLLMAPI Auto"
-                }
-            }
+  "$schema": "https://opencode.ai/config.json",
+  "provider": {
+    "freellmapi": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "FreeLLMAPI",
+      "options": {
+        "baseURL": "http://127.0.0.1:31415/v1",
+        "apiKey": "freellmapi-45b9c2159e8c7a5d5bf0503e38a705f229646b1af48143cc"
+      },
+      "models": {
+        "auto:smart": {
+          "name": "FreeLLMAPI Auto"
         }
-    },
-    "model": "freellmapi/auto:smart"
+      }
+    }
+  },
+  "model": "freellmapi/auto:smart"
 }

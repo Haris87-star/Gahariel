@@ -80,21 +80,24 @@ export default function FounderVisionPage() {
       code: '01',
       enTitle: 'Integer Paise Ledger',
       knTitle: 'ನಿಖರ ಪೈಸೆ ಲೆಕ್ಕ',
-      enBody: 'Zero floating-point approximations; estimates and posted cashflow stay strictly separated.',
+      enBody:
+        'Zero floating-point approximations; estimates and posted cashflow stay strictly separated.',
       knBody: 'ಅಂದಾಜು ಮತ್ತು ನಿಜವಾದ ಖರ್ಚುಗಳನ್ನು ಪೈಸೆ ನಿಖರತೆಯಲ್ಲಿ ಪ್ರತ್ಯೇಕವಾಗಿ ಇರಿಸಲಾಗುತ್ತದೆ.',
     },
     {
       code: '02',
       enTitle: 'Kannada-First VoiceOS',
       knTitle: 'ಕನ್ನಡ-ಮೊದಲ ವಾಯ್ಸ್‌ಓಎಸ್',
-      enBody: 'Designed around field contractors and workers so literacy is never a barrier to control.',
+      enBody:
+        'Designed around field contractors and workers so literacy is never a barrier to control.',
       knBody: 'ಕ್ಷೇತ್ರ ಗುತ್ತಿಗೆದಾರರು ಮತ್ತು ಕಾರ್ಮಿಕರಿಗೆ ಓದು-ಬರಹದ ಅಡೆತಡೆಯಿಲ್ಲದೆ ಬಳಸಲು ವಿನ್ಯಾಸಗೊಳಿಸಲಾಗಿದೆ.',
     },
     {
       code: '03',
       enTitle: 'Append-Only ScopeLock',
       knTitle: 'ಬದಲಾಯಿಸಲಾಗದ ಸ್ಕೋಪ್‌ಲಾಕ್',
-      enBody: 'Every contract version and scope change requires explicit mutual approval and audit history.',
+      enBody:
+        'Every contract version and scope change requires explicit mutual approval and audit history.',
       knBody: 'ಪ್ರತಿ ಒಪ್ಪಂದ ಮತ್ತು ಕೆಲಸ ಬದಲಾವಣೆಗೆ ಪರಸ್ಪರ ಅನುಮೋದನೆ ಮತ್ತು ಶಾಶ್ವತ ದಾಖಲೆ ಕಡ್ಡಾಯ.',
     },
   ];
@@ -172,7 +175,10 @@ export default function FounderVisionPage() {
                       </div>
                     )}
                     <div className="flex items-center gap-2 text-sm text-[#d4d2cc]">
-                      <GraduationCap className="h-4 w-4 shrink-0 text-[#C6A477]" aria-hidden="true" />
+                      <GraduationCap
+                        className="h-4 w-4 shrink-0 text-[#C6A477]"
+                        aria-hidden="true"
+                      />
                       <span>{locale === 'kn' ? data.educationKn : data.educationEn}</span>
                     </div>
                   </div>

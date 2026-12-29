@@ -34,6 +34,7 @@ Authentication establishes **who** the user is. Authorization determines **what*
 Zero email, SMS, or WhatsApp delivery bindings or API keys are currently configured in `apps/api/wrangler.toml` or Wrangler secrets.
 
 Lowest-cost secure path when authorized by the founder:
+
 1. **Option A (lowest cost, ₹0 to start):** Resend free tier (`3,000` emails/month, `100`/day) via HTTPS `fetch` with Wrangler secrets `RESEND_API_KEY`, `OTP_PEPPER_SECRET`, and a verified sender domain.
 2. **Option B (Cloudflare-native):** Cloudflare Email Service (`send_email` binding) once a custom domain is attached to the account.
 
@@ -41,24 +42,24 @@ Never invent credentials, simulate email delivery, or log/return OTP codes in HT
 
 ## 4. Terminology Policy (User-Facing Language)
 
-| Internal / Technical Term | Approved User-Facing Copy (EN) | Approved User-Facing Copy (KN) |
-| --- | --- | --- |
-| `Passwordless WebAuthn` | `Sign in with Passkey` | `ಪಾಸ್‌ಕೀ ಮೂಲಕ ಲಾಗಿನ್ ಮಾಡಿ` |
-| `128-bit recovery code` | `Account recovery code` (only on `/recover`) | `ಖಾತೆ ಮರುಪಡೆಯುವಿಕೆ ಕೋಡ್` |
-| `CSRF token invalid` | `Your session needs to be refreshed.` | `ನಿಮ್ಮ ಸೆಷನ್ ಅನ್ನು ನವೀಕರಿಸಬೇಕಾಗಿದೆ.` |
-| `Offline Sync Queue` | `Pending updates` | `ಬಾಕಿ ಇರುವ ನವೀಕರಣಗಳು` |
-| `Android Credential Manager` | `device passkey` | `ಫೋನ್ ಪಾಸ್‌ಕೀ` |
-| `WebAuthn verification failed` | `We couldn't verify your sign-in.` | `ನಿಮ್ಮ ಲಾಗಿನ್ ಪರಿಶೀಲಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.` |
+| Internal / Technical Term      | Approved User-Facing Copy (EN)               | Approved User-Facing Copy (KN)  |
+| ------------------------------ | -------------------------------------------- | ------------------------------- |
+| `Passwordless WebAuthn`        | `Sign in with Passkey`                       | `ಪಾಸ್‌ಕೀ ಮೂಲಕ ಲಾಗಿನ್ ಮಾಡಿ`          |
+| `128-bit recovery code`        | `Account recovery code` (only on `/recover`) | `ಖಾತೆ ಮರುಪಡೆಯುವಿಕೆ ಕೋಡ್`             |
+| `CSRF token invalid`           | `Your session needs to be refreshed.`        | `ನಿಮ್ಮ ಸೆಷನ್ ಅನ್ನು ನವೀಕರಿಸಬೇಕಾಗಿದೆ.`    |
+| `Offline Sync Queue`           | `Pending updates`                            | `ಬಾಕಿ ಇರುವ ನವೀಕರಣಗಳು`            |
+| `Android Credential Manager`   | `device passkey`                             | `ಫೋನ್ ಪಾಸ್‌ಕೀ`                    |
+| `WebAuthn verification failed` | `We couldn't verify your sign-in.`           | `ನಿಮ್ಮ ಲಾಗಿನ್ ಪರಿಶೀಲಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.` |
 
 ## 5. Evidence-Based Status Matrix
 
-| Capability | Status | Evidence / Blocker |
-| --- | --- | --- |
-| Backend identity, RBAC & tenant isolation | `IMPLEMENTED` / `AUTOMATED-TESTED` / `SECURITY-VERIFIED` | `d1-auth-rbac.test.ts` + `webauthn-error-mapping.test.ts` pass |
-| Derived `csrfToken` on session creation/rotation | `IMPLEMENTED` / `AUTOMATED-TESTED` | Returned by all 5 auth endpoints + `POST /auth/otp/verify` |
-| Server-authoritative `authChannels` on `/auth/me` | `IMPLEMENTED` / `AUTOMATED-TESTED` | Zod `authChannelsSchema` + `auth.ts` + Web + Flutter |
-| Passkey auth (Web + Native Android) | `IMPLEMENTED` / `AUTOMATED-TESTED` | Physical native passkey `BLOCKED` on plain-HTTP LAN |
-| Email OTP (UI + backend + security) | `IMPLEMENTED` / `BLOCKED` (delivery) | Shows honest unavailable state until `RESEND_API_KEY` / Email binding authorized |
-| SMS & WhatsApp OTP | `IMPLEMENTED` (extensible, hidden) | Hidden from ordinary users until providers configured & verified |
-| Terminology cleanup (EN/KN) | `IMPLEMENTED` / `AUTOMATED-TESTED` | Zero `128-bit` / `WebAuthn` / `Offline Sync Queue` strings in ordinary user UI |
-| Physical-device visual & login acceptance | `BLOCKED` | Vivo V2348 screen locked + awaiting approval of updated APK SHA-256 |
+| Capability                                        | Status                                                   | Evidence / Blocker                                                               |
+| ------------------------------------------------- | -------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| Backend identity, RBAC & tenant isolation         | `IMPLEMENTED` / `AUTOMATED-TESTED` / `SECURITY-VERIFIED` | `d1-auth-rbac.test.ts` + `webauthn-error-mapping.test.ts` pass                   |
+| Derived `csrfToken` on session creation/rotation  | `IMPLEMENTED` / `AUTOMATED-TESTED`                       | Returned by all 5 auth endpoints + `POST /auth/otp/verify`                       |
+| Server-authoritative `authChannels` on `/auth/me` | `IMPLEMENTED` / `AUTOMATED-TESTED`                       | Zod `authChannelsSchema` + `auth.ts` + Web + Flutter                             |
+| Passkey auth (Web + Native Android)               | `IMPLEMENTED` / `AUTOMATED-TESTED`                       | Physical native passkey `BLOCKED` on plain-HTTP LAN                              |
+| Email OTP (UI + backend + security)               | `IMPLEMENTED` / `BLOCKED` (delivery)                     | Shows honest unavailable state until `RESEND_API_KEY` / Email binding authorized |
+| SMS & WhatsApp OTP                                | `IMPLEMENTED` (extensible, hidden)                       | Hidden from ordinary users until providers configured & verified                 |
+| Terminology cleanup (EN/KN)                       | `IMPLEMENTED` / `AUTOMATED-TESTED`                       | Zero `128-bit` / `WebAuthn` / `Offline Sync Queue` strings in ordinary user UI   |
+| Physical-device visual & login acceptance         | `BLOCKED`                                                | Vivo V2348 screen locked + awaiting approval of updated APK SHA-256              |

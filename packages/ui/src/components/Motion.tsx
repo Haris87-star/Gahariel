@@ -52,10 +52,7 @@ export function ArchitecturalHairline({ className = '', delay = 0 }: Architectur
 
   if (prefersReduced || typeof IntersectionObserver === 'undefined') {
     return (
-      <div
-        aria-hidden="true"
-        className={`h-px w-full bg-[rgba(198,164,119,0.32)] ${className}`}
-      />
+      <div aria-hidden="true" className={`h-px w-full bg-[rgba(198,164,119,0.32)] ${className}`} />
     );
   }
 

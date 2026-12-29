@@ -79,9 +79,7 @@ export default function RegisterPage() {
     }
 
     if (!email.includes('@')) {
-      setErrorMessage(
-        isKn ? 'ಮಾನ್ಯ ಇಮೇಲ್ ವಿಳಾಸವನ್ನು ನಮೂದಿಸಿ.' : 'Enter a valid email address.',
-      );
+      setErrorMessage(isKn ? 'ಮಾನ್ಯ ಇಮೇಲ್ ವಿಳಾಸವನ್ನು ನಮೂದಿಸಿ.' : 'Enter a valid email address.');
       return;
     }
 

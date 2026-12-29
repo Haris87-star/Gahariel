@@ -508,496 +508,496 @@ export function SaturdayAccountsPage() {
           }
         />
 
-      {/* Three Prominent Simplicity-First Saturday Actions */}
-      <section className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <a
-          href="#record-accounts"
-          className="flex min-h-[56px] items-center justify-center gap-2 rounded-lg border border-[#C6A477] bg-[#C6A477] px-4 py-3 text-center text-sm font-bold text-[#101113]"
-        >
-          <Plus className="h-5 w-5" />
-          {isKn ? 'ಈ ವಾರದ ಲೆಕ್ಕ ದಾಖಲಿಸಿ' : "Record this week's accounts"}
-        </a>
-        <Button size="accessible" variant="secondary" onClick={handleListenSummary}>
-          <Volume2 className="mr-2 h-5 w-5" />
-          {isKn ? 'ಈ ವಾರದ ಲೆಕ್ಕ ಕೇಳಿ' : "Listen to this week's accounts"}
-        </Button>
-        <Button
-          size="accessible"
-          variant="secondary"
-          disabled={busy}
-          onClick={() => void handleSaveReview()}
-        >
-          <Calendar className="mr-2 h-5 w-5" />
-          {isKn ? 'ಹಿಂದಿನ / ವಾರದ ವಿಮರ್ಶೆ ಉಳಿಸಿ' : 'Save weekly review'}
-        </Button>
-      </section>
+        {/* Three Prominent Simplicity-First Saturday Actions */}
+        <section className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <a
+            href="#record-accounts"
+            className="flex min-h-[56px] items-center justify-center gap-2 rounded-lg border border-[#C6A477] bg-[#C6A477] px-4 py-3 text-center text-sm font-bold text-[#101113]"
+          >
+            <Plus className="h-5 w-5" />
+            {isKn ? 'ಈ ವಾರದ ಲೆಕ್ಕ ದಾಖಲಿಸಿ' : "Record this week's accounts"}
+          </a>
+          <Button size="accessible" variant="secondary" onClick={handleListenSummary}>
+            <Volume2 className="mr-2 h-5 w-5" />
+            {isKn ? 'ಈ ವಾರದ ಲೆಕ್ಕ ಕೇಳಿ' : "Listen to this week's accounts"}
+          </Button>
+          <Button
+            size="accessible"
+            variant="secondary"
+            disabled={busy}
+            onClick={() => void handleSaveReview()}
+          >
+            <Calendar className="mr-2 h-5 w-5" />
+            {isKn ? 'ಹಿಂದಿನ / ವಾರದ ವಿಮರ್ಶೆ ಉಳಿಸಿ' : 'Save weekly review'}
+          </Button>
+        </section>
 
-      {errorMsg && (
-        <div
-          role="alert"
-          className="rounded-lg border border-red-400 bg-[#242528] p-3 text-sm text-red-200"
-        >
-          {errorMsg}
-        </div>
-      )}
-      {statusMsg && (
-        <div
-          role="status"
-          className="rounded-lg border border-[#C6A477] bg-[#242528] p-3 text-sm text-[#F1EDE6]"
-        >
-          {statusMsg}
-        </div>
-      )}
-
-      {/* Period Filter + Consolidated Statement */}
-      <section className="space-y-4 rounded-xl border border-[#34363B] bg-[#242528] p-5">
-        <div className="flex flex-wrap items-end gap-3">
-          <div>
-            <label htmlFor="sat-start" className="block text-xs text-[#929395]">
-              {isKn ? 'ಆರಂಭ ದಿನಾಂಕ' : 'Period Start'}
-            </label>
-            <input
-              id="sat-start"
-              type="date"
-              value={startDate}
-              onChange={(e) => setStartDate(e.target.value)}
-              className="mt-1 min-h-[48px] rounded-md border border-[#44474E] bg-[#101113] px-3 text-sm text-[#F1EDE6]"
-            />
-          </div>
-          <div>
-            <label htmlFor="sat-end" className="block text-xs text-[#929395]">
-              {isKn ? 'ಅಂತಿಮ ದಿನಾಂಕ' : 'Period End'}
-            </label>
-            <input
-              id="sat-end"
-              type="date"
-              value={endDate}
-              onChange={(e) => setEndDate(e.target.value)}
-              className="mt-1 min-h-[48px] rounded-md border border-[#44474E] bg-[#101113] px-3 text-sm text-[#F1EDE6]"
-            />
-          </div>
-        </div>
-
-        {summary && (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="rounded-lg border border-[#34363B] bg-[#101113] p-3">
-              <p className="text-xs text-[#929395]">
-                {isKn ? 'ಗ್ರಾಹಕರಿಂದ ಬಂದ ಹಣ' : 'Customer Receipts'}
-              </p>
-              <p className="mt-1 text-lg font-bold text-[#F1EDE6]">
-                <MoneyAmount paise={summary.statement.customerInflowPaise} />
-              </p>
-            </div>
-            <div className="rounded-lg border border-[#34363B] bg-[#101113] p-3">
-              <p className="text-xs text-[#929395]">
-                {isKn ? 'ಒಟ್ಟು ವೆಚ್ಚ (Incurred)' : 'Incurred Cost'}
-              </p>
-              <p className="mt-1 text-lg font-bold text-[#F1EDE6]">
-                <MoneyAmount paise={summary.statement.totalIncurredConstructionCostPaise} />
-              </p>
-            </div>
-            <div className="rounded-lg border border-[#34363B] bg-[#101113] p-3">
-              <p className="text-xs text-[#929395]">{isKn ? 'ನಗದು ಪಾವತಿ' : 'Cash Paid Out'}</p>
-              <p className="mt-1 text-lg font-bold text-[#F1EDE6]">
-                <MoneyAmount paise={summary.statement.totalConstructionCashOutflowPaise} />
-              </p>
-            </div>
-            <div className="rounded-lg border border-[#C6A477] bg-[#101113] p-3">
-              <p className="text-xs text-[#929395]">
-                {isKn ? 'ಬಾಕಿ ಪಾವತಿಗಳು' : 'Outstanding Payables'}
-              </p>
-              <p className="mt-1 text-lg font-bold text-[#F1EDE6]">
-                <MoneyAmount paise={summary.statement.totalPayablesPaise} />
-              </p>
-            </div>
+        {errorMsg && (
+          <div
+            role="alert"
+            className="rounded-lg border border-red-400 bg-[#242528] p-3 text-sm text-red-200"
+          >
+            {errorMsg}
           </div>
         )}
-      </section>
-
-      {/* Supplier Credit & Payables Ledger */}
-      <section
-        id="record-accounts"
-        className="space-y-4 rounded-xl border border-[#34363B] bg-[#242528] p-5"
-      >
-        <div className="flex items-center gap-2">
-          <Wallet className="h-5 w-5 text-[#C6A477]" />
-          <h2 className="text-lg font-bold text-[#F1EDE6]">
-            {isKn ? 'ಸಪ್ಲೈಯರ್ ಕ್ರೆಡಿಟ್ ಮತ್ತು ಬಾಕಿ ಲೆಕ್ಕ' : 'Supplier Credit & Payables'}
-          </h2>
-        </div>
-
-        {/* Add Supplier */}
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <input
-            type="text"
-            value={newSupplierName}
-            onChange={(e) => setNewSupplierName(e.target.value)}
-            placeholder={isKn ? 'ಹೊಸ ಸಪ್ಲೈಯರ್ ಹೆಸರು' : 'New supplier name'}
-            className="min-h-[48px] flex-1 rounded-md border border-[#44474E] bg-[#101113] px-3 text-sm text-[#F1EDE6]"
-          />
-          <Button
-            size="accessible"
-            disabled={busy || !newSupplierName.trim()}
-            onClick={() => void handleCreateSupplier()}
+        {statusMsg && (
+          <div
+            role="status"
+            className="rounded-lg border border-[#C6A477] bg-[#242528] p-3 text-sm text-[#F1EDE6]"
           >
-            {isKn ? 'ಸಪ್ಲೈಯರ್ ಸೇರಿಸಿ' : 'Add Supplier'}
-          </Button>
-        </div>
+            {statusMsg}
+          </div>
+        )}
 
-        {/* Purchase Materials (MaterialPulse Bill Intelligence) */}
-        <div className="grid grid-cols-1 gap-2 rounded-lg border border-[#34363B] bg-[#101113] p-4 sm:grid-cols-2">
-          <h3 className="sm:col-span-2 text-sm font-bold text-[#F1EDE6]">
-            {isKn
-              ? 'ಸಾಮಗ್ರಿ ಬಿಲ್ ಬುದ್ಧಿವಂತಿಕೆ (ಧ್ವನಿ / ಕೈಯಾರೆ / ನಗದು / ಸಾಲ)'
-              : 'MaterialPulse Bill Intelligence (Voice / Manual / Cash or Credit)'}
-          </h3>
-          <select
-            aria-label={isKn ? 'ದಾಖಲು ವಿಧಾನ' : 'Recording Pathway'}
-            value={purchasePathway}
-            onChange={(e) => {
-              setPurchasePathway(e.target.value as typeof purchasePathway);
-              setErrorMsg(null);
-            }}
-            className="min-h-[48px] rounded-md border border-[#44474E] bg-[#242528] px-3 text-sm text-[#F1EDE6]"
-          >
-            <option value="manual">{isKn ? 'ಕೈಯಾರೆ ನಮೂದು' : 'Manual Entry'}</option>
-            <option value="contractor_voice">
-              {isKn ? 'ಗುತ್ತಿಗೆದಾರರ ಧ್ವನಿ ನಮೂದು' : 'Contractor Voice Entry'}
-            </option>
-            <option value="shopkeeper_assisted_voice">
-              {isKn
-                ? 'ಅಂಗಡಿಯವರ ಸಹಾಯದ ಧ್ವನಿ (ಖಾತೆ ಅಗತ್ಯವಿಲ್ಲ)'
-                : 'Shopkeeper-Assisted Voice (No Account Needed)'}
-            </option>
-            <option value="future_bill_scan">
-              {isKn ? 'ಬಿಲ್ ಫೋಟೋ OCR (ತಾತ್ಕಾಲಿಕವಾಗಿ ನಿಷ್ಕ್ರಿಯ)' : 'Bill Photo OCR (Deferred)'}
-            </option>
-          </select>
-          <input
-            type="text"
-            value={purchaseBillNo}
-            onChange={(e) => setPurchaseBillNo(e.target.value)}
-            placeholder={isKn ? 'ಬಿಲ್ ಸಂಖ್ಯೆ (ಐಚ್ಛಿಕ)' : 'Bill Number (optional)'}
-            className="min-h-[48px] rounded-md border border-[#44474E] bg-[#242528] px-3 text-sm text-[#F1EDE6]"
-          />
-          {purchasePathway === 'shopkeeper_assisted_voice' && (
-            <label className="sm:col-span-2 flex items-center gap-2 rounded-md border border-[#C6A477]/50 bg-[#242528] p-2.5 text-xs text-[#F1EDE6]">
+        {/* Period Filter + Consolidated Statement */}
+        <section className="space-y-4 rounded-xl border border-[#34363B] bg-[#242528] p-5">
+          <div className="flex flex-wrap items-end gap-3">
+            <div>
+              <label htmlFor="sat-start" className="block text-xs text-[#929395]">
+                {isKn ? 'ಆರಂಭ ದಿನಾಂಕ' : 'Period Start'}
+              </label>
               <input
-                type="checkbox"
-                checked={shopkeeperConsent}
-                onChange={(e) => setShopkeeperConsent(e.target.checked)}
-                className="h-5 w-5"
+                id="sat-start"
+                type="date"
+                value={startDate}
+                onChange={(e) => setStartDate(e.target.value)}
+                className="mt-1 min-h-[48px] rounded-md border border-[#44474E] bg-[#101113] px-3 text-sm text-[#F1EDE6]"
               />
-              <span>
-                {isKn
-                  ? 'ಅಂಗಡಿಯವರಿಗೆ ಗಹಾರಿಯೆಲ್ ಖಾತೆ ಅಗತ್ಯವಿಲ್ಲ; ಮೌಖಿಕ ಸಮ್ಮತಿ ಪಡೆಯಲಾಗಿದೆ.'
-                  : 'Shopkeeper verbal consent recorded (no Gahariel account or app required).'}
-              </span>
-            </label>
+            </div>
+            <div>
+              <label htmlFor="sat-end" className="block text-xs text-[#929395]">
+                {isKn ? 'ಅಂತಿಮ ದಿನಾಂಕ' : 'Period End'}
+              </label>
+              <input
+                id="sat-end"
+                type="date"
+                value={endDate}
+                onChange={(e) => setEndDate(e.target.value)}
+                className="mt-1 min-h-[48px] rounded-md border border-[#44474E] bg-[#101113] px-3 text-sm text-[#F1EDE6]"
+              />
+            </div>
+          </div>
+
+          {summary && (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="rounded-lg border border-[#34363B] bg-[#101113] p-3">
+                <p className="text-xs text-[#929395]">
+                  {isKn ? 'ಗ್ರಾಹಕರಿಂದ ಬಂದ ಹಣ' : 'Customer Receipts'}
+                </p>
+                <p className="mt-1 text-lg font-bold text-[#F1EDE6]">
+                  <MoneyAmount paise={summary.statement.customerInflowPaise} />
+                </p>
+              </div>
+              <div className="rounded-lg border border-[#34363B] bg-[#101113] p-3">
+                <p className="text-xs text-[#929395]">
+                  {isKn ? 'ಒಟ್ಟು ವೆಚ್ಚ (Incurred)' : 'Incurred Cost'}
+                </p>
+                <p className="mt-1 text-lg font-bold text-[#F1EDE6]">
+                  <MoneyAmount paise={summary.statement.totalIncurredConstructionCostPaise} />
+                </p>
+              </div>
+              <div className="rounded-lg border border-[#34363B] bg-[#101113] p-3">
+                <p className="text-xs text-[#929395]">{isKn ? 'ನಗದು ಪಾವತಿ' : 'Cash Paid Out'}</p>
+                <p className="mt-1 text-lg font-bold text-[#F1EDE6]">
+                  <MoneyAmount paise={summary.statement.totalConstructionCashOutflowPaise} />
+                </p>
+              </div>
+              <div className="rounded-lg border border-[#C6A477] bg-[#101113] p-3">
+                <p className="text-xs text-[#929395]">
+                  {isKn ? 'ಬಾಕಿ ಪಾವತಿಗಳು' : 'Outstanding Payables'}
+                </p>
+                <p className="mt-1 text-lg font-bold text-[#F1EDE6]">
+                  <MoneyAmount paise={summary.statement.totalPayablesPaise} />
+                </p>
+              </div>
+            </div>
           )}
-          <select
-            aria-label={isKn ? 'ಪ್ರಾಜೆಕ್ಟ್' : 'Project'}
-            value={purchaseProjectId}
-            onChange={(e) => setPurchaseProjectId(e.target.value)}
-            className="min-h-[48px] rounded-md border border-[#44474E] bg-[#242528] px-3 text-sm text-[#F1EDE6]"
-          >
-            {projects.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.code} · {p.name}
-              </option>
-            ))}
-          </select>
-          <select
-            aria-label={isKn ? 'ಸಪ್ಲೈಯರ್' : 'Supplier'}
-            value={purchaseSupplierId}
-            onChange={(e) => setPurchaseSupplierId(e.target.value)}
-            className="min-h-[48px] rounded-md border border-[#44474E] bg-[#242528] px-3 text-sm text-[#F1EDE6]"
-          >
-            {suppliers.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.displayName}
-              </option>
-            ))}
-          </select>
-          <input
-            type="text"
-            value={purchaseTotalRupees}
-            onChange={(e) => setPurchaseTotalRupees(e.target.value)}
-            placeholder={isKn ? 'ಒಟ್ಟು ಮೊತ್ತ (₹)' : 'Total amount (₹)'}
-            className="min-h-[48px] rounded-md border border-[#44474E] bg-[#242528] px-3 text-sm text-[#F1EDE6]"
-          />
-          <input
-            type="text"
-            value={purchasePaidRupees}
-            onChange={(e) => setPurchasePaidRupees(e.target.value)}
-            placeholder={isKn ? 'ಈಗ ಪಾವತಿಸಿದ ಮೊತ್ತ (₹)' : 'Paid now (₹, 0 for credit)'}
-            className="min-h-[48px] rounded-md border border-[#44474E] bg-[#242528] px-3 text-sm text-[#F1EDE6]"
-          />
-          <input
-            type="text"
-            value={purchaseDesc}
-            onChange={(e) => setPurchaseDesc(e.target.value)}
-            placeholder={isKn ? 'ವಿವರ (ಉದಾ: 70 ಚೀಲ ಸಿಮೆಂಟ್)' : 'Description (e.g., 70 bags cement)'}
-            className="sm:col-span-2 min-h-[48px] rounded-md border border-[#44474E] bg-[#242528] px-3 text-sm text-[#F1EDE6]"
-          />
-          <label className="sm:col-span-2 flex items-center gap-2 text-xs text-[#F1EDE6]">
-            <input
-              type="checkbox"
-              checked={purchaseTotalOnly}
-              onChange={(e) => setPurchaseTotalOnly(e.target.checked)}
-              className="h-4 w-4"
-            />
-            <span>
-              {isKn
-                ? 'ಒಟ್ಟು ಮೊತ್ತ ಮಾತ್ರ (ವಿವರವಾದ ಸಾಲು-ಐಟಂಗಳು ಲಭ್ಯವಿಲ್ಲದಿದ್ದಾಗ)'
-                : 'Total-only purchase record (when line-item breakdown is unavailable)'}
-            </span>
-          </label>
-          <div className="sm:col-span-2 flex flex-wrap gap-2">
+        </section>
+
+        {/* Supplier Credit & Payables Ledger */}
+        <section
+          id="record-accounts"
+          className="space-y-4 rounded-xl border border-[#34363B] bg-[#242528] p-5"
+        >
+          <div className="flex items-center gap-2">
+            <Wallet className="h-5 w-5 text-[#C6A477]" />
+            <h2 className="text-lg font-bold text-[#F1EDE6]">
+              {isKn ? 'ಸಪ್ಲೈಯರ್ ಕ್ರೆಡಿಟ್ ಮತ್ತು ಬಾಕಿ ಲೆಕ್ಕ' : 'Supplier Credit & Payables'}
+            </h2>
+          </div>
+
+          {/* Add Supplier */}
+          <div className="flex flex-col gap-2 sm:flex-row">
             <input
               type="text"
-              value={purchaseMaterialName}
-              onChange={(e) => setPurchaseMaterialName(e.target.value)}
-              placeholder={isKn ? 'ದರ ಹೋಲಿಕೆಗೆ ಸಾಮಗ್ರಿ (ಉದಾ: OPC Cement)' : 'Material for price check'}
-              className="min-h-[44px] flex-1 rounded-md border border-[#44474E] bg-[#242528] px-3 text-xs text-[#F1EDE6]"
+              value={newSupplierName}
+              onChange={(e) => setNewSupplierName(e.target.value)}
+              placeholder={isKn ? 'ಹೊಸ ಸಪ್ಲೈಯರ್ ಹೆಸರು' : 'New supplier name'}
+              className="min-h-[48px] flex-1 rounded-md border border-[#44474E] bg-[#101113] px-3 text-sm text-[#F1EDE6]"
             />
-            <input
-              type="text"
-              value={purchaseMaterialUnit}
-              onChange={(e) => setPurchaseMaterialUnit(e.target.value)}
-              placeholder="Unit (bags/kg)"
-              className="min-h-[44px] w-28 rounded-md border border-[#44474E] bg-[#242528] px-3 text-xs text-[#F1EDE6]"
-            />
-            <Button size="md" variant="secondary" onClick={() => void handleCheckPriceHistory()}>
-              {isKn ? 'ಹಿಂದಿನ ದರ ನೋಡಿ' : 'Check Past Price'}
+            <Button
+              size="accessible"
+              disabled={busy || !newSupplierName.trim()}
+              onClick={() => void handleCreateSupplier()}
+            >
+              {isKn ? 'ಸಪ್ಲೈಯರ್ ಸೇರಿಸಿ' : 'Add Supplier'}
             </Button>
           </div>
-          {priceHistoryHint && (
-            <p className="sm:col-span-2 text-xs text-[#C6A477]">{priceHistoryHint}</p>
-          )}
-          {duplicateWarning && (
-            <div className="sm:col-span-2 rounded-md border border-amber-500/70 bg-amber-950/30 p-3 text-xs text-amber-200">
-              <p>{duplicateWarning}</p>
-              <Button
-                size="md"
-                className="mt-2"
-                disabled={busy}
-                onClick={() => void handleRecordPurchase(true)}
-              >
-                {isKn ? 'ಹೌದು, ಪ್ರತ್ಯೇಕ ಬಿಲ್ ಉಳಿಸಿ' : 'Acknowledge Possible Duplicate & Save'}
-              </Button>
-            </div>
-          )}
-          <Button
-            size="accessible"
-            disabled={busy}
-            onClick={() => void handleRecordPurchase(false)}
-            className="sm:col-span-2"
-          >
-            <Check className="mr-2 h-4 w-4" />
-            {isKn ? 'ಖರೀದಿ ಉಳಿಸಿ' : 'Save Material Purchase'}
-          </Button>
-        </div>
 
-        {/* Pay Supplier */}
-        <div className="grid grid-cols-1 gap-2 rounded-lg border border-[#34363B] bg-[#101113] p-4 sm:grid-cols-3">
-          <select
-            aria-label={isKn ? 'ಪಾವತಿಸುವ ಸಪ್ಲೈಯರ್' : 'Supplier to Pay'}
-            value={paySupplierId}
-            onChange={(e) => setPaySupplierId(e.target.value)}
-            className="min-h-[48px] rounded-md border border-[#44474E] bg-[#242528] px-3 text-sm text-[#F1EDE6]"
-          >
-            {suppliers.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.displayName}
-              </option>
-            ))}
-          </select>
-          <input
-            type="text"
-            value={payRupees}
-            onChange={(e) => setPayRupees(e.target.value)}
-            placeholder={isKn ? 'ಪಾವತಿ ಮೊತ್ತ (₹)' : 'Payment amount (₹)'}
-            className="min-h-[48px] rounded-md border border-[#44474E] bg-[#242528] px-3 text-sm text-[#F1EDE6]"
-          />
-          <Button
-            size="accessible"
-            disabled={busy || !payRupees}
-            onClick={() => void handlePaySupplier()}
-          >
-            {isKn ? 'ಸಪ್ಲೈಯರ್‌ಗೆ ಪಾವತಿಸಿ' : 'Pay Supplier'}
-          </Button>
-        </div>
-
-        {/* Per-Supplier Balances */}
-        <div className="space-y-2">
-          {suppliers.map((s) => (
-            <div
-              key={s.id}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#34363B] bg-[#101113] p-3"
-            >
-              <div>
-                <p className="font-bold text-[#F1EDE6]">{s.displayName}</p>
-                <p className="text-xs text-[#929395]">
-                  {isKn ? 'ಖರ್ಚು:' : 'Incurred:'}{' '}
-                  <MoneyAmount paise={s.summary.incurredMaterialCostPaise} /> ·{' '}
-                  {isKn ? 'ಪಾವತಿ:' : 'Paid:'} <MoneyAmount paise={s.summary.totalCashPaidPaise} />
-                </p>
-              </div>
-              <div className="text-right">
-                <p className="text-xs text-[#929395]">{isKn ? 'ಬಾಕಿ' : 'Payable'}</p>
-                <p className="text-base font-bold text-[#F1EDE6]">
-                  <MoneyAmount paise={s.summary.outstandingPayablePaise} />
-                </p>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        {/* Consolidated / Site-wise / Supplier-wise Purchase Archive & Balances */}
-        <div className="mt-6 space-y-3 border-t border-[#34363B] pt-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-base font-bold text-[#F1EDE6]">
-              {isKn ? 'ಖರೀದಿ ದಾಖಲೆಗಳು ಮತ್ತು ಬಾಕಿ ವಿವರ' : 'Purchase Archive & Running Balances'}
+          {/* Purchase Materials (MaterialPulse Bill Intelligence) */}
+          <div className="grid grid-cols-1 gap-2 rounded-lg border border-[#34363B] bg-[#101113] p-4 sm:grid-cols-2">
+            <h3 className="sm:col-span-2 text-sm font-bold text-[#F1EDE6]">
+              {isKn
+                ? 'ಸಾಮಗ್ರಿ ಬಿಲ್ ಬುದ್ಧಿವಂತಿಕೆ (ಧ್ವನಿ / ಕೈಯಾರೆ / ನಗದು / ಸಾಲ)'
+                : 'MaterialPulse Bill Intelligence (Voice / Manual / Cash or Credit)'}
             </h3>
-            <span className="text-xs text-[#929395]">
-              {isKn ? 'ಸ್ವಯಂ-ಸೆಟಲ್ ಇಲ್ಲ (ಪರಿಶೀಲನೆ ಮಾತ್ರ)' : 'Review Only (Auto-settle disabled)'}
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
             <select
-              aria-label={isKn ? 'ಅವಧಿ' : 'Report Period'}
-              value={reportPeriod}
-              onChange={(e) => setReportPeriod(e.target.value as typeof reportPeriod)}
-              className="min-h-[48px] rounded-lg border border-[#34363B] bg-[#101113] px-3 text-sm text-[#F1EDE6]"
+              aria-label={isKn ? 'ದಾಖಲು ವಿಧಾನ' : 'Recording Pathway'}
+              value={purchasePathway}
+              onChange={(e) => {
+                setPurchasePathway(e.target.value as typeof purchasePathway);
+                setErrorMsg(null);
+              }}
+              className="min-h-[48px] rounded-md border border-[#44474E] bg-[#242528] px-3 text-sm text-[#F1EDE6]"
             >
-              <option value="daily">{isKn ? 'ದೈನಂದಿನ' : 'Daily'}</option>
-              <option value="weekly">{isKn ? 'ಸಾಪ್ತಾಹಿಕ' : 'Weekly'}</option>
-              <option value="monthly">{isKn ? 'ಮಾಸಿಕ' : 'Monthly'}</option>
-              <option value="quarterly">{isKn ? 'ತ್ರೈಮಾಸಿಕ' : 'Quarterly'}</option>
-              <option value="yearly">{isKn ? 'ವಾರ್ಷಿಕ' : 'Yearly'}</option>
-              <option value="custom">{isKn ? 'ಕಸ್ಟಮ್ ದಿನಾಂಕ' : 'Custom Range'}</option>
+              <option value="manual">{isKn ? 'ಕೈಯಾರೆ ನಮೂದು' : 'Manual Entry'}</option>
+              <option value="contractor_voice">
+                {isKn ? 'ಗುತ್ತಿಗೆದಾರರ ಧ್ವನಿ ನಮೂದು' : 'Contractor Voice Entry'}
+              </option>
+              <option value="shopkeeper_assisted_voice">
+                {isKn
+                  ? 'ಅಂಗಡಿಯವರ ಸಹಾಯದ ಧ್ವನಿ (ಖಾತೆ ಅಗತ್ಯವಿಲ್ಲ)'
+                  : 'Shopkeeper-Assisted Voice (No Account Needed)'}
+              </option>
+              <option value="future_bill_scan">
+                {isKn ? 'ಬಿಲ್ ಫೋಟೋ OCR (ತಾತ್ಕಾಲಿಕವಾಗಿ ನಿಷ್ಕ್ರಿಯ)' : 'Bill Photo OCR (Deferred)'}
+              </option>
             </select>
+            <input
+              type="text"
+              value={purchaseBillNo}
+              onChange={(e) => setPurchaseBillNo(e.target.value)}
+              placeholder={isKn ? 'ಬಿಲ್ ಸಂಖ್ಯೆ (ಐಚ್ಛಿಕ)' : 'Bill Number (optional)'}
+              className="min-h-[48px] rounded-md border border-[#44474E] bg-[#242528] px-3 text-sm text-[#F1EDE6]"
+            />
+            {purchasePathway === 'shopkeeper_assisted_voice' && (
+              <label className="sm:col-span-2 flex items-center gap-2 rounded-md border border-[#C6A477]/50 bg-[#242528] p-2.5 text-xs text-[#F1EDE6]">
+                <input
+                  type="checkbox"
+                  checked={shopkeeperConsent}
+                  onChange={(e) => setShopkeeperConsent(e.target.checked)}
+                  className="h-5 w-5"
+                />
+                <span>
+                  {isKn
+                    ? 'ಅಂಗಡಿಯವರಿಗೆ ಗಹಾರಿಯೆಲ್ ಖಾತೆ ಅಗತ್ಯವಿಲ್ಲ; ಮೌಖಿಕ ಸಮ್ಮತಿ ಪಡೆಯಲಾಗಿದೆ.'
+                    : 'Shopkeeper verbal consent recorded (no Gahariel account or app required).'}
+                </span>
+              </label>
+            )}
             <select
-              aria-label={isKn ? 'ಸೈಟ್ ಫಿಲ್ಟರ್' : 'Filter by Site'}
-              value={filterSiteId}
-              onChange={(e) => setFilterSiteId(e.target.value)}
-              className="min-h-[48px] rounded-lg border border-[#34363B] bg-[#101113] px-3 text-sm text-[#F1EDE6]"
+              aria-label={isKn ? 'ಪ್ರಾಜೆಕ್ಟ್' : 'Project'}
+              value={purchaseProjectId}
+              onChange={(e) => setPurchaseProjectId(e.target.value)}
+              className="min-h-[48px] rounded-md border border-[#44474E] bg-[#242528] px-3 text-sm text-[#F1EDE6]"
             >
-              <option value="">{isKn ? 'ಎಲ್ಲಾ ಸೈಟ್‌ಗಳು' : 'All Sites (Consolidated)'}</option>
               {projects.map((p) => (
                 <option key={p.id} value={p.id}>
-                  {p.name}
+                  {p.code} · {p.name}
                 </option>
               ))}
             </select>
             <select
-              aria-label={isKn ? 'ಸಪ್ಲೈಯರ್ ಫಿಲ್ಟರ್' : 'Filter by Supplier'}
-              value={filterSupplierId}
-              onChange={(e) => setFilterSupplierId(e.target.value)}
-              className="min-h-[48px] rounded-lg border border-[#34363B] bg-[#101113] px-3 text-sm text-[#F1EDE6]"
+              aria-label={isKn ? 'ಸಪ್ಲೈಯರ್' : 'Supplier'}
+              value={purchaseSupplierId}
+              onChange={(e) => setPurchaseSupplierId(e.target.value)}
+              className="min-h-[48px] rounded-md border border-[#44474E] bg-[#242528] px-3 text-sm text-[#F1EDE6]"
             >
-              <option value="">{isKn ? 'ಎಲ್ಲಾ ಸಪ್ಲೈಯರ್‌ಗಳು' : 'All Suppliers'}</option>
               {suppliers.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.displayName}
                 </option>
               ))}
             </select>
-          </div>
-
-          {report && (
-            <>
-              <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
-                <div className="rounded-lg border border-[#34363B] bg-[#101113] p-2.5">
-                  <p className="text-[#929395]">{isKn ? 'ಆರಂಭಿಕ ಬಾಕಿ' : 'Opening Due'}</p>
-                  <p className="font-bold text-[#F1EDE6]">
-                    <MoneyAmount paise={report.balances.opening_supplier_due_paise} />
-                  </p>
-                </div>
-                <div className="rounded-lg border border-[#34363B] bg-[#101113] p-2.5">
-                  <p className="text-[#929395]">{isKn ? 'ಹೊಸ ಖರೀದಿ' : 'New Purchases'}</p>
-                  <p className="font-bold text-[#F1EDE6]">
-                    <MoneyAmount paise={report.balances.new_purchases_net_paise} />
-                  </p>
-                </div>
-                <div className="rounded-lg border border-[#34363B] bg-[#101113] p-2.5">
-                  <p className="text-[#929395]">{isKn ? 'ಪಾವತಿಗಳು' : 'Payments'}</p>
-                  <p className="font-bold text-emerald-300">
-                    <MoneyAmount paise={report.balances.payments_paise} />
-                  </p>
-                </div>
-                <div className="rounded-lg border border-[#34363B] bg-[#101113] p-2.5">
-                  <p className="text-[#929395]">{isKn ? 'ಅಂತಿಮ ಬಾಕಿ' : 'Closing Due'}</p>
-                  <p className="font-bold text-[#C6A477]">
-                    <MoneyAmount paise={report.balances.closing_supplier_due_paise} />
-                  </p>
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                {report.purchases.map((p) => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    onClick={() => setSelectedPurchase(p)}
-                    className="flex w-full items-center justify-between gap-2 rounded-lg border border-[#34363B] bg-[#101113] p-3 text-left hover:border-[#C6A477]"
-                  >
-                    <div>
-                      <p className="text-sm font-semibold text-[#F1EDE6]">
-                        {p.supplier_name} {p.bill_number ? `(#${p.bill_number})` : ''}
-                      </p>
-                      <p className="text-xs text-[#929395]">
-                        {p.purchase_date} · {p.description || p.recording_pathway}
-                      </p>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-sm font-bold text-[#F1EDE6]">
-                        <MoneyAmount paise={p.total_amount_paise} />
-                      </p>
-                      <p className="text-xs text-[#C6A477]">{isKn ? 'ವಿವರ ನೋಡಿ' : 'Open Bill'}</p>
-                    </div>
-                  </button>
-                ))}
-              </div>
-            </>
-          )}
-
-          {selectedPurchase && (
-            <div className="rounded-lg border border-[#C6A477]/70 bg-[#101113] p-4 text-xs text-[#F1EDE6]">
-              <div className="flex items-center justify-between">
-                <p className="font-bold text-[#C6A477]">
-                  {selectedPurchase.supplier_name} — {selectedPurchase.purchase_date}
-                </p>
-                <Button size="md" variant="secondary" onClick={() => setSelectedPurchase(null)}>
-                  {isKn ? 'ಮುಚ್ಚಿ' : 'Close'}
+            <input
+              type="text"
+              value={purchaseTotalRupees}
+              onChange={(e) => setPurchaseTotalRupees(e.target.value)}
+              placeholder={isKn ? 'ಒಟ್ಟು ಮೊತ್ತ (₹)' : 'Total amount (₹)'}
+              className="min-h-[48px] rounded-md border border-[#44474E] bg-[#242528] px-3 text-sm text-[#F1EDE6]"
+            />
+            <input
+              type="text"
+              value={purchasePaidRupees}
+              onChange={(e) => setPurchasePaidRupees(e.target.value)}
+              placeholder={isKn ? 'ಈಗ ಪಾವತಿಸಿದ ಮೊತ್ತ (₹)' : 'Paid now (₹, 0 for credit)'}
+              className="min-h-[48px] rounded-md border border-[#44474E] bg-[#242528] px-3 text-sm text-[#F1EDE6]"
+            />
+            <input
+              type="text"
+              value={purchaseDesc}
+              onChange={(e) => setPurchaseDesc(e.target.value)}
+              placeholder={isKn ? 'ವಿವರ (ಉದಾ: 70 ಚೀಲ ಸಿಮೆಂಟ್)' : 'Description (e.g., 70 bags cement)'}
+              className="sm:col-span-2 min-h-[48px] rounded-md border border-[#44474E] bg-[#242528] px-3 text-sm text-[#F1EDE6]"
+            />
+            <label className="sm:col-span-2 flex items-center gap-2 text-xs text-[#F1EDE6]">
+              <input
+                type="checkbox"
+                checked={purchaseTotalOnly}
+                onChange={(e) => setPurchaseTotalOnly(e.target.checked)}
+                className="h-4 w-4"
+              />
+              <span>
+                {isKn
+                  ? 'ಒಟ್ಟು ಮೊತ್ತ ಮಾತ್ರ (ವಿವರವಾದ ಸಾಲು-ಐಟಂಗಳು ಲಭ್ಯವಿಲ್ಲದಿದ್ದಾಗ)'
+                  : 'Total-only purchase record (when line-item breakdown is unavailable)'}
+              </span>
+            </label>
+            <div className="sm:col-span-2 flex flex-wrap gap-2">
+              <input
+                type="text"
+                value={purchaseMaterialName}
+                onChange={(e) => setPurchaseMaterialName(e.target.value)}
+                placeholder={isKn ? 'ದರ ಹೋಲಿಕೆಗೆ ಸಾಮಗ್ರಿ (ಉದಾ: OPC Cement)' : 'Material for price check'}
+                className="min-h-[44px] flex-1 rounded-md border border-[#44474E] bg-[#242528] px-3 text-xs text-[#F1EDE6]"
+              />
+              <input
+                type="text"
+                value={purchaseMaterialUnit}
+                onChange={(e) => setPurchaseMaterialUnit(e.target.value)}
+                placeholder="Unit (bags/kg)"
+                className="min-h-[44px] w-28 rounded-md border border-[#44474E] bg-[#242528] px-3 text-xs text-[#F1EDE6]"
+              />
+              <Button size="md" variant="secondary" onClick={() => void handleCheckPriceHistory()}>
+                {isKn ? 'ಹಿಂದಿನ ದರ ನೋಡಿ' : 'Check Past Price'}
+              </Button>
+            </div>
+            {priceHistoryHint && (
+              <p className="sm:col-span-2 text-xs text-[#C6A477]">{priceHistoryHint}</p>
+            )}
+            {duplicateWarning && (
+              <div className="sm:col-span-2 rounded-md border border-amber-500/70 bg-amber-950/30 p-3 text-xs text-amber-200">
+                <p>{duplicateWarning}</p>
+                <Button
+                  size="md"
+                  className="mt-2"
+                  disabled={busy}
+                  onClick={() => void handleRecordPurchase(true)}
+                >
+                  {isKn ? 'ಹೌದು, ಪ್ರತ್ಯೇಕ ಬಿಲ್ ಉಳಿಸಿ' : 'Acknowledge Possible Duplicate & Save'}
                 </Button>
               </div>
-              <p className="mt-1 text-[#929395]">
-                {isKn ? 'ದಾಖಲೆ ಮೂಲ:' : 'Document Origin:'}{' '}
-                {selectedPurchase.document_origin === 'original_supplier_bill_deferred_on_device'
-                  ? isKn
-                    ? 'ಸಪ್ಲೈಯರ್ ಬಿಲ್ (ಮೂಲ ಫೋಟೋ ಸಾಧನದಲ್ಲಿದೆ)'
-                    : 'Supplier-Issued Bill (Original photo deferred on device)'
-                  : isKn
-                    ? 'ಗಹಾರಿಯೆಲ್ ಖರೀದಿ ಸಾರಾಂಶ'
-                    : 'Gahariel Generated Purchase Summary'}
-              </p>
-              <p className="mt-1">
-                {isKn ? 'ಒಟ್ಟು:' : 'Total:'}{' '}
-                <MoneyAmount paise={selectedPurchase.total_amount_paise} /> ·{' '}
-                {isKn ? 'ಪಾವತಿ:' : 'Paid:'}{' '}
-                <MoneyAmount paise={selectedPurchase.paid_at_purchase_paise} /> ·{' '}
-                {isKn ? 'ಬಾಕಿ:' : 'Outstanding:'}{' '}
-                <MoneyAmount paise={selectedPurchase.outstanding_paise} />
-              </p>
-            </div>
-          )}
-        </div>
-      </section>
+            )}
+            <Button
+              size="accessible"
+              disabled={busy}
+              onClick={() => void handleRecordPurchase(false)}
+              className="sm:col-span-2"
+            >
+              <Check className="mr-2 h-4 w-4" />
+              {isKn ? 'ಖರೀದಿ ಉಳಿಸಿ' : 'Save Material Purchase'}
+            </Button>
+          </div>
 
-      <OfflineOutboxPanel refreshTrigger={outboxRefresh} onSynced={() => void refreshData()} />
+          {/* Pay Supplier */}
+          <div className="grid grid-cols-1 gap-2 rounded-lg border border-[#34363B] bg-[#101113] p-4 sm:grid-cols-3">
+            <select
+              aria-label={isKn ? 'ಪಾವತಿಸುವ ಸಪ್ಲೈಯರ್' : 'Supplier to Pay'}
+              value={paySupplierId}
+              onChange={(e) => setPaySupplierId(e.target.value)}
+              className="min-h-[48px] rounded-md border border-[#44474E] bg-[#242528] px-3 text-sm text-[#F1EDE6]"
+            >
+              {suppliers.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.displayName}
+                </option>
+              ))}
+            </select>
+            <input
+              type="text"
+              value={payRupees}
+              onChange={(e) => setPayRupees(e.target.value)}
+              placeholder={isKn ? 'ಪಾವತಿ ಮೊತ್ತ (₹)' : 'Payment amount (₹)'}
+              className="min-h-[48px] rounded-md border border-[#44474E] bg-[#242528] px-3 text-sm text-[#F1EDE6]"
+            />
+            <Button
+              size="accessible"
+              disabled={busy || !payRupees}
+              onClick={() => void handlePaySupplier()}
+            >
+              {isKn ? 'ಸಪ್ಲೈಯರ್‌ಗೆ ಪಾವತಿಸಿ' : 'Pay Supplier'}
+            </Button>
+          </div>
+
+          {/* Per-Supplier Balances */}
+          <div className="space-y-2">
+            {suppliers.map((s) => (
+              <div
+                key={s.id}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#34363B] bg-[#101113] p-3"
+              >
+                <div>
+                  <p className="font-bold text-[#F1EDE6]">{s.displayName}</p>
+                  <p className="text-xs text-[#929395]">
+                    {isKn ? 'ಖರ್ಚು:' : 'Incurred:'}{' '}
+                    <MoneyAmount paise={s.summary.incurredMaterialCostPaise} /> ·{' '}
+                    {isKn ? 'ಪಾವತಿ:' : 'Paid:'} <MoneyAmount paise={s.summary.totalCashPaidPaise} />
+                  </p>
+                </div>
+                <div className="text-right">
+                  <p className="text-xs text-[#929395]">{isKn ? 'ಬಾಕಿ' : 'Payable'}</p>
+                  <p className="text-base font-bold text-[#F1EDE6]">
+                    <MoneyAmount paise={s.summary.outstandingPayablePaise} />
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Consolidated / Site-wise / Supplier-wise Purchase Archive & Balances */}
+          <div className="mt-6 space-y-3 border-t border-[#34363B] pt-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-base font-bold text-[#F1EDE6]">
+                {isKn ? 'ಖರೀದಿ ದಾಖಲೆಗಳು ಮತ್ತು ಬಾಕಿ ವಿವರ' : 'Purchase Archive & Running Balances'}
+              </h3>
+              <span className="text-xs text-[#929395]">
+                {isKn ? 'ಸ್ವಯಂ-ಸೆಟಲ್ ಇಲ್ಲ (ಪರಿಶೀಲನೆ ಮಾತ್ರ)' : 'Review Only (Auto-settle disabled)'}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+              <select
+                aria-label={isKn ? 'ಅವಧಿ' : 'Report Period'}
+                value={reportPeriod}
+                onChange={(e) => setReportPeriod(e.target.value as typeof reportPeriod)}
+                className="min-h-[48px] rounded-lg border border-[#34363B] bg-[#101113] px-3 text-sm text-[#F1EDE6]"
+              >
+                <option value="daily">{isKn ? 'ದೈನಂದಿನ' : 'Daily'}</option>
+                <option value="weekly">{isKn ? 'ಸಾಪ್ತಾಹಿಕ' : 'Weekly'}</option>
+                <option value="monthly">{isKn ? 'ಮಾಸಿಕ' : 'Monthly'}</option>
+                <option value="quarterly">{isKn ? 'ತ್ರೈಮಾಸಿಕ' : 'Quarterly'}</option>
+                <option value="yearly">{isKn ? 'ವಾರ್ಷಿಕ' : 'Yearly'}</option>
+                <option value="custom">{isKn ? 'ಕಸ್ಟಮ್ ದಿನಾಂಕ' : 'Custom Range'}</option>
+              </select>
+              <select
+                aria-label={isKn ? 'ಸೈಟ್ ಫಿಲ್ಟರ್' : 'Filter by Site'}
+                value={filterSiteId}
+                onChange={(e) => setFilterSiteId(e.target.value)}
+                className="min-h-[48px] rounded-lg border border-[#34363B] bg-[#101113] px-3 text-sm text-[#F1EDE6]"
+              >
+                <option value="">{isKn ? 'ಎಲ್ಲಾ ಸೈಟ್‌ಗಳು' : 'All Sites (Consolidated)'}</option>
+                {projects.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+              <select
+                aria-label={isKn ? 'ಸಪ್ಲೈಯರ್ ಫಿಲ್ಟರ್' : 'Filter by Supplier'}
+                value={filterSupplierId}
+                onChange={(e) => setFilterSupplierId(e.target.value)}
+                className="min-h-[48px] rounded-lg border border-[#34363B] bg-[#101113] px-3 text-sm text-[#F1EDE6]"
+              >
+                <option value="">{isKn ? 'ಎಲ್ಲಾ ಸಪ್ಲೈಯರ್‌ಗಳು' : 'All Suppliers'}</option>
+                {suppliers.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.displayName}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {report && (
+              <>
+                <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
+                  <div className="rounded-lg border border-[#34363B] bg-[#101113] p-2.5">
+                    <p className="text-[#929395]">{isKn ? 'ಆರಂಭಿಕ ಬಾಕಿ' : 'Opening Due'}</p>
+                    <p className="font-bold text-[#F1EDE6]">
+                      <MoneyAmount paise={report.balances.opening_supplier_due_paise} />
+                    </p>
+                  </div>
+                  <div className="rounded-lg border border-[#34363B] bg-[#101113] p-2.5">
+                    <p className="text-[#929395]">{isKn ? 'ಹೊಸ ಖರೀದಿ' : 'New Purchases'}</p>
+                    <p className="font-bold text-[#F1EDE6]">
+                      <MoneyAmount paise={report.balances.new_purchases_net_paise} />
+                    </p>
+                  </div>
+                  <div className="rounded-lg border border-[#34363B] bg-[#101113] p-2.5">
+                    <p className="text-[#929395]">{isKn ? 'ಪಾವತಿಗಳು' : 'Payments'}</p>
+                    <p className="font-bold text-emerald-300">
+                      <MoneyAmount paise={report.balances.payments_paise} />
+                    </p>
+                  </div>
+                  <div className="rounded-lg border border-[#34363B] bg-[#101113] p-2.5">
+                    <p className="text-[#929395]">{isKn ? 'ಅಂತಿಮ ಬಾಕಿ' : 'Closing Due'}</p>
+                    <p className="font-bold text-[#C6A477]">
+                      <MoneyAmount paise={report.balances.closing_supplier_due_paise} />
+                    </p>
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  {report.purchases.map((p) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => setSelectedPurchase(p)}
+                      className="flex w-full items-center justify-between gap-2 rounded-lg border border-[#34363B] bg-[#101113] p-3 text-left hover:border-[#C6A477]"
+                    >
+                      <div>
+                        <p className="text-sm font-semibold text-[#F1EDE6]">
+                          {p.supplier_name} {p.bill_number ? `(#${p.bill_number})` : ''}
+                        </p>
+                        <p className="text-xs text-[#929395]">
+                          {p.purchase_date} · {p.description || p.recording_pathway}
+                        </p>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-sm font-bold text-[#F1EDE6]">
+                          <MoneyAmount paise={p.total_amount_paise} />
+                        </p>
+                        <p className="text-xs text-[#C6A477]">{isKn ? 'ವಿವರ ನೋಡಿ' : 'Open Bill'}</p>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+
+            {selectedPurchase && (
+              <div className="rounded-lg border border-[#C6A477]/70 bg-[#101113] p-4 text-xs text-[#F1EDE6]">
+                <div className="flex items-center justify-between">
+                  <p className="font-bold text-[#C6A477]">
+                    {selectedPurchase.supplier_name} — {selectedPurchase.purchase_date}
+                  </p>
+                  <Button size="md" variant="secondary" onClick={() => setSelectedPurchase(null)}>
+                    {isKn ? 'ಮುಚ್ಚಿ' : 'Close'}
+                  </Button>
+                </div>
+                <p className="mt-1 text-[#929395]">
+                  {isKn ? 'ದಾಖಲೆ ಮೂಲ:' : 'Document Origin:'}{' '}
+                  {selectedPurchase.document_origin === 'original_supplier_bill_deferred_on_device'
+                    ? isKn
+                      ? 'ಸಪ್ಲೈಯರ್ ಬಿಲ್ (ಮೂಲ ಫೋಟೋ ಸಾಧನದಲ್ಲಿದೆ)'
+                      : 'Supplier-Issued Bill (Original photo deferred on device)'
+                    : isKn
+                      ? 'ಗಹಾರಿಯೆಲ್ ಖರೀದಿ ಸಾರಾಂಶ'
+                      : 'Gahariel Generated Purchase Summary'}
+                </p>
+                <p className="mt-1">
+                  {isKn ? 'ಒಟ್ಟು:' : 'Total:'}{' '}
+                  <MoneyAmount paise={selectedPurchase.total_amount_paise} /> ·{' '}
+                  {isKn ? 'ಪಾವತಿ:' : 'Paid:'}{' '}
+                  <MoneyAmount paise={selectedPurchase.paid_at_purchase_paise} /> ·{' '}
+                  {isKn ? 'ಬಾಕಿ:' : 'Outstanding:'}{' '}
+                  <MoneyAmount paise={selectedPurchase.outstanding_paise} />
+                </p>
+              </div>
+            )}
+          </div>
+        </section>
+
+        <OfflineOutboxPanel refreshTrigger={outboxRefresh} onSynced={() => void refreshData()} />
       </div>
     </div>
   );

@@ -12,12 +12,7 @@ export interface ProgressRingProps {
  * Architectural circular progress ring in Brushed Bronze (#C6A477).
  * Never fabricates progress: when no milestones exist, displays 0% with an honest prompt.
  */
-export function ProgressRing({
-  percent,
-  hasMilestones,
-  locale,
-  size = 88,
-}: ProgressRingProps) {
+export function ProgressRing({ percent, hasMilestones, locale, size = 88 }: ProgressRingProps) {
   const clamped = Math.max(0, Math.min(100, Math.round(percent)));
   const stroke = 6;
   const radius = (size - stroke) / 2;
@@ -26,7 +21,10 @@ export function ProgressRing({
 
   return (
     <div className="flex items-center gap-4">
-      <div className="relative flex shrink-0 items-center justify-center" style={{ width: size, height: size }}>
+      <div
+        className="relative flex shrink-0 items-center justify-center"
+        style={{ width: size, height: size }}
+      >
         <svg width={size} height={size} className="-rotate-90" aria-hidden="true">
           <circle
             cx={size / 2}

@@ -896,7 +896,9 @@ export function ContractorPaymentsPage() {
       <div className="space-y-6">
         <ContractorSubNav locale={locale} />
         <ContextualPageHeader
-          eyebrow={locale === 'kn' ? 'ಗ್ರಾಹಕರ ಪಾವತಿ ಲೆಕ್ಕ (PayTrack)' : 'PayTrack Customer Payment Ledger'}
+          eyebrow={
+            locale === 'kn' ? 'ಗ್ರಾಹಕರ ಪಾವತಿ ಲೆಕ್ಕ (PayTrack)' : 'PayTrack Customer Payment Ledger'
+          }
           title={locale === 'kn' ? 'ಗ್ರಾಹಕರಿಂದ ಬಂದ ಪಾವತಿಗಳು' : 'Customer Payments & Acknowledgements'}
           subtitle={
             locale === 'kn'

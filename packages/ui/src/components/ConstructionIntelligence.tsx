@@ -1,6 +1,13 @@
 import { useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
-import { CheckCircle2, FileSignature, HardHat, IndianRupee, ShieldCheck, Truck } from 'lucide-react';
+import {
+  CheckCircle2,
+  FileSignature,
+  HardHat,
+  IndianRupee,
+  ShieldCheck,
+  Truck,
+} from 'lucide-react';
 import type { Locale } from '@gahariel/schemas';
 import { MoneyAmount } from './DataDisplay.js';
 
@@ -72,7 +79,10 @@ export function FinancialFlowBar({
       </div>
       <div className="space-y-2.5">
         {bars.map((bar) => {
-          const pct = Math.min(100, Math.max(bar.paise > 0 ? 4 : 0, Math.round((bar.paise * 100) / maxPaise)));
+          const pct = Math.min(
+            100,
+            Math.max(bar.paise > 0 ? 4 : 0, Math.round((bar.paise * 100) / maxPaise)),
+          );
           return (
             <div key={bar.key} className="space-y-1">
               <div className="flex items-center justify-between text-xs">
@@ -83,7 +93,10 @@ export function FinancialFlowBar({
               </div>
               <div className="h-2 w-full overflow-hidden rounded-full bg-[#101113]">
                 {prefersReduced || typeof IntersectionObserver === 'undefined' ? (
-                  <div className={`h-full rounded-full ${bar.color}`} style={{ width: `${pct}%` }} />
+                  <div
+                    className={`h-full rounded-full ${bar.color}`}
+                    style={{ width: `${pct}%` }}
+                  />
                 ) : (
                   <motion.div
                     initial={{ width: 0 }}
@@ -160,7 +173,11 @@ export function LifecycleTimeline({
           {locale === 'kn' ? 'ನಿರ್ಮಾಣ ಹಂತದ ನಕ್ಷೆ' : 'Construction Lifecycle Stage'}
         </p>
         <span className="font-mono text-xs text-[#F1EDE6]">
-          {hasMilestones ? `${progressPercent}%` : locale === 'kn' ? 'ಹಂತಗಳು ಬಾಕಿ' : 'Awaiting milestones'}
+          {hasMilestones
+            ? `${progressPercent}%`
+            : locale === 'kn'
+              ? 'ಹಂತಗಳು ಬಾಕಿ'
+              : 'Awaiting milestones'}
         </span>
       </div>
 
@@ -221,7 +238,9 @@ export interface EcosystemNodeGraphProps {
  * Contractor Command, Homeowner Transparency, Site Crew & VoiceOS, and Suppliers/ScopeLock.
  */
 export function EcosystemNodeGraph({ locale }: EcosystemNodeGraphProps) {
-  const [selectedId, setSelectedId] = useState<'contractor' | 'homeowner' | 'crew' | 'suppliers'>('contractor');
+  const [selectedId, setSelectedId] = useState<'contractor' | 'homeowner' | 'crew' | 'suppliers'>(
+    'contractor',
+  );
 
   const nodes = [
     {
@@ -233,7 +252,10 @@ export function EcosystemNodeGraph({ locale }: EcosystemNodeGraphProps) {
         locale === 'kn'
           ? 'ಒಪ್ಪಂದದ ಮೊತ್ತ, ಬಂದ ಹಣ, ಸೈಟ್ ಖರ್ಚು ಮತ್ತು ಕಾರ್ಮಿಕ ಕೂಲಿಯನ್ನು ಪ್ರತ್ಯೇಕವಾಗಿ ತೋರಿಸುತ್ತದೆ — ಲಾಭದ ಅಂದಾಜಿನಲ್ಲಿ ಯಾವುದೇ ಗೊಂದಲವಿಲ್ಲ.'
           : 'Separates agreed contract value, customer receipts, incurred site expenses, and worker wages with exact integer-paise precision.',
-      metrics: locale === 'kn' ? ['ನಿಖರ ಪೈಸೆ ಲೆಕ್ಕ', 'ಬಹು-ಸೈಟ್ ನಿಯಂತ್ರಣ'] : ['Integer-paise ledgers', 'Multi-site portfolio'],
+      metrics:
+        locale === 'kn'
+          ? ['ನಿಖರ ಪೈಸೆ ಲೆಕ್ಕ', 'ಬಹು-ಸೈಟ್ ನಿಯಂತ್ರಣ']
+          : ['Integer-paise ledgers', 'Multi-site portfolio'],
     },
     {
       id: 'homeowner' as const,
@@ -244,7 +266,10 @@ export function EcosystemNodeGraph({ locale }: EcosystemNodeGraphProps) {
         locale === 'kn'
           ? 'ಅನುಮೋದಿತ ಕೊಟೇಷನ್, ಕೆಲಸದ ಬದಲಾವಣೆ ಒಪ್ಪಿಗೆ ಮತ್ತು ಪಾವತಿ ದಾಖಲೆಗಳು ಮಾತ್ರ ಕಾಣಿಸುತ್ತವೆ; ಆಂತರಿಕ ವ್ಯಾಪಾರಿ ದರ ಗೌಪ್ಯವಾಗಿರುತ್ತದೆ.'
           : 'Displays approved quotations, work-change sign-offs, milestone progress, and receipts — physically isolating vendor rates and margins.',
-      metrics: locale === 'kn' ? ['ಆಂತರಿಕ ದರ ಗೌಪ್ಯ', 'ಹಸ್ತಾಂತರ ದಾಖಲೆ'] : ['Zero vendor-rate leak', 'Digital handover record'],
+      metrics:
+        locale === 'kn'
+          ? ['ಆಂತರಿಕ ದರ ಗೌಪ್ಯ', 'ಹಸ್ತಾಂತರ ದಾಖಲೆ']
+          : ['Zero vendor-rate leak', 'Digital handover record'],
     },
     {
       id: 'crew' as const,
@@ -255,7 +280,10 @@ export function EcosystemNodeGraph({ locale }: EcosystemNodeGraphProps) {
         locale === 'kn'
           ? 'ದಿನದ ಹಾಜರಾತಿ, ಅರ್ಧ ದಿನ, ಓವರ್‌ಟೈಮ್ ಮತ್ತು ಶನಿವಾರದ ಕೂಲಿ ಲೆಕ್ಕಾಚಾರದೊಂದಿಗೆ ಕನ್ನಡ ಧ್ವನಿ-ಮೊದಲ ಸರಳ ಪರದೆ.'
           : 'Tracks daily attendance, half-day, overtime, Saturday settlements, and Kannada-first big-touch field entry.',
-      metrics: locale === 'kn' ? ['27+ ಕೌಶಲ್ಯಗಳು', 'ಶನಿವಾರದ ಲೆಕ್ಕ'] : ['27+ construction trades', 'Saturday settlement'],
+      metrics:
+        locale === 'kn'
+          ? ['27+ ಕೌಶಲ್ಯಗಳು', 'ಶನಿವಾರದ ಲೆಕ್ಕ']
+          : ['27+ construction trades', 'Saturday settlement'],
     },
     {
       id: 'suppliers' as const,
@@ -266,7 +294,10 @@ export function EcosystemNodeGraph({ locale }: EcosystemNodeGraphProps) {
         locale === 'kn'
           ? 'ಸಾಮಗ್ರಿ ಖರೀದಿ, ಕ್ರೆಡಿಟ್ ಬಾಕಿ ಮತ್ತು ಕೆಲಸದ ಬದಲಾವಣೆ ವಿನಂತಿಗಳನ್ನು ಲಿಖಿತ ಒಪ್ಪಿಗೆಯೊಂದಿಗೆ ಒಪ್ಪಂದದ ದಾಖಲೆಗೆ ಸೇರಿಸುತ್ತದೆ.'
           : 'Connects supplier credit ledgers, site stock, and ScopeLock change requests into immutable approved contract versions.',
-      metrics: locale === 'kn' ? ['ಸಪ್ಲೈಯರ್ ಕ್ರೆಡಿಟ್', 'ಬದಲಾವಣೆ ಒಪ್ಪಿಗೆ'] : ['Supplier credit ledger', 'Signed change orders'],
+      metrics:
+        locale === 'kn'
+          ? ['ಸಪ್ಲೈಯರ್ ಕ್ರೆಡಿಟ್', 'ಬದಲಾವಣೆ ಒಪ್ಪಿಗೆ']
+          : ['Supplier credit ledger', 'Signed change orders'],
     },
   ];
 

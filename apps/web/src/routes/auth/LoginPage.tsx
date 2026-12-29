@@ -123,12 +123,7 @@ export default function LoginPage() {
       void navigate(nextPath, { replace: true });
     } catch (err) {
       setErrorMessage(
-        localizeApiError(
-          err,
-          locale,
-          'Invalid email or password.',
-          'ಇಮೇಲ್ ಅಥವಾ ಪಾಸ್‌ವರ್ಡ್ ತಪ್ಪಾಗಿದೆ.',
-        ),
+        localizeApiError(err, locale, 'Invalid email or password.', 'ಇಮೇಲ್ ಅಥವಾ ಪಾಸ್‌ವರ್ಡ್ ತಪ್ಪಾಗಿದೆ.'),
       );
     } finally {
       setSubmitting(false);
@@ -247,17 +242,13 @@ export default function LoginPage() {
 
     if (newPassword.length < 8) {
       setErrorMessage(
-        isKn
-          ? 'ಹೊಸ ಪಾಸ್‌ವರ್ಡ್ ಕನಿಷ್ಠ 8 ಅಕ್ಷರಗಳಿರಬೇಕು.'
-          : 'Password must be at least 8 characters long.',
+        isKn ? 'ಹೊಸ ಪಾಸ್‌ವರ್ಡ್ ಕನಿಷ್ಠ 8 ಅಕ್ಷರಗಳಿರಬೇಕು.' : 'Password must be at least 8 characters long.',
       );
       return;
     }
 
     if (newPassword !== confirmPassword) {
-      setErrorMessage(
-        isKn ? 'ಪಾಸ್‌ವರ್ಡ್‌ಗಳು ಹೊಂದಿಕೆಯಾಗುತ್ತಿಲ್ಲ.' : 'Passwords do not match.',
-      );
+      setErrorMessage(isKn ? 'ಪಾಸ್‌ವರ್ಡ್‌ಗಳು ಹೊಂದಿಕೆಯಾಗುತ್ತಿಲ್ಲ.' : 'Passwords do not match.');
       return;
     }
 
@@ -311,7 +302,10 @@ export default function LoginPage() {
       footer={
         <p>
           {isKn ? 'ಗಹಾರಿಯೆಲ್‌ಗೆ ಹೊಸಬರೇ?' : 'New to Gahariel?'}{' '}
-          <Link to="/register" className="font-semibold text-[#C6A477] underline-offset-4 hover:underline">
+          <Link
+            to="/register"
+            className="font-semibold text-[#C6A477] underline-offset-4 hover:underline"
+          >
             {t.auth.register}
           </Link>
         </p>
@@ -579,7 +573,9 @@ export default function LoginPage() {
             size="lg"
             className="w-full"
             loading={submitting}
-            disabled={!isOnline || !recoveryAvailable || (Boolean(challengeId) && otpCode.length !== 6)}
+            disabled={
+              !isOnline || !recoveryAvailable || (Boolean(challengeId) && otpCode.length !== 6)
+            }
           >
             {challengeId
               ? isKn

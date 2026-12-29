@@ -532,380 +532,382 @@ export function VoiceOSPage() {
           }
         />
 
-      {/* Honest Device Capability Banner */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#34363B] bg-[#242528] p-3 text-xs text-[#F1EDE6]">
-        <span>
-          {asrAvailable
-            ? isKn
-              ? 'ಬ್ರೌಸರ್ ಧ್ವನಿ ಗುರುತಿಸುವಿಕೆ ಸಿದ್ಧವಾಗಿದೆ (ಕನ್ನಡ / English).'
-              : 'Browser speech recognition available (Kannada / English).'
-            : isKn
-              ? 'ಬ್ರೌಸರ್ ಮೈಕ್ ASR ಲಭ್ಯವಿಲ್ಲ — ದೊಡ್ಡ ಕೀಪ್ಯಾಡ್ ಅಥವಾ ಪಠ್ಯ ಬಳಸಿ.'
-              : 'Browser speech recognition unavailable — use the large keypad or text box.'}
-        </span>
-        {!ttsCap.hasKannadaVoice && isKn ? (
-          <span className="rounded bg-[#C6A477] px-2.5 py-1 text-xs font-semibold text-[#101113]">
-            TTS: ಪಠ್ಯ ಸಾರಾಂಶ
+        {/* Honest Device Capability Banner */}
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#34363B] bg-[#242528] p-3 text-xs text-[#F1EDE6]">
+          <span>
+            {asrAvailable
+              ? isKn
+                ? 'ಬ್ರೌಸರ್ ಧ್ವನಿ ಗುರುತಿಸುವಿಕೆ ಸಿದ್ಧವಾಗಿದೆ (ಕನ್ನಡ / English).'
+                : 'Browser speech recognition available (Kannada / English).'
+              : isKn
+                ? 'ಬ್ರೌಸರ್ ಮೈಕ್ ASR ಲಭ್ಯವಿಲ್ಲ — ದೊಡ್ಡ ಕೀಪ್ಯಾಡ್ ಅಥವಾ ಪಠ್ಯ ಬಳಸಿ.'
+                : 'Browser speech recognition unavailable — use the large keypad or text box.'}
           </span>
-        ) : (
-          <span className="rounded border border-[#44474E] bg-[#101113] px-2.5 py-1 text-xs font-semibold text-[#F1EDE6]">
-            {isKn ? 'kn-IN / en-IN ಮಾತ್ರ' : 'kn-IN / en-IN Only'}
-          </span>
-        )}
-      </div>
+          {!ttsCap.hasKannadaVoice && isKn ? (
+            <span className="rounded bg-[#C6A477] px-2.5 py-1 text-xs font-semibold text-[#101113]">
+              TTS: ಪಠ್ಯ ಸಾರಾಂಶ
+            </span>
+          ) : (
+            <span className="rounded border border-[#44474E] bg-[#101113] px-2.5 py-1 text-xs font-semibold text-[#F1EDE6]">
+              {isKn ? 'kn-IN / en-IN ಮಾತ್ರ' : 'kn-IN / en-IN Only'}
+            </span>
+          )}
+        </div>
 
-      {/* Project Selector */}
-      <div className="rounded-lg border border-[#34363B] bg-[#242528] p-4">
-        <label
-          htmlFor="voice-project-select"
-          className="block text-sm font-semibold text-[#F1EDE6]"
-        >
-          {isKn ? 'ಪ್ರಾಜೆಕ್ಟ್ ಆಯ್ಕೆಮಾಡಿ' : 'Select Project'}
-        </label>
-        <select
-          id="voice-project-select"
-          value={selectedProjectId}
-          onChange={(e) => setSelectedProjectId(e.target.value)}
-          className="mt-2 min-h-[48px] w-full rounded-md border border-[#44474E] bg-[#101113] px-3 text-base text-[#F1EDE6]"
-        >
-          <option value="">{isKn ? '-- ಸ್ವಯಂ ಗುರುತಿಸಿ --' : '-- Auto-detect from voice --'}</option>
-          {projects.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.code} · {p.name}
-            </option>
-          ))}
-        </select>
-      </div>
-
-      {/* Prominent Centered Microphone Control (>= 72x72px) */}
-      <section className="flex flex-col items-center rounded-xl border border-[#34363B] bg-[#242528] p-6 text-center">
-        <button
-          type="button"
-          onClick={toggleMic}
-          aria-label={isKn ? 'ಮಾತನಾಡಲು ಒತ್ತಿರಿ' : 'Tap to Speak'}
-          aria-pressed={listening}
-          className={`flex h-20 w-20 items-center justify-center rounded-full border-2 transition ${
-            listening
-              ? 'border-[#F1EDE6] bg-[#C6A477] text-[#101113]'
-              : 'border-[#C6A477] bg-[#101113] text-[#C6A477] hover:bg-[#191B1F]'
-          }`}
-        >
-          {listening ? <MicOff className="h-9 w-9" /> : <Mic className="h-9 w-9" />}
-        </button>
-        <p className="mt-3 text-lg font-bold text-[#F1EDE6]">
-          {listening
-            ? isKn
-              ? 'ಕೇಳುತ್ತಿದೆ... ನಿಲ್ಲಿಸಲು ಒತ್ತಿರಿ'
-              : 'Listening... Tap to stop'
-            : isKn
-              ? 'ಮಾತನಾಡಲು ಮೈಕ್ ಒತ್ತಿರಿ'
-              : 'Tap Mic & Speak'}
-        </p>
-
-        {/* Manual / Fallback Text + Submit */}
-        <div className="mt-4 flex w-full flex-col gap-2 sm:flex-row">
-          <input
-            type="text"
-            aria-label={isKn ? 'ಧ್ವನಿ ಅಥವಾ ಪಠ್ಯ ವಾಕ್ಯ' : 'Voice or text command'}
-            value={transcript}
-            onChange={(e) => setTranscript(e.target.value)}
-            placeholder={isKn ? 'ಉದಾ: ಸಿಮೆಂಟ್ ಖರ್ಚು 500 ನಗದು' : 'e.g., Spent 500 on cement cash'}
-            className="min-h-[48px] flex-1 rounded-md border border-[#44474E] bg-[#101113] px-3 text-base text-[#F1EDE6]"
-          />
-          <Button
-            size="accessible"
-            disabled={busy || !transcript.trim()}
-            onClick={() => void interpretUtterance(transcript, 'manual_text')}
+        {/* Project Selector */}
+        <div className="rounded-lg border border-[#34363B] bg-[#242528] p-4">
+          <label
+            htmlFor="voice-project-select"
+            className="block text-sm font-semibold text-[#F1EDE6]"
           >
-            {isKn ? 'ಪರಿಶೀಲಿಸಿ' : 'Interpret'}
-          </Button>
+            {isKn ? 'ಪ್ರಾಜೆಕ್ಟ್ ಆಯ್ಕೆಮಾಡಿ' : 'Select Project'}
+          </label>
+          <select
+            id="voice-project-select"
+            value={selectedProjectId}
+            onChange={(e) => setSelectedProjectId(e.target.value)}
+            className="mt-2 min-h-[48px] w-full rounded-md border border-[#44474E] bg-[#101113] px-3 text-base text-[#F1EDE6]"
+          >
+            <option value="">{isKn ? '-- ಸ್ವಯಂ ಗುರುತಿಸಿ --' : '-- Auto-detect from voice --'}</option>
+            {projects.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.code} · {p.name}
+              </option>
+            ))}
+          </select>
         </div>
 
-        {/* Quick Examples */}
-        <div className="mt-3 flex flex-wrap justify-center gap-2">
-          {[
-            'ಸಿಮೆಂಟ್ ಖರ್ಚು 500 ನಗದು',
-            'Customer paid 25000 by upi',
-            'Worker advance 1000 cash',
-            'Evening briefing',
-          ].map((ex) => (
-            <button
-              key={ex}
-              type="button"
-              onClick={() => {
-                setTranscript(ex);
-                void interpretUtterance(ex, 'manual_text');
-              }}
-              className="min-h-[48px] rounded-md border border-[#44474E] bg-[#101113] px-3 text-xs font-medium text-[#F1EDE6] hover:border-[#C6A477]"
+        {/* Prominent Centered Microphone Control (>= 72x72px) */}
+        <section className="flex flex-col items-center rounded-xl border border-[#34363B] bg-[#242528] p-6 text-center">
+          <button
+            type="button"
+            onClick={toggleMic}
+            aria-label={isKn ? 'ಮಾತನಾಡಲು ಒತ್ತಿರಿ' : 'Tap to Speak'}
+            aria-pressed={listening}
+            className={`flex h-20 w-20 items-center justify-center rounded-full border-2 transition ${
+              listening
+                ? 'border-[#F1EDE6] bg-[#C6A477] text-[#101113]'
+                : 'border-[#C6A477] bg-[#101113] text-[#C6A477] hover:bg-[#191B1F]'
+            }`}
+          >
+            {listening ? <MicOff className="h-9 w-9" /> : <Mic className="h-9 w-9" />}
+          </button>
+          <p className="mt-3 text-lg font-bold text-[#F1EDE6]">
+            {listening
+              ? isKn
+                ? 'ಕೇಳುತ್ತಿದೆ... ನಿಲ್ಲಿಸಲು ಒತ್ತಿರಿ'
+                : 'Listening... Tap to stop'
+              : isKn
+                ? 'ಮಾತನಾಡಲು ಮೈಕ್ ಒತ್ತಿರಿ'
+                : 'Tap Mic & Speak'}
+          </p>
+
+          {/* Manual / Fallback Text + Submit */}
+          <div className="mt-4 flex w-full flex-col gap-2 sm:flex-row">
+            <input
+              type="text"
+              aria-label={isKn ? 'ಧ್ವನಿ ಅಥವಾ ಪಠ್ಯ ವಾಕ್ಯ' : 'Voice or text command'}
+              value={transcript}
+              onChange={(e) => setTranscript(e.target.value)}
+              placeholder={isKn ? 'ಉದಾ: ಸಿಮೆಂಟ್ ಖರ್ಚು 500 ನಗದು' : 'e.g., Spent 500 on cement cash'}
+              className="min-h-[48px] flex-1 rounded-md border border-[#44474E] bg-[#101113] px-3 text-base text-[#F1EDE6]"
+            />
+            <Button
+              size="accessible"
+              disabled={busy || !transcript.trim()}
+              onClick={() => void interpretUtterance(transcript, 'manual_text')}
             >
-              {ex}
-            </button>
-          ))}
-        </div>
-      </section>
+              {isKn ? 'ಪರಿಶೀಲಿಸಿ' : 'Interpret'}
+            </Button>
+          </div>
 
-      {ttsNotice && (
-        <div
-          role="status"
-          className="rounded-lg border border-[#C6A477] bg-[#242528] p-3 text-sm text-[#F1EDE6]"
-        >
-          {ttsNotice}
-        </div>
-      )}
-      {errorMsg && (
-        <div
-          role="alert"
-          className="rounded-lg border border-red-400 bg-[#242528] p-3 text-sm text-red-200"
-        >
-          {errorMsg}
-        </div>
-      )}
-      {successMsg && (
-        <div
-          role="status"
-          className="rounded-lg border border-emerald-400 bg-[#242528] p-3 text-sm text-emerald-200"
-        >
-          {successMsg}
-        </div>
-      )}
-
-      {/* Pending Confirmation Screen (Explicit Touch Confirmation Required) */}
-      {activeDraft && (
-        <section
-          aria-label={isKn ? 'ಖಚಿತಪಡಿಸುವ ಪರದೆ' : 'Confirmation Review'}
-          className="space-y-4 rounded-xl border-2 border-[#C6A477] bg-[#242528] p-5"
-        >
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#F1EDE6]">
-                {isKn ? 'ದಯವಿಟ್ಟು ಪರಿಶೀಲಿಸಿ' : 'Review Before Saving'}
-              </p>
-              <h2 className="text-xl font-bold text-[#F1EDE6]">
-                {isKn
-                  ? activeDraft.confirmationSummary.headlineKn
-                  : activeDraft.confirmationSummary.headlineEn}
-              </h2>
-            </div>
-            <div className="flex gap-2">
-              <Button
-                size="accessible"
-                variant="secondary"
-                onClick={() =>
-                  speakText(
-                    isKn
-                      ? activeDraft.confirmationSummary.spokenReadBackKn
-                      : activeDraft.confirmationSummary.spokenReadBackEn,
-                  )
-                }
+          {/* Quick Examples */}
+          <div className="mt-3 flex flex-wrap justify-center gap-2">
+            {[
+              'ಸಿಮೆಂಟ್ ಖರ್ಚು 500 ನಗದು',
+              'Customer paid 25000 by upi',
+              'Worker advance 1000 cash',
+              'Evening briefing',
+            ].map((ex) => (
+              <button
+                key={ex}
+                type="button"
+                onClick={() => {
+                  setTranscript(ex);
+                  void interpretUtterance(ex, 'manual_text');
+                }}
+                className="min-h-[48px] rounded-md border border-[#44474E] bg-[#101113] px-3 text-xs font-medium text-[#F1EDE6] hover:border-[#C6A477]"
               >
-                <Volume2 className="mr-1 h-4 w-4" />
-                {isKn ? 'ಮತ್ತೆ ಕೇಳಿ' : 'Replay'}
-              </Button>
-              {speaking && (
+                {ex}
+              </button>
+            ))}
+          </div>
+        </section>
+
+        {ttsNotice && (
+          <div
+            role="status"
+            className="rounded-lg border border-[#C6A477] bg-[#242528] p-3 text-sm text-[#F1EDE6]"
+          >
+            {ttsNotice}
+          </div>
+        )}
+        {errorMsg && (
+          <div
+            role="alert"
+            className="rounded-lg border border-red-400 bg-[#242528] p-3 text-sm text-red-200"
+          >
+            {errorMsg}
+          </div>
+        )}
+        {successMsg && (
+          <div
+            role="status"
+            className="rounded-lg border border-emerald-400 bg-[#242528] p-3 text-sm text-emerald-200"
+          >
+            {successMsg}
+          </div>
+        )}
+
+        {/* Pending Confirmation Screen (Explicit Touch Confirmation Required) */}
+        {activeDraft && (
+          <section
+            aria-label={isKn ? 'ಖಚಿತಪಡಿಸುವ ಪರದೆ' : 'Confirmation Review'}
+            className="space-y-4 rounded-xl border-2 border-[#C6A477] bg-[#242528] p-5"
+          >
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wider text-[#F1EDE6]">
+                  {isKn ? 'ದಯವಿಟ್ಟು ಪರಿಶೀಲಿಸಿ' : 'Review Before Saving'}
+                </p>
+                <h2 className="text-xl font-bold text-[#F1EDE6]">
+                  {isKn
+                    ? activeDraft.confirmationSummary.headlineKn
+                    : activeDraft.confirmationSummary.headlineEn}
+                </h2>
+              </div>
+              <div className="flex gap-2">
                 <Button
                   size="accessible"
                   variant="secondary"
-                  onClick={() => {
-                    stopSpeaking();
-                    setSpeaking(false);
-                  }}
+                  onClick={() =>
+                    speakText(
+                      isKn
+                        ? activeDraft.confirmationSummary.spokenReadBackKn
+                        : activeDraft.confirmationSummary.spokenReadBackEn,
+                    )
+                  }
                 >
-                  <Square className="mr-1 h-4 w-4" />
-                  {isKn ? 'ನಿಲ್ಲಿಸಿ' : 'Stop'}
+                  <Volume2 className="mr-1 h-4 w-4" />
+                  {isKn ? 'ಮತ್ತೆ ಕೇಳಿ' : 'Replay'}
                 </Button>
-              )}
+                {speaking && (
+                  <Button
+                    size="accessible"
+                    variant="secondary"
+                    onClick={() => {
+                      stopSpeaking();
+                      setSpeaking(false);
+                    }}
+                  >
+                    <Square className="mr-1 h-4 w-4" />
+                    {isKn ? 'ನಿಲ್ಲಿಸಿ' : 'Stop'}
+                  </Button>
+                )}
+              </div>
             </div>
-          </div>
 
-          <dl className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            {activeDraft.confirmationSummary.facts.map((fact) => (
+            <dl className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {activeDraft.confirmationSummary.facts.map((fact) => (
+                <div
+                  key={fact.labelEn}
+                  className="rounded-md border border-[#34363B] bg-[#101113] p-3"
+                >
+                  <dt className="text-xs text-[#929395]">{isKn ? fact.labelKn : fact.labelEn}</dt>
+                  <dd className="text-lg font-bold text-[#F1EDE6]">
+                    {isKn ? fact.valueKn : fact.valueEn}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+
+            {/* Candidate Disambiguation */}
+            {(activeDraft.ambiguityFlags as VoiceAmbiguityFlag[]).map((flag) => (
               <div
-                key={fact.labelEn}
-                className="rounded-md border border-[#34363B] bg-[#101113] p-3"
+                key={flag.field}
+                className="space-y-2 rounded-md border border-[#C6A477] bg-[#101113] p-3"
               >
-                <dt className="text-xs text-[#929395]">{isKn ? fact.labelKn : fact.labelEn}</dt>
-                <dd className="text-lg font-bold text-[#F1EDE6]">
-                  {isKn ? fact.valueKn : fact.valueEn}
-                </dd>
+                <p className="text-sm font-semibold text-[#F1EDE6]">
+                  {isKn ? flag.messageKn : flag.messageEn}
+                </p>
+                {flag.candidates.length > 0 && (
+                  <div className="flex flex-wrap gap-2">
+                    {flag.candidates.map((cand) => (
+                      <button
+                        key={cand.id}
+                        type="button"
+                        onClick={() => void handleApplyCandidate(flag.field, cand.id)}
+                        className="min-h-[48px] rounded-md border border-[#C6A477] bg-[#242528] px-3 text-sm font-semibold text-[#F1EDE6]"
+                      >
+                        {cand.label}
+                        {cand.sublabel ? ` (${cand.sublabel})` : ''}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
             ))}
-          </dl>
 
-          {/* Candidate Disambiguation */}
-          {(activeDraft.ambiguityFlags as VoiceAmbiguityFlag[]).map((flag) => (
-            <div
-              key={flag.field}
-              className="space-y-2 rounded-md border border-[#C6A477] bg-[#101113] p-3"
-            >
-              <p className="text-sm font-semibold text-[#F1EDE6]">
-                {isKn ? flag.messageKn : flag.messageEn}
-              </p>
-              {flag.candidates.length > 0 && (
-                <div className="flex flex-wrap gap-2">
-                  {flag.candidates.map((cand) => (
-                    <button
-                      key={cand.id}
-                      type="button"
-                      onClick={() => void handleApplyCandidate(flag.field, cand.id)}
-                      className="min-h-[48px] rounded-md border border-[#C6A477] bg-[#242528] px-3 text-sm font-semibold text-[#F1EDE6]"
-                    >
-                      {cand.label}
-                      {cand.sublabel ? ` (${cand.sublabel})` : ''}
-                    </button>
-                  ))}
-                </div>
+            {/* Explicit Yes / Fix / Cancel Controls */}
+            <div className="flex flex-wrap gap-3 pt-2">
+              {activeDraft.confirmationSummary.requiresExplicitConfirm && (
+                <Button
+                  size="accessible"
+                  disabled={busy}
+                  onClick={() => void handleConfirmDraft()}
+                  className="flex-1 bg-[#C6A477] text-[#101113] hover:bg-[#d5b58a]"
+                >
+                  <Check className="mr-2 h-5 w-5" />
+                  {isKn ? 'ಹೌದು — ಖಚಿತಪಡಿಸಿ' : 'Confirm & Save'}
+                </Button>
               )}
-            </div>
-          ))}
-
-          {/* Explicit Yes / Fix / Cancel Controls */}
-          <div className="flex flex-wrap gap-3 pt-2">
-            {activeDraft.confirmationSummary.requiresExplicitConfirm && (
               <Button
                 size="accessible"
+                variant="secondary"
                 disabled={busy}
-                onClick={() => void handleConfirmDraft()}
-                className="flex-1 bg-[#C6A477] text-[#101113] hover:bg-[#d5b58a]"
+                onClick={() => setEditMode((v) => !v)}
               >
-                <Check className="mr-2 h-5 w-5" />
-                {isKn ? 'ಹೌದು — ಖಚಿತಪಡಿಸಿ' : 'Confirm & Save'}
+                <Pencil className="mr-2 h-4 w-4" />
+                {isKn ? 'ಸರಿಪಡಿಸಿ' : 'Fix Amount'}
               </Button>
-            )}
-            <Button
-              size="accessible"
-              variant="secondary"
-              disabled={busy}
-              onClick={() => setEditMode((v) => !v)}
-            >
-              <Pencil className="mr-2 h-4 w-4" />
-              {isKn ? 'ಸರಿಪಡಿಸಿ' : 'Fix Amount'}
-            </Button>
-            <Button
-              size="accessible"
-              variant="secondary"
-              disabled={busy}
-              onClick={() => void handleCancelDraft()}
-            >
-              <X className="mr-2 h-4 w-4" />
-              {isKn ? 'ರದ್ದು' : 'Cancel'}
-            </Button>
-          </div>
-        </section>
-      )}
-
-      {/* Large Accessible Numeric Keypad (for noisy sites / low-literacy entry / Fix mode) */}
-      <section className="rounded-xl border border-[#34363B] bg-[#242528] p-4">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="text-base font-bold text-[#F1EDE6]">
-            {editMode
-              ? isKn
-                ? 'ಸರಿಯಾದ ಮೊತ್ತ ನಮೂದಿಸಿ (₹)'
-                : 'Enter Corrected Amount (₹)'
-              : isKn
-                ? 'ದೊಡ್ಡ ಸಂಖ್ಯೆ ಕೀಪ್ಯಾಡ್ (₹)'
-                : 'Large Numeric Keypad (₹)'}
-          </h2>
-          <span className="font-mono text-xl font-bold text-[#F1EDE6]">₹ {keypadValue || '0'}</span>
-        </div>
-        <div className="mt-3 grid grid-cols-3 gap-2">
-          {keypadKeys.map((k) => (
-            <button
-              key={k}
-              type="button"
-              onClick={() =>
-                setKeypadValue((prev) =>
-                  k === '.' && prev.includes('.') ? prev : (prev + k).slice(0, 10),
-                )
-              }
-              className="min-h-[52px] rounded-md border border-[#44474E] bg-[#101113] text-lg font-bold text-[#F1EDE6] hover:border-[#C6A477]"
-            >
-              {k}
-            </button>
-          ))}
-        </div>
-        <div className="mt-2 flex gap-2">
-          <Button
-            size="accessible"
-            variant="secondary"
-            onClick={() => setKeypadValue((prev) => prev.slice(0, -1))}
-            className="flex-1"
-          >
-            <Delete className="mr-1 h-5 w-5" />
-            {isKn ? 'ಅಳಿಸಿ' : 'Backspace'}
-          </Button>
-          <Button
-            size="accessible"
-            disabled={!keypadValue || busy}
-            onClick={() => void handleApplyKeypadAmount()}
-            className="flex-1 bg-[#C6A477] text-[#101113]"
-          >
-            {activeDraft
-              ? isKn
-                ? 'ಮೊತ್ತ ಬದಲಾಯಿಸಿ'
-                : 'Update Draft Amount'
-              : isKn
-                ? 'ಖರ್ಚು ದಾಖಲಿಸಿ'
-                : 'Use Amount'}
-          </Button>
-        </div>
-      </section>
-
-      {/* Offline Pending Sync Queue */}
-      {offlineDrafts.length > 0 && (
-        <section className="space-y-2 rounded-xl border border-[#C6A477] bg-[#242528] p-4">
-          <div className="flex items-center gap-2 text-sm font-bold text-[#F1EDE6]">
-            <WifiOff className="h-4 w-4 text-[#C6A477]" />
-            {isKn ? 'ಆಫ್‌ಲೈನ್ ಬಾಕಿ ಡ್ರಾಫ್ಟ್‌ಗಳು' : 'Offline Pending Sync Drafts'}
-          </div>
-          {offlineDrafts.map((item) => (
-            <div
-              key={item.id}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[#34363B] bg-[#101113] p-3"
-            >
-              <div>
-                <p className="text-sm font-medium text-[#F1EDE6]">{item.transcriptText}</p>
-                <p className="text-xs text-[#929395]">{item.syncStatus}</p>
-              </div>
-              <Button size="accessible" onClick={() => void handleSyncOffline(item)}>
-                <RefreshCw className="mr-1 h-4 w-4" />
-                {isKn ? 'ಸಿಂಕ್ ಮಾಡಿ' : 'Sync Now'}
+              <Button
+                size="accessible"
+                variant="secondary"
+                disabled={busy}
+                onClick={() => void handleCancelDraft()}
+              >
+                <X className="mr-2 h-4 w-4" />
+                {isKn ? 'ರದ್ದು' : 'Cancel'}
               </Button>
             </div>
-          ))}
-        </section>
-      )}
-
-      {/* Multi-Site Evening Business Briefing */}
-      <section className="space-y-3 rounded-xl border border-[#34363B] bg-[#242528] p-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-base font-bold text-[#F1EDE6]">
-            {isKn ? 'ಸಂಜೆ ವ್ಯಾಪಾರ ವರದಿ' : 'Evening Business Briefing'}
-          </h2>
-          <Button
-            size="accessible"
-            variant="secondary"
-            disabled={busy}
-            onClick={() => void handleLoadBriefing()}
-          >
-            <Volume2 className="mr-2 h-4 w-4" />
-            {isKn ? 'ಇಂದಿನ ವರದಿ ಕೇಳಿ' : 'Read Today’s Briefing'}
-          </Button>
-        </div>
-        {briefing && (
-          <p className="rounded-md border border-[#34363B] bg-[#101113] p-3 text-sm leading-relaxed text-[#F1EDE6]">
-            {isKn ? briefing.spokenBriefingKn : briefing.spokenBriefingEn}
-          </p>
+          </section>
         )}
-      </section>
 
-      <div className="pt-2">
-        <Link
-          to="/app/contractor/simple"
-          className="inline-flex min-h-[48px] items-center rounded-md border border-[#34363B] bg-[#242528] px-4 text-sm font-semibold text-[#F1EDE6] hover:border-[#C6A477]"
-        >
-          {isKn ? '← ಸುಲಭ ಮೋಡ್‌ಗೆ ಹಿಂತಿರುಗಿ' : '← Back to Simple Mode'}
-        </Link>
-      </div>
+        {/* Large Accessible Numeric Keypad (for noisy sites / low-literacy entry / Fix mode) */}
+        <section className="rounded-xl border border-[#34363B] bg-[#242528] p-4">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-base font-bold text-[#F1EDE6]">
+              {editMode
+                ? isKn
+                  ? 'ಸರಿಯಾದ ಮೊತ್ತ ನಮೂದಿಸಿ (₹)'
+                  : 'Enter Corrected Amount (₹)'
+                : isKn
+                  ? 'ದೊಡ್ಡ ಸಂಖ್ಯೆ ಕೀಪ್ಯಾಡ್ (₹)'
+                  : 'Large Numeric Keypad (₹)'}
+            </h2>
+            <span className="font-mono text-xl font-bold text-[#F1EDE6]">
+              ₹ {keypadValue || '0'}
+            </span>
+          </div>
+          <div className="mt-3 grid grid-cols-3 gap-2">
+            {keypadKeys.map((k) => (
+              <button
+                key={k}
+                type="button"
+                onClick={() =>
+                  setKeypadValue((prev) =>
+                    k === '.' && prev.includes('.') ? prev : (prev + k).slice(0, 10),
+                  )
+                }
+                className="min-h-[52px] rounded-md border border-[#44474E] bg-[#101113] text-lg font-bold text-[#F1EDE6] hover:border-[#C6A477]"
+              >
+                {k}
+              </button>
+            ))}
+          </div>
+          <div className="mt-2 flex gap-2">
+            <Button
+              size="accessible"
+              variant="secondary"
+              onClick={() => setKeypadValue((prev) => prev.slice(0, -1))}
+              className="flex-1"
+            >
+              <Delete className="mr-1 h-5 w-5" />
+              {isKn ? 'ಅಳಿಸಿ' : 'Backspace'}
+            </Button>
+            <Button
+              size="accessible"
+              disabled={!keypadValue || busy}
+              onClick={() => void handleApplyKeypadAmount()}
+              className="flex-1 bg-[#C6A477] text-[#101113]"
+            >
+              {activeDraft
+                ? isKn
+                  ? 'ಮೊತ್ತ ಬದಲಾಯಿಸಿ'
+                  : 'Update Draft Amount'
+                : isKn
+                  ? 'ಖರ್ಚು ದಾಖಲಿಸಿ'
+                  : 'Use Amount'}
+            </Button>
+          </div>
+        </section>
+
+        {/* Offline Pending Sync Queue */}
+        {offlineDrafts.length > 0 && (
+          <section className="space-y-2 rounded-xl border border-[#C6A477] bg-[#242528] p-4">
+            <div className="flex items-center gap-2 text-sm font-bold text-[#F1EDE6]">
+              <WifiOff className="h-4 w-4 text-[#C6A477]" />
+              {isKn ? 'ಆಫ್‌ಲೈನ್ ಬಾಕಿ ಡ್ರಾಫ್ಟ್‌ಗಳು' : 'Offline Pending Sync Drafts'}
+            </div>
+            {offlineDrafts.map((item) => (
+              <div
+                key={item.id}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[#34363B] bg-[#101113] p-3"
+              >
+                <div>
+                  <p className="text-sm font-medium text-[#F1EDE6]">{item.transcriptText}</p>
+                  <p className="text-xs text-[#929395]">{item.syncStatus}</p>
+                </div>
+                <Button size="accessible" onClick={() => void handleSyncOffline(item)}>
+                  <RefreshCw className="mr-1 h-4 w-4" />
+                  {isKn ? 'ಸಿಂಕ್ ಮಾಡಿ' : 'Sync Now'}
+                </Button>
+              </div>
+            ))}
+          </section>
+        )}
+
+        {/* Multi-Site Evening Business Briefing */}
+        <section className="space-y-3 rounded-xl border border-[#34363B] bg-[#242528] p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-base font-bold text-[#F1EDE6]">
+              {isKn ? 'ಸಂಜೆ ವ್ಯಾಪಾರ ವರದಿ' : 'Evening Business Briefing'}
+            </h2>
+            <Button
+              size="accessible"
+              variant="secondary"
+              disabled={busy}
+              onClick={() => void handleLoadBriefing()}
+            >
+              <Volume2 className="mr-2 h-4 w-4" />
+              {isKn ? 'ಇಂದಿನ ವರದಿ ಕೇಳಿ' : 'Read Today’s Briefing'}
+            </Button>
+          </div>
+          {briefing && (
+            <p className="rounded-md border border-[#34363B] bg-[#101113] p-3 text-sm leading-relaxed text-[#F1EDE6]">
+              {isKn ? briefing.spokenBriefingKn : briefing.spokenBriefingEn}
+            </p>
+          )}
+        </section>
+
+        <div className="pt-2">
+          <Link
+            to="/app/contractor/simple"
+            className="inline-flex min-h-[48px] items-center rounded-md border border-[#34363B] bg-[#242528] px-4 text-sm font-semibold text-[#F1EDE6] hover:border-[#C6A477]"
+          >
+            {isKn ? '← ಸುಲಭ ಮೋಡ್‌ಗೆ ಹಿಂತಿರುಗಿ' : '← Back to Simple Mode'}
+          </Link>
+        </div>
       </div>
     </div>
   );

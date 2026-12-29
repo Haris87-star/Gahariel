@@ -231,7 +231,12 @@ export function CinematicBlueprintStage({
 
           {/* Elevation Datum Callout */}
           <line x1="428" y1="54" x2="428" y2="254" stroke="#C6A477" strokeOpacity="0.45" />
-          <circle cx="428" cy={stageIdx === 0 ? 176 : stageIdx === 1 ? 94 : 54} r="4" fill="#C6A477" />
+          <circle
+            cx="428"
+            cy={stageIdx === 0 ? 176 : stageIdx === 1 ? 94 : 54}
+            r="4"
+            fill="#C6A477"
+          />
           <text
             x="24"
             y="28"

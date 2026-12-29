@@ -21,13 +21,9 @@ async function derivePbkdf2(
   iterations: number,
 ): Promise<Uint8Array> {
   const enc = new TextEncoder();
-  const keyMaterial = await crypto.subtle.importKey(
-    'raw',
-    enc.encode(password),
-    'PBKDF2',
-    false,
-    ['deriveBits'],
-  );
+  const keyMaterial = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, [
+    'deriveBits',
+  ]);
   const saltBuf = new Uint8Array(salt.byteLength);
   saltBuf.set(salt);
   const derived = await crypto.subtle.deriveBits(
@@ -66,7 +62,11 @@ export async function verifyPassword(password: string, encodedHash: string): Pro
     return false;
   }
   const iterations = Number.parseInt(iterStr, 10);
-  if (!Number.isFinite(iterations) || iterations < 10_000 || iterations > PASSWORD_HASH_ITERATIONS) {
+  if (
+    !Number.isFinite(iterations) ||
+    iterations < 10_000 ||
+    iterations > PASSWORD_HASH_ITERATIONS
+  ) {
     return false;
   }
   try {

@@ -654,7 +654,7 @@ export default function ContractorProjectDetailPage() {
                     {project.siteAddress}, {project.city}
                     {project.customerName ? ` · ${project.customerName}` : ''}
                   </p>
-                  {(project.startDate || project.targetEndDate) ? (
+                  {project.startDate || project.targetEndDate ? (
                     <p className="text-xs text-[#929395]">
                       {project.startDate
                         ? `${locale === 'kn' ? 'ಪ್ರಾರಂಭ:' : 'Start:'} ${formatIndiaDate(project.startDate, locale)}`
@@ -911,385 +911,387 @@ export default function ContractorProjectDetailPage() {
               <>
                 {/* Milestones */}
                 <SurfaceCard>
-              <h2 className="font-editorial text-2xl font-semibold text-[#F1EDE6]">
-                {locale === 'kn' ? 'ನಿರ್ಮಾಣ ಹಂತಗಳು' : 'Construction Milestones'}
-              </h2>
-              {milestones.length === 0 ? (
-                <div className="mt-3">
-                  <EmptyState
-                    title={locale === 'kn' ? 'ಇನ್ನೂ ಹಂತಗಳಿಲ್ಲ' : 'No milestones created'}
-                    description={
-                      locale === 'kn'
-                        ? 'ಕೆಳಗೆ ಹಂತಗಳನ್ನು ಸೇರಿಸಿದಾಗ ನಿಜವಾದ ಪ್ರಗತಿ ಲೆಕ್ಕವಾಗುತ್ತದೆ.'
-                        : 'Add foundation, plinth, slab, plastering, or finishing stages below.'
-                    }
-                  />
-                </div>
-              ) : (
-                <ul className="mt-4 divide-y divide-[rgba(241,237,230,0.1)]">
-                  {milestones.map((ms) => {
-                    const st = humanizeStatus(ms.status, locale);
-                    return (
-                      <li
-                        key={ms.id}
-                        className="flex flex-wrap items-center justify-between gap-3 py-3"
+                  <h2 className="font-editorial text-2xl font-semibold text-[#F1EDE6]">
+                    {locale === 'kn' ? 'ನಿರ್ಮಾಣ ಹಂತಗಳು' : 'Construction Milestones'}
+                  </h2>
+                  {milestones.length === 0 ? (
+                    <div className="mt-3">
+                      <EmptyState
+                        title={locale === 'kn' ? 'ಇನ್ನೂ ಹಂತಗಳಿಲ್ಲ' : 'No milestones created'}
+                        description={
+                          locale === 'kn'
+                            ? 'ಕೆಳಗೆ ಹಂತಗಳನ್ನು ಸೇರಿಸಿದಾಗ ನಿಜವಾದ ಪ್ರಗತಿ ಲೆಕ್ಕವಾಗುತ್ತದೆ.'
+                            : 'Add foundation, plinth, slab, plastering, or finishing stages below.'
+                        }
+                      />
+                    </div>
+                  ) : (
+                    <ul className="mt-4 divide-y divide-[rgba(241,237,230,0.1)]">
+                      {milestones.map((ms) => {
+                        const st = humanizeStatus(ms.status, locale);
+                        return (
+                          <li
+                            key={ms.id}
+                            className="flex flex-wrap items-center justify-between gap-3 py-3"
+                          >
+                            <div>
+                              <p className="font-medium text-[#F1EDE6]">
+                                {ms.sortOrder}. {ms.title}
+                              </p>
+                              <p className="text-xs text-[#929395]">
+                                {locale === 'kn' ? 'ತೂಕ:' : 'Weight:'}{' '}
+                                {(ms.weightBps / 100).toFixed(0)}%
+                                {ms.targetDate
+                                  ? ` · ${locale === 'kn' ? 'ಗುರಿ' : 'Target'} ${formatIndiaDate(ms.targetDate, locale)}`
+                                  : ''}
+                              </p>
+                            </div>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <StatusIndicator tone={st.tone} label={st.label} />
+                              {ms.status !== 'completed' ? (
+                                <Button
+                                  size="md"
+                                  variant="secondary"
+                                  leftIcon={<CheckCircle2 className="h-4 w-4" aria-hidden="true" />}
+                                  onClick={() => void handleMilestoneStatus(ms.id, 'completed')}
+                                >
+                                  {locale === 'kn' ? 'ಪೂರ್ಣಗೊಳಿಸಿ' : 'Mark Complete'}
+                                </Button>
+                              ) : null}
+                            </div>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+
+                  <form
+                    onSubmit={(e) => void handleAddMilestone(e)}
+                    className="mt-5 grid grid-cols-1 gap-3 border-t border-[rgba(241,237,230,0.1)] pt-4 sm:grid-cols-4"
+                  >
+                    <InputField
+                      label={locale === 'kn' ? 'ಹಂತದ ಹೆಸರು' : 'Milestone stage'}
+                      placeholder={locale === 'kn' ? 'ರೂಫ್ ಸ್ಲ್ಯಾಬ್ ಕಾಂಕ್ರೀಟ್' : 'Roof slab casting'}
+                      value={msTitle}
+                      onChange={(e) => setMsTitle(e.target.value)}
+                      required
+                    />
+                    <InputField
+                      label={locale === 'kn' ? 'ತೂಕ (%)' : 'Weight (%)'}
+                      inputMode="numeric"
+                      value={msPercent}
+                      onChange={(e) => setMsPercent(e.target.value)}
+                    />
+                    <InputField
+                      label={locale === 'kn' ? 'ಗುರಿ ದಿನಾಂಕ' : 'Target date'}
+                      type="date"
+                      value={msTargetDate}
+                      onChange={(e) => setMsTargetDate(e.target.value)}
+                    />
+                    <div className="flex items-end">
+                      <Button
+                        type="submit"
+                        loading={saving}
+                        className="w-full"
+                        leftIcon={<Plus className="h-4 w-4" aria-hidden="true" />}
                       >
-                        <div>
-                          <p className="font-medium text-[#F1EDE6]">
-                            {ms.sortOrder}. {ms.title}
-                          </p>
-                          <p className="text-xs text-[#929395]">
-                            {locale === 'kn' ? 'ತೂಕ:' : 'Weight:'} {(ms.weightBps / 100).toFixed(0)}
-                            %
-                            {ms.targetDate
-                              ? ` · ${locale === 'kn' ? 'ಗುರಿ' : 'Target'} ${formatIndiaDate(ms.targetDate, locale)}`
-                              : ''}
-                          </p>
+                        {locale === 'kn' ? 'ಹಂತ ಸೇರಿಸಿ' : 'Add Milestone'}
+                      </Button>
+                    </div>
+                  </form>
+                </SurfaceCard>
+
+                {/* ClientConnect: Daily Progress Updates */}
+                <details className="rounded-[8px] border border-[rgba(198,164,119,0.28)] bg-[#141518] p-5">
+                  <summary className="cursor-pointer font-editorial text-xl font-semibold text-[#F1EDE6]">
+                    {locale === 'kn'
+                      ? `ಗ್ರಾಹಕರಿಗಾಗಿ ದೈನಂದಿನ ಪ್ರಗತಿ ವರದಿಗಳು (${updates.length})`
+                      : `ClientConnect Daily Progress Updates (${updates.length})`}
+                  </summary>
+                  <div className="mt-4 space-y-4">
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <InputField
+                        label={locale === 'kn' ? 'ವರದಿ ದಿನಾಂಕ' : 'Update Date'}
+                        type="date"
+                        value={updDate}
+                        onChange={(e) => setUpdDate(e.target.value)}
+                      />
+                      <InputField
+                        label={locale === 'kn' ? 'ಶೀರ್ಷಿಕೆ' : 'Update Title'}
+                        value={updTitle}
+                        onChange={(e) => setUpdTitle(e.target.value)}
+                      />
+                    </div>
+                    <InputField
+                      label={locale === 'kn' ? 'ಮುಗಿದ ಕೆಲಸ' : 'Work Completed (Customer Visible)'}
+                      value={updCompleted}
+                      onChange={(e) => setUpdCompleted(e.target.value)}
+                    />
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <InputField
+                        label={
+                          locale === 'kn' ? 'ಪ್ರಸ್ತುತ ನಡೆಯುತ್ತಿರುವ ಕೆಲಸ' : 'Current Construction Activity'
+                        }
+                        value={updOngoing}
+                        onChange={(e) => setUpdOngoing(e.target.value)}
+                      />
+                      <InputField
+                        label={locale === 'kn' ? 'ಮುಂದಿನ ಯೋಜಿತ ಕೆಲಸ' : 'Upcoming Planned Work'}
+                        value={updUpcoming}
+                        onChange={(e) => setUpdUpcoming(e.target.value)}
+                      />
+                    </div>
+                    <InputField
+                      label={
+                        locale === 'kn'
+                          ? 'ಖಾಸಗಿ ಸೈಟ್ ಟಿಪ್ಪಣಿ (ಗ್ರಾಹಕರಿಗೆ ಕಾಣುವುದಿಲ್ಲ)'
+                          : 'Private Internal Site Notes (Never Shown to Customer)'
+                      }
+                      value={updPrivateNote}
+                      onChange={(e) => setUpdPrivateNote(e.target.value)}
+                    />
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
+                      <InputField
+                        label={locale === 'kn' ? 'ಯೋಜಿತ ಪ್ರಮಾಣ (ಐಚ್ಛಿಕ)' : 'Planned Work Qty'}
+                        inputMode="decimal"
+                        placeholder="100"
+                        value={updPlannedQty}
+                        onChange={(e) => setUpdPlannedQty(e.target.value)}
+                      />
+                      <InputField
+                        label={locale === 'kn' ? 'ಮುಗಿದ ಪ್ರಮಾಣ (ಐಚ್ಛಿಕ)' : 'Completed Work Qty'}
+                        inputMode="decimal"
+                        placeholder="65"
+                        value={updCompletedQty}
+                        onChange={(e) => setUpdCompletedQty(e.target.value)}
+                      />
+                      <InputField
+                        label={locale === 'kn' ? 'ಘಟಕ' : 'Unit'}
+                        value={updQtyUnit}
+                        onChange={(e) => setUpdQtyUnit(e.target.value)}
+                      />
+                      <SelectField
+                        label={locale === 'kn' ? 'ಪ್ರಗತಿ ದೃಢೀಕರಣ' : 'Verification Type'}
+                        value={updClaimKind}
+                        onChange={(e) =>
+                          setUpdClaimKind(
+                            e.target.value === 'supervisor_verified'
+                              ? 'supervisor_verified'
+                              : 'contractor_reported',
+                          )
+                        }
+                        options={[
+                          {
+                            value: 'contractor_reported',
+                            label: locale === 'kn' ? 'ಗುತ್ತಿಗೆದಾರರ ವರದಿ' : 'Contractor-Reported',
+                          },
+                          {
+                            value: 'supervisor_verified',
+                            label: locale === 'kn' ? 'ಎಂಜಿನಿಯರ್ ದೃಢೀಕರಿಸಿದ್ದು' : 'Supervisor-Verified',
+                          },
+                        ]}
+                      />
+                    </div>
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <InputField
+                        label={
+                          locale === 'kn'
+                            ? 'ಸಾಮಗ್ರಿ ಕೊರತೆ (ಇದ್ದರೆ)'
+                            : 'Material Shortage Alert (optional)'
+                        }
+                        value={updShortageNote}
+                        onChange={(e) => setUpdShortageNote(e.target.value)}
+                      />
+                      <InputField
+                        label={
+                          locale === 'kn'
+                            ? 'ಯಂತ್ರೋಪಕರಣ ಸಮಸ್ಯೆ (ಇದ್ದರೆ)'
+                            : 'Equipment / Tool Issue (optional)'
+                        }
+                        value={updEquipmentNote}
+                        onChange={(e) => setUpdEquipmentNote(e.target.value)}
+                      />
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        loading={saving}
+                        onClick={() => void handleSaveProjectUpdate(false)}
+                      >
+                        {locale === 'kn' ? 'ಕರಡು ಉಳಿಸಿ' : 'Save Draft'}
+                      </Button>
+                      <Button
+                        type="button"
+                        loading={saving}
+                        onClick={() => void handleSaveProjectUpdate(true)}
+                      >
+                        {locale === 'kn' ? 'ಗ್ರಾಹಕರಿಗೆ ಪ್ರಕಟಿಸಿ' : 'Publish to Homeowner'}
+                      </Button>
+                    </div>
+                    {updates.map((u) => (
+                      <SurfaceCard key={u.id}>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <p className="font-semibold text-[#F1EDE6]">
+                              {u.title} ({formatIndiaDate(u.updateDate, locale)})
+                            </p>
+                            <p className="text-sm text-[#b9babd]">{u.workCompleted}</p>
+                            {typeof u.plannedWorkQtyMilli === 'number' ||
+                            typeof u.reportedCompletedQtyMilli === 'number' ? (
+                              <p className="mt-1 text-xs text-[#C6A477] tabular-nums">
+                                {locale === 'kn' ? 'ಪ್ರಮಾಣ:' : 'Work qty:'}{' '}
+                                {typeof u.reportedCompletedQtyMilli === 'number'
+                                  ? (u.reportedCompletedQtyMilli / 1000).toFixed(1)
+                                  : '—'}{' '}
+                                /{' '}
+                                {typeof u.plannedWorkQtyMilli === 'number'
+                                  ? (u.plannedWorkQtyMilli / 1000).toFixed(1)
+                                  : '—'}{' '}
+                                {u.qtyUnit ?? ''}
+                                {typeof u.remainingWorkQtyMilli === 'number'
+                                  ? ` · ${locale === 'kn' ? 'ಬಾಕಿ:' : 'Remaining:'} ${(u.remainingWorkQtyMilli / 1000).toFixed(1)} ${u.qtyUnit ?? ''}`
+                                  : ''}
+                              </p>
+                            ) : null}
+                            {u.materialShortageNote ? (
+                              <p className="mt-1 text-xs text-[#C68B3C]">
+                                {locale === 'kn' ? 'ಸಾಮಗ್ರಿ ಕೊರತೆ:' : 'Material shortage:'}{' '}
+                                {u.materialShortageNote}
+                              </p>
+                            ) : null}
+                            {u.equipmentIssueNote ? (
+                              <p className="mt-1 text-xs text-[#C68B3C]">
+                                {locale === 'kn' ? 'ಯಂತ್ರ ಸಮಸ್ಯೆ:' : 'Equipment issue:'}{' '}
+                                {u.equipmentIssueNote}
+                              </p>
+                            ) : null}
+                            {u.internalPrivateNotes ? (
+                              <p className="mt-1 text-xs text-[#C68B3C]">
+                                Internal only: {u.internalPrivateNotes}
+                              </p>
+                            ) : null}
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <StatusIndicator
+                              tone={humanizeStatus(u.status, locale).tone}
+                              label={humanizeStatus(u.status, locale).label}
+                            />
+                            {u.status === 'draft' ? (
+                              <Button
+                                type="button"
+                                size="md"
+                                onClick={() => void handleUpdateAction(u.id, u.version, 'publish')}
+                              >
+                                {locale === 'kn' ? 'ಪ್ರಕಟಿಸಿ' : 'Publish'}
+                              </Button>
+                            ) : null}
+                          </div>
                         </div>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <StatusIndicator tone={st.tone} label={st.label} />
-                          {ms.status !== 'completed' ? (
+                      </SurfaceCard>
+                    ))}
+                  </div>
+                </details>
+
+                {/* ClientConnect: Stage Payment Requests & Customer Access */}
+                <details className="rounded-[8px] border border-[rgba(198,164,119,0.28)] bg-[#141518] p-5">
+                  <summary className="cursor-pointer font-editorial text-xl font-semibold text-[#F1EDE6]">
+                    {locale === 'kn'
+                      ? `ಹಂತದ ಪಾವತಿ ವಿನಂತಿಗಳು (${paymentRequests.length}) ಮತ್ತು ಗ್ರಾಹಕರ ಪ್ರವೇಶ`
+                      : `Stage Payment Requests (${paymentRequests.length}) & Customer Access`}
+                  </summary>
+                  <div className="mt-4 space-y-5">
+                    <form
+                      onSubmit={(e) => void handleCreateStagePaymentRequest(e)}
+                      className="grid grid-cols-1 gap-3 sm:grid-cols-4"
+                    >
+                      <InputField
+                        label={locale === 'kn' ? 'ಹಂತದ ಶೀರ್ಷಿಕೆ' : 'Stage Title'}
+                        value={prTitle}
+                        onChange={(e) => setPrTitle(e.target.value)}
+                        required
+                      />
+                      <InputField
+                        label={locale === 'kn' ? 'ಮೊತ್ತ (₹)' : 'Amount (₹)'}
+                        value={prAmountRupees}
+                        onChange={(e) => setPrAmountRupees(e.target.value)}
+                        required
+                      />
+                      <InputField
+                        label={locale === 'kn' ? 'ಕೊನೆಯ ದಿನಾಂಕ' : 'Due Date'}
+                        type="date"
+                        value={prDueDate}
+                        onChange={(e) => setPrDueDate(e.target.value)}
+                      />
+                      <div className="flex items-end">
+                        <Button type="submit" loading={saving} className="w-full">
+                          {locale === 'kn' ? 'ವಿನಂತಿ ಕಳುಹಿಸಿ' : 'Issue Request'}
+                        </Button>
+                      </div>
+                    </form>
+
+                    {paymentRequests.map((pr) => (
+                      <SurfaceCard key={pr.id}>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <p className="font-mono text-xs text-[#C6A477]">{pr.invoiceNumber}</p>
+                            <p className="font-semibold text-[#F1EDE6]">{pr.title}</p>
+                          </div>
+                          <div className="text-right">
+                            <p className="font-editorial text-lg font-bold text-[#F1EDE6]">
+                              <MoneyAmount paise={pr.totalPaise} />
+                            </p>
+                            <p className="text-xs text-[#929395]">
+                              {locale === 'kn' ? 'ಬಾಕಿ:' : 'Remaining:'}{' '}
+                              <MoneyAmount paise={pr.remainingDuePaise} />
+                            </p>
+                          </div>
+                        </div>
+                      </SurfaceCard>
+                    ))}
+
+                    <div className="border-t border-[rgba(241,237,230,0.1)] pt-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="text-sm font-semibold text-[#F1EDE6]">
+                          {locale === 'kn' ? 'ಯೋಜನೆಯ ಗ್ರಾಹಕರು ಮತ್ತು ತಂಡ' : 'Project Access & Sharing'}
+                        </p>
+                        <a
+                          href={buildManualWhatsAppShareUrl(
+                            `${project.name} — ClientConnect Portal`,
+                            `/app/customer/projects/${project.id}`,
+                          )}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[6px] border border-[#C6A477] px-3 py-1.5 text-sm font-semibold text-[#C6A477] hover:bg-[#17181B]"
+                        >
+                          <Share2 className="h-4 w-4" aria-hidden="true" />
+                          <span>{locale === 'kn' ? 'WhatsApp ಲಿಂಕ್ ಹಂಚಿ' : 'Share Portal Link'}</span>
+                        </a>
+                      </div>
+                      {members.map((m) => (
+                        <div
+                          key={m.id}
+                          className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-[rgba(241,237,230,0.12)] px-3 py-2 text-sm"
+                        >
+                          <span>
+                            {m.displayName} ({m.projectRole}) · {m.status}
+                          </span>
+                          {m.status === 'active' ? (
                             <Button
+                              type="button"
+                              variant="danger"
                               size="md"
-                              variant="secondary"
-                              leftIcon={<CheckCircle2 className="h-4 w-4" aria-hidden="true" />}
-                              onClick={() => void handleMilestoneStatus(ms.id, 'completed')}
+                              leftIcon={<UserX className="h-4 w-4" aria-hidden="true" />}
+                              onClick={() => void handleRevokeMember(m.id)}
                             >
-                              {locale === 'kn' ? 'ಪೂರ್ಣಗೊಳಿಸಿ' : 'Mark Complete'}
+                              {locale === 'kn' ? 'ಪ್ರವೇಶ ರದ್ದು' : 'Revoke Access'}
                             </Button>
                           ) : null}
                         </div>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-
-              <form
-                onSubmit={(e) => void handleAddMilestone(e)}
-                className="mt-5 grid grid-cols-1 gap-3 border-t border-[rgba(241,237,230,0.1)] pt-4 sm:grid-cols-4"
-              >
-                <InputField
-                  label={locale === 'kn' ? 'ಹಂತದ ಹೆಸರು' : 'Milestone stage'}
-                  placeholder={locale === 'kn' ? 'ರೂಫ್ ಸ್ಲ್ಯಾಬ್ ಕಾಂಕ್ರೀಟ್' : 'Roof slab casting'}
-                  value={msTitle}
-                  onChange={(e) => setMsTitle(e.target.value)}
-                  required
-                />
-                <InputField
-                  label={locale === 'kn' ? 'ತೂಕ (%)' : 'Weight (%)'}
-                  inputMode="numeric"
-                  value={msPercent}
-                  onChange={(e) => setMsPercent(e.target.value)}
-                />
-                <InputField
-                  label={locale === 'kn' ? 'ಗುರಿ ದಿನಾಂಕ' : 'Target date'}
-                  type="date"
-                  value={msTargetDate}
-                  onChange={(e) => setMsTargetDate(e.target.value)}
-                />
-                <div className="flex items-end">
-                  <Button
-                    type="submit"
-                    loading={saving}
-                    className="w-full"
-                    leftIcon={<Plus className="h-4 w-4" aria-hidden="true" />}
-                  >
-                    {locale === 'kn' ? 'ಹಂತ ಸೇರಿಸಿ' : 'Add Milestone'}
-                  </Button>
-                </div>
-              </form>
-            </SurfaceCard>
-
-            {/* ClientConnect: Daily Progress Updates */}
-            <details className="rounded-[8px] border border-[rgba(198,164,119,0.28)] bg-[#141518] p-5">
-              <summary className="cursor-pointer font-editorial text-xl font-semibold text-[#F1EDE6]">
-                {locale === 'kn'
-                  ? `ಗ್ರಾಹಕರಿಗಾಗಿ ದೈನಂದಿನ ಪ್ರಗತಿ ವರದಿಗಳು (${updates.length})`
-                  : `ClientConnect Daily Progress Updates (${updates.length})`}
-              </summary>
-              <div className="mt-4 space-y-4">
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <InputField
-                    label={locale === 'kn' ? 'ವರದಿ ದಿನಾಂಕ' : 'Update Date'}
-                    type="date"
-                    value={updDate}
-                    onChange={(e) => setUpdDate(e.target.value)}
-                  />
-                  <InputField
-                    label={locale === 'kn' ? 'ಶೀರ್ಷಿಕೆ' : 'Update Title'}
-                    value={updTitle}
-                    onChange={(e) => setUpdTitle(e.target.value)}
-                  />
-                </div>
-                <InputField
-                  label={locale === 'kn' ? 'ಮುಗಿದ ಕೆಲಸ' : 'Work Completed (Customer Visible)'}
-                  value={updCompleted}
-                  onChange={(e) => setUpdCompleted(e.target.value)}
-                />
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <InputField
-                    label={
-                      locale === 'kn' ? 'ಪ್ರಸ್ತುತ ನಡೆಯುತ್ತಿರುವ ಕೆಲಸ' : 'Current Construction Activity'
-                    }
-                    value={updOngoing}
-                    onChange={(e) => setUpdOngoing(e.target.value)}
-                  />
-                  <InputField
-                    label={locale === 'kn' ? 'ಮುಂದಿನ ಯೋಜಿತ ಕೆಲಸ' : 'Upcoming Planned Work'}
-                    value={updUpcoming}
-                    onChange={(e) => setUpdUpcoming(e.target.value)}
-                  />
-                </div>
-                <InputField
-                  label={
-                    locale === 'kn'
-                      ? 'ಖಾಸಗಿ ಸೈಟ್ ಟಿಪ್ಪಣಿ (ಗ್ರಾಹಕರಿಗೆ ಕಾಣುವುದಿಲ್ಲ)'
-                      : 'Private Internal Site Notes (Never Shown to Customer)'
-                  }
-                  value={updPrivateNote}
-                  onChange={(e) => setUpdPrivateNote(e.target.value)}
-                />
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
-                  <InputField
-                    label={locale === 'kn' ? 'ಯೋಜಿತ ಪ್ರಮಾಣ (ಐಚ್ಛಿಕ)' : 'Planned Work Qty'}
-                    inputMode="decimal"
-                    placeholder="100"
-                    value={updPlannedQty}
-                    onChange={(e) => setUpdPlannedQty(e.target.value)}
-                  />
-                  <InputField
-                    label={locale === 'kn' ? 'ಮುಗಿದ ಪ್ರಮಾಣ (ಐಚ್ಛಿಕ)' : 'Completed Work Qty'}
-                    inputMode="decimal"
-                    placeholder="65"
-                    value={updCompletedQty}
-                    onChange={(e) => setUpdCompletedQty(e.target.value)}
-                  />
-                  <InputField
-                    label={locale === 'kn' ? 'ಘಟಕ' : 'Unit'}
-                    value={updQtyUnit}
-                    onChange={(e) => setUpdQtyUnit(e.target.value)}
-                  />
-                  <SelectField
-                    label={locale === 'kn' ? 'ಪ್ರಗತಿ ದೃಢೀಕರಣ' : 'Verification Type'}
-                    value={updClaimKind}
-                    onChange={(e) =>
-                      setUpdClaimKind(
-                        e.target.value === 'supervisor_verified'
-                          ? 'supervisor_verified'
-                          : 'contractor_reported',
-                      )
-                    }
-                    options={[
-                      {
-                        value: 'contractor_reported',
-                        label: locale === 'kn' ? 'ಗುತ್ತಿಗೆದಾರರ ವರದಿ' : 'Contractor-Reported',
-                      },
-                      {
-                        value: 'supervisor_verified',
-                        label: locale === 'kn' ? 'ಎಂಜಿನಿಯರ್ ದೃಢೀಕರಿಸಿದ್ದು' : 'Supervisor-Verified',
-                      },
-                    ]}
-                  />
-                </div>
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <InputField
-                    label={
-                      locale === 'kn' ? 'ಸಾಮಗ್ರಿ ಕೊರತೆ (ಇದ್ದರೆ)' : 'Material Shortage Alert (optional)'
-                    }
-                    value={updShortageNote}
-                    onChange={(e) => setUpdShortageNote(e.target.value)}
-                  />
-                  <InputField
-                    label={
-                      locale === 'kn'
-                        ? 'ಯಂತ್ರೋಪಕರಣ ಸಮಸ್ಯೆ (ಇದ್ದರೆ)'
-                        : 'Equipment / Tool Issue (optional)'
-                    }
-                    value={updEquipmentNote}
-                    onChange={(e) => setUpdEquipmentNote(e.target.value)}
-                  />
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    loading={saving}
-                    onClick={() => void handleSaveProjectUpdate(false)}
-                  >
-                    {locale === 'kn' ? 'ಕರಡು ಉಳಿಸಿ' : 'Save Draft'}
-                  </Button>
-                  <Button
-                    type="button"
-                    loading={saving}
-                    onClick={() => void handleSaveProjectUpdate(true)}
-                  >
-                    {locale === 'kn' ? 'ಗ್ರಾಹಕರಿಗೆ ಪ್ರಕಟಿಸಿ' : 'Publish to Homeowner'}
-                  </Button>
-                </div>
-                {updates.map((u) => (
-                  <SurfaceCard key={u.id}>
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div>
-                        <p className="font-semibold text-[#F1EDE6]">
-                          {u.title} ({formatIndiaDate(u.updateDate, locale)})
-                        </p>
-                        <p className="text-sm text-[#b9babd]">{u.workCompleted}</p>
-                        {typeof u.plannedWorkQtyMilli === 'number' ||
-                        typeof u.reportedCompletedQtyMilli === 'number' ? (
-                          <p className="mt-1 text-xs text-[#C6A477] tabular-nums">
-                            {locale === 'kn' ? 'ಪ್ರಮಾಣ:' : 'Work qty:'}{' '}
-                            {typeof u.reportedCompletedQtyMilli === 'number'
-                              ? (u.reportedCompletedQtyMilli / 1000).toFixed(1)
-                              : '—'}{' '}
-                            /{' '}
-                            {typeof u.plannedWorkQtyMilli === 'number'
-                              ? (u.plannedWorkQtyMilli / 1000).toFixed(1)
-                              : '—'}{' '}
-                            {u.qtyUnit ?? ''}
-                            {typeof u.remainingWorkQtyMilli === 'number'
-                              ? ` · ${locale === 'kn' ? 'ಬಾಕಿ:' : 'Remaining:'} ${(u.remainingWorkQtyMilli / 1000).toFixed(1)} ${u.qtyUnit ?? ''}`
-                              : ''}
-                          </p>
-                        ) : null}
-                        {u.materialShortageNote ? (
-                          <p className="mt-1 text-xs text-[#C68B3C]">
-                            {locale === 'kn' ? 'ಸಾಮಗ್ರಿ ಕೊರತೆ:' : 'Material shortage:'}{' '}
-                            {u.materialShortageNote}
-                          </p>
-                        ) : null}
-                        {u.equipmentIssueNote ? (
-                          <p className="mt-1 text-xs text-[#C68B3C]">
-                            {locale === 'kn' ? 'ಯಂತ್ರ ಸಮಸ್ಯೆ:' : 'Equipment issue:'}{' '}
-                            {u.equipmentIssueNote}
-                          </p>
-                        ) : null}
-                        {u.internalPrivateNotes ? (
-                          <p className="mt-1 text-xs text-[#C68B3C]">
-                            Internal only: {u.internalPrivateNotes}
-                          </p>
-                        ) : null}
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <StatusIndicator
-                          tone={humanizeStatus(u.status, locale).tone}
-                          label={humanizeStatus(u.status, locale).label}
-                        />
-                        {u.status === 'draft' ? (
-                          <Button
-                            type="button"
-                            size="md"
-                            onClick={() => void handleUpdateAction(u.id, u.version, 'publish')}
-                          >
-                            {locale === 'kn' ? 'ಪ್ರಕಟಿಸಿ' : 'Publish'}
-                          </Button>
-                        ) : null}
-                      </div>
+                      ))}
                     </div>
-                  </SurfaceCard>
-                ))}
-              </div>
-            </details>
-
-            {/* ClientConnect: Stage Payment Requests & Customer Access */}
-            <details className="rounded-[8px] border border-[rgba(198,164,119,0.28)] bg-[#141518] p-5">
-              <summary className="cursor-pointer font-editorial text-xl font-semibold text-[#F1EDE6]">
-                {locale === 'kn'
-                  ? `ಹಂತದ ಪಾವತಿ ವಿನಂತಿಗಳು (${paymentRequests.length}) ಮತ್ತು ಗ್ರಾಹಕರ ಪ್ರವೇಶ`
-                  : `Stage Payment Requests (${paymentRequests.length}) & Customer Access`}
-              </summary>
-              <div className="mt-4 space-y-5">
-                <form
-                  onSubmit={(e) => void handleCreateStagePaymentRequest(e)}
-                  className="grid grid-cols-1 gap-3 sm:grid-cols-4"
-                >
-                  <InputField
-                    label={locale === 'kn' ? 'ಹಂತದ ಶೀರ್ಷಿಕೆ' : 'Stage Title'}
-                    value={prTitle}
-                    onChange={(e) => setPrTitle(e.target.value)}
-                    required
-                  />
-                  <InputField
-                    label={locale === 'kn' ? 'ಮೊತ್ತ (₹)' : 'Amount (₹)'}
-                    value={prAmountRupees}
-                    onChange={(e) => setPrAmountRupees(e.target.value)}
-                    required
-                  />
-                  <InputField
-                    label={locale === 'kn' ? 'ಕೊನೆಯ ದಿನಾಂಕ' : 'Due Date'}
-                    type="date"
-                    value={prDueDate}
-                    onChange={(e) => setPrDueDate(e.target.value)}
-                  />
-                  <div className="flex items-end">
-                    <Button type="submit" loading={saving} className="w-full">
-                      {locale === 'kn' ? 'ವಿನಂತಿ ಕಳುಹಿಸಿ' : 'Issue Request'}
-                    </Button>
                   </div>
-                </form>
-
-                {paymentRequests.map((pr) => (
-                  <SurfaceCard key={pr.id}>
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div>
-                        <p className="font-mono text-xs text-[#C6A477]">{pr.invoiceNumber}</p>
-                        <p className="font-semibold text-[#F1EDE6]">{pr.title}</p>
-                      </div>
-                      <div className="text-right">
-                        <p className="font-editorial text-lg font-bold text-[#F1EDE6]">
-                          <MoneyAmount paise={pr.totalPaise} />
-                        </p>
-                        <p className="text-xs text-[#929395]">
-                          {locale === 'kn' ? 'ಬಾಕಿ:' : 'Remaining:'}{' '}
-                          <MoneyAmount paise={pr.remainingDuePaise} />
-                        </p>
-                      </div>
-                    </div>
-                  </SurfaceCard>
-                ))}
-
-                <div className="border-t border-[rgba(241,237,230,0.1)] pt-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-sm font-semibold text-[#F1EDE6]">
-                      {locale === 'kn' ? 'ಯೋಜನೆಯ ಗ್ರಾಹಕರು ಮತ್ತು ತಂಡ' : 'Project Access & Sharing'}
-                    </p>
-                    <a
-                      href={buildManualWhatsAppShareUrl(
-                        `${project.name} — ClientConnect Portal`,
-                        `/app/customer/projects/${project.id}`,
-                      )}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[6px] border border-[#C6A477] px-3 py-1.5 text-sm font-semibold text-[#C6A477] hover:bg-[#17181B]"
-                    >
-                      <Share2 className="h-4 w-4" aria-hidden="true" />
-                      <span>{locale === 'kn' ? 'WhatsApp ಲಿಂಕ್ ಹಂಚಿ' : 'Share Portal Link'}</span>
-                    </a>
-                  </div>
-                  {members.map((m) => (
-                    <div
-                      key={m.id}
-                      className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-[rgba(241,237,230,0.12)] px-3 py-2 text-sm"
-                    >
-                      <span>
-                        {m.displayName} ({m.projectRole}) · {m.status}
-                      </span>
-                      {m.status === 'active' ? (
-                        <Button
-                          type="button"
-                          variant="danger"
-                          size="md"
-                          leftIcon={<UserX className="h-4 w-4" aria-hidden="true" />}
-                          onClick={() => void handleRevokeMember(m.id)}
-                        >
-                          {locale === 'kn' ? 'ಪ್ರವೇಶ ರದ್ದು' : 'Revoke Access'}
-                        </Button>
-                      ) : null}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </details>
+                </details>
               </>
             ) : null}
 
@@ -1317,51 +1319,58 @@ export default function ContractorProjectDetailPage() {
 
                 {/* Lifecycle & Safe Archive / Delete Controls */}
                 <SurfaceCard>
-              <h2 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
-                {locale === 'kn' ? 'ಸೈಟ್ ಸ್ಥಿತಿ ಮತ್ತು ನಿರ್ವಹಣೆ' : 'Site Status & Archive Controls'}
-              </h2>
-              <div className="mt-4 flex flex-wrap items-end gap-3">
-                <div className="min-w-[220px]">
-                  <SelectField
-                    label={locale === 'kn' ? 'ಹೊಸ ಸ್ಥಿತಿ' : 'Project stage'}
-                    value={nextStatus}
-                    onChange={(e) => setNextStatus(e.target.value)}
-                    disabled={project.status === 'completed'}
-                    options={[
-                      { value: 'planning', label: humanizeStatus('planning', locale).label },
-                      { value: 'active', label: humanizeStatus('active', locale).label },
-                      { value: 'paused', label: humanizeStatus('paused', locale).label },
-                      { value: 'terminated', label: humanizeStatus('terminated', locale).label },
-                    ]}
-                  />
-                </div>
-                <Button type="button" loading={saving} onClick={() => void handleStatusUpdate()}>
-                  {locale === 'kn' ? 'ಸ್ಥಿತಿ ನವೀಕರಿಸಿ' : 'Update Status'}
-                </Button>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  loading={saving}
-                  onClick={() => void handleStatusUpdate(true)}
-                >
-                  {locale === 'kn' ? 'ಸೈಟ್ ಸಂಗ್ರಹಿಸಿ' : 'Archive Site'}
-                </Button>
-                <Button
-                  type="button"
-                  variant="danger"
-                  loading={saving}
-                  leftIcon={<Trash2 className="h-4 w-4" aria-hidden="true" />}
-                  onClick={() => void handleSafeDelete()}
-                >
-                  {locale === 'kn' ? 'ಖಾಲಿ ಸೈಟ್ ಅಳಿಸಿ' : 'Delete Empty Draft'}
-                </Button>
-              </div>
-              <p className="mt-2 text-xs text-[#929395]">
-                {locale === 'kn'
-                  ? 'ನೀಡಲಾದ ಒಪ್ಪಂದಗಳು ಅಥವಾ ಹಣಕಾಸು ದಾಖಲೆಗಳಿರುವ ಸೈಟ್‌ಗಳನ್ನು ಮೌನವಾಗಿ ಅಳಿಸಲು ಅಥವಾ ಮುಕ್ತಾಯಗೊಳಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ.'
-                  : 'Sites with issued agreements or financial history cannot be silently deleted or terminated without formal settlement.'}
-              </p>
-            </SurfaceCard>
+                  <h2 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
+                    {locale === 'kn' ? 'ಸೈಟ್ ಸ್ಥಿತಿ ಮತ್ತು ನಿರ್ವಹಣೆ' : 'Site Status & Archive Controls'}
+                  </h2>
+                  <div className="mt-4 flex flex-wrap items-end gap-3">
+                    <div className="min-w-[220px]">
+                      <SelectField
+                        label={locale === 'kn' ? 'ಹೊಸ ಸ್ಥಿತಿ' : 'Project stage'}
+                        value={nextStatus}
+                        onChange={(e) => setNextStatus(e.target.value)}
+                        disabled={project.status === 'completed'}
+                        options={[
+                          { value: 'planning', label: humanizeStatus('planning', locale).label },
+                          { value: 'active', label: humanizeStatus('active', locale).label },
+                          { value: 'paused', label: humanizeStatus('paused', locale).label },
+                          {
+                            value: 'terminated',
+                            label: humanizeStatus('terminated', locale).label,
+                          },
+                        ]}
+                      />
+                    </div>
+                    <Button
+                      type="button"
+                      loading={saving}
+                      onClick={() => void handleStatusUpdate()}
+                    >
+                      {locale === 'kn' ? 'ಸ್ಥಿತಿ ನವೀಕರಿಸಿ' : 'Update Status'}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      loading={saving}
+                      onClick={() => void handleStatusUpdate(true)}
+                    >
+                      {locale === 'kn' ? 'ಸೈಟ್ ಸಂಗ್ರಹಿಸಿ' : 'Archive Site'}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="danger"
+                      loading={saving}
+                      leftIcon={<Trash2 className="h-4 w-4" aria-hidden="true" />}
+                      onClick={() => void handleSafeDelete()}
+                    >
+                      {locale === 'kn' ? 'ಖಾಲಿ ಸೈಟ್ ಅಳಿಸಿ' : 'Delete Empty Draft'}
+                    </Button>
+                  </div>
+                  <p className="mt-2 text-xs text-[#929395]">
+                    {locale === 'kn'
+                      ? 'ನೀಡಲಾದ ಒಪ್ಪಂದಗಳು ಅಥವಾ ಹಣಕಾಸು ದಾಖಲೆಗಳಿರುವ ಸೈಟ್‌ಗಳನ್ನು ಮೌನವಾಗಿ ಅಳಿಸಲು ಅಥವಾ ಮುಕ್ತಾಯಗೊಳಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ.'
+                      : 'Sites with issued agreements or financial history cannot be silently deleted or terminated without formal settlement.'}
+                  </p>
+                </SurfaceCard>
               </>
             ) : null}
           </>

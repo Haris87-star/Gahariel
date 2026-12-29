@@ -416,7 +416,9 @@ export default function DocumentExportCentrePage() {
           )}
 
           {filtersLoading ? (
-            <LoadingState label={isKn ? 'ಫಿಲ್ಟರ್ ಆಯ್ಕೆಗಳನ್ನು ಲೋಡ್ ಮಾಡಲಾಗುತ್ತಿದೆ...' : 'Loading filter options...'} />
+            <LoadingState
+              label={isKn ? 'ಫಿಲ್ಟರ್ ಆಯ್ಕೆಗಳನ್ನು ಲೋಡ್ ಮಾಡಲಾಗುತ್ತಿದೆ...' : 'Loading filter options...'}
+            />
           ) : filtersError ? (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-[6px] border border-[#C68B3C] bg-[rgba(198,139,60,0.12)] p-3 text-sm text-[#F1EDE6]">
               <span>{filtersError}</span>
@@ -430,54 +432,56 @@ export default function DocumentExportCentrePage() {
                 {isKn ? 'ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ' : 'Retry'}
               </Button>
             </div>
-          ) : (projects.length > 0 || suppliers.length > 0 || workers.length > 0) && (
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-              {projects.length > 0 && (
-                <SelectField
-                  label={isKn ? 'ಸೈಟ್ ಫಿಲ್ಟರ್' : 'Site Filter'}
-                  value={projectId}
-                  onChange={(e) => {
-                    setProjectId(e.target.value);
-                    setOffset(0);
-                    setBatchInfo(null);
-                  }}
-                  options={[
-                    { value: '', label: isKn ? 'ಎಲ್ಲಾ ಸೈಟ್‌ಗಳು' : 'All Authorized Sites' },
-                    ...projects.map((p) => ({ value: p.id, label: p.name })),
-                  ]}
-                />
-              )}
-              {suppliers.length > 0 && (
-                <SelectField
-                  label={isKn ? 'ಸಪ್ಲೈಯರ್ ಫಿಲ್ಟರ್' : 'Supplier Filter'}
-                  value={supplierId}
-                  onChange={(e) => {
-                    setSupplierId(e.target.value);
-                    setOffset(0);
-                    setBatchInfo(null);
-                  }}
-                  options={[
-                    { value: '', label: isKn ? 'ಎಲ್ಲಾ ಸಪ್ಲೈಯರ್‌ಗಳು' : 'All Suppliers' },
-                    ...suppliers.map((s) => ({ value: s.id, label: s.displayName })),
-                  ]}
-                />
-              )}
-              {workers.length > 0 && (
-                <SelectField
-                  label={isKn ? 'ಕಾರ್ಮಿಕ ಫಿಲ್ಟರ್' : 'Worker Filter'}
-                  value={workerId}
-                  onChange={(e) => {
-                    setWorkerId(e.target.value);
-                    setOffset(0);
-                    setBatchInfo(null);
-                  }}
-                  options={[
-                    { value: '', label: isKn ? 'ಎಲ್ಲಾ ಕಾರ್ಮಿಕರು' : 'All Workers' },
-                    ...workers.map((w) => ({ value: w.id, label: w.displayName })),
-                  ]}
-                />
-              )}
-            </div>
+          ) : (
+            (projects.length > 0 || suppliers.length > 0 || workers.length > 0) && (
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                {projects.length > 0 && (
+                  <SelectField
+                    label={isKn ? 'ಸೈಟ್ ಫಿಲ್ಟರ್' : 'Site Filter'}
+                    value={projectId}
+                    onChange={(e) => {
+                      setProjectId(e.target.value);
+                      setOffset(0);
+                      setBatchInfo(null);
+                    }}
+                    options={[
+                      { value: '', label: isKn ? 'ಎಲ್ಲಾ ಸೈಟ್‌ಗಳು' : 'All Authorized Sites' },
+                      ...projects.map((p) => ({ value: p.id, label: p.name })),
+                    ]}
+                  />
+                )}
+                {suppliers.length > 0 && (
+                  <SelectField
+                    label={isKn ? 'ಸಪ್ಲೈಯರ್ ಫಿಲ್ಟರ್' : 'Supplier Filter'}
+                    value={supplierId}
+                    onChange={(e) => {
+                      setSupplierId(e.target.value);
+                      setOffset(0);
+                      setBatchInfo(null);
+                    }}
+                    options={[
+                      { value: '', label: isKn ? 'ಎಲ್ಲಾ ಸಪ್ಲೈಯರ್‌ಗಳು' : 'All Suppliers' },
+                      ...suppliers.map((s) => ({ value: s.id, label: s.displayName })),
+                    ]}
+                  />
+                )}
+                {workers.length > 0 && (
+                  <SelectField
+                    label={isKn ? 'ಕಾರ್ಮಿಕ ಫಿಲ್ಟರ್' : 'Worker Filter'}
+                    value={workerId}
+                    onChange={(e) => {
+                      setWorkerId(e.target.value);
+                      setOffset(0);
+                      setBatchInfo(null);
+                    }}
+                    options={[
+                      { value: '', label: isKn ? 'ಎಲ್ಲಾ ಕಾರ್ಮಿಕರು' : 'All Workers' },
+                      ...workers.map((w) => ({ value: w.id, label: w.displayName })),
+                    ]}
+                  />
+                )}
+              </div>
+            )
           )}
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
