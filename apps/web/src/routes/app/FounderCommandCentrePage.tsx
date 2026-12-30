@@ -16,7 +16,6 @@ import {
 import { z } from 'zod';
 import { formatIndiaDate } from '@gahariel/domain';
 import { localizeApiError } from '../../i18n/errorMessages.js';
-import { ContextualPageHeader } from '../../components/ReferenceBDossier.js';
 import { apiRequest, ClientApiError, webauthnOptionsResponseSchema } from '../../lib/apiClient.js';
 import { humanizeRole, humanizeStatus } from '../../i18n/statusLabels.js';
 import { useAuth } from '../../state/AuthContext.js';
@@ -332,16 +331,19 @@ export default function FounderCommandCentrePage() {
   return (
     <AuthenticatedShell roleLabel={t.shells.roles.admin} navItems={navItems}>
       <div className="space-y-8">
-        <ContextualPageHeader
-          eyebrow={isKn ? 'ವೇದಿಕೆ ಆಡಳಿತ ಮತ್ತು ಆರೋಗ್ಯ ಸ್ಥಿತಿ' : 'Platform Governance & Health'}
-          title={t.shells.roles.admin}
-          subtitle={
-            isKn
+        <section className="gh-glass-strong rounded-[18px] border-l-4 border-l-[var(--gh-accent)] p-6 sm:p-8">
+          <p className="text-xs font-semibold tracking-[0.18em] text-[var(--gh-accent)] uppercase">
+            {isKn ? 'ವೇದಿಕೆ ಆಡಳಿತ ಮತ್ತು ಆರೋಗ್ಯ ಸ್ಥಿತಿ' : 'Platform Governance & Health'}
+          </p>
+          <h1 className="mt-2 font-editorial text-3xl font-semibold text-[var(--gh-ink)] sm:text-4xl">
+            {t.shells.roles.admin}
+          </h1>
+          <p className="mt-2 max-w-3xl text-[var(--gh-ink-soft)]">
+            {isKn
               ? 'ಡೇಟಾಬೇಸ್ ಸ್ಥಿತಿ, ನಿರ್ಮಾಣ ಸಂಸ್ಥೆಗಳ ನಿಯಂತ್ರಣ, ಭದ್ರತಾ ಆಡಿಟ್ ದಾಖಲೆಗಳು ಮತ್ತು ಮಾಲೀಕರ ಅನುಮತಿ ಆಧಾರಿತ ಬೆಂಬಲ ವೀಕ್ಷಣೆ.'
-              : 'Live database telemetry, tenant lifecycle controls, security audit trail, and owner-authorized support access.'
-          }
-          imageSrc="/images/hero-construction.jpg"
-          actions={
+              : 'Live database telemetry, tenant lifecycle controls, security audit trail, and owner-authorized support access.'}
+          </p>
+          <div className="mt-4">
             <Button
               type="button"
               variant="secondary"
@@ -352,61 +354,61 @@ export default function FounderCommandCentrePage() {
             >
               {isKn ? 'ನವೀಕರಿಸಿ' : 'Refresh Telemetry'}
             </Button>
-          }
-        />
+          </div>
+        </section>
 
-        {loading || !overview ? (
+        {loading ? (
           <LoadingState label={t.statusPage.loadingLabel} />
-        ) : loadError ? (
-          <StatusIndicator tone="critical" label={loadError} />
+        ) : loadError || !overview ? (
+          <StatusIndicator tone="critical" label={loadError ?? t.statusPage.loadingLabel} />
         ) : (
           <>
             {/* Editorial Flat Hairline Metric Strip */}
-            <div className="grid grid-cols-2 gap-px border border-[rgba(198,164,119,0.22)] bg-[rgba(198,164,119,0.16)] sm:grid-cols-3 lg:grid-cols-5">
-              <div className="bg-[#101113] px-4 py-4">
-                <p className="text-xs font-semibold tracking-wider text-[#C6A477] uppercase">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+              <div className="gh-glass rounded-[14px] px-4 py-4">
+                <p className="text-xs font-semibold tracking-wider text-[var(--gh-accent)] uppercase">
                   {isKn ? 'ಸಂಸ್ಥೆಗಳು' : 'Businesses'}
                 </p>
-                <p className="mt-1 font-editorial text-3xl font-semibold tabular-nums text-[#F1EDE6]">
+                <p className="mt-1 font-editorial text-3xl font-semibold tabular-nums text-[var(--gh-ink)]">
                   {overview.registeredBusinesses}
                 </p>
               </div>
-              <div className="bg-[#101113] px-4 py-4">
-                <p className="text-xs font-semibold tracking-wider text-[#C6A477] uppercase">
+              <div className="gh-glass rounded-[14px] px-4 py-4">
+                <p className="text-xs font-semibold tracking-wider text-[var(--gh-accent)] uppercase">
                   {isKn ? 'ಸಕ್ರಿಯ ಸಂಸ್ಥೆಗಳು' : 'Active Tenants'}
                 </p>
-                <p className="mt-1 font-editorial text-3xl font-semibold tabular-nums text-[#F1EDE6]">
+                <p className="mt-1 font-editorial text-3xl font-semibold tabular-nums text-[var(--gh-ink)]">
                   {overview.activeBusinesses}
                 </p>
               </div>
-              <div className="bg-[#101113] px-4 py-4">
-                <p className="text-xs font-semibold tracking-wider text-[#C6A477] uppercase">
+              <div className="gh-glass rounded-[14px] px-4 py-4">
+                <p className="text-xs font-semibold tracking-wider text-[var(--gh-accent)] uppercase">
                   {isKn ? 'ಬಳಕೆದಾರರು' : 'Users'}
                 </p>
-                <p className="mt-1 font-editorial text-3xl font-semibold tabular-nums text-[#F1EDE6]">
+                <p className="mt-1 font-editorial text-3xl font-semibold tabular-nums text-[var(--gh-ink)]">
                   {overview.registeredUsers}
                 </p>
               </div>
-              <div className="bg-[#101113] px-4 py-4">
-                <p className="text-xs font-semibold tracking-wider text-[#C6A477] uppercase">
+              <div className="gh-glass rounded-[14px] px-4 py-4">
+                <p className="text-xs font-semibold tracking-wider text-[var(--gh-accent)] uppercase">
                   {isKn ? 'ಸಕ್ರಿಯ ಸೆಷನ್‌ಗಳು' : 'Active Sessions'}
                 </p>
-                <p className="mt-1 font-editorial text-3xl font-semibold tabular-nums text-[#F1EDE6]">
+                <p className="mt-1 font-editorial text-3xl font-semibold tabular-nums text-[var(--gh-ink)]">
                   {overview.activeSessions}
                 </p>
               </div>
-              <div className="col-span-2 bg-[#101113] px-4 py-4 sm:col-span-1">
-                <p className="text-xs font-semibold tracking-wider text-[#C6A477] uppercase">
+              <div className="gh-glass col-span-2 rounded-[14px] px-4 py-4 sm:col-span-1">
+                <p className="text-xs font-semibold tracking-wider text-[var(--gh-accent)] uppercase">
                   {isKn ? 'ಆಡಿಟ್ ಘಟನೆಗಳು' : 'Audit Events'}
                 </p>
-                <p className="mt-1 font-editorial text-3xl font-semibold tabular-nums text-[#C6A477]">
+                <p className="mt-1 font-editorial text-3xl font-semibold tabular-nums text-[var(--gh-ink)]">
                   {overview.totalAuditEvents}
                 </p>
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3 border-l-2 border-[#C6A477] pl-4 text-sm text-[#b9babd]">
-              <Activity className="h-4 w-4 text-[#C6A477]" aria-hidden="true" />
+            <div className="gh-glass flex flex-wrap items-center gap-3 rounded-[10px] border-l-4 border-l-[var(--gh-accent)] px-4 py-3 text-sm text-[var(--gh-ink-soft)]">
+              <Activity className="h-4 w-4 text-[var(--gh-accent)]" aria-hidden="true" />
               <span>
                 {isKn ? 'ಡೇಟಾಬೇಸ್:' : 'D1 Database:'}{' '}
                 {overview.databaseStatus === 'connected'
@@ -431,7 +433,7 @@ export default function FounderCommandCentrePage() {
             <div
               role="tablist"
               aria-label={isKn ? 'ಆಡಳಿತ ವಿಭಾಗಗಳು' : 'Founder governance sections'}
-              className="flex gap-5 overflow-x-auto border-b border-[rgba(198,164,119,0.22)] pb-px"
+              className="flex gap-5 overflow-x-auto border-b border-[var(--gh-hairline)] pb-px"
             >
               {(
                 [
@@ -467,8 +469,8 @@ export default function FounderCommandCentrePage() {
                     onClick={() => setAdminTab(tab.id)}
                     className={`min-h-[44px] shrink-0 cursor-pointer border-b-2 px-1 py-2.5 text-sm font-semibold whitespace-nowrap transition-colors ${
                       active
-                        ? 'border-[#C6A477] text-[#C6A477]'
-                        : 'border-transparent text-[#929395] hover:text-[#F1EDE6]'
+                        ? 'border-[var(--gh-accent)] text-[var(--gh-accent)]'
+                        : 'border-transparent text-[var(--gh-ink-muted)] hover:text-[var(--gh-ink)]'
                     }`}
                   >
                     {isKn ? tab.kn : tab.en}
@@ -480,7 +482,7 @@ export default function FounderCommandCentrePage() {
             {adminTab === 'tenants' ? (
               <section className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <h2 className="font-editorial text-2xl font-semibold text-[#F1EDE6]">
+                  <h2 className="font-editorial text-2xl font-semibold text-[var(--gh-ink)]">
                     {isKn ? 'ನೋಂದಾಯಿತ ನಿರ್ಮಾಣ ಸಂಸ್ಥೆಗಳು' : 'Registered Construction Businesses'}
                   </h2>
                   {tenants.length > 3 ? (
@@ -558,7 +560,7 @@ export default function FounderCommandCentrePage() {
             {adminTab === 'users' ? (
               <section className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <h2 className="font-editorial text-2xl font-semibold text-[#F1EDE6]">
+                  <h2 className="font-editorial text-2xl font-semibold text-[var(--gh-ink)]">
                     {isKn ? 'ವೇದಿಕೆ ಬಳಕೆದಾರರು' : 'Platform Users'}
                   </h2>
                   {users.length > 3 ? (
@@ -621,7 +623,7 @@ export default function FounderCommandCentrePage() {
                       header: isKn ? 'ನಿಯಂತ್ರಣ' : 'Moderation',
                       render: (u) =>
                         u.isPlatformAdmin ? (
-                          <span className="text-xs text-[#929395]">
+                          <span className="text-xs text-[var(--gh-ink-muted)]">
                             {isKn ? 'ಸಂರಕ್ಷಿತ' : 'Protected'}
                           </span>
                         ) : (
@@ -650,10 +652,10 @@ export default function FounderCommandCentrePage() {
               <div className="space-y-6">
                 <SurfaceCard elevated>
                   <div className="space-y-1">
-                    <h2 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
+                    <h2 className="font-editorial text-xl font-semibold text-[var(--gh-ink)]">
                       {isKn ? 'ಸಂಸ್ಥೆಯ ಬೆಂಬಲ ಸಾರಾಂಶ ಪರಿಶೀಲನೆ' : 'Tenant Support Summary Inspection'}
                     </h2>
-                    <p className="text-sm text-[#929395]">
+                    <p className="text-sm text-[var(--gh-ink-muted)]">
                       {isKn
                         ? 'ಸಂಸ್ಥೆಯ ಮಾಲೀಕರು ನೀಡಿದ ಸಕ್ರಿಯ ಅನುಮತಿ (Support Grant) ಅಗತ್ಯವಿದೆ. ಅನುಮತಿ ಇಲ್ಲದೆ ವೀಕ್ಷಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ.'
                         : 'Requires an active tenant-owner authorization grant. Unlicensed tenant reads return HTTP 403.'}
@@ -679,12 +681,12 @@ export default function FounderCommandCentrePage() {
                       </Button>
                     </div>
                     {supportError ? (
-                      <p role="alert" className="text-sm font-medium text-[#ff9393]">
+                      <p role="alert" className="text-sm font-medium text-[var(--nn-status-critical)]">
                         {supportError}
                       </p>
                     ) : null}
                     {supportSummary ? (
-                      <div className="rounded-[6px] border border-[#3D7A5A] bg-[#101113] p-4 text-sm text-[#F1EDE6]">
+                      <div className="rounded-[6px] border border-[var(--gh-sage)] bg-[var(--gh-surface)] p-4 text-sm text-[var(--gh-ink)]">
                         {isKn ? 'ಅನುಮತಿ' : 'Grant'}{' '}
                         <span className="font-mono">{supportSummary.grantId}</span> (
                         {supportSummary.scope}) · {supportSummary.tenant?.name} ·{' '}
@@ -695,7 +697,7 @@ export default function FounderCommandCentrePage() {
                 </SurfaceCard>
 
                 <section className="space-y-3">
-                  <h2 className="font-editorial text-2xl font-semibold text-[#F1EDE6]">
+                  <h2 className="font-editorial text-2xl font-semibold text-[var(--gh-ink)]">
                     {isKn ? 'ಸ್ಥಾಪಕರ ಪುಟ ಪ್ರಕಟಣೆ ನಿಯಂತ್ರಣ' : 'Founder & Vision Publication Controls'}
                   </h2>
                   <SurfaceCard>
@@ -707,7 +709,7 @@ export default function FounderCommandCentrePage() {
                     <div className="mt-4 flex flex-wrap gap-3">
                       <Link
                         to="/about"
-                        className="inline-flex min-h-[44px] items-center rounded-[6px] border border-[rgba(198,164,119,0.4)] px-3.5 py-2 text-sm font-semibold text-[#C6A477] hover:bg-[#17181B]"
+                        className="gh-glass inline-flex min-h-[44px] items-center rounded-[6px] px-3.5 py-2 text-sm font-semibold text-[var(--gh-accent)] hover:bg-[var(--gh-bg-soft)]"
                       >
                         {isKn ? 'ಸ್ಥಾಪಕರ ಪುಟ ನೋಡಿ (/about)' : 'Preview /about Page'}
                       </Link>
@@ -726,7 +728,7 @@ export default function FounderCommandCentrePage() {
 
             {adminTab === 'audit' ? (
               <section className="space-y-3">
-                <h2 className="font-editorial text-2xl font-semibold text-[#F1EDE6]">
+                <h2 className="font-editorial text-2xl font-semibold text-[var(--gh-ink)]">
                   {isKn ? 'ಭದ್ರತೆ ಮತ್ತು ಆಡಳಿತ ಆಡಿಟ್ ದಾಖಲೆ' : 'Security & Governance Audit Trail'}
                 </h2>
                 <DataTable

@@ -22,7 +22,7 @@ export function DesktopSidebar({
   navAriaLabel: string;
 }) {
   return (
-    <aside className="hidden backdrop-blur-md lg:flex lg:w-68 lg:shrink-0 lg:flex-col lg:border-r lg:border-[var(--gh-hairline)] lg:bg-[var(--gh-glass-bg-strong)]">
+    <aside className="hidden backdrop-blur-md lg:sticky lg:top-0 lg:flex lg:h-dvh lg:w-68 lg:shrink-0 lg:flex-col lg:overflow-y-auto lg:border-r lg:border-[var(--gh-hairline)] lg:bg-[var(--gh-glass-bg-strong)]">
       <div className="border-b border-[var(--gh-hairline)] px-6 py-5">
         <NavLink to="/" className="inline-block rounded-[4px]">
           <GaharielWordmark compact />
@@ -53,7 +53,7 @@ export function DesktopSidebar({
         ))}
       </nav>
       {footerSlot ? (
-        <div className="border-t border-[var(--gh-hairline)] px-5 py-4">{footerSlot}</div>
+        <div className="mt-auto border-t border-[var(--gh-hairline)] px-5 py-4">{footerSlot}</div>
       ) : null}
     </aside>
   );
@@ -152,7 +152,7 @@ export function AppShell({
         />
       </div>
       <div className="relative z-10 flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 border-b border-[var(--gh-hairline)] bg-[var(--gh-glass-bg-strong)] backdrop-blur-md pt-[env(safe-area-inset-top)]">
+        <header className="sticky top-0 z-30 border-b border-[var(--gh-hairline)] bg-[var(--gh-glass-bg-strong)] backdrop-blur-[18px] pt-[env(safe-area-inset-top)]">
           <div className="flex min-h-[60px] items-center justify-between gap-2 px-3 py-2 sm:px-6">
             <div className="flex min-w-0 items-center gap-3">
               <NavLink to="/" className="shrink-0 rounded-[4px] lg:hidden">

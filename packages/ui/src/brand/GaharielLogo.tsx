@@ -56,13 +56,11 @@ export function GaharielWordmark({
   layout = 'horizontal',
   className = '',
 }: WordmarkProps) {
-  const isLightText =
-    variant === 'bronze' ||
-    variant === 'metallic' ||
-    variant === 'ivory' ||
-    variant === 'high-contrast';
-  const titleColor = isLightText ? 'text-[#F1EDE6]' : 'text-[#101113]';
-  const subColor = variant === 'black' ? 'text-[#242528]' : 'text-[#C6A477]';
+  // Semantic ink only: --gh-ink is deep charcoal in Day, alabaster in Warm
+  // Dusk, and black/white in High Contrast — never white-on-light.
+  const titleColor = 'text-[var(--gh-ink)]';
+  const subColor =
+    variant === 'black' ? 'text-[var(--gh-ink-soft)]' : 'text-[var(--gh-accent)]';
   const tagline =
     taglineMode === 'corporate' ? BRAND_CONFIG.corporateTagline : BRAND_CONFIG.constructionTagline;
 

@@ -5,15 +5,15 @@ import { Reveal } from './Reveal.js';
 const COPY = {
   en: {
     kicker: '8-Person Human Ecosystem',
-    title: 'Every hand on site, on one calm ledger.',
-    lead: 'Select any role to see their calm morning workflow and exact data visibility boundary.',
+    title: 'One site. Eight clear boundaries.',
+    lead: 'Pick a role. This is the morning view each person actually gets — and the line Gahariel never crosses.',
     boundary: 'DATA VISIBILITY BOUNDARY',
     time: 'Tuesday · 9:42 AM',
   },
   kn: {
     kicker: '8 ಜನರ ಮಾನವ ವ್ಯವಸ್ಥೆ',
-    title: 'ಸೈಟ್‌ನ ಪ್ರತಿಯೊಬ್ಬರೂ ಒಂದೇ ಶಾಂತ ಪುಟದಲ್ಲಿ.',
-    lead: 'ಪ್ರತಿಯೊಬ್ಬರ ಬೆಳಗಿನ ಕೆಲಸ ಮತ್ತು ಡೇಟಾ ಗೌಪ್ಯತೆಯನ್ನು ನೋಡಲು ಯಾವುದೇ ಪಾತ್ರವನ್ನು ಆಯ್ಕೆಮಾಡಿ.',
+    title: 'ಒಂದು ಸೈಟ್. ಎಂಟು ಸ್ಪಷ್ಟ ಗಡಿಗಳು.',
+    lead: 'ಯಾವುದೇ ಪಾತ್ರವನ್ನು ಆಯ್ಕೆಮಾಡಿ. ಪ್ರತಿಯೊಬ್ಬರೂ ಬೆಳಿಗ್ಗೆ ನಿಜವಾಗಿಯೂ ನೋಡುವ ಪರದೆ ಇದು — ಮತ್ತು ಗಹಾರಿಯೆಲ್ ಎಂದಿಗೂ ದಾಟದ ರೇಖೆ.',
     boundary: 'DATA VISIBILITY BOUNDARY',
     time: 'Tuesday · 9:42 AM',
   },
@@ -28,8 +28,8 @@ const ROLES = [
     privacy: 'Margins hidden',
     heading: 'Good morning, Ananya',
     cards: [
-      ['Italian Marble Upgrade (v1.2)', 'Ready for digital approval · +₹2,48,500'],
-      ['Roof & Solar Milestone', '6 sunlit photos verified by Supervisor Ramesh'],
+      ['Verandah Granite Upgrade (v1.2)', 'Ready for your sign-off · +₹1,42,000'],
+      ['Roof & Tile Milestone', '6 site photos verified by Supervisor Ramesh'],
     ],
   },
   {
@@ -59,7 +59,7 @@ const ROLES = [
   {
     name: 'Site Supervisor',
     badge: 'VoiceOS · Offline First',
-    desc: 'Speaks naturally in Kannada or English at the plot gate to log cement bags, sand loads, and morning attendance in 10 seconds.',
+    desc: 'Speaks naturally in Kannada or English at the plot gate to log hazri, cement bags, and sand loads in 10 seconds — no typing.',
     flow: 'Logs site deliveries and crew muster even at 0 bars. Cannot view contractor profit margins.',
     privacy: 'Site operations',
     heading: 'ನಮಸ್ಕಾರ ರಮೇಶ್ · East Gate',

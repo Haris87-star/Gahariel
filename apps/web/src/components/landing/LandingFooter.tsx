@@ -13,6 +13,9 @@ export function LandingFooter() {
       <div className="footer-inner">
         <div>
           <div className="brand-name footer-brand">GAHARIEL</div>
+          <div className="footer-note serif" style={{ fontSize: 17 }}>
+            {locale === 'kn' ? 'ಕಟ್ಟುವವರಿಗಾಗಿ ಶಾಂತ ಶಿಸ್ತು.' : 'Quiet discipline for the people who build.'}
+          </div>
           <div className="footer-note">© 2026 Gahariel · Built in Bengaluru for Indian residential construction.</div>
           <div className="footer-note">{t.landing.footerDisclaimer}</div>
         </div>

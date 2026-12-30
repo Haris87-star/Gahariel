@@ -5,60 +5,72 @@ import { Reveal } from './Reveal.js';
 const COPY = {
   en: {
     kicker: 'Site Reality vs. Gahariel Protocol',
-    title: 'Quiet architectural order replaces WhatsApp chaos.',
+    title: 'Where residential builds usually bleed money.',
   },
   kn: {
     kicker: 'ವಾಸ್ತವ vs ಗಹರಿಯೆಲ್',
-    title: 'ವಾಟ್ಸಾಪ್ ಗೊಂದಲದ ಬದಲು ಶಾಂತ ಶಿಸ್ತು.',
+    title: 'ವಸತಿ ನಿರ್ಮಾಣ ಸಾಮಾನ್ಯವಾಗಿ ಹಣ ಎಲ್ಲೆಲ್ಲಿ ಸೋರುತ್ತದೆ.',
   },
 } as const;
 
 const REALITY = [
   {
-    title: 'Buried verbal change requests',
-    body: 'Tile upgrades and wall shifts vanish in 400-message chats, causing ₹5L handover disputes.',
+    title: 'Verbal WhatsApp promises',
+    body: '“Tile upgrade free, sir” sits in a chat thread and becomes a ₹5 lakh argument at handover. Nothing was ever locked.',
   },
   {
-    title: 'Lost paper cement challans',
-    body: 'Rain-damaged slips disappear before billing, silently inflating material spend by 12%.',
+    title: 'Lost paper challans',
+    body: 'Cement slips soak in the rain and vanish before billing. Material spend quietly inflates by 12%.',
   },
   {
-    title: 'Saturday evening wage friction',
-    body: 'Handwritten muster notebooks create weekly arguments between contractors and maistries.',
+    title: 'Saturday wage disputes',
+    body: 'Handwritten muster notebooks, overwritten hazri, and weekly fights between contractor and maistri.',
+  },
+  {
+    title: 'Exposed contractor rates',
+    body: 'Once a homeowner sees supplier discounts, every bag of cement gets renegotiated mid-build.',
   },
 ] as const;
 
 const PROTOCOL = [
   {
     title: 'Signed ScopeLock versions',
-    body: 'Every upgrade computes exact integer-paise cost and days upfront, locked with digital consent.',
+    body: 'Every extra is priced to the paise and dated before work starts — the granite upgrade locks at +₹1,42,000, not debated later.',
   },
   {
-    title: 'Kannada VoiceOS photo challans',
-    body: 'Supervisors speak naturally at the plot gate—material ledgers update with geo-stamped proof.',
+    title: 'Kannada voice photo challans',
+    body: 'Supervisors speak naturally at the plot gate — material ledgers update with geo-stamped proof.',
   },
   {
-    title: 'Exact Paise Saturday Accounts',
-    body: 'Daily shift logs roll cleanly into Saturday UPI payout sheets with zero rounding drift.',
+    title: 'Exact-paise Saturday Accounts',
+    body: 'Daily hazri rolls into a Saturday UPI sheet both sides can read. Zero rounding, zero missing rupees.',
+  },
+  {
+    title: 'Private contractor ledger',
+    body: 'Supplier rates and net margin stay in the contractor’s book. Homeowners see milestones, receipts, and approved totals only.',
   },
 ] as const;
 
 const FAQS = [
   {
-    q: 'Why does Gahariel prioritize spoken Kannada alongside English?',
-    a: 'Most Bengaluru residential sites are run by experienced supervisors and maistries who think and speak in Kannada. VoiceOS lets them log deliveries and crew attendance in 10 seconds without wrestling English forms.',
+    q: 'Can I log site entries by speaking Kannada?',
+    a: 'Yes. Supervisors speak naturally — “6 ಮೇಸ್ತ್ರಿ ಫುಲ್ ಶಿಫ್ಟ್” — and Gahariel reads back the quantity and amount before posting. English works the same way. No forms to fight at the gate.',
   },
   {
-    q: 'Can homeowners ever see contractor vendor rates or profit margins?',
-    a: 'Never. ProfitGuard enforces strict role boundaries: homeowners see milestone progress, verified material brand photos, and approved ScopeLock totals, while supplier trade discounts and net margins remain strictly private to the contractor.',
+    q: 'What if the plot has no signal?',
+    a: 'Work offline. Hazri, voice notes, and photo challans queue on the phone and sync to Edge D1 automatically when 4G or Wi-Fi returns. Nothing is lost at 0 bars.',
   },
   {
-    q: 'What happens on outskirts plots with 0 bars of mobile signal?',
-    a: 'Gahariel is offline-first. Supervisors mark attendance, record voice notes, and attach challan photos with zero signal—entries stay safely queued on the phone and sync automatically once 4G or Wi-Fi returns.',
+    q: 'Can a homeowner see my supplier rates or margin?',
+    a: 'No. ProfitGuard separates the books: homeowners see milestones, geo-stamped receipts, and approved extras. Purchase rates, labour payouts, and net margin stay private to the contractor.',
   },
   {
-    q: 'How does ScopeLock prevent mid-project cost disputes?',
-    a: 'Whenever a homeowner requests a change—such as upgrading Kota stone to Italian marble—ScopeLock records the exact integer-paise delta and schedule impact, requiring digital sign-off before execution begins.',
+    q: 'Why does Gahariel insist on integer paise?',
+    a: 'Because ₹1,42,000.00 means exactly that. Every rate, extra, and wage is stored in paise — no floating-point drift and no rounding games at billing or on Saturday.',
+  },
+  {
+    q: 'Does it work on Android and the web?',
+    a: 'Yes — one account, one ledger. Log hazri by voice on an Android phone at the plot, approve a ScopeLock on the web at night, and the homeowner sees the same numbers in the morning.',
   },
 ] as const;
 

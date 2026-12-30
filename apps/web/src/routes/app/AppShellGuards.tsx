@@ -7,6 +7,7 @@ import {
   ContrastToggle,
   LanguageSelector,
   LoadingState,
+  SunlitThemeToggle,
   type NavItem,
 } from '@gahariel/ui';
 import { z } from 'zod';
@@ -90,7 +91,8 @@ export interface AuthenticatedShellProps {
 
 export function AuthenticatedShell({ roleLabel, navItems, children }: AuthenticatedShellProps) {
   const { user, activeMembership, memberships, csrfToken, refreshAuth, logout } = useAuth();
-  const { locale, contrast, isOnline, setLocale, toggleContrast, t } = usePreferences();
+  const { locale, contrast, sunlitTheme, isOnline, setLocale, toggleContrast, toggleSunlitTheme, t } =
+    usePreferences();
   const navigate = useNavigate();
 
   async function syncServerPreferences(nextLocale?: Locale, nextContrast?: ContrastMode) {
@@ -165,15 +167,23 @@ export function AuthenticatedShell({ roleLabel, navItems, children }: Authentica
       navAriaLabel={t.shells.navAriaLabel}
       menuToggleLabel={t.meta.menuToggleLabel}
       persistentActions={
-        <LanguageSelector
-          locale={locale}
-          onChange={handleLocaleChange}
-          label={t.meta.languageGroupLabel}
-        />
+        <>
+          <LanguageSelector
+            locale={locale}
+            onChange={handleLocaleChange}
+            label={t.meta.languageGroupLabel}
+          />
+          <SunlitThemeToggle
+            theme={sunlitTheme}
+            onToggle={toggleSunlitTheme}
+            label={locale === 'kn' ? 'ಹಗಲು' : 'Day'}
+            activeLabel={locale === 'kn' ? 'ಸಾಯಂಕಾಲ' : 'Warm Dusk'}
+          />
+        </>
       }
       banner={
         !isOnline ? (
-          <div className="flex items-center gap-2 text-[#f0b65a]">
+          <div className="flex items-center gap-2 text-[var(--gh-ink)]">
             <WifiOff className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>
               {locale === 'kn'
@@ -186,7 +196,7 @@ export function AuthenticatedShell({ roleLabel, navItems, children }: Authentica
       headerActions={
         <>
           {memberships.length > 0 ? (
-            <label className="flex items-center gap-2 text-sm text-[#b9babd]">
+            <label className="flex items-center gap-2 text-sm text-[var(--gh-ink-soft)]">
               <span className="sr-only">
                 {locale === 'kn' ? 'ಸಂಸ್ಥೆಯನ್ನು ಬದಲಿಸಿ' : 'Switch workspace'}
               </span>
@@ -194,7 +204,7 @@ export function AuthenticatedShell({ roleLabel, navItems, children }: Authentica
                 aria-label={locale === 'kn' ? 'ಸಂಸ್ಥೆಯನ್ನು ಬದಲಿಸಿ' : 'Switch workspace'}
                 value={activeMembership?.tenantId ?? ''}
                 onChange={(e) => void handleWorkspaceSwitch(e.target.value)}
-                className="min-h-[44px] rounded-[6px] border border-[rgba(198,164,119,0.34)] bg-[#17181B] px-3 py-1.5 text-sm text-[#F1EDE6]"
+                className="min-h-[44px] rounded-[6px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-glass-bg)] px-3 py-1.5 text-sm text-[var(--gh-ink)] backdrop-blur-md"
               >
                 {memberships.map((m) => (
                   <option key={m.tenantId} value={m.tenantId}>
@@ -208,18 +218,18 @@ export function AuthenticatedShell({ roleLabel, navItems, children }: Authentica
           {user?.isPlatformAdmin ? (
             <Link
               to="/app/admin"
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[6px] border border-[#C6A477] bg-[#242528] px-3 py-1.5 text-sm font-medium text-[#F1EDE6]"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[6px] border border-[var(--gh-accent)] bg-[var(--gh-glass-bg)] px-3 py-1.5 text-sm font-medium text-[var(--gh-ink)] backdrop-blur-md"
             >
-              <ShieldCheck className="h-4 w-4 text-[#C6A477]" aria-hidden="true" />
+              <ShieldCheck className="h-4 w-4 text-[var(--gh-accent)]" aria-hidden="true" />
               <span>{t.shells.roles.admin}</span>
             </Link>
           ) : null}
 
           <Link
             to="/app/notifications"
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[6px] border border-[rgba(198,164,119,0.34)] bg-[#17181B] px-3 py-1.5 text-sm font-medium text-[#F1EDE6] hover:border-[#C6A477]"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[6px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-glass-bg)] px-3 py-1.5 text-sm font-medium text-[var(--gh-ink)] backdrop-blur-md hover:border-[var(--gh-accent)]"
           >
-            <Bell className="h-4 w-4 text-[#C6A477]" aria-hidden="true" />
+            <Bell className="h-4 w-4 text-[var(--gh-accent)]" aria-hidden="true" />
             <span>{locale === 'kn' ? 'ಸೂಚನೆಗಳು' : 'Alerts'}</span>
           </Link>
 
@@ -241,11 +251,11 @@ export function AuthenticatedShell({ roleLabel, navItems, children }: Authentica
         </>
       }
       sidebarFooter={
-        <div className="space-y-1 text-xs text-[#b9babd]">
-          <p className="font-semibold text-[#F1EDE6]">{user?.displayName ?? ''}</p>
+        <div className="space-y-1 text-xs text-[var(--gh-ink-soft)]">
+          <p className="font-semibold text-[var(--gh-ink)]">{user?.displayName ?? ''}</p>
           <p className="truncate">{user?.email ?? ''}</p>
           {activeMembership ? (
-            <p className="pt-1 text-[#C6A477]">{activeMembership.tenantName}</p>
+            <p className="pt-1 text-[var(--gh-accent)]">{activeMembership.tenantName}</p>
           ) : null}
         </div>
       }

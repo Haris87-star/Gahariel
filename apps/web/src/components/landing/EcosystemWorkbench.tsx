@@ -7,13 +7,13 @@ type WorkbenchTab = 'voiceos' | 'scopelock' | 'profitguard' | 'offline';
 const COPY = {
   en: {
     kicker: 'The Living OS Workbench',
-    title: 'Four quiet instruments that run the entire site.',
-    lead: 'No bloated ERP menus. Try the exact workflows your supervisor, contractor, and homeowner use every morning in Bengaluru.',
+    title: 'Built for dusty sites, not boardrooms.',
+    lead: 'No office dashboards with forty menus. These are the same four tools our Bengaluru supervisors open at 8 AM — voice entries, locked extras, Saturday money, and offline hazri.',
   },
   kn: {
     kicker: 'ಗಹರಿಯೆಲ್ ಲೈವ್ ವರ್ಕ್‌ಬೆಂಚ್',
-    title: 'ಇಡೀ ಸೈಟ್ ನಡೆಸುವ ನಾಲ್ಕು ಸರಳ ಸಾಧನಗಳು.',
-    lead: 'ಸಂಕೀರ್ಣ ಮೆನುಗಳಿಲ್ಲ. ಬೆಂಗಳೂರಿನಲ್ಲಿ ನಿಮ್ಮ ಸೂಪರ್‌ವೈಸರ್, ಗುತ್ತಿಗೆದಾರ ಮತ್ತು ಮನೆ ಮಾಲೀಕರು ಪ್ರತಿದಿನ ಬಳಸುವ ನೈಜ ಕಾರ್ಯಗಳನ್ನು ಇಲ್ಲಿ ಪರೀಕ್ಷಿಸಿ.',
+    title: 'ಬೋರ್ಡ್‌ರೂಮ್‌ಗಲ್ಲ, ಧೂಳಿನ ಸೈಟ್‌ಗಾಗಿ ನಿರ್ಮಿಸಲಾಗಿದೆ.',
+    lead: 'ನಲ್ವತ್ತು ಮೆನುಗಳ ಕಚೇರಿ ಡ್ಯಾಶ್‌ಬೋರ್ಡ್‌ಗಳಲ್ಲ. ಬೆಂಗಳೂರಿನ ನಮ್ಮ ಸೂಪರ್‌ವೈಸರ್‌ಗಳು ಬೆಳಿಗ್ಗೆ 8 ಗಂಟೆಗೆ ತೆರೆಯುವ ಅದೇ ನಾಲ್ಕು ಸಾಧನಗಳು — ಧ್ವನಿ ದಾಖಲೆಗಳು, ಲಾಕ್ ಆದ ಹೆಚ್ಚುವರಿ ಕೆಲಸ, ಶನಿವಾರದ ಹಣ ಮತ್ತು ಆಫ್‌ಲೈನ್ ಹಾಜರಿ.',
   },
 } as const;
 
@@ -53,8 +53,8 @@ const VOICE_DATA = [
   },
 ] as const;
 
-const SCOPE_COST = { marble: 248500, pergola: 112000 } as const;
-const SCOPE_DAYS = { marble: 4, pergola: 3 } as const;
+const SCOPE_COST = { marble: 142000, pergola: 112000 } as const;
+const SCOPE_DAYS = { marble: 3, pergola: 3 } as const;
 
 interface JournalEntry {
   label: string;
@@ -100,6 +100,7 @@ export function EcosystemWorkbench() {
   const [scope, setScope] = useState({ marble: true, pergola: false });
   const [slidePct, setSlidePct] = useState(0);
   const [slideLocked, setSlideLocked] = useState(false);
+  const [revision, setRevision] = useState(2);
   const [pgSplit, setPgSplit] = useState(50);
   const [pgSeg, setPgSeg] = useState<'owner' | 'split' | 'contractor'>('split');
   const [isOffline, setIsOffline] = useState(false);
@@ -142,6 +143,30 @@ export function EcosystemWorkbench() {
       return;
     }
     setSlidePct(clamped);
+  }
+
+  function resetSlider(nextRevision = false) {
+    slidingRef.current = false;
+    setSlidePct(0);
+    setSlideLocked(false);
+    if (nextRevision) setRevision((prev) => prev + 1);
+  }
+
+  function toggleScope(key: 'marble' | 'pergola') {
+    setScope((prev) => ({ ...prev, [key]: !prev[key] }));
+    // Any scope change invalidates a prior approval: unlock, reset the
+    // thumb, clear the locked banner, and open the next draft revision.
+    if (slideLocked) {
+      resetSlider(true);
+    } else {
+      slidingRef.current = false;
+      setSlidePct(0);
+    }
+  }
+
+  function endSlide() {
+    slidingRef.current = false;
+    if (!slideLocked) setSlidePct(0);
   }
 
   function onSlideMove(event: PointerEvent<HTMLDivElement>) {
@@ -227,10 +252,10 @@ export function EcosystemWorkbench() {
             <div className={`wb-pane ${tab === 'voiceos' ? 'active' : ''}`}>
               <div className="wb-grid-2">
                 <div>
-                  <h3 className="serif pane-title">Speak on site. Ledger updates in exact paise.</h3>
+                  <h3 className="serif pane-title">Speak the hazri. We write the ledger — to the paise.</h3>
                   <p className="pane-lead">
-                    Tap a real site voice note to hear the acoustic chime and watch it parse into a verified
-                    Material Challan + Saturday Accounts wage row.
+                    Tap a sample site note. Gahariel hears Kannada or English, reads back the quantity, and posts a
+                    challan and wage row in exact integer paise — nothing typed.
                   </p>
                   {VOICE_DATA.map((item, index) => (
                     <button
@@ -274,22 +299,22 @@ export function EcosystemWorkbench() {
             <div className={`wb-pane ${tab === 'scopelock' ? 'active' : ''}`}>
               <div className="wb-grid-2">
                 <div>
-                  <h3 className="serif pane-title">Every upgrade agreed before a single tile is laid.</h3>
+                  <h3 className="serif pane-title">Agree the extra before work starts. Not after.</h3>
                   <p className="pane-lead">
-                    Review the living room flooring upgrade below. Exact integer-paise cost delta calculates live
-                    before homeowner &amp; contractor lock v1.2.
+                    Upgrade verandah flooring from vitrified tile to flamed Sadarahalli granite (+₹1,42,000). The
+                    exact delta and schedule impact lock with both signatures — no shouting at handover.
                   </p>
                   <button
                     className={`scope-option ${scope.marble ? 'selected' : ''}`}
                     type="button"
                     aria-pressed={scope.marble}
-                    onClick={() => setScope((prev) => ({ ...prev, marble: !prev.marble }))}
+                    onClick={() => toggleScope('marble')}
                   >
                     <div>
                       <div className="scope-title">
-                        Living Room: <s>Kota Stone</s> → Italian Statuario Marble
+                        Verandah flooring: <s>vitrified tile</s> → flamed Sadarahalli granite
                       </div>
-                      <div className="scope-meta mono">+₹2,48,500.00 · +4 days</div>
+                      <div className="scope-meta mono">+₹1,42,000.00 · +3 days</div>
                     </div>
                     <span className="toggle-track" aria-hidden="true">
                       <span className="toggle-knob" />
@@ -299,7 +324,7 @@ export function EcosystemWorkbench() {
                     className={`scope-option ${scope.pergola ? 'selected' : ''}`}
                     type="button"
                     aria-pressed={scope.pergola}
-                    onClick={() => setScope((prev) => ({ ...prev, pergola: !prev.pergola }))}
+                    onClick={() => toggleScope('pergola')}
                   >
                     <div>
                       <div className="scope-title">Courtyard Teak &amp; Mangalore Tile Pergola</div>
@@ -311,8 +336,20 @@ export function EcosystemWorkbench() {
                   </button>
                 </div>
                 <div className="ledger-sheet mono">
-                  <div className="ledger-tag terra" style={{ marginBottom: 12 }}>
-                    SCOPELOCK CHANGE ORDER · v1.2
+                  <div
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      gap: 10,
+                      flexWrap: 'wrap',
+                      marginBottom: 12,
+                    }}
+                  >
+                    <span className="ledger-tag terra">SCOPELOCK CHANGE ORDER · v1.{revision}</span>
+                    <span className={slideLocked ? 'badge-sage' : 'badge-amber'}>
+                      {slideLocked ? `Locked v1.${revision}` : `Draft v1.${revision} · Pending Approval`}
+                    </span>
                   </div>
                   <div className="ledger-row">
                     <span className="row-label">Approved Delta (INR)</span>
@@ -333,26 +370,28 @@ export function EcosystemWorkbench() {
                       ref={slideTrackRef}
                       className={`slide-approve-track ${slideLocked ? 'locked' : ''}`}
                       onPointerMove={onSlideMove}
-                      onPointerUp={() => {
-                        slidingRef.current = false;
-                        if (!slideLocked) setSlidePct(0);
-                      }}
+                      onPointerUp={endSlide}
+                      onPointerCancel={endSlide}
                     >
                       <div className="slide-fill" style={{ width: `${slideLocked ? 100 : slidePct}%` }} />
                       <div
                         className="slide-thumb"
                         role="slider"
                         tabIndex={0}
-                        aria-label="Slide to approve ScopeLock v1.2"
+                        aria-label={`Slide to approve ScopeLock v1.${revision}`}
                         aria-valuemin={0}
                         aria-valuemax={100}
                         aria-valuenow={slideLocked ? 100 : Math.round(slidePct)}
                         style={{ left: slideLocked ? 'calc(100% - 47px)' : thumbLeft }}
                         onPointerDown={(event) => {
                           if (slideLocked) return;
+                          event.preventDefault();
                           slidingRef.current = true;
                           event.currentTarget.setPointerCapture(event.pointerId);
                         }}
+                        onPointerMove={onSlideMove}
+                        onPointerUp={endSlide}
+                        onPointerCancel={endSlide}
                         onKeyDown={(event) => {
                           if (event.key === 'ArrowRight') setSlideByPct(slidePct + 10);
                           if (event.key === 'ArrowLeft') setSlideByPct(slidePct - 10);
@@ -361,11 +400,23 @@ export function EcosystemWorkbench() {
                         {slideLocked ? '✓' : '→'}
                       </div>
                       <span className="slide-text">
-                        {slideLocked ? 'ScopeLock v1.2 Approved & Locked' : 'Slide to Approve & Lock v1.2'}
+                        {slideLocked ? 'Approved & Locked' : `Slide to Approve · Lock v1.${revision}`}
                       </span>
                     </div>
                     {slideLocked ? (
-                      <div className="signed-note">✓ Locked v1.2 · SHA-256: 9f4e2c1a...b8d0 · Append-Only Record</div>
+                      <div className="signed-row">
+                        <span className="signed-note">
+                          ✓ Locked v1.{revision} · SHA-256: 9f4e2c1a...b8d0 · Append-Only Record
+                        </span>
+                        <button
+                          type="button"
+                          className="scope-reset-link"
+                          onClick={() => resetSlider(true)}
+                          aria-label="Reset slider and edit scope"
+                        >
+                          Reset / Edit Scope
+                        </button>
+                      </div>
                     ) : null}
                   </div>
                 </div>
@@ -375,10 +426,10 @@ export function EcosystemWorkbench() {
             <div className={`wb-pane ${tab === 'profitguard' ? 'active' : ''}`}>
               <div className="pg-head">
                 <div>
-                  <h3 className="serif pane-title">Shared clarity for homeowners. Private margins for contractors.</h3>
+                  <h3 className="serif pane-title">Homeowners see receipts. Contractors keep their margins.</h3>
                   <p className="pane-lead" style={{ marginBottom: 0, marginTop: 4 }}>
-                    Drag the divider left or right to compare what the homeowner sees versus the contractor&apos;s
-                    private ledger.
+                    Drag the split. One side is the homeowner’s clear view — milestones, approved extras,
+                    geo-stamped receipts. The other is your private purchase rates, labour payout, and net margin.
                   </p>
                 </div>
                 <div className="seg-control" role="group" aria-label="ProfitGuard view">
@@ -433,11 +484,11 @@ export function EcosystemWorkbench() {
                     </div>
                     <div className="ledger-row">
                       <span className="row-label">Approved ScopeLock v1.2</span>
-                      <strong>+₹2,48,500.00</strong>
+                      <strong>+₹1,42,000.00</strong>
                     </div>
                     <div className="ledger-row">
-                      <span className="row-label">Vendor Trade Rates</span>
-                      <span style={{ color: 'var(--ink-muted)' }}>Zero leakage · Private</span>
+                      <span className="row-label">Challan Receipts</span>
+                      <span style={{ color: 'var(--ink-muted)' }}>Geo-stamped · Verified at gate</span>
                     </div>
                   </div>
                 </div>
@@ -486,10 +537,10 @@ export function EcosystemWorkbench() {
             <div className={`wb-pane ${tab === 'offline' ? 'active' : ''}`}>
               <div className="wb-grid-2">
                 <div>
-                  <h3 className="serif pane-title">Works cleanly at 0 bars on outskirts plots.</h3>
+                  <h3 className="serif pane-title">Zero bars? Work continues. Syncs when signal returns.</h3>
                   <p className="pane-lead">
-                    Toggle 0 Bars Offline, log site entries into the local phone queue, then reconnect to watch every
-                    entry sync automatically.
+                    Mark hazri, cement bags, and photo challans offline at an outskirts plot. Entries queue on the
+                    phone and sync cleanly to Edge D1 the moment 4G returns.
                   </p>
                   <button
                     className={`scope-option ${!isOffline ? 'selected' : ''}`}
@@ -524,7 +575,7 @@ export function EcosystemWorkbench() {
                       className="ledger-id"
                       style={{ fontWeight: 700, color: pendingCount ? 'var(--terracotta)' : 'var(--sage)' }}
                     >
-                      {pendingCount ? `${pendingCount} queued locally` : 'All entries synced'}
+                      {pendingCount ? `${pendingCount} queued on device` : 'All entries synced to Edge D1'}
                     </span>
                   </div>
                   {journal.map((entry, index) => (

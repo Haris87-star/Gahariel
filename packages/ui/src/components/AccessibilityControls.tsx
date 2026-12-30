@@ -1,4 +1,4 @@
-import { Check, Contrast, Globe, Mic, X } from 'lucide-react';
+import { Check, Contrast, Globe, Mic, Moon, Sun, X } from 'lucide-react';
 import type { ContrastMode, Locale } from '@gahariel/schemas';
 import { Button } from './Button.js';
 
@@ -26,7 +26,7 @@ export function LanguageSelector({
         aria-pressed={locale === 'kn'}
         onClick={() => onChange('kn')}
         className={`min-h-[40px] rounded-[4px] px-2.5 py-1.5 text-sm font-semibold cursor-pointer transition-colors sm:px-3 ${
-          locale === 'kn' ? 'bg-[var(--gh-ink)] text-[var(--gh-bg)]' : 'text-[var(--gh-ink)] hover:bg-[var(--gh-bg-soft)]'
+          locale === 'kn' ? 'bg-[var(--gh-accent)] text-[var(--gh-bg)]' : 'text-[var(--gh-ink)] hover:bg-[var(--gh-bg-soft)]'
         }`}
       >
         ಕನ್ನಡ
@@ -36,7 +36,7 @@ export function LanguageSelector({
         aria-pressed={locale === 'en'}
         onClick={() => onChange('en')}
         className={`min-h-[40px] rounded-[4px] px-2.5 py-1.5 text-sm font-semibold cursor-pointer transition-colors sm:px-3 ${
-          locale === 'en' ? 'bg-[var(--gh-ink)] text-[var(--gh-bg)]' : 'text-[var(--gh-ink)] hover:bg-[var(--gh-bg-soft)]'
+          locale === 'en' ? 'bg-[var(--gh-accent)] text-[var(--gh-bg)]' : 'text-[var(--gh-ink)] hover:bg-[var(--gh-bg-soft)]'
         }`}
       >
         EN
@@ -64,12 +64,47 @@ export function ContrastToggle({
       onClick={onToggle}
       className={`inline-flex min-h-[48px] items-center gap-2 rounded-[6px] border px-3.5 py-2 text-sm font-semibold cursor-pointer transition-colors ${
         isHigh
-          ? 'border-[var(--gh-ink)] bg-[var(--gh-ink)] text-[var(--gh-bg)]'
-          : 'border-[var(--gh-hairline-strong)] bg-[var(--gh-surface)] text-[var(--gh-ink)] hover:border-[var(--gh-accent)]'
+          ? 'border-[var(--gh-accent)] bg-[var(--gh-accent-soft)] text-[var(--gh-accent)]'
+          : 'border-[var(--gh-hairline-strong)] bg-[var(--gh-glass-bg)] text-[var(--gh-ink)] backdrop-blur-md hover:border-[var(--gh-accent)]'
       }`}
     >
       <Contrast className="h-4 w-4 shrink-0" aria-hidden="true" />
       <span>{isHigh ? activeLabel : label}</span>
+    </button>
+  );
+}
+
+export type SunlitThemeMode = 'day' | 'dusk';
+
+export function SunlitThemeToggle({
+  theme,
+  onToggle,
+  label,
+  activeLabel,
+}: {
+  theme: SunlitThemeMode;
+  onToggle: () => void;
+  label: string;
+  activeLabel: string;
+}) {
+  const isDusk = theme === 'dusk';
+  return (
+    <button
+      type="button"
+      aria-pressed={isDusk}
+      onClick={onToggle}
+      className={`inline-flex min-h-[48px] items-center gap-2 rounded-[6px] border px-3.5 py-2 text-sm font-semibold cursor-pointer transition-colors backdrop-blur-md ${
+        isDusk
+          ? 'border-[var(--gh-accent)] bg-[var(--gh-accent-soft)] text-[var(--gh-accent)]'
+          : 'border-[var(--gh-hairline-strong)] bg-[var(--gh-glass-bg)] text-[var(--gh-ink)] hover:border-[var(--gh-accent)]'
+      }`}
+    >
+      {isDusk ? (
+        <Moon className="h-4 w-4 shrink-0" aria-hidden="true" />
+      ) : (
+        <Sun className="h-4 w-4 shrink-0" aria-hidden="true" />
+      )}
+      <span>{isDusk ? activeLabel : label}</span>
     </button>
   );
 }
@@ -91,7 +126,7 @@ export function VoiceControlButton({
       onClick={onPress}
       className="group flex w-full min-h-[112px] items-center gap-5 rounded-[10px] border-2 border-[var(--gh-accent)] bg-[var(--gh-surface)] p-5 text-left transition-colors hover:bg-[var(--gh-bg-soft)] cursor-pointer"
     >
-      <span className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full border-2 border-[#101113] bg-[var(--gh-ink)] text-[var(--gh-bg)] shadow-sm">
+      <span className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full border-2 border-[#101113] bg-[var(--gh-accent)] text-[var(--gh-bg)] shadow-sm">
         <Mic className="h-9 w-9" aria-hidden="true" />
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-1.5">

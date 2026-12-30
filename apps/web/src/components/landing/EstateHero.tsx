@@ -6,111 +6,153 @@ type HeroMode = 'estate' | 'xray';
 type XraySub = 'loupe' | 'curtain';
 type XrayFilter = 'all' | 'rcc' | 'plumb' | 'elec' | 'boq';
 
-const STAGE_PHOTOS: readonly { src: string; fallback: string; lastResort: string; alt: string }[] = [
+// Per-stage candidate chain: exact local .png first, then .jpg, then the
+// verified remote fallback, then the bundled local last-resort photo.
+const STAGE_PHOTOS: readonly { candidates: readonly string[]; alt: string }[] = [
   {
-    src: '/images/stage-01-groundwork.jpg',
-    fallback:
+    candidates: [
+      '/images/stage-01-groundwork.png',
+      '/images/stage-01-groundwork.jpg',
       'https://images.unsplash.com/photo-1503387762-592deb58ef4e?auto=format&fit=crop&w=1920&q=85',
-    lastResort: '/images/site-structure.jpg',
+      '/images/site-structure.jpg',
+    ],
     alt: 'Stage 01 Groundwork and RCC foundation',
   },
   {
-    src: '/images/stage-02-rcc-frame.jpg',
-    fallback:
+    candidates: [
+      '/images/stage-02-rcc-frame.png',
+      '/images/stage-02-rcc-frame.jpg',
       'https://images.unsplash.com/photo-1541888946425-d81bb19240f5?auto=format&fit=crop&w=1920&q=85',
-    lastResort: '/images/hero-construction.jpg',
+      '/images/hero-construction.jpg',
+    ],
     alt: 'Stage 02 RCC structural frame',
   },
   {
-    src: '/images/stage-03-bricks-roof.jpg',
-    fallback:
+    candidates: [
+      '/images/stage-03-bricks-roof.png',
+      '/images/stage-03-bricks-roof.jpg',
       'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1920&q=85',
-    lastResort: '/images/blueprint-villa.jpg',
+      '/images/blueprint-villa.jpg',
+    ],
     alt: 'Stage 03 Brick masonry and terracotta roof',
   },
   {
-    src: '/images/stage-04-handover.jpg',
-    fallback:
-      'https://images.unsplash.com/photo-1564013799919-ab600027ffc6?auto=format&fit=crop&w=1920&q=85',
-    lastResort: '/images/skyline-tomorrow.jpg',
+    // Handover always renders the local villa photo at full native
+    // resolution — no stock or thumbnail fallback override.
+    candidates: ['/images/stage-04-handover.png'],
     alt: 'Stage 04 Completed sunlit estate villa with pool and lawn',
   },
 ];
 
 const STAGES = [
-  { prog: '22%', crew: '12 Ground Crew', spend: '₹28,40,000' },
-  { prog: '54%', crew: '18 RCC & Steel', spend: '₹69,10,000' },
-  { prog: '84%', crew: '11 Brick & Roof', spend: '₹1,16,50,000' },
-  { prog: '100%', crew: '4 Finishing', spend: '₹1,42,80,000' },
+  {
+    desc: 'Excavation, PCC bed & stone retaining footings',
+    prog: '15%',
+    crew: '14 Crew',
+    spend: '₹11.40 L',
+  },
+  {
+    desc: 'Fe550D rebar, M25 columns, beams & roof slab',
+    prog: '42%',
+    crew: '22 Crew',
+    spend: '₹38.65 L',
+  },
+  {
+    desc: 'Wire-cut clay brickwork, teak frames & Mangalore tiles',
+    prog: '71%',
+    crew: '19 Crew',
+    spend: '₹69.20 L',
+  },
+  {
+    desc: 'Final snag sign-off, pool commissioning & building passport',
+    prog: '100%',
+    crew: '08 Crew',
+    spend: '₹96.50 L',
+  },
 ] as const;
 
 interface PinSpec {
+  id: string;
+  short: string;
   tag: string;
   title: string;
   meta: string;
   rows: readonly (readonly [string, string])[];
-  top: string;
-  left: string;
-  ox: number;
-  oy: number;
+  /** Photo-space coordinates as percentages of the hero image frame. */
+  x: number;
+  y: number;
 }
 
 const PINS: readonly PinSpec[] = [
   {
-    tag: 'LEVEL 04 · ROOF & SOLAR',
-    title: 'Mangalore Tile Roof & 8kW Solar',
-    meta: 'Double-pitched terracotta tiles over seasoned teak rafters with integrated 8kW net-metered solar array.',
+    id: 'mangalore-roof',
+    short: 'ROOF',
+    tag: 'MAIN VILLA · ROOF',
+    title: 'Mangalore Clay Tile Roof',
+    meta: 'Clay tile roof truss, ridge ventilation, and waterproofing over the main villa.',
     rows: [
-      ['Milestone', '100% Complete · Verified'],
-      ['Crew Logged', '6 Roofers · 2 Solar Techs'],
-      ['ScopeLock', 'v1.0 Locked · ₹18,40,000'],
+      ['Milestone', 'Tiles complete · Photo verified'],
+      ['Crew Logged', '6 Roofers'],
+      ['ScopeLock', 'Locked · ₹9,40,000'],
     ],
-    top: '32%',
-    left: '50%',
-    ox: 50,
-    oy: 32,
+    x: 52,
+    y: 33,
   },
   {
-    tag: 'LEVEL 03 · MASONRY & COURTYARD',
-    title: 'Brick Verandah & Courtyard',
-    meta: 'Exposed wire-cut clay bricks with lime-cement flush pointing and cross-ventilated teak verandah arches.',
+    id: 'brick-verandah',
+    short: 'VERANDAH',
+    tag: 'FIRST FLOOR · VERANDAH',
+    title: 'Arched Brick Verandah',
+    meta: 'Wire-cut exposed red clay brickwork, lime-plaster arches, and teak upper balcony.',
     rows: [
       ['Material Batch', '18,400 Bricks · Challan #412'],
       ['Active Crew', '6 Masons · Saturday Paid'],
       ['ScopeLock', 'v1.1 Locked · ₹34,20,000'],
     ],
-    top: '50%',
-    left: '34%',
-    ox: 34,
-    oy: 50,
+    x: 53,
+    y: 52,
   },
   {
-    tag: 'LEVEL 02 · OUTDOOR LIVING',
-    title: 'Plunge Pool & Kota Stone Deck',
-    meta: 'Natural Kota stone deck with 3-coat crystalline waterproofing and integrated 12KL rainwater sump.',
+    id: 'stone-plinth',
+    short: 'PLINTH',
+    tag: 'GROUND LEVEL · PLINTH',
+    title: 'Stepped Stone Plinth & Retaining Wall',
+    meta: 'Dressed granite retaining terraces, PCC foundation bed, and central entrance steps.',
     rows: [
-      ['Waterproofing', 'Photo Verified · Zero Seepage'],
-      ['Change Order', 'ScopeLock v1.2 · +₹2,48,500'],
-      ['Ledger Total', '₹26,80,000.00'],
-    ],
-    top: '66%',
-    left: '48%',
-    ox: 48,
-    oy: 66,
-  },
-  {
-    tag: 'LEVEL 01 · STRUCTURAL PLINTH',
-    title: 'M25 RCC Plinth & Foundation',
-    meta: 'Fe550D TMT rebar footing grid engineered for 180 kN/m² soil bearing capacity with anti-termite barrier.',
-    rows: [
-      ['Concrete Grade', 'M25 RMC · Cube Test Passed'],
+      ['Concrete Grade', 'M25 RMC · Cube test passed'],
       ['Steel Verified', '4.8 MT Fe550D · Challan #204'],
       ['Ledger Total', '₹28,40,000.00'],
     ],
-    top: '54%',
-    left: '68%',
-    ox: 68,
-    oy: 54,
+    x: 43,
+    y: 64,
+  },
+  {
+    id: 'courtyard-pool',
+    short: 'POOL',
+    tag: 'COURTYARD · POOL DECK',
+    title: 'Courtyard Pool & Sandstone Deck',
+    meta: 'Waterproofed RCC plunge pool shell, filtration line, and honed sandstone deck.',
+    rows: [
+      ['Waterproofing', 'Photo verified · Zero seepage'],
+      ['Filtration', 'Line tested · 12KL sump'],
+      ['Ledger Total', '₹26,80,000.00'],
+    ],
+    x: 39,
+    y: 73,
+  },
+  {
+    id: 'guest-wing',
+    short: 'GUEST WING',
+    tag: 'OUTHOUSE · DRIVEWAY',
+    title: 'Guest Wing & Paver Courtyard',
+    meta: 'Single-storey brick outhouse, tiled roof, and interlocking stone driveway.',
+    rows: [
+      ['Structure', 'Brick outhouse complete'],
+      ['Driveway', 'Interlocking stone pavers laid'],
+      ['Snag Sign-off', 'Cleared · Handover ready'],
+    ],
+    x: 78,
+    y: 43,
   },
 ];
 
@@ -118,12 +160,18 @@ const COPY = {
   en: {
     modeEstate: 'Estate View',
     modeXray: 'Structural X-Ray',
-    badge: 'Bengaluru · Sunlit Courtyard Estate Record',
-    h1a: 'Built with clarity.',
-    h1b: 'Lived in for generations.',
-    sub: 'Inspect the sunlit estate across every build milestone, or glide our Liquid Glass X-Ray lens across every column, pipe, and solar conduit.',
-    pins: ['Mangalore Tile Roof & Solar', 'Brick Verandah & Courtyard', 'Plunge Pool & Stone Deck', 'RCC Plinth & Foundation'],
-    stages: ['01 Groundwork', '02 RCC Frame', '03 Brick & Roof', '04 Handover'],
+    badge: 'BUILT FOR INDIAN RESIDENTIAL CONSTRUCTION',
+    h1a: 'Every brick, rupee, and promise —',
+    h1b: 'accounted for.',
+    sub: 'Gahariel is the operating system for contractors, site supervisors, and homeowners. Lock scope before the first pit is dug, log site bills by voice in Kannada or English, and close Saturday Accounts without a single missing rupee.',
+    pins: [
+      'Mangalore Clay Tile Roof',
+      'Arched Brick Verandah',
+      'Stepped Stone Plinth',
+      'Courtyard Pool & Deck',
+      'Guest Wing & Pavers',
+    ],
+    stages: ['01 Groundwork', '02 RCC Frame', '03 Bricks & Roof', '04 Handover'],
     progress: 'Progress',
     crew: 'Active Crew',
     spend: 'Verified Spend',
@@ -132,11 +180,17 @@ const COPY = {
   kn: {
     modeEstate: 'ನಿವಾಸ ನೋಟ',
     modeXray: 'ಎಕ್ಸ್-ರೇ ನೋಟ',
-    badge: 'ಬೆಂಗಳೂರು · ಲೈವ್ ನಿವಾಸ ನಿರ್ಮಾಣ ದಾಖಲೆ',
-    h1a: 'ಸ್ಪಷ್ಟತೆಯೊಂದಿಗೆ ನಿರ್ಮಾಣ.',
-    h1b: 'ತಲೆಮಾರುಗಳ ವಾಸ.',
-    sub: 'ಸೂರ್ಯನ ಬೆಳಕಿನ ನಿವಾಸದ ಪ್ರತಿ ನಿರ್ಮಾಣ ಹಂತವನ್ನು ನೋಡಿ, ಅಥವಾ ಲಿಕ್ವಿಡ್ ಗ್ಲಾಸ್ ಎಕ್ಸ್-ರೇ ಮೂಲಕ ಪ್ರತಿ ಕಂಬ, ಪೈಪ್ ಮತ್ತು ಸೋಲಾರ್ ವ್ಯವಸ್ಥೆಯನ್ನು ಪರಿಶೀಲಿಸಿ.',
-    pins: ['ಮಂಗಳೂರು ಹೆಂಚು ಮತ್ತು ಸೋಲಾರ್', 'ಇಟ್ಟಿಗೆ ವರಾಂಡಾ ಮತ್ತು ಅಂಗಳ', 'ಕೊಳ ಮತ್ತು ಕೋಟಾ ಕಲ್ಲು', 'ಆರ್‌ಸಿಸಿ ಅಡಿಪಾಯ'],
+    badge: 'ಭಾರತೀಯ ವಸತಿ ನಿರ್ಮಾಣಕ್ಕಾಗಿ ನಿರ್ಮಿಸಲಾಗಿದೆ',
+    h1a: 'ಪ್ರತಿ ಇಟ್ಟಿಗೆ, ಪ್ರತಿ ರೂಪಾಯಿ, ಪ್ರತಿ ಭರವಸೆ —',
+    h1b: 'ಲೆಕ್ಕಕ್ಕೆ ಸಿಗುತ್ತದೆ.',
+    sub: 'ಗುತ್ತಿಗೆದಾರರು, ಸೈಟ್ ಸೂಪರ್‌ವೈಸರ್‌ಗಳು ಮತ್ತು ಮನೆ ಮಾಲೀಕರಿಗಾಗಿ ಗಹಾರಿಯೆಲ್ ಕಾರ್ಯಾಚರಣಾ ವ್ಯವಸ್ಥೆ. ಮೊದಲ ಗುಂಡಿ ತೋಡುವ ಮೊದಲೇ ವ್ಯಾಪ್ತಿಯನ್ನು ಲಾಕ್ ಮಾಡಿ, ಕನ್ನಡ ಅಥವಾ ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ ಧ್ವನಿಯ ಮೂಲಕ ಸೈಟ್ ಬಿಲ್‌ಗಳನ್ನು ದಾಖಲಿಸಿ, ಮತ್ತು ಒಂದೇ ರೂಪಾಯಿ ತಪ್ಪದೆ ಶನಿವಾರದ ಲೆಕ್ಕ ಮುಗಿಸಿ.',
+    pins: [
+      'ಮಂಗಳೂರು ಹೆಂಚಿನ ಛಾವಣಿ',
+      'ಕಮಾನಿನ ಇಟ್ಟಿಗೆ ವರಾಂಡಾ',
+      'ಕಲ್ಲಿನ ಅಡಿಪಾಯ ಮೆಟ್ಟಿಲುಗಳು',
+      'ಅಂಗಳದ ಕೊಳ ಮತ್ತು ಡೆಕ್',
+      'ಅತಿಥಿ ವಿಭಾಗ ಮತ್ತು ಪೇವರ್ಸ್',
+    ],
     stages: ['01 ಅಡಿಪಾಯ', '02 ಆರ್‌ಸಿಸಿ ಫ್ರೇಮ್', '03 ಇಟ್ಟಿಗೆ ಮತ್ತು ಛಾವಣಿ', '04 ಹಸ್ತಾಂತರ'],
     progress: 'ಪ್ರಗತಿ',
     crew: 'ಸಕ್ರಿಯ ತಂಡ',
@@ -144,22 +198,6 @@ const COPY = {
     close: 'ಪರಿಶೀಲಕವನ್ನು ಮುಚ್ಚಿ',
   },
 } as const;
-
-function handlePhotoError(fallback: string, lastResort?: string) {
-  return (event: React.SyntheticEvent<HTMLImageElement>) => {
-    const img = event.currentTarget;
-    const tries = Number.parseInt(img.dataset.tries ?? '0', 10);
-    if (tries === 0 && !img.src.endsWith(fallback)) {
-      img.dataset.tries = '1';
-      img.src = fallback;
-      return;
-    }
-    if (lastResort && !img.src.endsWith(lastResort)) {
-      img.dataset.tries = '2';
-      img.src = lastResort;
-    }
-  };
-}
 
 export function EstateHero() {
   const { locale } = usePreferences();
@@ -172,6 +210,10 @@ export function EstateHero() {
   const [xrayFilter, setXrayFilter] = useState<XrayFilter>('all');
   const [curtainPct, setCurtainPct] = useState(48);
   const [telemetry, setTelemetry] = useState('ELEV +6.40m · BIM X-RAY');
+  // Error attempt index keyed by stage id — never shared across stages.
+  const [stageAttempts, setStageAttempts] = useState<Readonly<Record<number, number>>>({});
+  const [rigSize, setRigSize] = useState({ w: 0, h: 0 });
+  const [naturalSizes, setNaturalSizes] = useState<Readonly<Record<number, { w: number; h: number }>>>({});
 
   const heroRef = useRef<HTMLElement | null>(null);
   const rigRef = useRef<HTMLDivElement | null>(null);
@@ -180,6 +222,93 @@ export function EstateHero() {
   const parallaxCurrent = useRef({ x: 0, y: 0 });
   const zoom = useRef({ scale: 1, ox: 50, oy: 50 });
   const draggingCurtain = useRef(false);
+
+  // Preload all 4 primary stage images so stage clicks swap instantly.
+  useEffect(() => {
+    STAGE_PHOTOS.forEach((photo) => {
+      const img = new Image();
+      img.src = photo.candidates[0]!;
+    });
+  }, []);
+
+  function stageSrc(index: number): string {
+    const photo = STAGE_PHOTOS[index]!;
+    const attempt = stageAttempts[index] ?? 0;
+    return photo.candidates[Math.min(attempt, photo.candidates.length - 1)]!;
+  }
+
+  // Track the parallax rig size so pins can be locked to the painted
+  // object-fit: cover rectangle of the active photo (never raw viewport %).
+  useEffect(() => {
+    const rig = rigRef.current;
+    if (!rig || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver((entries) => {
+      const rect = entries[0]?.contentRect;
+      if (rect) setRigSize({ w: rect.width, h: rect.height });
+    });
+    observer.observe(rig);
+    return () => observer.disconnect();
+  }, []);
+
+  const activeNatural = naturalSizes[stage] ?? { w: 1920, h: 1080 };
+  const coverScale =
+    rigSize.w > 0 && rigSize.h > 0
+      ? Math.max(rigSize.w / activeNatural.w, rigSize.h / activeNatural.h)
+      : 1;
+  const paintedW = activeNatural.w * coverScale;
+  const paintedH = activeNatural.h * coverScale;
+  const pinLayerStyle: CSSProperties | undefined =
+    rigSize.w > 0
+      ? {
+          left: (rigSize.w - paintedW) / 2,
+          top: (rigSize.h - paintedH) / 2,
+          width: paintedW,
+          height: paintedH,
+        }
+      : undefined;
+
+  // Safe bounds in rig coordinates: keep every pin below the floating nav +
+  // mode dock and above the bottom stage-scrubber dock (18px bottom offset
+  // + ~74px bar + 20px clearance), on desktop and 390px mobile alike.
+  const pinOffsetX = (rigSize.w - paintedW) / 2;
+  const pinOffsetY = (rigSize.h - paintedH) / 2;
+  const headerClearance = 124 + rigSize.h * 0.024;
+  const dockClearance = 112 + rigSize.h * 0.024;
+  function pinStyle(pin: (typeof PINS)[number]): CSSProperties {
+    if (rigSize.w <= 0 || rigSize.h <= 0) {
+      return { left: `${pin.x}%`, top: `${pin.y}%` };
+    }
+    const absLeft = pinOffsetX + (pin.x / 100) * paintedW;
+    const absTop = pinOffsetY + (pin.y / 100) * paintedH;
+    const maxTop = rigSize.h - dockClearance;
+    const clampedLeft = Math.min(Math.max(absLeft, 28), Math.max(28, rigSize.w - 28));
+    const clampedTop = Math.min(Math.max(absTop, headerClearance), Math.max(headerClearance, maxTop));
+    return { left: `${clampedLeft - pinOffsetX}px`, top: `${clampedTop - pinOffsetY}px` };
+  }
+
+  function handleStageLoad(index: number) {
+    return (event: React.SyntheticEvent<HTMLImageElement>) => {
+      const img = event.currentTarget;
+      if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+        setNaturalSizes((prev) =>
+          prev[index]?.w === img.naturalWidth && prev[index]?.h === img.naturalHeight
+            ? prev
+            : { ...prev, [index]: { w: img.naturalWidth, h: img.naturalHeight } },
+        );
+      }
+    };
+  }
+
+  function handleStageError(index: number) {
+    return () => {
+      setStageAttempts((prev) => {
+        const current = prev[index] ?? 0;
+        const max = STAGE_PHOTOS[index]!.candidates.length - 1;
+        if (current >= max) return prev;
+        return { ...prev, [index]: current + 1 };
+      });
+    };
+  }
 
   useEffect(() => {
     if (reducedMotion) return;
@@ -218,7 +347,7 @@ export function EstateHero() {
   function selectPin(index: number) {
     setActivePin(index);
     if (!reducedMotion) {
-      zoom.current = { scale: 1.09, ox: PINS[index]!.ox, oy: PINS[index]!.oy };
+      zoom.current = { scale: 1.09, ox: PINS[index]!.x, oy: PINS[index]!.y };
     }
   }
 
@@ -286,35 +415,49 @@ export function EstateHero() {
         <div className="hero-rig" ref={rigRef}>
           {STAGE_PHOTOS.map((photo, index) => (
             <img
-              key={photo.src}
+              key={index}
               className={`hero-photo ${stage === index ? 'active' : ''}`}
-              src={photo.src}
+              src={stageSrc(index)}
               alt={photo.alt}
-              loading={index === 3 ? 'eager' : 'lazy'}
-              onError={handlePhotoError(photo.fallback, photo.lastResort)}
+              loading="eager"
+              onLoad={handleStageLoad(index)}
+              onError={handleStageError(index)}
             />
           ))}
+          {/* Pins live inside the parallax rig and are positioned over the
+              painted cover rectangle, so photo-space % stays locked to the
+              image at every container aspect (desktop and 390px mobile). */}
+          <div className="pins-layer" style={pinLayerStyle} aria-label="Estate Inspection Pins">
+            {PINS.map((pin, index) => (
+              <button
+                key={pin.id}
+                className={`estate-pin liquid-glass-strong ${activePin === index ? 'active' : ''}`}
+                style={pinStyle(pin)}
+                type="button"
+                aria-pressed={activePin === index}
+                onClick={() => selectPin(index)}
+              >
+                <span className="pin-num">{String(index + 1).padStart(2, '0')}</span>
+                <span className="pin-text">{copy.pins[index]}</span>
+              </button>
+            ))}
+          </div>
         </div>
 
         <div className="hero-scrim" aria-hidden="true" />
 
-        <div className="pins-layer" aria-label="Estate Inspection Pins">
-          {PINS.map((pin, index) => (
-            <button
-              key={pin.tag}
-              className={`estate-pin liquid-glass-strong ${activePin === index ? 'active' : ''}`}
-              style={{ top: pin.top, left: pin.left }}
-              type="button"
-              aria-pressed={activePin === index}
-              onClick={() => selectPin(index)}
-            >
-              <span className="pin-num">{String(index + 1).padStart(2, '0')}</span>
-              <span className="pin-text">{copy.pins[index]}</span>
-            </button>
-          ))}
-        </div>
-
-        <aside className={`pin-inspector liquid-glass-strong ${activePinData ? 'open' : ''}`} aria-live="polite">
+        <aside
+          className={`pin-inspector liquid-glass-strong ${activePinData ? 'open' : ''}`}
+          style={
+            activePinData &&
+            activePinData.y >= 50 &&
+            typeof window !== 'undefined' &&
+            window.innerWidth >= 768
+              ? { top: 'auto', bottom: 118 }
+              : undefined
+          }
+          aria-live="polite"
+        >
           <div className="insp-head">
             <span className="insp-tag">{activePinData?.tag ?? 'VERIFIED SITE RECORD'}</span>
             <button className="insp-close" type="button" aria-label={copy.close} onClick={closeInspector}>
@@ -362,6 +505,7 @@ export function EstateHero() {
                 </button>
               ))}
             </div>
+            <span className="stage-desc">{stageData.desc}</span>
             <div className="stage-metrics mono">
               <div className="st-metric">
                 <span className="st-label">{copy.progress}</span>
@@ -394,18 +538,18 @@ export function EstateHero() {
         >
           <img
             className="xray-base-photo"
-            src={STAGE_PHOTOS[3]!.src}
+            src={stageSrc(3)}
             alt="Sunlit estate villa under structural X-Ray inspection"
-            onError={handlePhotoError(STAGE_PHOTOS[3]!.fallback, STAGE_PHOTOS[3]!.lastResort)}
+            onError={handleStageError(3)}
           />
 
           <div className="xray-blueprint-layer">
             <img
               className="xray-under-photo"
-              src={STAGE_PHOTOS[3]!.src}
+              src={stageSrc(3)}
               alt=""
               aria-hidden="true"
-              onError={handlePhotoError(STAGE_PHOTOS[3]!.fallback, STAGE_PHOTOS[3]!.lastResort)}
+              onError={handleStageError(3)}
             />
             <svg className="xray-svg" viewBox="0 0 1440 820" preserveAspectRatio="xMidYMid slice" fill="none" aria-hidden="true">
               <defs>
@@ -436,7 +580,7 @@ export function EstateHero() {
               </g>
               <g className="sys-elec">
                 <rect x="590" y="175" width="260" height="58" rx="6" stroke="#F59E0B" strokeWidth="2.5" fill="rgba(245,158,11,0.14)" />
-                <text x="720" y="209" textAnchor="middle" fill="#FDE68A" fontSize="13" fontFamily="monospace" fontWeight="700">8kW SOLAR ARRAY · NET METER</text>
+                <text x="720" y="209" textAnchor="middle" fill="#FDE68A" fontSize="13" fontFamily="monospace" fontWeight="700">EARTHING PIT · 3-PHASE DB</text>
                 <path d="M720 233 V320 H940 V510" stroke="#F59E0B" strokeWidth="2.5" strokeDasharray="8 4" />
                 <circle cx="940" cy="510" r="8" fill="#F59E0B" />
                 <text x="954" y="515" fill="#FDE68A" fontSize="12" fontFamily="monospace">3-PHASE DB PANEL</text>
@@ -447,6 +591,32 @@ export function EstateHero() {
                 <rect x="665" y="388" width="225" height="44" rx="8" fill="rgba(16,35,61,0.82)" stroke="#E09862" strokeWidth="1.5" />
                 <text x="777" y="415" textAnchor="middle" fill="#FFFFFF" fontSize="12.5" fontFamily="monospace" fontWeight="700">MASONRY BOQ: ₹34,20,000</text>
               </g>
+
+              {/* Photo-accurate callouts at the exact Estate pin coordinates */}
+              {PINS.map((pin, index) => {
+                const cx = (pin.x / 100) * 1440;
+                const cy = (pin.y / 100) * 820;
+                const anchorEnd = pin.x > 62;
+                return (
+                  <g key={pin.id}>
+                    <circle cx={cx} cy={cy} r="12" fill="#10233D" stroke="#E09862" strokeWidth="2.5" />
+                    <text x={cx} y={cy + 4} textAnchor="middle" fill="#FFFFFF" fontSize="12" fontFamily="monospace" fontWeight="700">
+                      {index + 1}
+                    </text>
+                    <text
+                      x={anchorEnd ? cx - 18 : cx + 18}
+                      y={cy + 4}
+                      textAnchor={anchorEnd ? 'end' : 'start'}
+                      fill="#FDE68A"
+                      fontSize="12"
+                      fontFamily="monospace"
+                      fontWeight="700"
+                    >
+                      {pin.short}
+                    </text>
+                  </g>
+                );
+              })}
             </svg>
           </div>
 
@@ -491,7 +661,7 @@ export function EstateHero() {
                     ['all', 'All Systems'],
                     ['rcc', 'RCC & Rebar'],
                     ['plumb', 'Plumbing & Pool'],
-                    ['elec', 'Electrical & Solar'],
+                    ['elec', 'Electrical & Earthing'],
                     ['boq', 'BOQ Cost Zones'],
                   ] as const
                 ).map(([value, label]) => (
