@@ -184,6 +184,21 @@ export default function PublicLandingPage() {
       locale === 'kn' ? 'ಗಹಾರಿಯೆಲ್ — ಉತ್ತಮ ನಿರ್ಮಾಣದ ಕಲೆ' : 'Gahariel — The Art of Building Better';
   }, [locale]);
 
+  // Direct loads such as /#ecosystem or /#stakeholders can resolve before React
+  // has mounted the target section. Re-scroll after mount; scroll-margin-top
+  // (global CSS + scroll-mt utilities) keeps the sticky header off headings.
+  useEffect(() => {
+    const hash = window.location.hash;
+    if (!hash || hash === '#') return;
+    const targetId = decodeURIComponent(hash.slice(1));
+    const frame = window.requestAnimationFrame(() => {
+      document
+        .getElementById(targetId)
+        ?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [reducedMotion]);
+
   const pillars = [
     {
       id: 'intelligence',
@@ -305,12 +320,12 @@ export default function PublicLandingPage() {
 
       <main id="main-content">
         {/* 1. Asymmetric Oversized Editorial Hero + Centered Architectural Cutout */}
-        <section className="relative overflow-hidden border-b border-[rgba(198,164,119,0.22)]">
+        <section className="relative isolate overflow-hidden border-b border-[rgba(198,164,119,0.22)]">
           <CinematicBackdrop scene="hero" />
 
           <div
             aria-hidden="true"
-            className="nn-arch-grid pointer-events-none absolute inset-0 opacity-30"
+            className="nn-arch-grid pointer-events-none absolute inset-0 z-0 opacity-30"
           />
 
           <div className="relative z-10 mx-auto flex min-h-[86vh] max-w-7xl flex-col justify-between px-4 py-12 sm:px-6 lg:py-20">
@@ -498,7 +513,7 @@ export default function PublicLandingPage() {
         <section
           id="pillars"
           aria-label={locale === 'kn' ? 'ಪ್ರಮುಖ ಸ್ತಂಭಗಳು' : 'Core platform pillars'}
-          className="border-b border-[rgba(198,164,119,0.2)] bg-[#101113]"
+          className="scroll-mt-24 border-b border-[rgba(198,164,119,0.2)] bg-[#101113]"
         >
           <div className="mx-auto grid max-w-7xl grid-cols-2 divide-x divide-y divide-[rgba(198,164,119,0.16)] lg:grid-cols-4 lg:divide-y-0">
             {pillars.map((pillar) => {
@@ -529,7 +544,7 @@ export default function PublicLandingPage() {
         <section
           id="blueprint-to-life"
           ref={storylineRef}
-          className="nn-arch-grid border-b border-[rgba(198,164,119,0.2)] bg-gradient-to-b from-[#101113] to-[#131417] py-16 lg:py-24"
+          className="nn-arch-grid scroll-mt-24 border-b border-[rgba(198,164,119,0.2)] bg-gradient-to-b from-[#101113] to-[#131417] py-16 lg:py-24"
         >
           <ArchitecturalReveal className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-10 px-4 sm:px-6 lg:grid-cols-12">
             {/* Left: Scroll-linked Storyline Frame + 4 Chapter Tabs */}
@@ -751,7 +766,10 @@ export default function PublicLandingPage() {
         <EcosystemInMotion locale={locale} authenticated={authenticated} />
 
         {/* 6. Concise FAQ */}
-        <section id="faq" className="bg-gradient-to-b from-[#101113] to-[#131417] py-16">
+        <section
+          id="faq"
+          className="scroll-mt-24 bg-gradient-to-b from-[#101113] to-[#131417] py-16"
+        >
           <div className="mx-auto max-w-4xl px-4 sm:px-6">
             <h2 className="font-editorial text-3xl font-semibold text-[#F1EDE6] sm:text-4xl">
               {t.landing.faqTitle}

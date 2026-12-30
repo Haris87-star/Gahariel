@@ -16,11 +16,11 @@ const SCENE_CONFIGS: Record<CinematicScene, SceneConfig> = {
   hero: {
     imageSrc: '/images/hero-construction.jpg',
     objectPositionClass: 'object-[68%_center] md:object-[62%_center] lg:object-right',
-    imageOpacityClass: 'opacity-70 [data-contrast=high]:opacity-30',
+    imageOpacityClass: 'opacity-75 [data-contrast=high]:opacity-35',
     directionalScrimClass:
-      'bg-[linear-gradient(90deg,#101113_0%,rgba(16,17,19,0.92)_32%,rgba(16,17,19,0.56)_65%,rgba(16,17,19,0.42)_100%)]',
+      'bg-[linear-gradient(90deg,#101113_0%,rgba(16,17,19,0.72)_30%,rgba(16,17,19,0.28)_58%,rgba(16,17,19,0.12)_100%)]',
     ambientGlowClass:
-      'bg-[radial-gradient(ellipse_at_72%_44%,rgba(198,164,119,0.16)_0%,transparent_58%)]',
+      'bg-[radial-gradient(ellipse_at_68%_40%,rgba(198,164,119,0.22)_0%,rgba(198,164,119,0.06)_42%,transparent_62%)]',
   },
   login: {
     imageSrc: '/images/hero-construction.jpg',
@@ -62,7 +62,7 @@ export function CinematicBackdrop({ scene }: CinematicBackdropProps) {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 overflow-hidden bg-[#101113]"
+      className="pointer-events-none absolute inset-0 z-0 overflow-hidden bg-[#101113]"
     >
       <img
         src={cfg.imageSrc}
@@ -72,7 +72,7 @@ export function CinematicBackdrop({ scene }: CinematicBackdropProps) {
       {/* Directional & radial obsidian merge */}
       <div className={`absolute inset-0 ${cfg.directionalScrimClass}`} />
       {/* Vertical top/bottom edge melt into #101113 */}
-      <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(16,17,19,0.9)_0%,transparent_24%,transparent_66%,#101113_100%)]" />
+      <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(16,17,19,0.55)_0%,transparent_28%,transparent_72%,rgba(16,17,19,0.92)_100%)]" />
       {/* Restrained brushed-bronze ambient depth */}
       <div className={`absolute inset-0 ${cfg.ambientGlowClass}`} />
       {/* Architectural datum hairline for hero scene */}
