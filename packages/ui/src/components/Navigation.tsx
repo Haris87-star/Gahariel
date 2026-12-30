@@ -22,12 +22,12 @@ export function DesktopSidebar({
   navAriaLabel: string;
 }) {
   return (
-    <aside className="hidden lg:flex lg:w-68 lg:shrink-0 lg:flex-col lg:border-r lg:border-[rgba(198,164,119,0.18)] lg:bg-[#101113]">
-      <div className="border-b border-[rgba(198,164,119,0.16)] px-6 py-5">
+    <aside className="hidden backdrop-blur-md lg:flex lg:w-68 lg:shrink-0 lg:flex-col lg:border-r lg:border-[var(--gh-hairline)] lg:bg-[var(--gh-glass-bg-strong)]">
+      <div className="border-b border-[var(--gh-hairline)] px-6 py-5">
         <NavLink to="/" className="inline-block rounded-[4px]">
           <GaharielWordmark compact />
         </NavLink>
-        <p className="mt-2.5 text-xs font-semibold tracking-wider text-[#C6A477] uppercase">
+        <p className="mt-2.5 text-xs font-semibold tracking-wider text-[var(--gh-accent)] uppercase">
           {roleLabel}
         </p>
       </div>
@@ -40,12 +40,12 @@ export function DesktopSidebar({
             className={({ isActive }) =>
               `flex min-h-[48px] items-center gap-3 rounded-[6px] px-4 py-2.5 text-[15px] font-medium transition-colors ${
                 isActive
-                  ? 'border-l-2 border-[#C6A477] bg-[#1D1E21] text-[#F1EDE6]'
-                  : 'border-l-2 border-transparent text-[#b9babd] hover:bg-[#17181B] hover:text-[#F1EDE6]'
+                  ? 'border-l-2 border-[var(--gh-accent)] bg-[var(--gh-surface)] text-[var(--gh-ink)]'
+                  : 'border-l-2 border-transparent text-[var(--gh-ink-soft)] hover:bg-[var(--gh-bg-soft)] hover:text-[var(--gh-ink)]'
               }`
             }
           >
-            <span className="shrink-0 text-[#C6A477]" aria-hidden="true">
+            <span className="shrink-0 text-[var(--gh-accent)]" aria-hidden="true">
               {item.icon}
             </span>
             <span>{item.label}</span>
@@ -53,7 +53,7 @@ export function DesktopSidebar({
         ))}
       </nav>
       {footerSlot ? (
-        <div className="border-t border-[rgba(241,237,230,0.1)] px-5 py-4">{footerSlot}</div>
+        <div className="border-t border-[var(--gh-hairline)] px-5 py-4">{footerSlot}</div>
       ) : null}
     </aside>
   );
@@ -80,7 +80,7 @@ export function MobileBottomNav({
     <nav
       aria-label={navAriaLabel}
       data-testid="mobile-bottom-nav"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-[rgba(198,164,119,0.28)] bg-[#101113]/90 backdrop-blur-md pb-[env(safe-area-inset-bottom)] lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--gh-hairline-strong)] bg-[var(--gh-glass-bg-strong)] backdrop-blur-md pb-[env(safe-area-inset-bottom)] lg:hidden"
     >
       <ul className={`mx-auto grid max-w-lg ${colsClass} gap-1 px-2 py-1.5`}>
         {visibleItems.map((item) => (
@@ -91,8 +91,8 @@ export function MobileBottomNav({
               className={({ isActive }) =>
                 `flex min-h-[52px] flex-col items-center justify-center gap-1 rounded-[6px] px-1 py-1.5 text-center text-[12px] font-medium ${
                   isActive
-                    ? 'bg-[#242528] text-[#F1EDE6] ring-1 ring-[#C6A477]'
-                    : 'text-[#b9babd] hover:text-[#F1EDE6]'
+                    ? 'bg-[var(--gh-surface)] text-[var(--gh-ink)] ring-1 ring-[var(--gh-accent)]'
+                    : 'text-[var(--gh-ink-soft)] hover:text-[var(--gh-ink)]'
                 }`
               }
             >
@@ -134,11 +134,11 @@ export function AppShell({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   return (
-    <div className="relative flex min-h-screen bg-[#101113] text-[#F1EDE6]">
+    <div className="relative flex min-h-screen bg-[var(--gh-bg)] text-[var(--gh-ink)]">
       {/* Persistent viewport-locked workspace atmosphere */}
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-0 bg-[radial-gradient(ellipse_75%_45%_at_80%_0%,rgba(198,164,119,0.14)_0%,transparent_60%),radial-gradient(ellipse_65%_55%_at_10%_95%,rgba(44,46,52,0.72)_0%,transparent_65%),linear-gradient(180deg,#101113_0%,#141519_50%,#101113_100%)]"
+        className="pointer-events-none fixed inset-0 z-0 bg-[radial-gradient(ellipse_75%_45%_at_80%_0%,rgba(184,83,54,0.10)_0%,transparent_60%),radial-gradient(ellipse_65%_55%_at_10%_95%,rgba(47,93,70,0.08)_0%,transparent_65%),linear-gradient(180deg,var(--gh-bg)_0%,var(--gh-bg-soft)_50%,var(--gh-bg)_100%)]"
       />
       <a href="#main-content" className="nn-skip-link">
         {skipToContentLabel}
@@ -152,13 +152,13 @@ export function AppShell({
         />
       </div>
       <div className="relative z-10 flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 border-b border-[rgba(198,164,119,0.2)] bg-[#101113]/88 backdrop-blur-md pt-[env(safe-area-inset-top)]">
+        <header className="sticky top-0 z-30 border-b border-[var(--gh-hairline)] bg-[var(--gh-glass-bg-strong)] backdrop-blur-md pt-[env(safe-area-inset-top)]">
           <div className="flex min-h-[60px] items-center justify-between gap-2 px-3 py-2 sm:px-6">
             <div className="flex min-w-0 items-center gap-3">
               <NavLink to="/" className="shrink-0 rounded-[4px] lg:hidden">
                 <GaharielWordmark compact />
               </NavLink>
-              <span className="hidden text-sm font-medium text-[#b9babd] lg:inline">
+              <span className="hidden text-sm font-medium text-[var(--gh-ink-soft)] lg:inline">
                 {roleLabel}
               </span>
             </div>
@@ -178,12 +178,12 @@ export function AppShell({
                   aria-expanded={mobileMenuOpen}
                   aria-label={menuToggleLabel}
                   onClick={() => setMobileMenuOpen((prev) => !prev)}
-                  className="inline-flex min-h-[48px] min-w-[48px] cursor-pointer items-center justify-center gap-1.5 rounded-[6px] border border-[rgba(198,164,119,0.34)] bg-[#17181B] px-3 text-sm font-medium text-[#F1EDE6] lg:hidden"
+                  className="inline-flex min-h-[48px] min-w-[48px] cursor-pointer items-center justify-center gap-1.5 rounded-[6px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-surface)] px-3 text-sm font-medium text-[var(--gh-ink)] lg:hidden"
                 >
                   {mobileMenuOpen ? (
-                    <X className="h-5 w-5 text-[#C6A477]" aria-hidden="true" />
+                    <X className="h-5 w-5 text-[var(--gh-accent)]" aria-hidden="true" />
                   ) : (
-                    <Menu className="h-5 w-5 text-[#C6A477]" aria-hidden="true" />
+                    <Menu className="h-5 w-5 text-[var(--gh-accent)]" aria-hidden="true" />
                   )}
                 </button>
               ) : null}
@@ -191,13 +191,13 @@ export function AppShell({
           </div>
 
           {mobileMenuOpen && headerActions ? (
-            <div className="border-t border-[rgba(198,164,119,0.2)] bg-[#17181B] px-4 py-3 lg:hidden">
+            <div className="border-t border-[var(--gh-hairline)] bg-[var(--gh-surface)] px-4 py-3 lg:hidden">
               <div className="flex flex-wrap items-center gap-2.5">{headerActions}</div>
             </div>
           ) : null}
 
           {banner ? (
-            <div className="border-t border-[rgba(198,164,119,0.2)] bg-[#17181B] px-4 py-2 text-sm sm:px-6">
+            <div className="border-t border-[var(--gh-hairline)] bg-[var(--gh-surface)] px-4 py-2 text-sm sm:px-6">
               {banner}
             </div>
           ) : null}

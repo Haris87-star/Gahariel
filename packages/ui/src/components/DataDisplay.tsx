@@ -43,17 +43,17 @@ export function DataTable<T>({ caption, columns, rows, rowKey, emptyLabel }: Dat
       role="region"
       aria-label={caption}
       tabIndex={0}
-      className="w-full overflow-x-auto rounded-[8px] border border-[rgba(241,237,230,0.18)] bg-[#17181B] focus-visible:outline-2 focus-visible:outline-[#C6A477]"
+      className="w-full overflow-x-auto rounded-[8px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-surface)] focus-visible:outline-2 focus-visible:outline-[var(--gh-accent)]"
     >
       <table className="w-full min-w-[540px] border-collapse text-left">
         <caption className="sr-only">{caption}</caption>
         <thead>
-          <tr className="border-b border-[rgba(198,164,119,0.28)] bg-[#242528]">
+          <tr className="border-b border-[var(--gh-hairline-strong)] bg-[var(--gh-bg-soft)]">
             {columns.map((col) => (
               <th
                 key={col.key}
                 scope="col"
-                className={`px-4 py-3.5 text-sm font-semibold tracking-wide text-[#F1EDE6] ${
+                className={`px-4 py-3.5 text-sm font-semibold tracking-wide text-[var(--gh-ink)] ${
                   col.align === 'right' ? 'text-right' : 'text-left'
                 }`}
               >
@@ -62,23 +62,23 @@ export function DataTable<T>({ caption, columns, rows, rowKey, emptyLabel }: Dat
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-[rgba(241,237,230,0.1)]">
+        <tbody className="divide-y divide-[var(--gh-hairline)]">
           {rows.length === 0 ? (
             <tr>
               <td
                 colSpan={columns.length}
-                className="px-4 py-6 text-center text-[15px] text-[#929395]"
+                className="px-4 py-6 text-center text-[15px] text-[var(--gh-ink-muted)]"
               >
                 {emptyLabel}
               </td>
             </tr>
           ) : (
             rows.map((row) => (
-              <tr key={rowKey(row)} className="hover:bg-[#242528]/60">
+              <tr key={rowKey(row)} className="hover:bg-[var(--gh-bg-soft)]">
                 {columns.map((col) => (
                   <td
                     key={col.key}
-                    className={`px-4 py-3.5 text-[15px] text-[#F1EDE6] ${
+                    className={`px-4 py-3.5 text-[15px] text-[var(--gh-ink)] ${
                       col.align === 'right' ? 'text-right tabular-nums' : 'text-left'
                     }`}
                   >
@@ -105,10 +105,8 @@ export function SurfaceCard({
 }) {
   return (
     <section
-      className={`rounded-[6px] border backdrop-blur-md ${
-        elevated
-          ? 'border-[rgba(198,164,119,0.32)] bg-[#1C1D20]/84 shadow-[0_12px_36px_rgba(0,0,0,0.42)]'
-          : 'border-[rgba(241,237,230,0.12)] bg-[#151619]/78 shadow-[0_8px_32px_rgba(0,0,0,0.32)]'
+      className={`rounded-[6px] backdrop-blur-md ${
+        elevated ? 'gh-glass-strong' : 'gh-glass'
       } p-5 sm:p-6 ${className}`}
     >
       {children}

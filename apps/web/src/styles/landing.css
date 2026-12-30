@@ -2,28 +2,29 @@
    GAHARIEL SUNLIT LANDING — scoped under .gh-landing-root (zero leak)
    ========================================================================= */
 .gh-landing-root {
-  --bg-alabaster: #f6f3ee;
-  --bg-travertine: #efeae1;
-  --bg-surface: #ffffff;
-  --ink-espresso: #1c1917;
-  --ink-slate: #57534e;
-  --ink-muted: #78716c;
-  --terracotta: #b85336;
-  --terracotta-soft: rgba(184, 83, 54, 0.12);
-  --copper: #c47b48;
-  --sage: #2f5d46;
-  --sage-soft: rgba(47, 93, 70, 0.12);
-  --cobalt: #1e3a5f;
+  /* Consumes the shared Sunlit token layer from packages/ui (html[data-theme]). */
+  --bg-alabaster: var(--gh-bg);
+  --bg-travertine: var(--gh-bg-soft);
+  --bg-surface: var(--gh-surface);
+  --ink-espresso: var(--gh-ink);
+  --ink-slate: var(--gh-ink-soft);
+  --ink-muted: var(--gh-ink-muted);
+  --terracotta: var(--gh-accent);
+  --terracotta-soft: var(--gh-accent-soft);
+  --copper: var(--gh-copper);
+  --sage: var(--gh-sage);
+  --sage-soft: var(--gh-sage-soft);
+  --cobalt: var(--gh-cobalt);
   --cobalt-deep: #10233d;
   --teal-pipe: #0e7490;
-  --hairline: rgba(28, 25, 23, 0.09);
-  --hairline-strong: rgba(28, 25, 23, 0.16);
-  --glass-bg: rgba(255, 255, 255, 0.62);
-  --glass-bg-strong: rgba(255, 255, 255, 0.8);
-  --glass-border: rgba(255, 255, 255, 0.78);
-  --glass-border-subtle: rgba(28, 25, 23, 0.09);
-  --glass-shadow: 0 20px 50px rgba(28, 25, 23, 0.1), 0 4px 12px rgba(28, 25, 23, 0.05);
-  --glass-inset: inset 0 1px 0 rgba(255, 255, 255, 0.85), inset 1px 0 0 rgba(255, 255, 255, 0.5);
+  --hairline: var(--gh-hairline);
+  --hairline-strong: var(--gh-hairline-strong);
+  --glass-bg: var(--gh-glass-bg);
+  --glass-bg-strong: var(--gh-glass-bg-strong);
+  --glass-border: var(--gh-glass-border);
+  --glass-border-subtle: var(--gh-glass-border-subtle);
+  --glass-shadow: var(--gh-glass-shadow);
+  --glass-inset: var(--gh-glass-inset);
   --spring: cubic-bezier(0.22, 1, 0.36, 1);
   --radius-xl: 26px;
   --radius-lg: 18px;

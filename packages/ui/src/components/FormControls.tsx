@@ -28,7 +28,7 @@ export const InputField = forwardRef<HTMLInputElement, InputFieldProps>(function
 
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={fieldId} className="text-[15px] font-medium text-[#F1EDE6]">
+      <label htmlFor={fieldId} className="text-[15px] font-medium text-[var(--gh-ink)]">
         {label}
       </label>
       <input
@@ -36,18 +36,18 @@ export const InputField = forwardRef<HTMLInputElement, InputFieldProps>(function
         id={fieldId}
         aria-invalid={Boolean(errorText) || undefined}
         aria-describedby={describedBy || undefined}
-        className={`min-h-[48px] w-full rounded-[6px] border bg-[#17181B] px-3.5 py-2.5 text-base text-[#F1EDE6] placeholder:text-[#929395] transition-colors ${
-          errorText ? 'border-[#B54B4B]' : 'border-[rgba(241,237,230,0.24)] focus:border-[#C6A477]'
+        className={`min-h-[48px] w-full rounded-[6px] border bg-[var(--gh-surface)] px-3.5 py-2.5 text-base text-[var(--gh-ink)] placeholder:text-[var(--gh-ink-muted)] transition-colors ${
+          errorText ? 'border-[var(--gh-danger)]' : 'border-[var(--gh-hairline-strong)] focus:border-[var(--gh-accent)]'
         } ${className}`}
         {...props}
       />
       {helperText && !errorText && (
-        <p id={helperId} className="text-sm text-[#929395]">
+        <p id={helperId} className="text-sm text-[var(--gh-ink-muted)]">
           {helperText}
         </p>
       )}
       {errorText && (
-        <p id={errorId} role="alert" className="text-sm font-medium text-[#ff9393]">
+        <p id={errorId} role="alert" className="text-sm font-medium text-[var(--nn-status-critical)]">
           {errorText}
         </p>
       )}
@@ -66,7 +66,7 @@ export const TextAreaField = forwardRef<HTMLTextAreaElement, TextAreaFieldProps>
 
     return (
       <div className="flex flex-col gap-1.5">
-        <label htmlFor={fieldId} className="text-[15px] font-medium text-[#F1EDE6]">
+        <label htmlFor={fieldId} className="text-[15px] font-medium text-[var(--gh-ink)]">
           {label}
         </label>
         <textarea
@@ -74,16 +74,16 @@ export const TextAreaField = forwardRef<HTMLTextAreaElement, TextAreaFieldProps>
           id={fieldId}
           aria-invalid={Boolean(errorText) || undefined}
           aria-describedby={errorText ? errorId : undefined}
-          className={`min-h-[112px] w-full rounded-[6px] border bg-[#17181B] px-3.5 py-2.5 text-base text-[#F1EDE6] placeholder:text-[#929395] transition-colors ${
+          className={`min-h-[112px] w-full rounded-[6px] border bg-[var(--gh-surface)] px-3.5 py-2.5 text-base text-[var(--gh-ink)] placeholder:text-[var(--gh-ink-muted)] transition-colors ${
             errorText
-              ? 'border-[#B54B4B]'
-              : 'border-[rgba(241,237,230,0.24)] focus:border-[#C6A477]'
+              ? 'border-[var(--gh-danger)]'
+              : 'border-[var(--gh-hairline-strong)] focus:border-[var(--gh-accent)]'
           } ${className}`}
           {...props}
         />
-        {helperText && !errorText && <p className="text-sm text-[#929395]">{helperText}</p>}
+        {helperText && !errorText && <p className="text-sm text-[var(--gh-ink-muted)]">{helperText}</p>}
         {errorText && (
-          <p id={errorId} role="alert" className="text-sm font-medium text-[#ff9393]">
+          <p id={errorId} role="alert" className="text-sm font-medium text-[var(--nn-status-critical)]">
             {errorText}
           </p>
         )}
@@ -110,27 +110,27 @@ export const SelectField = forwardRef<HTMLSelectElement, SelectFieldProps>(funct
 
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={fieldId} className="text-[15px] font-medium text-[#F1EDE6]">
+      <label htmlFor={fieldId} className="text-[15px] font-medium text-[var(--gh-ink)]">
         {label}
       </label>
       <select
         ref={ref}
         id={fieldId}
         aria-invalid={Boolean(errorText) || undefined}
-        className={`min-h-[48px] w-full rounded-[6px] border bg-[#17181B] px-3.5 py-2.5 text-base text-[#F1EDE6] transition-colors ${
-          errorText ? 'border-[#B54B4B]' : 'border-[rgba(241,237,230,0.24)] focus:border-[#C6A477]'
+        className={`min-h-[48px] w-full rounded-[6px] border bg-[var(--gh-surface)] px-3.5 py-2.5 text-base text-[var(--gh-ink)] transition-colors ${
+          errorText ? 'border-[var(--gh-danger)]' : 'border-[var(--gh-hairline-strong)] focus:border-[var(--gh-accent)]'
         } ${className}`}
         {...props}
       >
         {options.map((option) => (
-          <option key={option.value} value={option.value} className="bg-[#17181B] text-[#F1EDE6]">
+          <option key={option.value} value={option.value} className="bg-[var(--gh-surface)] text-[var(--gh-ink)]">
             {option.label}
           </option>
         ))}
       </select>
-      {helperText && !errorText && <p className="text-sm text-[#929395]">{helperText}</p>}
+      {helperText && !errorText && <p className="text-sm text-[var(--gh-ink-muted)]">{helperText}</p>}
       {errorText && (
-        <p role="alert" className="text-sm font-medium text-[#ff9393]">
+        <p role="alert" className="text-sm font-medium text-[var(--nn-status-critical)]">
           {errorText}
         </p>
       )}

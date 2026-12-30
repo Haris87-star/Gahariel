@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect } from 'react';
 import { useReducedMotion } from 'motion/react';
 import { usePreferences } from '../state/PreferencesContext.js';
 import '../styles/landing.css';
@@ -6,13 +6,12 @@ import { EstateHero } from '../components/landing/EstateHero.js';
 import { EcosystemWorkbench } from '../components/landing/EcosystemWorkbench.js';
 import { HumanEcosystemSection } from '../components/landing/HumanEcosystemSection.js';
 import { ProtocolFaqSection } from '../components/landing/ProtocolFaqSection.js';
-import { LandingHeader, type LandingTheme } from '../components/landing/LandingHeader.js';
+import { LandingHeader } from '../components/landing/LandingHeader.js';
 import { LandingFooter } from '../components/landing/LandingFooter.js';
 
 export default function PublicLandingPage() {
-  const { t, locale, contrast } = usePreferences();
+  const { t, locale, contrast, sunlitTheme } = usePreferences();
   const reducedMotion = Boolean(useReducedMotion());
-  const [landingTheme, setLandingTheme] = useState<LandingTheme>('day');
 
   useEffect(() => {
     document.title =
@@ -43,7 +42,7 @@ export default function PublicLandingPage() {
   return (
     <div
       className="gh-landing-root"
-      data-theme={landingTheme}
+      data-theme={sunlitTheme}
       data-contrast={contrast === 'high' ? 'high' : 'standard'}
       data-lang={locale}
     >
@@ -51,7 +50,7 @@ export default function PublicLandingPage() {
         {t.meta.skipToContent}
       </a>
 
-      <LandingHeader theme={landingTheme} onThemeChange={setLandingTheme} />
+      <LandingHeader />
 
       <main id="main-content">
         <EstateHero />

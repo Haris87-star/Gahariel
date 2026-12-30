@@ -14,14 +14,16 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
-  primary: 'bg-[#C6A477] text-[#101113] border border-[#C6A477] hover:bg-[#d3b68d] font-semibold',
+  primary:
+    'bg-[var(--gh-ink)] text-[var(--gh-bg)] border border-[var(--gh-ink)] hover:opacity-90 font-semibold',
   secondary:
-    'bg-[#242528] text-[#F1EDE6] border border-[rgba(198,164,119,0.38)] hover:border-[#C6A477] hover:bg-[#2c2d31] font-medium',
+    'bg-[var(--gh-surface)] text-[var(--gh-ink)] border border-[var(--gh-hairline-strong)] hover:border-[var(--gh-accent)] hover:bg-[var(--gh-bg-soft)] font-medium',
   ghost:
-    'bg-transparent text-[#F1EDE6] border border-transparent hover:border-[rgba(198,164,119,0.35)] hover:bg-[#17181B] font-medium',
-  danger: 'bg-[#9B3535] text-[#F1EDE6] border border-[#B54B4B] hover:bg-[#ad4040] font-semibold',
-  confirm: 'bg-[#2D5E44] text-[#F1EDE6] border border-[#4f936f] hover:bg-[#367052] font-bold',
-  cancel: 'bg-[#242528] text-[#F1EDE6] border-2 border-[#B54B4B] hover:bg-[#332224] font-bold',
+    'bg-transparent text-[var(--gh-ink)] border border-transparent hover:border-[var(--gh-hairline-strong)] hover:bg-[var(--gh-bg-soft)] font-medium',
+  danger: 'bg-[#9B3535] text-[#FFFFFF] border border-[var(--gh-danger)] hover:bg-[#ad4040] font-semibold',
+  confirm: 'bg-[#2D5E44] text-[#FFFFFF] border border-[#4f936f] hover:bg-[#367052] font-bold',
+  cancel:
+    'bg-[var(--gh-surface)] text-[var(--gh-ink)] border-2 border-[var(--gh-danger)] hover:bg-[var(--gh-bg-soft)] font-bold',
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
@@ -85,10 +87,10 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
 
   const variantClass =
     variant === 'primary'
-      ? 'bg-[#C6A477] text-[#101113] border border-[#C6A477] hover:bg-[#d3b68d]'
+      ? 'bg-[var(--gh-ink)] text-[var(--gh-bg)] border border-[var(--gh-ink)] hover:opacity-90'
       : variant === 'ghost'
-        ? 'bg-transparent text-[#F1EDE6] border border-transparent hover:border-[rgba(198,164,119,0.4)] hover:bg-[#242528]'
-        : 'bg-[#242528] text-[#F1EDE6] border border-[rgba(198,164,119,0.35)] hover:border-[#C6A477]';
+        ? 'bg-transparent text-[var(--gh-ink)] border border-transparent hover:border-[var(--gh-hairline-strong)] hover:bg-[var(--gh-bg-soft)]'
+        : 'bg-[var(--gh-surface)] text-[var(--gh-ink)] border border-[var(--gh-hairline-strong)] hover:border-[var(--gh-accent)]';
 
   return (
     <button

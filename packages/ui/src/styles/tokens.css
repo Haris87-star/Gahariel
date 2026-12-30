@@ -75,6 +75,172 @@
   --nn-status-critical: #ff7b7b;
 }
 
+/* =========================================================================
+   Sunlit Liquid Glass shared token layer (global; Day is the default)
+   Semantic --nn-* bridges resolve through --gh-* so Day / Warm Dusk /
+   High Contrast switch cleanly on every route via html[data-theme] and
+   html[data-contrast] (set by the web PreferencesContext).
+   ========================================================================= */
+:root {
+  --gh-bg: #f6f3ee;
+  --gh-bg-soft: #efeae1;
+  --gh-surface: #ffffff;
+  --gh-elevated: #ffffff;
+  --gh-ink: #1c1917;
+  --gh-ink-soft: #57534e;
+  --gh-ink-muted: #78716c;
+  --gh-accent: #b85336;
+  --gh-accent-soft: rgba(184, 83, 54, 0.12);
+  --gh-copper: #c47b48;
+  --gh-sage: #2f5d46;
+  --gh-sage-soft: rgba(47, 93, 70, 0.12);
+  --gh-danger: #b54b4b;
+  --gh-cobalt: #1e3a5f;
+  --gh-hairline: rgba(28, 25, 23, 0.09);
+  --gh-hairline-strong: rgba(28, 25, 23, 0.16);
+  --gh-glass-bg: rgba(255, 255, 255, 0.62);
+  --gh-glass-bg-strong: rgba(255, 255, 255, 0.8);
+  --gh-glass-border: rgba(255, 255, 255, 0.78);
+  --gh-glass-border-subtle: rgba(28, 25, 23, 0.09);
+  --gh-glass-shadow: 0 20px 50px rgba(28, 25, 23, 0.1), 0 4px 12px rgba(28, 25, 23, 0.05);
+  --gh-glass-inset: inset 0 1px 0 rgba(255, 255, 255, 0.85), inset 1px 0 0 rgba(255, 255, 255, 0.5);
+  --gh-scrim: rgba(28, 25, 23, 0.45);
+  --gh-font-sans: var(--nn-font-sans);
+  --gh-font-editorial: var(--nn-font-editorial);
+  --gh-ease: var(--nn-ease-architectural);
+  --gh-radius-xl: 26px;
+  --gh-radius-lg: 18px;
+  --gh-radius-md: 13px;
+
+  /* Semantic bridges (single source for legacy --nn-* consumers) */
+  --nn-bg-canvas: var(--gh-bg);
+  --nn-bg-surface: var(--gh-surface);
+  --nn-bg-elevated: var(--gh-elevated);
+  --nn-text-primary: var(--gh-ink);
+  --nn-text-secondary: var(--gh-ink-soft);
+  --nn-text-muted: var(--gh-ink-muted);
+  --nn-border-subtle: var(--gh-hairline);
+  --nn-border-strong: var(--gh-hairline-strong);
+  --nn-focus-ring: var(--gh-accent);
+  --nn-status-critical: var(--gh-danger);
+}
+
+:root[data-theme='dusk'] {
+  --gh-bg: #1a1715;
+  --gh-bg-soft: #231f1c;
+  --gh-surface: #2b2622;
+  --gh-elevated: #2b2622;
+  --gh-ink: #f5f0e8;
+  --gh-ink-soft: #c7bfb4;
+  --gh-ink-muted: #9a9186;
+  --gh-accent: #d97254;
+  --gh-accent-soft: rgba(217, 114, 84, 0.18);
+  --gh-copper: #e09862;
+  --gh-sage: #6ea886;
+  --gh-sage-soft: rgba(110, 168, 134, 0.16);
+  --gh-danger: #ff8a7a;
+  --gh-hairline: rgba(245, 240, 232, 0.1);
+  --gh-hairline-strong: rgba(245, 240, 232, 0.18);
+  --gh-glass-bg: rgba(35, 31, 28, 0.7);
+  --gh-glass-bg-strong: rgba(35, 31, 28, 0.86);
+  --gh-glass-border: rgba(255, 248, 238, 0.2);
+  --gh-glass-border-subtle: rgba(255, 248, 238, 0.12);
+  --gh-glass-shadow: 0 24px 56px rgba(0, 0, 0, 0.38);
+  --gh-glass-inset: inset 0 1px 0 rgba(255, 248, 238, 0.26), inset 1px 0 0 rgba(255, 248, 238, 0.1);
+  --gh-scrim: rgba(0, 0, 0, 0.55);
+}
+
+:root[data-contrast='high'] {
+  --gh-bg: #ffffff;
+  --gh-bg-soft: #f2f2f2;
+  --gh-surface: #ffffff;
+  --gh-elevated: #ffffff;
+  --gh-ink: #000000;
+  --gh-ink-soft: #111111;
+  --gh-ink-muted: #222222;
+  --gh-accent: #8c2b10;
+  --gh-accent-soft: rgba(140, 43, 16, 0.14);
+  --gh-sage: #114528;
+  --gh-danger: #8c1d1d;
+  --gh-sage-soft: rgba(17, 69, 40, 0.14);
+  --gh-hairline: rgba(0, 0, 0, 0.3);
+  --gh-hairline-strong: #000000;
+  --gh-glass-bg: rgba(255, 255, 255, 0.96);
+  --gh-glass-bg-strong: #ffffff;
+  --gh-glass-border: #000000;
+  --gh-glass-border-subtle: #000000;
+  --gh-scrim: rgba(0, 0, 0, 0.65);
+}
+
+:root[data-theme='dusk'][data-contrast='high'] {
+  --gh-bg: #000000;
+  --gh-bg-soft: #0e0e0e;
+  --gh-surface: #141414;
+  --gh-elevated: #141414;
+  --gh-ink: #ffffff;
+  --gh-ink-soft: #f0f0f0;
+  --gh-ink-muted: #dcdcdc;
+  --gh-accent: #ff9472;
+  --gh-accent-soft: rgba(255, 148, 114, 0.2);
+  --gh-sage: #8ae3a8;
+  --gh-danger: #ffa08a;
+  --gh-sage-soft: rgba(138, 227, 168, 0.16);
+  --gh-hairline: rgba(255, 255, 255, 0.35);
+  --gh-hairline-strong: #ffffff;
+  --gh-glass-bg: rgba(0, 0, 0, 0.95);
+  --gh-glass-bg-strong: #000000;
+  --gh-glass-border: #ffffff;
+  --gh-glass-border-subtle: #ffffff;
+  --gh-scrim: rgba(0, 0, 0, 0.75);
+}
+
+/* Shared Liquid Glass utilities (specular sheen follows --mx/--my) */
+.gh-glass {
+  position: relative;
+  background: var(--gh-glass-bg);
+  backdrop-filter: blur(26px) saturate(185%);
+  -webkit-backdrop-filter: blur(26px) saturate(185%);
+  border: 1px solid var(--gh-glass-border);
+  box-shadow: var(--gh-glass-shadow), var(--gh-glass-inset);
+}
+.gh-glass-strong {
+  position: relative;
+  background: var(--gh-glass-bg-strong);
+  backdrop-filter: blur(30px) saturate(190%);
+  -webkit-backdrop-filter: blur(30px) saturate(190%);
+  border: 1px solid var(--gh-glass-border);
+  box-shadow: var(--gh-glass-shadow), var(--gh-glass-inset);
+}
+.gh-glass::before,
+.gh-glass-strong::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    260px circle at var(--mx, 50%) var(--my, 0%),
+    rgba(255, 255, 255, 0.48),
+    rgba(255, 255, 255, 0.1) 45%,
+    transparent 75%
+  );
+  opacity: 0.7;
+  z-index: 0;
+}
+:root[data-theme='dusk'] .gh-glass::before,
+:root[data-theme='dusk'] .gh-glass-strong::before {
+  background: radial-gradient(
+    260px circle at var(--mx, 50%) var(--my, 0%),
+    rgba(255, 245, 232, 0.16),
+    rgba(255, 245, 232, 0.03) 45%,
+    transparent 75%
+  );
+}
+.gh-glass > *,
+.gh-glass-strong > * {
+  position: relative;
+  z-index: 1;
+}
+
 *,
 *::before,
 *::after {

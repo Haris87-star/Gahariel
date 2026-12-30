@@ -1,8 +1,8 @@
 import { Link } from 'react-router';
 import { useAuth } from '../../state/AuthContext.js';
-import { usePreferences } from '../../state/PreferencesContext.js';
+import { usePreferences, type SunlitTheme } from '../../state/PreferencesContext.js';
 
-export type LandingTheme = 'day' | 'dusk';
+export type LandingTheme = SunlitTheme;
 
 const NAV_COPY = {
   en: {
@@ -21,17 +21,12 @@ const NAV_COPY = {
   },
 } as const;
 
-export function LandingHeader({
-  theme,
-  onThemeChange,
-}: {
-  theme: LandingTheme;
-  onThemeChange: (theme: LandingTheme) => void;
-}) {
-  const { locale, contrast, setLocale, toggleContrast, t } = usePreferences();
+export function LandingHeader() {
+  const { locale, contrast, sunlitTheme, setLocale, toggleContrast, toggleSunlitTheme, t } =
+    usePreferences();
   const { authenticated } = useAuth();
   const nav = NAV_COPY[locale];
-  const isDusk = theme === 'dusk';
+  const isDusk = sunlitTheme === 'dusk';
   const isHighContrast = contrast === 'high';
 
   return (
@@ -89,7 +84,7 @@ export function LandingHeader({
             type="button"
             title={locale === 'kn' ? 'ಹಗಲು / ಸಾಯಂಕಾಲ' : 'Toggle Sunlit Day / Golden Dusk'}
             aria-pressed={isDusk}
-            onClick={() => onThemeChange(isDusk ? 'day' : 'dusk')}
+            onClick={toggleSunlitTheme}
           >
             {isDusk ? (locale === 'kn' ? 'Day' : 'Day') : 'Dusk'}
           </button>

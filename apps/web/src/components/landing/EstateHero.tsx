@@ -6,25 +6,33 @@ type HeroMode = 'estate' | 'xray';
 type XraySub = 'loupe' | 'curtain';
 type XrayFilter = 'all' | 'rcc' | 'plumb' | 'elec' | 'boq';
 
-const STAGE_PHOTOS: readonly { src: string; fallback: string; alt: string }[] = [
+const STAGE_PHOTOS: readonly { src: string; fallback: string; lastResort: string; alt: string }[] = [
   {
-    src: 'https://images.unsplash.com/photo-1503387762-592deb58ef4e?auto=format&fit=crop&w=1920&q=85',
-    fallback: '/images/site-structure.jpg',
+    src: '/images/stage-01-groundwork.jpg',
+    fallback:
+      'https://images.unsplash.com/photo-1503387762-592deb58ef4e?auto=format&fit=crop&w=1920&q=85',
+    lastResort: '/images/site-structure.jpg',
     alt: 'Stage 01 Groundwork and RCC foundation',
   },
   {
-    src: 'https://images.unsplash.com/photo-1541888946425-d81bb19240f5?auto=format&fit=crop&w=1920&q=85',
-    fallback: '/images/hero-construction.jpg',
+    src: '/images/stage-02-rcc-frame.jpg',
+    fallback:
+      'https://images.unsplash.com/photo-1541888946425-d81bb19240f5?auto=format&fit=crop&w=1920&q=85',
+    lastResort: '/images/hero-construction.jpg',
     alt: 'Stage 02 RCC structural frame',
   },
   {
-    src: 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1920&q=85',
-    fallback: '/images/blueprint-villa.jpg',
+    src: '/images/stage-03-bricks-roof.jpg',
+    fallback:
+      'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1920&q=85',
+    lastResort: '/images/blueprint-villa.jpg',
     alt: 'Stage 03 Brick masonry and terracotta roof',
   },
   {
-    src: 'https://images.unsplash.com/photo-1564013799919-ab600027ffc6?auto=format&fit=crop&w=1920&q=85',
-    fallback: '/images/skyline-tomorrow.jpg',
+    src: '/images/stage-04-handover.jpg',
+    fallback:
+      'https://images.unsplash.com/photo-1564013799919-ab600027ffc6?auto=format&fit=crop&w=1920&q=85',
+    lastResort: '/images/skyline-tomorrow.jpg',
     alt: 'Stage 04 Completed sunlit estate villa with pool and lawn',
   },
 ];
@@ -137,11 +145,18 @@ const COPY = {
   },
 } as const;
 
-function handlePhotoError(fallback: string) {
+function handlePhotoError(fallback: string, lastResort?: string) {
   return (event: React.SyntheticEvent<HTMLImageElement>) => {
     const img = event.currentTarget;
-    if (!img.src.endsWith(fallback)) {
+    const tries = Number.parseInt(img.dataset.tries ?? '0', 10);
+    if (tries === 0 && !img.src.endsWith(fallback)) {
+      img.dataset.tries = '1';
       img.src = fallback;
+      return;
+    }
+    if (lastResort && !img.src.endsWith(lastResort)) {
+      img.dataset.tries = '2';
+      img.src = lastResort;
     }
   };
 }
@@ -276,7 +291,7 @@ export function EstateHero() {
               src={photo.src}
               alt={photo.alt}
               loading={index === 3 ? 'eager' : 'lazy'}
-              onError={handlePhotoError(photo.fallback)}
+              onError={handlePhotoError(photo.fallback, photo.lastResort)}
             />
           ))}
         </div>
@@ -381,7 +396,7 @@ export function EstateHero() {
             className="xray-base-photo"
             src={STAGE_PHOTOS[3]!.src}
             alt="Sunlit estate villa under structural X-Ray inspection"
-            onError={handlePhotoError(STAGE_PHOTOS[3]!.fallback)}
+            onError={handlePhotoError(STAGE_PHOTOS[3]!.fallback, STAGE_PHOTOS[3]!.lastResort)}
           />
 
           <div className="xray-blueprint-layer">
@@ -390,7 +405,7 @@ export function EstateHero() {
               src={STAGE_PHOTOS[3]!.src}
               alt=""
               aria-hidden="true"
-              onError={handlePhotoError(STAGE_PHOTOS[3]!.fallback)}
+              onError={handlePhotoError(STAGE_PHOTOS[3]!.fallback, STAGE_PHOTOS[3]!.lastResort)}
             />
             <svg className="xray-svg" viewBox="0 0 1440 820" preserveAspectRatio="xMidYMid slice" fill="none" aria-hidden="true">
               <defs>

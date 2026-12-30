@@ -12,10 +12,13 @@ import { en } from '../i18n/en.js';
 import { kn } from '../i18n/kn.js';
 import type { TranslationDictionary } from '../i18n/types.js';
 
+export type SunlitTheme = 'day' | 'dusk';
+
 interface PrefRecord {
   id: 'user_prefs';
   locale: Locale;
   contrast: ContrastMode;
+  sunlitTheme: SunlitTheme;
   updatedAt: string;
 }
 
@@ -30,6 +33,7 @@ async function persistPrefsToDexie(record: PrefRecord): Promise<void> {
 
 const LOCALE_STORAGE_KEY = 'nn_locale';
 const CONTRAST_STORAGE_KEY = 'nn_contrast';
+const SUNLIT_THEME_STORAGE_KEY = 'nn_sunlit_theme';
 
 function readStoredLocale(): Locale {
   try {
@@ -49,13 +53,25 @@ function readStoredContrast(): ContrastMode {
   }
 }
 
+function readStoredSunlitTheme(): SunlitTheme {
+  try {
+    const raw = window.localStorage.getItem(SUNLIT_THEME_STORAGE_KEY);
+    return raw === 'dusk' ? 'dusk' : 'day';
+  } catch {
+    return 'day';
+  }
+}
+
 interface PreferencesContextValue {
   locale: Locale;
   contrast: ContrastMode;
+  sunlitTheme: SunlitTheme;
   isOnline: boolean;
   t: TranslationDictionary;
   setLocale: (next: Locale) => void;
   toggleContrast: () => void;
+  setSunlitTheme: (next: SunlitTheme) => void;
+  toggleSunlitTheme: () => void;
   hydrateFromUserPreferences: (preferredLocale: Locale, highContrastPref?: boolean) => void;
 }
 
@@ -64,6 +80,7 @@ const PreferencesContext = createContext<PreferencesContextValue | null>(null);
 export function PreferencesProvider({ children }: { children: ReactNode }) {
   const [locale, setLocaleState] = useState<Locale>(() => readStoredLocale());
   const [contrast, setContrastState] = useState<ContrastMode>(() => readStoredContrast());
+  const [sunlitTheme, setSunlitThemeState] = useState<SunlitTheme>(() => readStoredSunlitTheme());
   const [isOnline, setIsOnline] = useState<boolean>(() =>
     typeof navigator !== 'undefined' ? navigator.onLine : true,
   );
@@ -91,15 +108,27 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     }
   }, [contrast]);
 
+  // Global Sunlit theme (Day default / Warm Dusk) on <html> so shared
+  // tokens switch cleanly on every route, not just the landing page.
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', sunlitTheme);
+    try {
+      window.localStorage.setItem(SUNLIT_THEME_STORAGE_KEY, sunlitTheme);
+    } catch {
+      // Ignore storage quota restrictions
+    }
+  }, [sunlitTheme]);
+
   // Mirror preference snapshot into Dexie IndexedDB foundation asynchronously (off initial bundle)
   useEffect(() => {
     void persistPrefsToDexie({
       id: 'user_prefs',
       locale,
       contrast,
+      sunlitTheme,
       updatedAt: new Date().toISOString(),
     }).catch(() => undefined);
-  }, [locale, contrast]);
+  }, [locale, contrast, sunlitTheme]);
 
   // Real online/offline connectivity listener
   useEffect(() => {
@@ -119,6 +148,14 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
 
   const toggleContrast = useCallback(() => {
     setContrastState((prev) => (prev === 'high' ? 'standard' : 'high'));
+  }, []);
+
+  const setSunlitTheme = useCallback((next: SunlitTheme) => {
+    setSunlitThemeState(next);
+  }, []);
+
+  const toggleSunlitTheme = useCallback(() => {
+    setSunlitThemeState((prev) => (prev === 'dusk' ? 'day' : 'dusk'));
   }, []);
 
   const hydrateFromUserPreferences = useCallback(
@@ -141,13 +178,26 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     () => ({
       locale,
       contrast,
+      sunlitTheme,
       isOnline,
       t: locale === 'kn' ? kn : en,
       setLocale,
       toggleContrast,
+      setSunlitTheme,
+      toggleSunlitTheme,
       hydrateFromUserPreferences,
     }),
-    [locale, contrast, isOnline, setLocale, toggleContrast, hydrateFromUserPreferences],
+    [
+      locale,
+      contrast,
+      sunlitTheme,
+      isOnline,
+      setLocale,
+      toggleContrast,
+      setSunlitTheme,
+      toggleSunlitTheme,
+      hydrateFromUserPreferences,
+    ],
   );
 
   return <PreferencesContext.Provider value={value}>{children}</PreferencesContext.Provider>;

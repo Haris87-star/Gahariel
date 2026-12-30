@@ -35,7 +35,7 @@ export function Dialog({ open, onClose, title, closeLabel, children, footer }: O
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.16 }}
-            className="fixed inset-0 bg-black/75"
+            className="fixed inset-0 bg-[var(--gh-scrim)]"
             aria-hidden="true"
             onClick={onClose}
           />
@@ -47,10 +47,10 @@ export function Dialog({ open, onClose, title, closeLabel, children, footer }: O
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 8 }}
             transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-            className="relative z-10 w-full max-w-lg rounded-[10px] border border-[rgba(198,164,119,0.4)] bg-[#17181B] p-6 text-[#F1EDE6]"
+            className="relative z-10 w-full max-w-lg rounded-[10px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-surface)] p-6 text-[var(--gh-ink)]"
           >
-            <div className="flex items-start justify-between gap-4 border-b border-[rgba(241,237,230,0.14)] pb-4">
-              <h2 id={titleId} className="font-editorial text-2xl font-semibold text-[#F1EDE6]">
+            <div className="flex items-start justify-between gap-4 border-b border-[var(--gh-hairline)] pb-4">
+              <h2 id={titleId} className="font-editorial text-2xl font-semibold text-[var(--gh-ink)]">
                 {title}
               </h2>
               <IconButton
@@ -60,9 +60,9 @@ export function Dialog({ open, onClose, title, closeLabel, children, footer }: O
                 icon={<X className="h-5 w-5" aria-hidden="true" />}
               />
             </div>
-            <div className="py-5 text-[15px] leading-relaxed text-[#F1EDE6]">{children}</div>
+            <div className="py-5 text-[15px] leading-relaxed text-[var(--gh-ink)]">{children}</div>
             {footer ? (
-              <div className="flex flex-wrap justify-end gap-3 border-t border-[rgba(241,237,230,0.14)] pt-4">
+              <div className="flex flex-wrap justify-end gap-3 border-t border-[var(--gh-hairline)] pt-4">
                 {footer}
               </div>
             ) : null}
@@ -113,7 +113,7 @@ export function Drawer({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.16 }}
-            className="fixed inset-0 bg-black/75"
+            className="fixed inset-0 bg-[var(--gh-scrim)]"
             aria-hidden="true"
             onClick={onClose}
           />
@@ -125,10 +125,10 @@ export function Drawer({
             animate={{ x: 0, y: 0, opacity: 1 }}
             exit={side === 'bottom' ? { y: 40, opacity: 0 } : { x: 40, opacity: 0 }}
             transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-            className={`fixed z-10 flex flex-col border-[rgba(198,164,119,0.4)] bg-[#17181B] p-6 text-[#F1EDE6] ${panelClasses}`}
+            className={`fixed z-10 flex flex-col border-[var(--gh-hairline-strong)] bg-[var(--gh-surface)] p-6 text-[var(--gh-ink)] ${panelClasses}`}
           >
-            <div className="flex items-center justify-between gap-4 border-b border-[rgba(241,237,230,0.14)] pb-4">
-              <h2 id={titleId} className="font-editorial text-2xl font-semibold text-[#F1EDE6]">
+            <div className="flex items-center justify-between gap-4 border-b border-[var(--gh-hairline)] pb-4">
+              <h2 id={titleId} className="font-editorial text-2xl font-semibold text-[var(--gh-ink)]">
                 {title}
               </h2>
               <IconButton
@@ -140,7 +140,7 @@ export function Drawer({
             </div>
             <div className="flex-1 overflow-y-auto py-5">{children}</div>
             {footer ? (
-              <div className="flex flex-wrap justify-end gap-3 border-t border-[rgba(241,237,230,0.14)] pt-4">
+              <div className="flex flex-wrap justify-end gap-3 border-t border-[var(--gh-hairline)] pt-4">
                 {footer}
               </div>
             ) : null}

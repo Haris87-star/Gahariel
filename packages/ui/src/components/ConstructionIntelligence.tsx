@@ -70,10 +70,10 @@ export function FinancialFlowBar({
   return (
     <div className="space-y-3 rounded-[8px] border border-[rgba(198,164,119,0.22)] bg-[#141518] p-4">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-xs font-semibold tracking-[0.16em] text-[#C6A477] uppercase">
+        <p className="text-xs font-semibold tracking-[0.16em] text-[var(--gh-accent)] uppercase">
           {locale === 'kn' ? 'ಹಣಕಾಸು ಹರಿವು ದೃಶ್ಯ' : 'Financial Movement'}
         </p>
-        <span className="text-xs text-[#929395]">
+        <span className="text-xs text-[var(--gh-ink-muted)]">
           {locale === 'kn' ? 'ಪ್ರತ್ಯೇಕ ಲೆಕ್ಕ (ಪೈಸೆ ನಿಖರ)' : 'Separated ledgers'}
         </span>
       </div>
@@ -86,12 +86,12 @@ export function FinancialFlowBar({
           return (
             <div key={bar.key} className="space-y-1">
               <div className="flex items-center justify-between text-xs">
-                <span className="text-[#d4d2cc]">{bar.label}</span>
-                <span className="font-mono font-semibold text-[#F1EDE6]">
+                <span className="text-[var(--gh-ink-soft)]">{bar.label}</span>
+                <span className="font-mono font-semibold text-[var(--gh-ink)]">
                   <MoneyAmount paise={bar.paise} />
                 </span>
               </div>
-              <div className="h-2 w-full overflow-hidden rounded-full bg-[#101113]">
+              <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--gh-bg-soft)]">
                 {prefersReduced || typeof IntersectionObserver === 'undefined' ? (
                   <div
                     className={`h-full rounded-full ${bar.color}`}
@@ -169,10 +169,10 @@ export function LifecycleTimeline({
   return (
     <div className="rounded-[8px] border border-[rgba(198,164,119,0.22)] bg-[#141518] p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs font-semibold tracking-[0.16em] text-[#C6A477] uppercase">
+        <p className="text-xs font-semibold tracking-[0.16em] text-[var(--gh-accent)] uppercase">
           {locale === 'kn' ? 'ನಿರ್ಮಾಣ ಹಂತದ ನಕ್ಷೆ' : 'Construction Lifecycle Stage'}
         </p>
-        <span className="font-mono text-xs text-[#F1EDE6]">
+        <span className="font-mono text-xs text-[var(--gh-ink)]">
           {hasMilestones
             ? `${progressPercent}%`
             : locale === 'kn'
@@ -182,7 +182,7 @@ export function LifecycleTimeline({
       </div>
 
       <div className="relative mt-4">
-        <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#101113]">
+        <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--gh-bg-soft)]">
           {prefersReduced || typeof IntersectionObserver === 'undefined' ? (
             <div className="h-full bg-[#C6A477]" style={{ width: `${fillPct}%` }} />
           ) : (
@@ -204,16 +204,16 @@ export function LifecycleTimeline({
                 key={st.id}
                 className={`rounded-[6px] border px-2.5 py-2 text-xs ${
                   current
-                    ? 'border-[#C6A477] bg-[#1C1D20] text-[#F1EDE6]'
+                    ? 'border-[#C6A477] bg-[#1C1D20] text-[var(--gh-ink)]'
                     : reached
-                      ? 'border-[rgba(61,122,90,0.45)] bg-[#101113] text-[#d4d2cc]'
-                      : 'border-[rgba(241,237,230,0.1)] bg-[#101113] text-[#929395]'
+                      ? 'border-[rgba(61,122,90,0.45)] bg-[var(--gh-bg-soft)] text-[var(--gh-ink-soft)]'
+                      : 'border-[rgba(241,237,230,0.1)] bg-[var(--gh-bg-soft)] text-[var(--gh-ink-muted)]'
                 }`}
               >
                 <div className="flex items-center gap-1.5">
                   <CheckCircle2
                     className={`h-3.5 w-3.5 shrink-0 ${
-                      current ? 'text-[#C6A477]' : reached ? 'text-[#3D7A5A]' : 'text-[#555659]'
+                      current ? 'text-[var(--gh-accent)]' : reached ? 'text-[#3D7A5A]' : 'text-[#555659]'
                     }`}
                     aria-hidden="true"
                   />
@@ -322,14 +322,14 @@ export function EcosystemNodeGraph({ locale }: EcosystemNodeGraphProps) {
               }`}
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex h-9 w-9 items-center justify-center rounded-[6px] border border-[rgba(198,164,119,0.35)] bg-[#101113] text-[#C6A477]">
+                <span className="inline-flex h-9 w-9 items-center justify-center rounded-[6px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-bg-soft)] text-[var(--gh-accent)]">
                   <Icon className="h-4 w-4" aria-hidden="true" />
                 </span>
-                <span className="font-mono text-[11px] tracking-wider text-[#C6A477] uppercase">
+                <span className="font-mono text-[11px] tracking-wider text-[var(--gh-accent)] uppercase">
                   {node.tag}
                 </span>
               </div>
-              <p className="mt-3 font-editorial text-xl font-semibold text-[#F1EDE6]">
+              <p className="mt-3 font-editorial text-xl font-semibold text-[var(--gh-ink)]">
                 {node.title}
               </p>
             </button>
@@ -337,23 +337,23 @@ export function EcosystemNodeGraph({ locale }: EcosystemNodeGraphProps) {
         })}
       </div>
 
-      <div className="flex flex-col justify-between rounded-[8px] border border-[rgba(198,164,119,0.32)] bg-[#151619] p-6 lg:col-span-5">
+      <div className="flex flex-col justify-between rounded-[8px] border border-[var(--gh-hairline-strong)] bg-[#151619] p-6 lg:col-span-5">
         <div>
-          <div className="flex items-center gap-2 text-xs font-semibold tracking-[0.18em] text-[#C6A477] uppercase">
+          <div className="flex items-center gap-2 text-xs font-semibold tracking-[0.18em] text-[var(--gh-accent)] uppercase">
             <FileSignature className="h-4 w-4" aria-hidden="true" />
             <span>{active.tag}</span>
           </div>
-          <h3 className="mt-3 font-editorial text-2xl font-semibold text-[#F1EDE6]">
+          <h3 className="mt-3 font-editorial text-2xl font-semibold text-[var(--gh-ink)]">
             {active.title}
           </h3>
-          <p className="mt-3 text-[15px] leading-relaxed text-[#d4d2cc]">{active.detail}</p>
+          <p className="mt-3 text-[15px] leading-relaxed text-[var(--gh-ink-soft)]">{active.detail}</p>
         </div>
 
         <div className="mt-6 flex flex-wrap gap-2 border-t border-[rgba(241,237,230,0.1)] pt-4">
           {active.metrics.map((m) => (
             <span
               key={m}
-              className="rounded-[4px] border border-[rgba(198,164,119,0.32)] bg-[#101113] px-2.5 py-1 text-xs font-medium text-[#F1EDE6]"
+              className="rounded-[4px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-bg-soft)] px-2.5 py-1 text-xs font-medium text-[var(--gh-ink)]"
             >
               {m}
             </span>
