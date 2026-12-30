@@ -123,7 +123,7 @@
   text-decoration: none;
 }
 .gh-landing-root section[id] {
-  scroll-margin-top: calc(92px + env(safe-area-inset-top));
+  scroll-margin-top: calc(84px + env(safe-area-inset-top));
 }
 .gh-landing-root :focus-visible {
   outline: 2px solid var(--terracotta);
@@ -312,9 +312,24 @@
   align-items: center;
   gap: 6px;
 }
+.gh-landing-root .nav-entry-compact {
+  display: none;
+}
 .gh-landing-root .btn-primary:hover {
   transform: translateY(-1px);
   opacity: 0.92;
+}
+.gh-landing-root .btn-primary.nav-cta,
+.gh-landing-root .btn-primary.nav-entry-compact {
+  background: linear-gradient(135deg, #c96042 0%, #c2573a 45%, #a84429 100%);
+  color: #faf7f2;
+  box-shadow:
+    0 8px 20px rgba(194, 87, 58, 0.35),
+    inset 0 1px 0 rgba(250, 247, 242, 0.35);
+}
+.gh-landing-root .btn-primary.nav-cta:hover,
+.gh-landing-root .btn-primary.nav-entry-compact:hover {
+  background: #a84429;
 }
 
 /* Hero */
@@ -522,6 +537,9 @@
   transform: translateY(12px) scale(0.98);
   pointer-events: none;
   transition: opacity 240ms ease, transform 300ms var(--spring);
+}
+.gh-landing-root .pin-backdrop {
+  display: none;
 }
 .gh-landing-root .pin-inspector.open {
   opacity: 1;
@@ -910,9 +928,13 @@
   white-space: nowrap;
 }
 .gh-landing-root .wb-tab.active {
-  background: var(--bg-surface);
-  color: var(--ink-espresso);
+  background: #c2573a;
+  color: #ffffff;
   box-shadow: 0 4px 12px rgba(28, 25, 23, 0.08);
+}
+.gh-landing-root[data-contrast='high'] .wb-tab.active {
+  background: #000000;
+  color: #ffffff;
 }
 .gh-landing-root .wb-stage {
   margin-top: 20px;
@@ -1686,9 +1708,31 @@
   .gh-landing-root .hero-scrim {
     display: none;
   }
+  .gh-landing-root .pin-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 55;
+    border: 0;
+    padding: 0;
+    background: rgba(28, 25, 23, 0.35);
+    cursor: pointer;
+  }
   .gh-landing-root .pin-inspector {
-    top: 354px;
-    max-height: 320px;
+    position: fixed;
+    top: auto;
+    bottom: 12px;
+    left: 12px;
+    right: 12px;
+    width: auto;
+    max-height: 45dvh;
+    z-index: 60;
+  }
+  .gh-landing-root .nav-entry-compact {
+    display: inline-flex;
+  }
+  .gh-landing-root .nav-signin-desktop {
+    display: none;
   }
   .gh-landing-root .hero-copy {
     position: relative;

@@ -17,7 +17,6 @@ export function LandingFooter() {
             {locale === 'kn' ? 'ಕಟ್ಟುವವರಿಗಾಗಿ ಶಾಂತ ಶಿಸ್ತು.' : 'Quiet discipline for the people who build.'}
           </div>
           <div className="footer-note">© 2026 Gahariel · Built in Bengaluru for Indian residential construction.</div>
-          <div className="footer-note">{t.landing.footerDisclaimer}</div>
         </div>
         <nav className="footer-links" aria-label={locale === 'kn' ? 'ಪುಟ ಮಾಹಿತಿ ಕೊಂಡಿಗಳು' : 'Footer navigation'}>
           <Link to="/about">{locale === 'kn' ? 'ಸ್ಥಾಪಕರು ಮತ್ತು ದೃಷ್ಟಿಕೋನ' : 'Founder & Vision'}</Link>

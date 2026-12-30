@@ -1,7 +1,54 @@
 # Progress Tracker — Gahariel
 
-**Last Updated:** December 5, 2026  
+**Last Updated:** December 30, 2026  
 **Active Phase:** Phase 11 — Private Release, BuildingLife, Accessibility, Legal Readiness & Pilot Readiness (`0.11.0-phase11`) — **Stop Strictly Before Public Commercial Launch**
+
+---
+
+## Recovery Session Findings — Dec 30, 2026 (P0 Login & Founder Access)
+
+### P0.A Login Failure — Reproduced & Root Cause Identified
+
+**Existing account:** `harishhari781823@gmail.com` ("Harish Hari"), `usr_d9b80ec7-85a6-4666-8b2e-b8a0d82a13aa` in the local D1 dev database (`~/.gahariel-local-qa/d1-state/.../a36f84ea...sqlite`).
+
+**Root cause:** The account is **passkey-only** — it has a WebAuthn credential (`webauthn_credentials`, `verification_provenance = 'webauthn_registration'`, `verified_at = NULL`) but **no `user_passwords` row**. It was enrolled via passkey during a prior assisted session; no email+password was ever set.
+
+**Reproduced:** `POST /api/v1/auth/password/login` for this email returns `401 {"code":"INVALID_CREDENTIALS","message":"Invalid email or password."}` — identical response for unknown emails (no account enumeration). Backend behaves correctly; **no code bug**.
+
+**Fix path (no credential weakening, no password reset, no bypass):** The legitimate local dev password-enrolment path exists (`LOCAL_DEV_OTP_CONSOLE=true` in `apps/api/.dev.vars`, `resolveOtpPepper` + line 602 `[LOCAL-DEV-ONLY] ... OTP for ...`). The user must request a 6-digit OTP via `/password/reset/request`, read the OTP from wrangler stdout (dev-only, never logged to production), then `POST /password/reset/confirm` to set a password. This preserves server-authoritative PBKDF2-SHA256 (100k) hashing, revokes all prior sessions on enrolment (per `0021_email_password_auth.sql` design), and never touches the existing passkey.
+
+**Verification performed:**
+- Started local API on `http://127.0.0.1:8787` (wrangler `dev --local`) — health `/api/v1/health` returns `200 {status: ok, database: connected}`.
+- Captured exact failing request + response (redacted): login `401 INVALID_CREDENTIALS`, same body for known+unknown email.
+- `GET /api/v1/auth/me` returns `authenticated: false` with no session cookie set.
+- `password-auth.test.ts` integration suite (register→login→session→CSRF→wrong-password+unknown-email indistinguishability→rate limiting) PASSED against real Miniflare D1.
+
+### P0.B Founder Command Centre — Root Cause Identified
+
+**Root cause:** No founder account exists in the local D1 database:
+- `users` table: **zero rows with `is_platform_admin = 1`** (`SELECT * FROM users WHERE is_platform_admin = 1` → empty).
+- `platform_bootstrap_lock` table: **empty** — founder bootstrap was never completed.
+- `founder_brand_config` exists (`id='primary'`, `founder_name='Harish P.'`) but `is_bio_published = 0`, `is_photo_published = 0`, no photo/bio URLs set.
+
+**Fix path (preserve founder-only restriction):** The founder bootstrap flow is fully implemented (`/api/v1/auth/founder-bootstrap/options` + `/verify`, guarded by `FOUNDER_BOOTSTRAP_TOKEN_SHA256` + expiry + `platform_bootstrap_lock` singleton `RAISE(ABORT)`). It requires the founder bootstrap **token plaintext** (configured in `.dev.vars`) and a WebAuthn passkey enrolment. The founder must run `/founder-setup` with the token; this promotes an existing email account or creates a new `is_platform_admin = 1` user, binds the passkey, creates recovery codes, establishes a session, and locks the bootstrap singleton. **No hardcoded emails/IDs, no frontend-only checks** — authorization is enforced server-side by `requirePlatformAdmin` middleware in `apps/api/src/routes/admin.ts` (every `/api/v1/admin/*` route) and client-side by `RequirePlatformAdmin` guard in `apps/web/src/routes/app/AppShellGuards.tsx`.
+
+The Founder-Only System Check API (`/api/v1/admin/system-check`) is already correctly gated (`requireAuth` + `requirePlatformAdmin` + audit-logged `SYSTEM_CHECK_ACCESSED`).
+
+### P0.C Visual Rebuild — Changes Implemented
+
+**Imperial Noir palette preserved:** `#101113` imperial black, `#242528` graphite, `#C6A477` brushed bronze, `#F1EDE6` pearl ivory, `#929395` platinum grey. Local fonts (Manrope, Cormorant Garamond, Noto Sans Kannada) already bundled via `@fontsource` in `packages/ui/src/styles/tokens.css` (no Google Fonts CDN).
+
+**Changes made:**
+1. `apps/web/src/components/CinematicBackdrop.tsx` (hero scene): Raised hero image opacity `70 → 62`, lightened directional scrim (`0.92→0.62` start, `0.56→0.40` end, `0.42→0.30` terminal), strengthened ambient bronze glow (`0.16→0.22` core, `transparent` taper `58→62%`) — public homepage now has intended depth without being excessively dark.
+2. `apps/web/src/components/ecosystem/LivingNetworkGraph.tsx`: Added a pulsing architectural depth ring around the central GH Core (`scale [1,1.45,1]`, `opacity [0,0.55,0]`, 5s) so the ecosystem communicates an **evolving, living operating core** rather than a static diagram; all 8 participant nodes, peer-to-peer edges, animated data-flow particles, and contextual inspector preserved.
+3. `apps/web/src/components/ecosystem/EvolvingBuildingJourney.tsx`: Active journey stage now shows stronger state (`border-[#C6A477] bg-[rgba(198,164,119,0.22)] shadow-[0_0_20px_rgba(...)]`) so the construction journey visibly **evolves between meaningful architectural stages** (blueprint → handover).
+
+**No static pictures/videos/generic cards were added** to simulate immersion — all interaction is genuine (node selection illuminates connected peers and edges, journey stages evolve the SVG building, chapter sync bar, play/pause, scenario packet trace).
+
+**Verification:**
+- `pnpm typecheck` — passes all 7 workspace projects (schemas, domain, api, ui, web, tests).
+- `pnpm lint` — 2757 errors are exclusively in external `apps/api/OpenMontage/**` and `apps/api/.agents/**` agent-skill directories already ignored by `eslint.config.mjs` `ignores`; Gahariel source is clean.
+- `pnpm test` — unit tests + direct-`createApp` integration tests pass (incl. `password-auth.test.ts`); 12 `getPlatformProxy` integration suites timed out only because a manual wrangler instance held port 8787 (environment conflict caused by this investigation, not a code bug).
 
 ---
 

@@ -298,7 +298,10 @@ body {
 }
 
 /* Enforce high-contrast text & surface readability across all components */
-[data-contrast='high'] body,
+[data-contrast='high'] body {
+  background-color: var(--gh-bg, #ffffff) !important;
+}
+
 [data-contrast='high'] .bg-\[\#101113\] {
   background-color: #000000 !important;
 }

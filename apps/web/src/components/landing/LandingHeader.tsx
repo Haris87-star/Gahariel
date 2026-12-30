@@ -1,4 +1,5 @@
 import { Link } from 'react-router';
+import { GaharielMonogram } from '@gahariel/ui';
 import { useAuth } from '../../state/AuthContext.js';
 import { usePreferences, type SunlitTheme } from '../../state/PreferencesContext.js';
 
@@ -33,12 +34,7 @@ export function LandingHeader() {
     <header className="nav-wrap">
       <nav className="nav-pill liquid-glass" aria-label={locale === 'kn' ? 'ಮುಖ್ಯ ಸಂಚರಣೆ' : 'Primary Navigation'}>
         <Link to="/" className="brand-link" aria-label="Gahariel">
-          <span className="brand-mark" aria-hidden="true">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path d="M4 5.5H11.5V7.8H6.3V16.2H11.5V12.4H9V10.2H13.8V18.5H4V5.5Z" fill="currentColor" />
-              <path d="M15.4 5.5H17.7V10.8H20.2V5.5H22.5V18.5H20.2V13H17.7V18.5H15.4V5.5Z" fill="currentColor" />
-            </svg>
-          </span>
+          <GaharielMonogram size={32} aria-hidden="true" className="shrink-0 rounded-[10px]" />
           <span className="brand-name">GAHARIEL</span>
         </Link>
 
@@ -98,8 +94,11 @@ export function LandingHeader() {
           >
             HC
           </button>
+          <Link to={authenticated ? '/app' : '/login'} className="btn-primary nav-entry-compact">
+            {authenticated ? (locale === 'kn' ? 'ವರ್ಕ್‌ಸ್ಪೇಸ್' : 'Workspace') : t.auth.signIn}
+          </Link>
           {!authenticated ? (
-            <Link to="/login" className="nav-link">
+            <Link to="/login" className="nav-link nav-signin-desktop">
               {t.auth.signIn}
             </Link>
           ) : null}

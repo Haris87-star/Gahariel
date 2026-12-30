@@ -272,14 +272,25 @@ export function EstateHero() {
   // + ~74px bar + 20px clearance), on desktop and 390px mobile alike.
   const pinOffsetX = (rigSize.w - paintedW) / 2;
   const pinOffsetY = (rigSize.h - paintedH) / 2;
-  const headerClearance = 124 + rigSize.h * 0.024;
+  const isMobileRig = rigSize.w > 0 && rigSize.w < 768;
+  const headerClearance = (isMobileRig ? 140 : 124) + rigSize.h * 0.024;
   const dockClearance = 112 + rigSize.h * 0.024;
-  function pinStyle(pin: (typeof PINS)[number]): CSSProperties {
-    if (rigSize.w <= 0 || rigSize.h <= 0) {
-      return { left: `${pin.x}%`, top: `${pin.y}%` };
+  function pinCoords(pin: (typeof PINS)[number]): { x: number; y: number } {
+    if (isMobileRig) {
+      if (pin.id === 'mangalore-roof') return { x: 52, y: 29 };
+      if (pin.id === 'brick-verandah') return { x: 53, y: 55 };
+      if (pin.id === 'stone-plinth') return { x: 48, y: 61 };
+      if (pin.id === 'courtyard-pool') return { x: 35, y: 74 };
     }
-    const absLeft = pinOffsetX + (pin.x / 100) * paintedW;
-    const absTop = pinOffsetY + (pin.y / 100) * paintedH;
+    return { x: pin.x, y: pin.y };
+  }
+  function pinStyle(pin: (typeof PINS)[number]): CSSProperties {
+    const coords = pinCoords(pin);
+    if (rigSize.w <= 0 || rigSize.h <= 0) {
+      return { left: `${coords.x}%`, top: `${coords.y}%` };
+    }
+    const absLeft = pinOffsetX + (coords.x / 100) * paintedW;
+    const absTop = pinOffsetY + (coords.y / 100) * paintedH;
     const maxTop = rigSize.h - dockClearance;
     const clampedLeft = Math.min(Math.max(absLeft, 28), Math.max(28, rigSize.w - 28));
     const clampedTop = Math.min(Math.max(absTop, headerClearance), Math.max(headerClearance, maxTop));
@@ -445,6 +456,15 @@ export function EstateHero() {
         </div>
 
         <div className="hero-scrim" aria-hidden="true" />
+
+        {activePinData ? (
+          <button
+            type="button"
+            className="pin-backdrop"
+            aria-label={copy.close}
+            onClick={closeInspector}
+          />
+        ) : null}
 
         <aside
           className={`pin-inspector liquid-glass-strong ${activePinData ? 'open' : ''}`}
