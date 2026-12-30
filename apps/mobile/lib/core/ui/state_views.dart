@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../theme/imperial_noir_theme.dart';
+import '../theme/gahariel_theme.dart';
 
 /// Unified Gahariel UI states across Imperial Noir (dark) and Architectural
 /// Ivory (light) themes, respecting High-Contrast mode.

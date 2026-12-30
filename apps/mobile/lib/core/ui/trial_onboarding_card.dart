@@ -7,7 +7,7 @@ import '../auth/auth_error_messages.dart';
 import '../i18n/app_strings.dart';
 import '../models/entitlement_models.dart';
 import '../providers/app_providers.dart';
-import '../theme/imperial_noir_theme.dart';
+import '../theme/gahariel_theme.dart';
 
 /// Native Android parity widget matching the website `TrialOnboardingCard`.
 ///

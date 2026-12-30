@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/i18n/app_strings.dart';
 import '../../core/providers/app_providers.dart';
-import '../../core/theme/imperial_noir_theme.dart';
+import '../../core/theme/gahariel_theme.dart';
 import '../../core/ui/reference_b_dossier.dart';
 import '../../core/ui/theme_mode_button.dart';
 

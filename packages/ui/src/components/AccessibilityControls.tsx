@@ -15,7 +15,7 @@ export function LanguageSelector({
     <div
       role="group"
       aria-label={label}
-      className="inline-flex min-h-[48px] items-center rounded-[6px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-surface)] p-1"
+      className="inline-flex min-h-[48px] items-center rounded-[6px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-glass-bg)] p-1 backdrop-blur-md"
     >
       <Globe
         className="mx-1.5 hidden h-4 w-4 shrink-0 text-[var(--gh-accent)] sm:block"
@@ -126,7 +126,7 @@ export function VoiceControlButton({
       onClick={onPress}
       className="group flex w-full min-h-[112px] items-center gap-5 rounded-[10px] border-2 border-[var(--gh-accent)] bg-[var(--gh-surface)] p-5 text-left transition-colors hover:bg-[var(--gh-bg-soft)] cursor-pointer"
     >
-      <span className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full border-2 border-[#101113] bg-[var(--gh-accent)] text-[var(--gh-bg)] shadow-sm">
+      <span className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full border-2 border-[var(--gh-ink)] bg-[var(--gh-accent)] text-[var(--gh-bg)] shadow-sm">
         <Mic className="h-9 w-9" aria-hidden="true" />
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-1.5">

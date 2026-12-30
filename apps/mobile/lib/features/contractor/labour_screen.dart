@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/i18n/app_strings.dart';
 import '../../core/network/api_client.dart';
 import '../../core/providers/app_providers.dart';
-import '../../core/theme/imperial_noir_theme.dart';
+import '../../core/theme/gahariel_theme.dart';
 
 class AddWorkerSheet extends ConsumerStatefulWidget {
   const AddWorkerSheet({super.key, required this.onCreated});

@@ -7,7 +7,7 @@ import 'package:gahariel_mobile/core/models/auth_models.dart';
 import 'package:gahariel_mobile/core/models/entitlement_models.dart';
 import 'package:gahariel_mobile/core/network/api_client.dart';
 import 'package:gahariel_mobile/core/providers/app_providers.dart';
-import 'package:gahariel_mobile/core/theme/imperial_noir_theme.dart';
+import 'package:gahariel_mobile/core/theme/gahariel_theme.dart';
 import 'package:gahariel_mobile/features/settings/utility_screens.dart';
 
 class _FakeEntitlementApi extends ApiClient {
@@ -82,7 +82,12 @@ Widget _wrapUtility({
 void main() {
   test('EntitlementSnapshot parses all backend states cleanly and rejects malformed payloads', () {
     expect(EntitlementSnapshot.tryParse(null), isNull);
-    expect(EntitlementSnapshot.tryParse({'entitlement': {'status': 'active'}}), isNull);
+    expect(
+      EntitlementSnapshot.tryParse({
+        'entitlement': {'status': 'active'},
+      }),
+      isNull,
+    );
     expect(EntitlementSnapshot.tryParse({'effective_state': ''}), isNull);
 
     final unentitled = EntitlementSnapshot.tryParse({
@@ -140,115 +145,124 @@ void main() {
     expect(comp.localizedPlanLabel(AppLocale.en), 'Founding Business');
   });
 
-  testWidgets('CommercialPrivacyScreen shows Active Free Trial and hides CTA for active trial', (tester) async {
-    await tester.pumpWidget(
-      _wrapUtility(
-        roleCode: 'contractor_owner',
-        api: _FakeEntitlementApi(
-          entitlementResponse: {
-            'effective_state': 'trial',
-            'plan_code': 'individual_contractor',
-            'active_project_limit': 5,
-            'active_project_count': 1,
-            'can_write_mutations': true,
-            'trial_already_used': true,
-          },
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.textContaining('Active Free Trial'), findsOneWidget);
-    expect(find.textContaining('Active sites: 1 / 5'), findsOneWidget);
-    expect(find.text('Activate 30-Day Free Trial'), findsNothing);
-  });
-
-  testWidgets('CommercialPrivacyScreen shows Founding Business for complimentary entitlement', (tester) async {
-    await tester.pumpWidget(
-      _wrapUtility(
-        roleCode: 'contractor_owner',
-        api: _FakeEntitlementApi(
-          entitlementResponse: {
-            'effective_state': 'complimentary',
-            'plan_code': 'enterprise',
-            'active_project_limit': null,
-            'active_project_count': 4,
-            'can_write_mutations': true,
-            'is_lifetime_complimentary': true,
-          },
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.textContaining('Founding Business'), findsOneWidget);
-    expect(find.textContaining('Unlimited'), findsOneWidget);
-    expect(find.text('Activate 30-Day Free Trial'), findsNothing);
-  });
-
-  testWidgets('CommercialPrivacyScreen disables activation CTA when offline/unverified and handles malformed payload safely', (tester) async {
-    await tester.pumpWidget(
-      _wrapUtility(
-        roleCode: 'contractor_owner',
-        offlineUnverified: true,
-        api: _FakeEntitlementApi(
-          entitlementResponse: {
-            'effective_state': 'unentitled',
-            'plan_code': 'none',
-            'can_write_mutations': false,
-            'trial_already_used': false,
-          },
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    final btn = tester.widget<ElevatedButton>(
-      find.widgetWithText(ElevatedButton, 'Activate 30-Day Free Trial'),
-    );
-    expect(btn.onPressed, isNull);
-
-    await tester.pumpWidget(
-      ProviderScope(
-        key: UniqueKey(),
-        overrides: [
-          apiClientProvider.overrideWithValue(
-            _FakeEntitlementApi(entitlementResponse: {'unexpected': true}),
+  testWidgets(
+    'CommercialPrivacyScreen shows Active Free Trial and hides CTA for active trial',
+    (tester) async {
+      await tester.pumpWidget(
+        _wrapUtility(
+          roleCode: 'contractor_owner',
+          api: _FakeEntitlementApi(
+            entitlementResponse: {
+              'effective_state': 'trial',
+              'plan_code': 'individual_contractor',
+              'active_project_limit': 5,
+              'active_project_count': 1,
+              'can_write_mutations': true,
+              'trial_already_used': true,
+            },
           ),
-          isOnlineProvider.overrideWith((ref) => Stream.value(true)),
-          localeProvider.overrideWith(
-            (ref) => PersistedLocaleNotifier(
-              ref.watch(secureStorageProvider),
-              initial: AppLocale.en,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('Active Free Trial'), findsOneWidget);
+      expect(find.textContaining('Active sites: 1 / 5'), findsOneWidget);
+      expect(find.text('Activate 30-Day Free Trial'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'CommercialPrivacyScreen shows Founding Business for complimentary entitlement',
+    (tester) async {
+      await tester.pumpWidget(
+        _wrapUtility(
+          roleCode: 'contractor_owner',
+          api: _FakeEntitlementApi(
+            entitlementResponse: {
+              'effective_state': 'complimentary',
+              'plan_code': 'enterprise',
+              'active_project_limit': null,
+              'active_project_count': 4,
+              'can_write_mutations': true,
+              'is_lifetime_complimentary': true,
+            },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('Founding Business'), findsOneWidget);
+      expect(find.textContaining('Unlimited'), findsOneWidget);
+      expect(find.text('Activate 30-Day Free Trial'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'CommercialPrivacyScreen disables activation CTA when offline/unverified and handles malformed payload safely',
+    (tester) async {
+      await tester.pumpWidget(
+        _wrapUtility(
+          roleCode: 'contractor_owner',
+          offlineUnverified: true,
+          api: _FakeEntitlementApi(
+            entitlementResponse: {
+              'effective_state': 'unentitled',
+              'plan_code': 'none',
+              'can_write_mutations': false,
+              'trial_already_used': false,
+            },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final btn = tester.widget<ElevatedButton>(
+        find.widgetWithText(ElevatedButton, 'Activate 30-Day Free Trial'),
+      );
+      expect(btn.onPressed, isNull);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          key: UniqueKey(),
+          overrides: [
+            apiClientProvider.overrideWithValue(
+              _FakeEntitlementApi(entitlementResponse: {'unexpected': true}),
             ),
-          ),
-          authControllerProvider.overrideWith(
-            (ref) => _StaticAuth(
-              ref,
-              const AuthSessionState(
-                user: AuthUser(
-                  id: 'u1',
-                  displayName: 'Owner',
-                  isPlatformAdmin: false,
-                ),
-                activeMembership: TenantMembership(
-                  tenantId: 't1',
-                  tenantName: 'Test Co',
-                  roleCode: 'contractor_owner',
-                ),
-                csrfToken: 'csrf_1',
+            isOnlineProvider.overrideWith((ref) => Stream.value(true)),
+            localeProvider.overrideWith(
+              (ref) => PersistedLocaleNotifier(
+                ref.watch(secureStorageProvider),
+                initial: AppLocale.en,
               ),
             ),
+            authControllerProvider.overrideWith(
+              (ref) => _StaticAuth(
+                ref,
+                const AuthSessionState(
+                  user: AuthUser(
+                    id: 'u1',
+                    displayName: 'Owner',
+                    isPlatformAdmin: false,
+                  ),
+                  activeMembership: TenantMembership(
+                    tenantId: 't1',
+                    tenantName: 'Test Co',
+                    roleCode: 'contractor_owner',
+                  ),
+                  csrfToken: 'csrf_1',
+                ),
+              ),
+            ),
+          ],
+          child: MaterialApp(
+            theme: buildImperialNoirTheme(),
+            home: const CommercialPrivacyScreen(),
           ),
-        ],
-        child: MaterialApp(
-          theme: buildImperialNoirTheme(),
-          home: const CommercialPrivacyScreen(),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('Plan status unavailable'), findsOneWidget);
-    expect(find.text('Activate 30-Day Free Trial'), findsNothing);
-  });
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Plan status unavailable'), findsOneWidget);
+      expect(find.text('Activate 30-Day Free Trial'), findsNothing);
+    },
+  );
 }

@@ -7,7 +7,7 @@ import 'package:gahariel_mobile/core/auth/auth_error_messages.dart';
 import 'package:gahariel_mobile/core/i18n/app_strings.dart';
 import 'package:gahariel_mobile/core/network/api_client.dart';
 import 'package:gahariel_mobile/core/providers/app_providers.dart';
-import 'package:gahariel_mobile/core/theme/imperial_noir_theme.dart';
+import 'package:gahariel_mobile/core/theme/gahariel_theme.dart';
 import 'package:gahariel_mobile/core/voice/voice_os_controller.dart';
 import 'package:gahariel_mobile/features/auth/auth_screens.dart';
 import 'package:gahariel_mobile/features/contractor/attendance_sheet.dart';
@@ -543,16 +543,31 @@ void main() {
     },
   );
 
-  test('humanizeStatus localizes role codes and field statuses in EN and KN', () {
-    expect(humanizeStatus('supervisor_engineer', AppLocale.en), 'Site Supervisor');
-    expect(humanizeStatus('supervisor_engineer', AppLocale.kn), 'ಸೈಟ್ ಮೇಲ್ವಿಚಾರಕರು');
-    expect(humanizeStatus('worker_subcontractor', AppLocale.en), 'Worker / Subcontractor');
-    expect(humanizeStatus('worker_subcontractor', AppLocale.kn), 'ಕಾರ್ಮಿಕರು / ಉಪ-ಗುತ್ತಿಗೆದಾರ');
-    expect(humanizeStatus('acknowledged', AppLocale.en), 'Acknowledged');
-    expect(humanizeStatus('acknowledged', AppLocale.kn), 'ಒಪ್ಪಲಾಗಿದೆ');
-    expect(humanizeStatus('half_day', AppLocale.en), 'Half Day');
-    expect(humanizeStatus('half_day', AppLocale.kn), 'ಅರ್ಧ ದಿನ');
-  });
+  test(
+    'humanizeStatus localizes role codes and field statuses in EN and KN',
+    () {
+      expect(
+        humanizeStatus('supervisor_engineer', AppLocale.en),
+        'Site Supervisor',
+      );
+      expect(
+        humanizeStatus('supervisor_engineer', AppLocale.kn),
+        'ಸೈಟ್ ಮೇಲ್ವಿಚಾರಕರು',
+      );
+      expect(
+        humanizeStatus('worker_subcontractor', AppLocale.en),
+        'Worker / Subcontractor',
+      );
+      expect(
+        humanizeStatus('worker_subcontractor', AppLocale.kn),
+        'ಕಾರ್ಮಿಕರು / ಉಪ-ಗುತ್ತಿಗೆದಾರ',
+      );
+      expect(humanizeStatus('acknowledged', AppLocale.en), 'Acknowledged');
+      expect(humanizeStatus('acknowledged', AppLocale.kn), 'ಒಪ್ಪಲಾಗಿದೆ');
+      expect(humanizeStatus('half_day', AppLocale.en), 'Half Day');
+      expect(humanizeStatus('half_day', AppLocale.kn), 'ಅರ್ಧ ದಿನ');
+    },
+  );
 
   testWidgets(
     'Worker workspace renders backend wageSummary, pending shift actions, and attendance',
@@ -710,10 +725,8 @@ void main() {
 }
 
 class _RoleFakeApiClient extends ApiClient {
-  _RoleFakeApiClient({
-    required this.onGet,
-    required this.onPost,
-  }) : super(secureStorage: const FlutterSecureStorage());
+  _RoleFakeApiClient({required this.onGet, required this.onPost})
+    : super(secureStorage: const FlutterSecureStorage());
 
   final Future<Map<String, dynamic>> Function(String path) onGet;
   final Future<Map<String, dynamic>> Function(String path, Object? body) onPost;

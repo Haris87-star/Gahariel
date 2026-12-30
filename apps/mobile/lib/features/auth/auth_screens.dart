@@ -9,7 +9,7 @@ import '../../core/auth/auth_error_messages.dart';
 import '../../core/i18n/app_strings.dart';
 import '../../core/network/api_client.dart';
 import '../../core/providers/app_providers.dart';
-import '../../core/theme/imperial_noir_theme.dart';
+import '../../core/theme/gahariel_theme.dart';
 
 enum _AuthMode { password, passkey, recovery }
 
@@ -94,10 +94,7 @@ class _AuthErrorBanner extends StatelessWidget {
         tokens.warning,
         Icons.wifi_off_rounded,
       ),
-      _AuthFeedbackKind.csrfRejected => (
-        tokens.warning,
-        Icons.shield_outlined,
-      ),
+      _AuthFeedbackKind.csrfRejected => (tokens.warning, Icons.shield_outlined),
       _AuthFeedbackKind.passkeyUnavailable => (
         tokens.accent,
         Icons.fingerprint_rounded,
@@ -106,10 +103,7 @@ class _AuthErrorBanner extends StatelessWidget {
         tokens.textSecondary,
         Icons.info_outline_rounded,
       ),
-      _AuthFeedbackKind.serverError => (
-        tokens.danger,
-        Icons.cloud_off_rounded,
-      ),
+      _AuthFeedbackKind.serverError => (tokens.danger, Icons.cloud_off_rounded),
       _AuthFeedbackKind.success => (
         tokens.success,
         Icons.check_circle_outline_rounded,
@@ -193,8 +187,7 @@ class _ThemeModeChip extends ConsumerWidget {
     return PopupMenuButton<ThemeMode>(
       tooltip: isKn ? 'ಥೀಮ್ ಆಯ್ಕೆ' : 'Choose theme',
       initialValue: mode,
-      onSelected: (next) =>
-          ref.read(themeModeProvider.notifier).setMode(next),
+      onSelected: (next) => ref.read(themeModeProvider.notifier).setMode(next),
       itemBuilder: (_) => [
         PopupMenuItem(
           value: ThemeMode.dark,
@@ -522,11 +515,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final tt = Theme.of(context).textTheme;
 
     final String? actionLabel = switch (_feedbackKind) {
-      _AuthFeedbackKind.networkUnavailable => isKn ? 'ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ' : 'Retry',
+      _AuthFeedbackKind.networkUnavailable =>
+        isKn ? 'ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ' : 'Retry',
       _AuthFeedbackKind.csrfRejected =>
         isKn ? 'ಸೆಷನ್ ನವೀಕರಿಸಿ' : 'Refresh Session',
-      _AuthFeedbackKind.passkeyUnavailable =>
-        isKn ? 'ರಿಕವರಿ ಕೋಡ್' : 'Recover',
+      _AuthFeedbackKind.passkeyUnavailable => isKn ? 'ರಿಕವರಿ ಕೋಡ್' : 'Recover',
       _ => null,
     };
     final VoidCallback? onFeedbackAction = switch (_feedbackKind) {
@@ -554,7 +547,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               padding: const EdgeInsets.fromLTRB(22, 12, 22, 24),
               child: ConstrainedBox(
                 constraints: BoxConstraints(
-                  minHeight: (constraints.maxHeight - 36).clamp(0, double.infinity),
+                  minHeight: (constraints.maxHeight - 36).clamp(
+                    0,
+                    double.infinity,
+                  ),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -626,9 +622,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                     borderRadius: BorderRadius.circular(20),
                                     onTap: () =>
                                         ref
-                                                .read(localeProvider.notifier)
-                                                .state =
-                                            isKn ? AppLocale.en : AppLocale.kn,
+                                            .read(localeProvider.notifier)
+                                            .state = isKn
+                                        ? AppLocale.en
+                                        : AppLocale.kn,
                                     child: Container(
                                       constraints: const BoxConstraints(
                                         minHeight: 40,
@@ -690,9 +687,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                 ),
                                 child: ClipRRect(
                                   borderRadius: BorderRadius.circular(13),
-                                  child: Image.asset(
-                                    'assets/branding/gahariel_gh_master.png',
-                                    fit: BoxFit.cover,
+                                  child: GaharielEmblem(
+                                    size: 64,
                                     semanticLabel: isKn
                                         ? 'ಗಹಾರಿಯೆಲ್ GH ಲಾಂಛನ'
                                         : 'Gahariel GH Emblem',
@@ -833,9 +829,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             autofillHints: const [AutofillHints.email],
                             style: TextStyle(color: tokens.textPrimary),
                             decoration: InputDecoration(
-                              labelText: isKn
-                                  ? 'ಇಮೇಲ್ ವಿಳಾಸ'
-                                  : 'Email Address',
+                              labelText: isKn ? 'ಇಮೇಲ್ ವಿಳಾಸ' : 'Email Address',
                               prefixIcon: Icon(
                                 Icons.mail_outline_rounded,
                                 size: 19,
@@ -1167,7 +1161,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           ),
                         ),
                         const SizedBox(height: 10),
-
                       ],
                     ),
                     // Grounded footer
@@ -1188,9 +1181,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               const SizedBox(width: 6),
                               Flexible(
                                 child: Text(
-                                  isKn
-                                      ? 'ಸುರಕ್ಷಿತ ಲಾಗಿನ್ · ಆಫ್‌ಲೈನ್ ಬೆಂಬಲಿತ'
-                                      : 'Secure sign-in · Offline-ready workspace',
+                                  isKn ? 'ಸುರಕ್ಷಿತ ಲಾಗಿನ್ · ಆಫ್‌ಲೈನ್ ಬೆಂಬಲಿತ' : 'Secure sign-in · Offline-ready workspace',
                                   textAlign: TextAlign.center,
                                   style: tt.bodySmall?.copyWith(
                                     color: tokens.textSecondary,
@@ -1411,9 +1402,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                           _mode = _AuthMode.password;
                           _error = null;
                         }),
-                  label: Text(
-                    isKn ? 'ಇಮೇಲ್ & ಪಾಸ್‌ವರ್ಡ್' : 'Email & Password',
-                  ),
+                  label: Text(isKn ? 'ಇಮೇಲ್ & ಪಾಸ್‌ವರ್ಡ್' : 'Email & Password'),
                 ),
                 ChoiceChip(
                   selected: _mode == _AuthMode.passkey,
@@ -1453,7 +1442,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 style: TextStyle(color: tokens.textPrimary),
                 decoration: InputDecoration(
                   labelText: isKn ? 'ಪಾಸ್‌ವರ್ಡ್' : 'Password',
-                  hintText: isKn ? 'ಕನಿಷ್ಠ 8 ಅಕ್ಷರಗಳು' : 'At least 8 characters',
+                  hintText: isKn
+                      ? 'ಕನಿಷ್ಠ 8 ಅಕ್ಷರಗಳು'
+                      : 'At least 8 characters',
                   suffixIcon: IconButton(
                     icon: Icon(
                       _obscurePassword

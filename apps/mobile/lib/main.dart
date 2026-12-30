@@ -5,7 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import 'core/i18n/app_strings.dart';
 import 'core/providers/app_providers.dart';
-import 'core/theme/imperial_noir_theme.dart';
+import 'core/theme/gahariel_theme.dart';
 import 'features/auth/auth_screens.dart';
 import 'features/contractor/project_detail_screen.dart';
 import 'features/contractor/quotes_scopelock_screen.dart';
@@ -104,8 +104,14 @@ class GaharielApp extends ConsumerWidget {
     return MaterialApp.router(
       title: locale == AppLocale.kn ? 'ಗಹಾರಿಯೆಲ್' : 'Gahariel',
       debugShowCheckedModeBanner: false,
-      theme: buildImperialLightTheme(highContrast: highContrast),
-      darkTheme: buildImperialNoirTheme(highContrast: highContrast),
+      theme: buildGaharielTheme(
+        brightness: Brightness.light,
+        highContrast: highContrast,
+      ),
+      darkTheme: buildGaharielTheme(
+        brightness: Brightness.dark,
+        highContrast: highContrast,
+      ),
       themeMode: themeMode,
       locale: Locale(locale == AppLocale.kn ? 'kn' : 'en'),
       supportedLocales: const [Locale('kn'), Locale('en')],

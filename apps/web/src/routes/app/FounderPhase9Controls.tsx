@@ -124,7 +124,7 @@ export function FounderPhase9Controls({
 
   return (
     <section className="space-y-4">
-      <h2 className="font-editorial text-2xl font-semibold text-[#F1EDE6]">
+      <h2 className="font-editorial text-2xl font-semibold text-[var(--gh-ink)]">
         {isKn
           ? 'ವಾಣಿಜ್ಯ ಚಂದಾದಾರಿಕೆಗಳು, ಪ್ರಭಾವ ವಿಶ್ಲೇಷಣೆ ಮತ್ತು ಕ್ಲೌಡ್ ಆರೋಗ್ಯ'
           : 'Commercial Entitlements, Impact Analytics & Cloud Health'}
@@ -133,32 +133,32 @@ export function FounderPhase9Controls({
       {impact && cloud && (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           <SurfaceCard className="p-4">
-            <p className="text-xs text-[#929395]">
+            <p className="text-xs leading-relaxed text-[var(--gh-ink-muted)]">
               Verified Traction (Small Cohort &lt;5 Suppressed)
             </p>
-            <p className="mt-1 text-sm text-[#F1EDE6]">
+            <p className="mt-1 text-sm leading-relaxed text-[var(--gh-ink)]">
               Businesses: {impact.verified_traction.active_businesses ?? 'Suppressed (<5)'} ·
               Projects: {impact.verified_traction.active_projects ?? 'Suppressed (<5)'}
             </p>
-            <p className="mt-1 text-xs text-[#929395]">
+            <p className="mt-1 text-xs leading-relaxed text-[var(--gh-ink-muted)]">
               Verified Revenue: ₹{impact.verified_traction.verified_company_revenue_paise / 100}{' '}
               (Billing Disabled)
             </p>
           </SurfaceCard>
           <SurfaceCard className="p-4">
-            <p className="text-xs text-[#929395]">Offline Sync Health</p>
-            <p className="mt-1 text-sm text-[#F1EDE6]">
+            <p className="text-xs leading-relaxed text-[var(--gh-ink-muted)]">Offline Sync Health</p>
+            <p className="mt-1 text-sm leading-relaxed text-[var(--gh-ink)]">
               Synced {impact.verified_traction.offline_sync_health.synced_items} /{' '}
               {impact.verified_traction.offline_sync_health.total_items} items · Conflicts:{' '}
               {impact.verified_traction.offline_sync_health.conflict_items}
             </p>
           </SurfaceCard>
           <SurfaceCard className="p-4">
-            <p className="text-xs text-[#929395]">D1 &amp; Security Monitoring</p>
-            <p className="mt-1 text-sm text-[#F1EDE6]">
+            <p className="text-xs leading-relaxed text-[var(--gh-ink-muted)]">D1 &amp; Security Monitoring</p>
+            <p className="mt-1 text-sm leading-relaxed text-[var(--gh-ink)]">
               Tables: {cloud.d1_tables} · Migrations: {cloud.d1_migrations_applied}
             </p>
-            <p className="mt-1 text-xs text-[#929395]">
+            <p className="mt-1 text-xs leading-relaxed text-[var(--gh-ink-muted)]">
               Quota Alerts: {cloud.free_tier_thresholds.warning_percent}% warn /{' '}
               {cloud.free_tier_thresholds.critical_percent}% crit · Events:{' '}
               {cloud.recent_security_events.length}
@@ -184,14 +184,14 @@ export function FounderPhase9Controls({
           {tenants.map((t) => (
             <div
               key={t.tenant_id}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#242528] bg-[#101113]/60 p-3"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-[var(--gh-hairline)] bg-[var(--gh-bg-soft)] p-3 transition-colors hover:border-[var(--gh-hairline-strong)]"
             >
-              <div>
-                <p className="text-sm font-medium text-[#F1EDE6]">
+              <div className="min-w-0">
+                <p className="text-sm font-medium text-[var(--gh-ink)]">
                   {t.tenant_name}{' '}
-                  <span className="font-mono text-xs text-[#929395]">({t.tenant_id})</span>
+                  <span className="font-mono text-xs leading-relaxed text-[var(--gh-ink-muted)]">({t.tenant_id})</span>
                 </p>
-                <p className="text-xs text-[#929395]">
+                <p className="text-xs leading-relaxed text-[var(--gh-ink-muted)]">
                   Plan: {t.plan_code ?? 'unentitled'} · Active Projects: {t.active_projects}/
                   {t.active_project_limit ?? '∞'}
                 </p>

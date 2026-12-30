@@ -89,6 +89,46 @@ const supportSummarySchema = z.object({
 const reauthVerifySchema = z.object({ verified: z.boolean() }).passthrough();
 const statusPatchSchema = z.object({ status: z.string(), version: z.number() }).passthrough();
 
+/**
+ * Refined destructive governance action: a soft crimson tinted-glass button
+ * with crisp crimson border/text; it fills solid crimson only on hover.
+ * The inactive "Reactivate" state keeps the standard secondary Button.
+ */
+const TINTED_DANGER_BUTTON_CLASSES = [
+  'inline-flex min-h-[48px] min-w-[48px] cursor-pointer select-none items-center justify-center gap-2.5 rounded-[6px] border px-5 py-2.5 text-[15px] font-semibold transition-colors duration-150',
+  'border-[color-mix(in_srgb,var(--gh-danger)_72%,var(--gh-ink))]',
+  'bg-[color-mix(in_srgb,var(--gh-danger)_12%,var(--gh-surface))]',
+  'text-[color-mix(in_srgb,var(--gh-danger)_72%,var(--gh-ink))]',
+  'hover:border-[var(--gh-danger)]',
+  'hover:bg-[var(--gh-danger)]',
+  'hover:text-[var(--gh-surface)]',
+].join(' ');
+
+function SuspendToggleButton({
+  isActive,
+  suspendLabel,
+  reactivateLabel,
+  onToggle,
+}: {
+  isActive: boolean;
+  suspendLabel: string;
+  reactivateLabel: string;
+  onToggle: () => void;
+}) {
+  if (isActive) {
+    return (
+      <button type="button" onClick={onToggle} className={TINTED_DANGER_BUTTON_CLASSES}>
+        {suspendLabel}
+      </button>
+    );
+  }
+  return (
+    <Button type="button" size="md" variant="secondary" onClick={onToggle}>
+      {reactivateLabel}
+    </Button>
+  );
+}
+
 export default function FounderCommandCentrePage() {
   const { csrfToken, refreshAuth } = useAuth();
   const { locale, t } = usePreferences();
@@ -407,7 +447,7 @@ export default function FounderCommandCentrePage() {
               </div>
             </div>
 
-            <div className="gh-glass flex flex-wrap items-center gap-3 rounded-[10px] border-l-4 border-l-[var(--gh-accent)] px-4 py-3 text-sm text-[var(--gh-ink-soft)]">
+            <div className="gh-glass flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-[10px] border-l-4 border-l-[var(--gh-accent)] px-4 py-3 text-sm font-medium text-[var(--gh-ink)]">
               <Activity className="h-4 w-4 text-[var(--gh-accent)]" aria-hidden="true" />
               <span>
                 {isKn ? 'ಡೇಟಾಬೇಸ್:' : 'D1 Database:'}{' '}
@@ -536,20 +576,12 @@ export default function FounderCommandCentrePage() {
                       key: 'action',
                       header: isKn ? 'ನಿರ್ವಹಣೆ' : 'Governance',
                       render: (tn) => (
-                        <Button
-                          type="button"
-                          size="md"
-                          variant={tn.status === 'active' ? 'danger' : 'secondary'}
-                          onClick={() => void handleToggleTenantStatus(tn)}
-                        >
-                          {tn.status === 'active'
-                            ? isKn
-                              ? 'ಸ್ಥಗಿತಗೊಳಿಸಿ'
-                              : 'Suspend'
-                            : isKn
-                              ? 'ಪುನಃ ಸಕ್ರಿಯಗೊಳಿಸಿ'
-                              : 'Reactivate'}
-                        </Button>
+                        <SuspendToggleButton
+                          isActive={tn.status === 'active'}
+                          suspendLabel={isKn ? 'ಸ್ಥಗಿತಗೊಳಿಸಿ' : 'Suspend'}
+                          reactivateLabel={isKn ? 'ಪುನಃ ಸಕ್ರಿಯಗೊಳಿಸಿ' : 'Reactivate'}
+                          onToggle={() => void handleToggleTenantStatus(tn)}
+                        />
                       ),
                     },
                   ]}
@@ -627,20 +659,12 @@ export default function FounderCommandCentrePage() {
                             {isKn ? 'ಸಂರಕ್ಷಿತ' : 'Protected'}
                           </span>
                         ) : (
-                          <Button
-                            type="button"
-                            size="md"
-                            variant={u.status === 'active' ? 'danger' : 'secondary'}
-                            onClick={() => void handleToggleUserStatus(u)}
-                          >
-                            {u.status === 'active'
-                              ? isKn
-                                ? 'ಸ್ಥಗಿತಗೊಳಿಸಿ'
-                                : 'Suspend'
-                              : isKn
-                                ? 'ಪುನಃ ಸಕ್ರಿಯಗೊಳಿಸಿ'
-                                : 'Reactivate'}
-                          </Button>
+                          <SuspendToggleButton
+                            isActive={u.status === 'active'}
+                            suspendLabel={isKn ? 'ಸ್ಥಗಿತಗೊಳಿಸಿ' : 'Suspend'}
+                            reactivateLabel={isKn ? 'ಪುನಃ ಸಕ್ರಿಯಗೊಳಿಸಿ' : 'Reactivate'}
+                            onToggle={() => void handleToggleUserStatus(u)}
+                          />
                         ),
                     },
                   ]}
@@ -701,7 +725,7 @@ export default function FounderCommandCentrePage() {
                     {isKn ? 'ಸ್ಥಾಪಕರ ಪುಟ ಪ್ರಕಟಣೆ ನಿಯಂತ್ರಣ' : 'Founder & Vision Publication Controls'}
                   </h2>
                   <SurfaceCard>
-                    <p className="text-sm text-[#b9babd]">
+                    <p className="text-sm leading-relaxed text-[var(--gh-ink-soft)]">
                       {isKn
                         ? 'ಸ್ಥಾಪಕ ಹರೀಶ್ ಪಿ. ಅವರ ಜೀವನಚರಿತ್ರೆ ಮತ್ತು ಭಾವಚಿತ್ರವನ್ನು ಸ್ಪಷ್ಟ ಅನುಮೋದನೆಯ ನಂತರ ಮಾತ್ರ /about ಪುಟದಲ್ಲಿ ಪ್ರಕಟಿಸಿ.'
                         : 'Keep personal founder biography and portrait unpublished on /about until explicitly approved for publication.'}

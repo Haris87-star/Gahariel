@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../i18n/app_strings.dart';
-import '../theme/imperial_noir_theme.dart';
+import '../theme/gahariel_theme.dart';
 
 /// Genuine-data native construction lifecycle stage visualizer matching the web
 /// `LifecycleTimeline` in Imperial Noir. Respects system reduced-motion.
@@ -23,15 +23,15 @@ class LifecycleTimelineCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final isKn = locale == AppLocale.kn;
     final cs = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final disableAnimations = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    final disableAnimations =
+        MediaQuery.maybeDisableAnimationsOf(context) ?? false;
 
     final statusLower = projectStatus.toLowerCase();
     final stageIndex = statusLower == 'completed'
         ? 3
         : statusLower == 'active'
-            ? (hasMilestones && progressPercent >= 80 ? 2 : 1)
-            : 0;
+        ? (hasMilestones && progressPercent >= 80 ? 2 : 1)
+        : 0;
 
     final stages = [
       (en: 'Scope & Agreement', kn: 'ಅಂದಾಜು ಮತ್ತು ಒಪ್ಪಂದ'),
@@ -45,7 +45,7 @@ class LifecycleTimelineCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF141518) : ImperialNoirColors.warmCard,
+        color: context.gTokens.surfaceRaised,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: context.gTokens.accent.withValues(alpha: 0.28),
@@ -104,7 +104,10 @@ class LifecycleTimelineCard extends StatelessWidget {
             children: [
               for (var i = 0; i < stages.length; i++)
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 7,
+                  ),
                   decoration: BoxDecoration(
                     color: i == stageIndex
                         ? context.gTokens.accent.withValues(alpha: 0.16)
@@ -114,15 +117,19 @@ class LifecycleTimelineCard extends StatelessWidget {
                       color: i == stageIndex
                           ? context.gTokens.accent
                           : i < stageIndex
-                              ? ImperialNoirColors.verifiedGreen.withValues(alpha: 0.5)
-                              : cs.onSurface.withValues(alpha: 0.12),
+                          ? ImperialNoirColors.verifiedGreen.withValues(
+                              alpha: 0.5,
+                            )
+                          : cs.onSurface.withValues(alpha: 0.12),
                     ),
                   ),
                   child: Text(
                     '0${i + 1} ${isKn ? stages[i].kn : stages[i].en}',
                     style: TextStyle(
                       fontSize: 11.5,
-                      fontWeight: i == stageIndex ? FontWeight.w700 : FontWeight.w500,
+                      fontWeight: i == stageIndex
+                          ? FontWeight.w700
+                          : FontWeight.w500,
                       color: cs.onSurface,
                     ),
                   ),

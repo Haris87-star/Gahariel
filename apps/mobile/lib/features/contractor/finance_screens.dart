@@ -8,7 +8,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../core/i18n/app_strings.dart';
 import '../../core/network/api_client.dart';
 import '../../core/providers/app_providers.dart';
-import '../../core/theme/imperial_noir_theme.dart';
+import '../../core/theme/gahariel_theme.dart';
 import '../../core/ui/financial_flow_card.dart';
 import '../../core/ui/state_views.dart';
 import 'quotes_scopelock_screen.dart';
@@ -828,9 +828,7 @@ class _FinanceOverviewScreenState extends ConsumerState<FinanceOverviewScreen> {
                         vertical: 9,
                       ),
                       decoration: BoxDecoration(
-                        color: isDark
-                            ? const Color(0xFF0B0C0E)
-                            : const Color(0xFFECE7DC),
+                        color: context.gTokens.surfaceMuted,
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: Row(

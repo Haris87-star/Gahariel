@@ -38,7 +38,7 @@ export function RequireAuth() {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#101113] p-6">
+      <div className="flex min-h-screen items-center justify-center bg-[var(--gh-bg)] p-6">
         <LoadingState label={t.statusPage.loadingLabel} />
       </div>
     );
@@ -62,7 +62,7 @@ export function RequirePlatformAdmin() {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#101113] p-6">
+      <div className="flex min-h-screen items-center justify-center bg-[var(--gh-bg)] p-6">
         <LoadingState label={t.statusPage.loadingLabel} />
       </div>
     );

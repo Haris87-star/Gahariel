@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../i18n/app_strings.dart';
-import '../theme/imperial_noir_theme.dart';
+import '../theme/gahariel_theme.dart';
 
 String _formatInrPaise(int paise) {
   final neg = paise < 0;
@@ -38,8 +38,8 @@ class FinancialFlowCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final isKn = locale == AppLocale.kn;
     final cs = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final disableAnimations = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    final disableAnimations =
+        MediaQuery.maybeDisableAnimationsOf(context) ?? false;
 
     final maxPaise = [
       agreedContractPaise,
@@ -74,7 +74,7 @@ class FinancialFlowCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF141518) : ImperialNoirColors.warmCard,
+        color: context.gTokens.surfaceRaised,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: context.gTokens.accent.withValues(alpha: 0.28),

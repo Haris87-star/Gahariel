@@ -6,7 +6,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import '../../core/i18n/app_strings.dart';
 import '../../core/network/api_client.dart';
 import '../../core/providers/app_providers.dart';
-import '../../core/theme/imperial_noir_theme.dart';
+import '../../core/theme/gahariel_theme.dart';
 import '../../core/ui/lifecycle_timeline_card.dart';
 import '../../core/ui/reference_b_dossier.dart';
 import '../../core/ui/state_views.dart';
@@ -627,7 +627,10 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
                           DossierProgressRing(
                             percent:
                                 (_summary?['progress']
-                                        as Map<String, dynamic>?)?['progressPercent']
+                                        as Map<
+                                          String,
+                                          dynamic
+                                        >?)?['progressPercent']
                                     as int? ??
                                 0,
                             size: 56,
@@ -640,12 +643,17 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
                         projectStatus:
                             (proj?['status'] as String?) ?? physState,
                         progressPercent:
-                            ((_summary?['progress'] as Map<String, dynamic>?)?['progressPercent']
+                            ((_summary?['progress']
+                                        as Map<
+                                          String,
+                                          dynamic
+                                        >?)?['progressPercent']
                                     as num?)
                                 ?.toInt() ??
                             0,
                         hasMilestones:
-                            ((_summary?['progress'] as Map<String, dynamic>?)?['hasMilestones']
+                            ((_summary?['progress']
+                                    as Map<String, dynamic>?)?['hasMilestones']
                                 as bool?) ??
                             false,
                       ),
@@ -1026,7 +1034,7 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
                                 data:
                                     'https://gahariel.gahariel-api.workers.dev/app/contractor/projects/${widget.projectId}/passport',
                                 size: 80,
-                                backgroundColor: ImperialNoirColors.pearlIvory,
+                                backgroundColor: SunlitColors.alabaster,
                               ),
                             ],
                           ),

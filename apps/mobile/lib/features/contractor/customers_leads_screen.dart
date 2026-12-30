@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/i18n/app_strings.dart';
+import '../../core/theme/gahariel_theme.dart';
 import '../../core/network/api_client.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/ui/state_views.dart';
@@ -237,7 +238,6 @@ class _CustomersLeadsScreenState extends ConsumerState<CustomersLeadsScreen> {
       return name.contains(q) || phone.contains(q);
     }).toList();
 
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final hairline = cs.onSurface.withValues(alpha: 0.09);
 
     return RefreshIndicator(
@@ -278,8 +278,8 @@ class _CustomersLeadsScreenState extends ConsumerState<CustomersLeadsScreen> {
               FilledButton.icon(
                 onPressed: _addCustomer,
                 style: FilledButton.styleFrom(
-                  backgroundColor: const Color(0xFFC6AD80),
-                  foregroundColor: const Color(0xFF101113),
+                  backgroundColor: SunlitColors.terracotta,
+                  foregroundColor: SunlitColors.alabaster,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 14,
                     vertical: 11,
@@ -302,10 +302,10 @@ class _CustomersLeadsScreenState extends ConsumerState<CustomersLeadsScreen> {
           const SizedBox(height: 16),
           Container(
             decoration: BoxDecoration(
-              color: isDark ? const Color(0xFF0B0C0E) : const Color(0xFFECE7DC),
+              color: context.gTokens.surfaceMuted,
               borderRadius: BorderRadius.circular(14),
               border: Border.all(
-                color: const Color(0xFFC6AD80).withValues(alpha: 0.22),
+                color: SunlitColors.terracotta.withValues(alpha: 0.22),
               ),
             ),
             child: TextField(

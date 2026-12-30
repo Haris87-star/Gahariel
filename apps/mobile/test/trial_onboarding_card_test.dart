@@ -6,14 +6,12 @@ import 'package:gahariel_mobile/core/i18n/app_strings.dart';
 import 'package:gahariel_mobile/core/models/auth_models.dart';
 import 'package:gahariel_mobile/core/network/api_client.dart';
 import 'package:gahariel_mobile/core/providers/app_providers.dart';
-import 'package:gahariel_mobile/core/theme/imperial_noir_theme.dart';
+import 'package:gahariel_mobile/core/theme/gahariel_theme.dart';
 import 'package:gahariel_mobile/core/ui/trial_onboarding_card.dart';
 
 class _FakeApiClient extends ApiClient {
-  _FakeApiClient({
-    required this.onGet,
-    required this.onPost,
-  }) : super(secureStorage: const FlutterSecureStorage());
+  _FakeApiClient({required this.onGet, required this.onPost})
+    : super(secureStorage: const FlutterSecureStorage());
 
   final Future<Map<String, dynamic>> Function(String path) onGet;
   final Future<Map<String, dynamic>> Function(String path, Object? body) onPost;
@@ -126,7 +124,10 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Start your 30-day card-free trial'), findsOneWidget);
-      expect(find.textContaining('5 active construction sites'), findsOneWidget);
+      expect(
+        find.textContaining('5 active construction sites'),
+        findsOneWidget,
+      );
       expect(find.text('Activate 30-Day Free Trial'), findsOneWidget);
 
       await tester.tap(find.text('Activate 30-Day Free Trial'));
@@ -136,55 +137,64 @@ void main() {
       expect(capturedBody?['clientMutationId'], isA<String>());
       expect(getCount, greaterThanOrEqualTo(2));
       expect(callbackFired, isTrue);
-      expect(find.textContaining('30-day card-free trial is active'),
-          findsOneWidget);
+      expect(
+        find.textContaining('30-day card-free trial is active'),
+        findsOneWidget,
+      );
     },
   );
 
-  testWidgets('API failure shows error and retry button without false success',
-      (tester) async {
-    var attempts = 0;
-    final api = _FakeApiClient(
-      onGet: (_) async => {
-        'effective_state': 'unentitled',
-        'can_write_mutations': false,
-        'trial_already_used': false,
-      },
-      onPost: (_, _) async {
-        attempts += 1;
-        if (attempts == 1) {
-          throw ApiException(
-            statusCode: 500,
-            code: 'SERVER_ERROR',
-            message: 'Temporary error',
-          );
-        }
-        return {'entitlement_state': 'trial'};
-      },
-    );
+  testWidgets(
+    'API failure shows error and retry button without false success',
+    (tester) async {
+      var attempts = 0;
+      final api = _FakeApiClient(
+        onGet: (_) async => {
+          'effective_state': 'unentitled',
+          'can_write_mutations': false,
+          'trial_already_used': false,
+        },
+        onPost: (_, _) async {
+          attempts += 1;
+          if (attempts == 1) {
+            throw ApiException(
+              statusCode: 500,
+              code: 'SERVER_ERROR',
+              message: 'Temporary error',
+            );
+          }
+          return {'entitlement_state': 'trial'};
+        },
+      );
 
-    await tester.pumpWidget(
-      _wrap(api: api, roleCode: 'contractor_owner', locale: AppLocale.en),
-    );
-    await tester.pumpAndSettle();
+      await tester.pumpWidget(
+        _wrap(api: api, roleCode: 'contractor_owner', locale: AppLocale.en),
+      );
+      await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Activate 30-Day Free Trial'));
-    await tester.pumpAndSettle();
+      await tester.tap(find.text('Activate 30-Day Free Trial'));
+      await tester.pumpAndSettle();
 
-    expect(find.textContaining('30-day card-free trial is active'),
-        findsNothing);
-    expect(find.text('Retry Activation'), findsOneWidget);
+      expect(
+        find.textContaining('30-day card-free trial is active'),
+        findsNothing,
+      );
+      expect(find.text('Retry Activation'), findsOneWidget);
 
-    await tester.tap(find.text('Retry Activation'));
-    await tester.pumpAndSettle();
+      await tester.tap(find.text('Retry Activation'));
+      await tester.pumpAndSettle();
 
-    expect(attempts, 2);
-    expect(
-        find.textContaining('30-day card-free trial is active'), findsOneWidget);
-  });
+      expect(attempts, 2);
+      expect(
+        find.textContaining('30-day card-free trial is active'),
+        findsOneWidget,
+      );
+    },
+  );
 
-  testWidgets('Already-used trial displays Read & Export Only with no CTA',
-      (tester) async {
+  testWidgets('Already-used trial displays Read & Export Only with no CTA', (
+    tester,
+  ) async {
     final api = _FakeApiClient(
       onGet: (_) async => {
         'effective_state': 'unentitled',
@@ -222,8 +232,9 @@ void main() {
     expect(find.text('Activate 30-Day Free Trial'), findsNothing);
   });
 
-  testWidgets('Active entitlement hides the onboarding card completely',
-      (tester) async {
+  testWidgets('Active entitlement hides the onboarding card completely', (
+    tester,
+  ) async {
     final api = _FakeApiClient(
       onGet: (_) async => {
         'effective_state': 'trial',
@@ -242,8 +253,9 @@ void main() {
     expect(find.text('Activate 30-Day Free Trial'), findsNothing);
   });
 
-  testWidgets('Kannada locale renders natural Kannada onboarding copy',
-      (tester) async {
+  testWidgets('Kannada locale renders natural Kannada onboarding copy', (
+    tester,
+  ) async {
     final api = _FakeApiClient(
       onGet: (_) async => {
         'effective_state': 'unentitled',
@@ -258,13 +270,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(
-      find.text('30-ದಿನಗಳ ಉಚಿತ ಪ್ರಯೋಗವನ್ನು ಪ್ರಾರಂಭಿಸಿ'),
-      findsOneWidget,
-    );
-    expect(
-      find.text('30-ದಿನಗಳ ಉಚಿತ ಪ್ರಯೋಗ ಪ್ರಾರಂಭಿಸಿ'),
-      findsOneWidget,
-    );
+    expect(find.text('30-ದಿನಗಳ ಉಚಿತ ಪ್ರಯೋಗವನ್ನು ಪ್ರಾರಂಭಿಸಿ'), findsOneWidget);
+    expect(find.text('30-ದಿನಗಳ ಉಚಿತ ಪ್ರಯೋಗ ಪ್ರಾರಂಭಿಸಿ'), findsOneWidget);
   });
 }

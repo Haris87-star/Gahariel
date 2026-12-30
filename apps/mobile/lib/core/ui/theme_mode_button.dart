@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../i18n/app_strings.dart';
 import '../providers/app_providers.dart';
-import '../theme/imperial_noir_theme.dart';
+import '../theme/gahariel_theme.dart';
 
 /// Compact, accessible Dark / Light / System Default theme selector.
 class GaharielThemeModeButton extends ConsumerWidget {

@@ -41,7 +41,7 @@ const _kPrefContrastKey = 'gahariel_pref_high_contrast';
 class PersistedThemeModeNotifier extends StateNotifier<ThemeMode> {
   PersistedThemeModeNotifier(
     this._storage, {
-    ThemeMode initial = ThemeMode.dark,
+    ThemeMode initial = ThemeMode.light,
   }) : super(initial) {
     unawaited(_hydrate());
   }
@@ -163,16 +163,16 @@ class AuthController extends StateNotifier<AuthSessionState> {
   AuthController(this._ref) : super(const AuthSessionState(isLoading: true)) {
     unawaited(refreshSession());
     // Reconcile cached offline state automatically when connectivity returns.
-    _connectivitySub = _ref.listen<AsyncValue<bool>>(
-      isOnlineProvider,
-      (prev, next) {
-        final wasOffline = prev?.valueOrNull == false;
-        final isNowOnline = next.valueOrNull == true;
-        if (wasOffline && isNowOnline && state.isOfflineUnverified) {
-          unawaited(refreshSession());
-        }
-      },
-    );
+    _connectivitySub = _ref.listen<AsyncValue<bool>>(isOnlineProvider, (
+      prev,
+      next,
+    ) {
+      final wasOffline = prev?.valueOrNull == false;
+      final isNowOnline = next.valueOrNull == true;
+      if (wasOffline && isNowOnline && state.isOfflineUnverified) {
+        unawaited(refreshSession());
+      }
+    });
   }
 
   final Ref _ref;
@@ -326,10 +326,7 @@ class AuthController extends StateNotifier<AuthSessionState> {
   }) async {
     await _api.post(
       '/api/v1/auth/password/login',
-      body: {
-        'email': email.trim(),
-        'password': password,
-      },
+      body: {'email': email.trim(), 'password': password},
     );
     await refreshSession();
   }

@@ -22,8 +22,8 @@ export function DesktopSidebar({
   navAriaLabel: string;
 }) {
   return (
-    <aside className="hidden backdrop-blur-md lg:sticky lg:top-0 lg:flex lg:h-dvh lg:w-68 lg:shrink-0 lg:flex-col lg:overflow-y-auto lg:border-r lg:border-[var(--gh-hairline)] lg:bg-[var(--gh-glass-bg-strong)]">
-      <div className="border-b border-[var(--gh-hairline)] px-6 py-5">
+    <aside className="hidden backdrop-blur-md lg:sticky lg:top-0 lg:flex lg:h-dvh lg:w-68 lg:shrink-0 lg:flex-col lg:overflow-hidden lg:border-r lg:border-[var(--gh-hairline)] lg:bg-[var(--gh-glass-bg-strong)]">
+      <div className="shrink-0 border-b border-[var(--gh-hairline)] px-6 py-5">
         <NavLink to="/" className="inline-block rounded-[4px]">
           <GaharielWordmark compact />
         </NavLink>
@@ -31,7 +31,10 @@ export function DesktopSidebar({
           {roleLabel}
         </p>
       </div>
-      <nav aria-label={navAriaLabel} className="flex flex-1 flex-col gap-1 p-4">
+      <nav
+        aria-label={navAriaLabel}
+        className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto p-4"
+      >
         {items.map((item) => (
           <NavLink
             key={item.to}

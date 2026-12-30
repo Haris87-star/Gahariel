@@ -1,7 +1,8 @@
 import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
-import '../theme/imperial_noir_theme.dart';
+import '../theme/gahariel_theme.dart';
 
 /// Native Reference B architectural construction-site banner card.
 class ReferenceBProjectBanner extends StatelessWidget {
@@ -24,9 +25,9 @@ class ReferenceBProjectBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const obsidian = Color(0xFF101113);
+    final surface = context.gTokens.surfaceRaised;
     return Material(
-      color: obsidian,
+      color: surface,
       borderRadius: BorderRadius.circular(14),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -53,9 +54,9 @@ class ReferenceBProjectBanner extends StatelessWidget {
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
                       colors: [
-                        obsidian.withValues(alpha: 0.35),
-                        obsidian.withValues(alpha: 0.88),
-                        obsidian,
+                        surface.withValues(alpha: 0.35),
+                        surface.withValues(alpha: 0.88),
+                        surface,
                       ],
                     ),
                   ),
@@ -125,14 +126,14 @@ class ReferenceBProjectBanner extends StatelessWidget {
                             style: const TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
-                              color: ImperialNoirColors.imperialBlack,
+                              color: SunlitColors.alabaster,
                             ),
                           ),
                           const SizedBox(width: 4),
                           const Icon(
                             Icons.arrow_forward_rounded,
                             size: 14,
-                            color: ImperialNoirColors.imperialBlack,
+                            color: SunlitColors.alabaster,
                           ),
                         ],
                       ),
@@ -150,11 +151,7 @@ class ReferenceBProjectBanner extends StatelessWidget {
 
 /// Native circular progress ring in Brushed Bronze (#C6A477).
 class DossierProgressRing extends StatelessWidget {
-  const DossierProgressRing({
-    super.key,
-    required this.percent,
-    this.size = 64,
-  });
+  const DossierProgressRing({super.key, required this.percent, this.size = 64});
 
   final int percent;
   final double size;

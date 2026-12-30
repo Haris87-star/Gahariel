@@ -7,7 +7,7 @@ import '../../core/i18n/app_strings.dart';
 import '../../core/models/entitlement_models.dart';
 import '../../core/network/api_client.dart';
 import '../../core/providers/app_providers.dart';
-import '../../core/theme/imperial_noir_theme.dart';
+import '../../core/theme/gahariel_theme.dart';
 import '../../core/ui/state_views.dart';
 
 class SecuritySettingsScreen extends ConsumerStatefulWidget {

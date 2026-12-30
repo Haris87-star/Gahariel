@@ -1679,6 +1679,18 @@
   .gh-landing-root .brand-name {
     display: none;
   }
+  .gh-landing-root .nav-controls {
+    gap: 4px;
+  }
+  .gh-landing-root .seg-btn {
+    padding: 5px 7px;
+  }
+  .gh-landing-root .icon-pill {
+    padding: 6px 8px;
+  }
+  .gh-landing-root .btn-primary.nav-entry-compact {
+    padding: 8px 11px;
+  }
 }
 /* Mobile hero: stack photo+pins frame above a readable glass copy panel
    so pins never sit over the headline, subtitle, or stage scrubber. */

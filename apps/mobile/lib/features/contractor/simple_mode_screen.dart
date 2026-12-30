@@ -7,7 +7,7 @@ import 'package:speech_to_text/speech_to_text.dart';
 import '../../core/i18n/app_strings.dart';
 import '../../core/network/api_client.dart';
 import '../../core/providers/app_providers.dart';
-import '../../core/theme/imperial_noir_theme.dart';
+import '../../core/theme/gahariel_theme.dart';
 import '../../core/voice/voice_os_controller.dart';
 
 class SimpleModeScreen extends ConsumerStatefulWidget {
