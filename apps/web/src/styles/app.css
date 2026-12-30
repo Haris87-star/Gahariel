@@ -2,27 +2,6 @@
 @source "../../../../packages/ui/src";
 @import '@gahariel/ui/styles.css';
 
-html {
-  scroll-behavior: smooth;
-}
-
-/* Keep anchored section headings clear of the sticky public header,
-   including safe-area inset on notched devices. */
-#main-content,
-#ecosystem,
-#stakeholders,
-#pillars,
-#blueprint-to-life,
-#faq {
-  scroll-margin-top: calc(96px + env(safe-area-inset-top));
-}
-
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
-}
-
 @media print {
   body {
     background: #ffffff !important;
