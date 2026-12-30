@@ -495,4 +495,117 @@ describe('Email + Password Authentication & Email OTP Recovery', () => {
     const json = await res.json<{ error: { code: string } }>();
     expect(json.error.code).toBe('OTP_LOGIN_DISABLED');
   });
+
+  it('rejects LOCAL_DEV_OTP_CONSOLE outside development and only sinks OTP locally in development', async () => {
+    const app = createApp();
+    const consoleSpy = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+
+    const localDevEnv = makeEnv({
+      APP_ENV: 'development',
+      LOCAL_DEV_OTP_CONSOLE: 'true',
+    });
+
+    const devTargetEmail = 'local-dev-otp@example.com';
+    const regRes = await app.request(
+      `${ORIGIN}/api/v1/auth/password/register`,
+      {
+        method: 'POST',
+        headers: { Origin: ORIGIN, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: devTargetEmail,
+          password: 'InitialDevPassword!2026',
+          displayName: 'Local Dev User',
+          testerAccessCode: PILOT_CODE,
+        }),
+      },
+      localDevEnv,
+    );
+    expect(regRes.status).toBe(201);
+
+    const devMe = await app.request(`${ORIGIN}/api/v1/auth/me`, {}, localDevEnv);
+    expect(devMe.status).toBe(200);
+    const devMeJson = await devMe.json<{ data: { authChannels: { emailRecovery: boolean } } }>();
+    expect(devMeJson.data.authChannels.emailRecovery).toBe(true);
+
+    const allowed = await app.request(
+      `${ORIGIN}/api/v1/auth/password/reset/request`,
+      {
+        method: 'POST',
+        headers: { Origin: ORIGIN, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: devTargetEmail }),
+      },
+      localDevEnv,
+    );
+    expect(allowed.status).toBe(202);
+    const allowedText = await allowed.text();
+    const allowedChallengeId = (JSON.parse(allowedText) as { data: { challenge_id: string } })
+      .data.challenge_id;
+    expect(consoleSpy).toHaveBeenCalledWith(
+      expect.stringMatching(/^\[LOCAL-DEV-ONLY\] Password recovery OTP for .*?: \d{6}$/),
+    );
+    const devLog = consoleSpy.mock.calls
+      .map((args) => args.map(String).join(' '))
+      .find((line) => line.includes('[LOCAL-DEV-ONLY]'));
+    const otpCode = /\b(\d{6})\b/.exec(devLog ?? '')?.[1] ?? '';
+    expect(otpCode).toMatch(/^\d{6}$/);
+    expect(allowedText).not.toContain(otpCode);
+
+    // Reject unconditionally outside development (staging/production/test) on both request and confirm
+    for (const appEnv of ['staging', 'production', 'test']) {
+      consoleSpy.mockClear();
+      const rejectedEnv = makeEnv({
+        APP_ENV: appEnv,
+        LOCAL_DEV_OTP_CONSOLE: 'true',
+        OTP_PEPPER_SECRET: 'test-only-otp-pepper-secret-0123456789',
+        BREVO_API_KEY: 'xkeysib-test-only-placeholder-key-000000',
+        BREVO_SENDER_EMAIL: 'noreply@example.com',
+      });
+      const rejected = await app.request(
+        `${ORIGIN}/api/v1/auth/password/reset/request`,
+        {
+          method: 'POST',
+          headers: { Origin: ORIGIN, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: 'builder@example.com' }),
+        },
+        rejectedEnv,
+      );
+      expect(rejected.status).toBe(503);
+      const rejectedJson = await rejected.json<{ error: { code: string } }>();
+      expect(rejectedJson.error.code).toBe('OTP_PROVIDER_DISABLED');
+      expect(consoleSpy).not.toHaveBeenCalledWith(expect.stringContaining('[LOCAL-DEV-ONLY]'));
+
+      const rejectedConfirm = await app.request(
+        `${ORIGIN}/api/v1/auth/password/reset/confirm`,
+        {
+          method: 'POST',
+          headers: { Origin: ORIGIN, 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            challengeId: allowedChallengeId,
+            code: otpCode,
+            newPassword: 'BlockedConfirm!2026',
+          }),
+        },
+        rejectedEnv,
+      );
+      expect(rejectedConfirm.status).toBe(503);
+      const rejectedConfirmJson = await rejectedConfirm.json<{ error: { code: string } }>();
+      expect(rejectedConfirmJson.error.code).toBe('OTP_PROVIDER_DISABLED');
+    }
+
+    // Confirm works locally in development using the stdout OTP
+    const devConfirm = await app.request(
+      `${ORIGIN}/api/v1/auth/password/reset/confirm`,
+      {
+        method: 'POST',
+        headers: { Origin: ORIGIN, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          challengeId: allowedChallengeId,
+          code: otpCode,
+          newPassword: 'UpdatedDevPassword!2026',
+        }),
+      },
+      localDevEnv,
+    );
+    expect(devConfirm.status).toBe(200);
+  });
 });

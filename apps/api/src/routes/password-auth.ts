@@ -65,9 +65,27 @@ function isIsolatedTestOtpAllowed(c: Context<AppEnv>): boolean {
   return c.env?.APP_ENV === 'test' && c.env?.OTP_CHANNEL_MODE === 'isolated_test';
 }
 
+function isLocalDevOtpConsoleAllowed(c: Context<AppEnv>): boolean {
+  return c.env?.APP_ENV === 'development' && c.env?.LOCAL_DEV_OTP_CONSOLE === 'true';
+}
+
 function resolveOtpPepper(c: Context<AppEnv>): string {
+  // The local stdout OTP sink is strictly development-only. If the flag is
+  // set in any other environment (including staging/production), reject
+  // unconditionally rather than falling back to a configured pepper.
+  if (c.env?.LOCAL_DEV_OTP_CONSOLE === 'true' && !isLocalDevOtpConsoleAllowed(c)) {
+    throw new ApiHttpError(
+      503,
+      'OTP_PROVIDER_DISABLED',
+      'Email verification is not enabled in this environment.',
+      {
+        messageKn: 'ಇಮೇಲ್ ಪರಿಶೀಲನಾ ಸೇವೆ ಈ ಪರಿಸರದಲ್ಲಿ ಸಕ್ರಿಯಗೊಂಡಿಲ್ಲ.',
+      },
+    );
+  }
   const configured = c.env?.OTP_PEPPER_SECRET?.trim() ?? '';
   if (configured.length >= 16) return configured;
+  if (isLocalDevOtpConsoleAllowed(c)) return 'local-dev-only-otp-hmac-pepper-2026';
   if (isIsolatedTestOtpAllowed(c)) return 'isolated-test-only-otp-hmac-pepper-2026';
   throw new ApiHttpError(
     503,
@@ -473,8 +491,20 @@ export function createPasswordAuthRoutes(): Hono<AppEnv> {
     const db = requireDb(c.env?.DB);
     const isolatedTest = isIsolatedTestOtpAllowed(c);
     const brevoEnabled = isBrevoEmailConfigured(c.env);
+    const localDevOtpConsole = isLocalDevOtpConsoleAllowed(c);
+    if (c.env?.LOCAL_DEV_OTP_CONSOLE === 'true' && !localDevOtpConsole) {
+      throw new ApiHttpError(
+        503,
+        'OTP_PROVIDER_DISABLED',
+        'Password recovery emails are not available right now. Please use your passkey or contact support.',
+        {
+          messageKn:
+            'ಪಾಸ್‌ವರ್ಡ್ ಮರುಹೊಂದಿಸುವ ಇಮೇಲ್ ಸೇವೆ ಪ್ರಸ್ತುತ ಲಭ್ಯವಿಲ್ಲ. ದಯವಿಟ್ಟು ಪಾಸ್‌ಕೀ ಬಳಸಿ ಅಥವಾ ಬೆಂಬಲ ತಂಡವನ್ನು ಸಂಪರ್ಕಿಸಿ.',
+        },
+      );
+    }
 
-    if (!isolatedTest && !brevoEnabled) {
+    if (!isolatedTest && !brevoEnabled && !localDevOtpConsole) {
       throw new ApiHttpError(
         503,
         'OTP_PROVIDER_DISABLED',
@@ -568,7 +598,9 @@ export function createPasswordAuthRoutes(): Hono<AppEnv> {
         ),
     ]);
 
-    if (isolatedTest) {
+    if (localDevOtpConsole) {
+      console.log(`[LOCAL-DEV-ONLY] Password recovery OTP for ${email}: ${code}`);
+    } else if (isolatedTest) {
       isolatedTestRecoveryOtpSink.set(challengeId, code);
     } else if (brevoEnabled) {
       try {

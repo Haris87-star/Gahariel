@@ -356,6 +356,24 @@ describe('Phase 2 D1 Migrations, Concurrency Triggers, WebAuthn Auth & Multi-Ten
     });
     expect(badOpt.status).toBe(401);
 
+    // Seed the exact existing account that bootstrap must promote (zero duplicates).
+    const existingFounderId = 'usr_existing_founder_account';
+    const seedNowIso = '2026-12-02T00:00:00.000Z';
+    await db
+      .prepare(
+        `INSERT INTO users (id, email, display_name, preferred_locale, high_contrast_pref, status, is_platform_admin, version, created_at, updated_at)
+         VALUES (?1, 'founder@nirmaan.example', 'Existing Founder', 'en', 0, 'active', 0, 1, ?2, ?2)`,
+      )
+      .bind(existingFounderId, seedNowIso)
+      .run();
+    await db
+      .prepare(
+        `INSERT INTO user_contacts (id, user_id, contact_type, contact_value, verified_at, verification_provenance, created_at, updated_at)
+         VALUES ('uct_existing_founder', ?1, 'email', 'founder@nirmaan.example', NULL, 'webauthn_registration', ?2, ?2)`,
+      )
+      .bind(existingFounderId, seedNowIso)
+      .run();
+
     const optRes = await api('/api/v1/auth/founder-bootstrap/options', {
       method: 'POST',
       body: {
@@ -382,12 +400,43 @@ describe('Phase 2 D1 Migrations, Concurrency Triggers, WebAuthn Auth & Multi-Ten
     expect(verRes.status).toBe(201);
     founderCookie = extractSessionCookie(verRes);
     const verJson = await verRes.json<{
-      data: { user: { isPlatformAdmin: boolean }; recoveryCodes: string[] };
+      data: { user: { id: string; isPlatformAdmin: boolean }; recoveryCodes: string[] };
     }>();
+    expect(verJson.data.user.id).toBe(existingFounderId);
     expect(verJson.data.user.isPlatformAdmin).toBe(true);
     expect(verJson.data.recoveryCodes).toHaveLength(8);
     founderRecoveryCodes = verJson.data.recoveryCodes;
     founderCsrf = await getCsrf(founderCookie);
+
+    // Promotion proof: one user row for the email, platform-admin flag set on
+    // the exact seeded id, contact verified, singleton lock + credential bound
+    // to that same id (never a generated duplicate UUID).
+    const promotedUser = await db
+      .prepare(`SELECT id, is_platform_admin FROM users WHERE email = 'founder@nirmaan.example'`)
+      .first<{ id: string; is_platform_admin: number }>();
+    const duplicateCount = await db
+      .prepare(
+        `SELECT count(*) AS cnt FROM users WHERE lower(email) = 'founder@nirmaan.example'`,
+      )
+      .first<{ cnt: number }>();
+    const promotedContact = await db
+      .prepare(
+        `SELECT verified_at FROM user_contacts WHERE user_id = ?1 AND contact_type = 'email'`,
+      )
+      .bind(existingFounderId)
+      .first<{ verified_at: string | null }>();
+    const bootstrapLock = await db
+      .prepare(`SELECT bootstrapped_user_id FROM platform_bootstrap_lock WHERE lock_id = 1`)
+      .first<{ bootstrapped_user_id: string }>();
+    const founderCredential = await db
+      .prepare(`SELECT user_id FROM webauthn_credentials WHERE friendly_name = 'Founder Test Key'`)
+      .first<{ user_id: string }>();
+    expect(duplicateCount?.cnt).toBe(1);
+    expect(promotedUser?.id).toBe(existingFounderId);
+    expect(promotedUser?.is_platform_admin).toBe(1);
+    expect(promotedContact?.verified_at).not.toBeNull();
+    expect(bootstrapLock?.bootstrapped_user_id).toBe(existingFounderId);
+    expect(founderCredential?.user_id).toBe(existingFounderId);
 
     // Challenge replay must fail
     const replayRes = await api('/api/v1/auth/founder-bootstrap/verify', {
@@ -725,5 +774,268 @@ describe('Phase 2 D1 Migrations, Concurrency Triggers, WebAuthn Auth & Multi-Ten
       }),
     ]);
     expect([upd1.status, upd2.status].sort()).toEqual([200, 409]);
+  });
+});
+
+describe('Founder Bootstrap Existing-Account Promotion & Dual-Session Admin Access', () => {
+  const app = createApp();
+  const origin = 'http://127.0.0.1:5173';
+  const bootstrapToken = 'founder-promote-bootstrap-token-2026';
+  const testerCode = 'founder-promote-pilot-code-2026';
+
+  let tmpDir: string;
+  let proxy: Awaited<ReturnType<typeof getPlatformProxy<{ DB: D1Database }>>>;
+  let db: D1Database;
+  let env: ApiBindings;
+
+  beforeAll(async () => {
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gahariel-promote-d1-'));
+    proxy = await getPlatformProxy<{ DB: D1Database }>({
+      configPath: path.resolve('apps/api/wrangler.toml'),
+      persist: { path: tmpDir },
+    });
+    db = proxy.env.DB;
+    for (const file of fs
+      .readdirSync(path.resolve('db/migrations'))
+      .filter((f) => f.endsWith('.sql'))
+      .sort()) {
+      await applySqlFile(db, path.resolve('db/migrations', file));
+    }
+
+    env = {
+      DB: db,
+      APP_ENV: 'development',
+      APP_VERSION: '0.13.2-promote-test',
+      STORAGE_MODE: 'deferred',
+      ALLOWED_ORIGIN: origin,
+      RP_ID: '127.0.0.1',
+      RP_NAME: 'Gahariel',
+      EXPECTED_ORIGIN: origin,
+      REGISTRATION_MODE: 'restricted',
+      FOUNDER_BOOTSTRAP_TOKEN_SHA256: crypto
+        .createHash('sha256')
+        .update(bootstrapToken)
+        .digest('hex'),
+      TESTER_ACCESS_CODE_SHA256: crypto.createHash('sha256').update(testerCode).digest('hex'),
+    };
+  }, 45_000);
+
+  afterAll(async () => {
+    await proxy.dispose();
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  });
+
+  it('promotes an existing email+password account to Founder with zero duplicates, locks platform_bootstrap_lock, and grants /system-check (200) via passkey & password while non-admin gets 403', async () => {
+    const founderEmail = 'existing-contractor-founder@example.com';
+    const founderPassword = 'FounderStrongPassword!2026';
+
+    // 1. Register existing Email + Password account (starts with is_platform_admin = 0)
+    const regRes = await app.request(
+      'http://127.0.0.1:8787/api/v1/auth/password/register',
+      {
+        method: 'POST',
+        headers: { Origin: origin, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: founderEmail,
+          password: founderPassword,
+          displayName: 'Harish Existing',
+          businessName: 'Gahariel Works',
+          businessCity: 'Bengaluru',
+          testerAccessCode: testerCode,
+        }),
+      },
+      env,
+    );
+    expect(regRes.status).toBe(201);
+    const regJson = await regRes.json<{
+      data: { userId: string; activeTenantId: string | null };
+    }>();
+    const existingUserId = regJson.data.userId;
+
+    // Register a separate non-admin user
+    const nonAdminRes = await app.request(
+      'http://127.0.0.1:8787/api/v1/auth/password/register',
+      {
+        method: 'POST',
+        headers: { Origin: origin, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: 'regular-builder@example.com',
+          password: 'RegularPassword!2026',
+          displayName: 'Regular Builder',
+          testerAccessCode: testerCode,
+        }),
+      },
+      env,
+    );
+    expect(nonAdminRes.status).toBe(201);
+    const nonAdminCookie = extractSessionCookie(nonAdminRes);
+
+    // 2. Promote existing account via Founder Bootstrap
+    const founderKey = createVirtualPasskey();
+    const optRes = await app.request(
+      'http://127.0.0.1:8787/api/v1/auth/founder-bootstrap/options',
+      {
+        method: 'POST',
+        headers: { Origin: origin, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          bootstrapToken,
+          email: founderEmail.toUpperCase(),
+          displayName: 'Harish Existing',
+          preferredLocale: 'en',
+        }),
+      },
+      env,
+    );
+    expect(optRes.status).toBe(200);
+    const optJson = await optRes.json<{
+      data: {
+        challengeId: string;
+        options: { challenge: string; rp: { id: string }; user: { id: string } };
+      };
+    }>();
+
+    const attestation = buildRegistrationResponse(founderKey, optJson.data.options, origin, true);
+    const verRes = await app.request(
+      'http://127.0.0.1:8787/api/v1/auth/founder-bootstrap/verify',
+      {
+        method: 'POST',
+        headers: { Origin: origin, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          challengeId: optJson.data.challengeId,
+          credential: attestation,
+          friendlyName: 'Promoted Founder Passkey',
+        }),
+      },
+      env,
+    );
+    expect(verRes.status).toBe(201);
+    const verJson = await verRes.json<{
+      data: { user: { id: string; isPlatformAdmin: boolean } };
+    }>();
+    expect(verJson.data.user.id).toBe(existingUserId);
+    expect(verJson.data.user.isPlatformAdmin).toBe(true);
+
+    // Zero duplicate users or contacts, contact verified, passkey bound, singleton lock set
+    const userCount = await db
+      .prepare(`SELECT count(*) AS cnt FROM users WHERE lower(email) = ?1`)
+      .bind(founderEmail)
+      .first<{ cnt: number }>();
+    expect(userCount?.cnt).toBe(1);
+
+    const contactRow = await db
+      .prepare(
+        `SELECT count(*) AS cnt, max(user_id) AS uid, max(verified_at) AS verified_at
+         FROM user_contacts WHERE contact_type = 'email' AND contact_value = ?1 AND revoked_at IS NULL`,
+      )
+      .bind(founderEmail)
+      .first<{ cnt: number; uid: string; verified_at: string | null }>();
+    expect(contactRow?.cnt).toBe(1);
+    expect(contactRow?.uid).toBe(existingUserId);
+    expect(contactRow?.verified_at).toBeTruthy();
+
+    const credOwner = await db
+      .prepare(`SELECT user_id FROM webauthn_credentials WHERE id = ?1`)
+      .bind(founderKey.credIdB64Url)
+      .first<{ user_id: string }>();
+    expect(credOwner?.user_id).toBe(existingUserId);
+
+    const lockRow = await db
+      .prepare(`SELECT lock_id, bootstrapped_user_id FROM platform_bootstrap_lock WHERE lock_id = 1`)
+      .first<{ lock_id: number; bootstrapped_user_id: string }>();
+    expect(lockRow?.lock_id).toBe(1);
+    expect(lockRow?.bootstrapped_user_id).toBe(existingUserId);
+
+    // Second bootstrap blocked with 409
+    const secondOpt = await app.request(
+      'http://127.0.0.1:8787/api/v1/auth/founder-bootstrap/options',
+      {
+        method: 'POST',
+        headers: { Origin: origin, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          bootstrapToken,
+          email: 'another-founder@example.com',
+          displayName: 'Another',
+        }),
+      },
+      env,
+    );
+    expect(secondOpt.status).toBe(409);
+
+    // 3a. Passkey session accesses /auth/me (no-store, isPlatformAdmin=true) and /admin/system-check (200)
+    const pkOpt = await app.request(
+      'http://127.0.0.1:8787/api/v1/auth/login/options',
+      {
+        method: 'POST',
+        headers: { Origin: origin, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: founderEmail }),
+      },
+      env,
+    );
+    expect(pkOpt.status).toBe(200);
+    const pkOptJson = await pkOpt.json<{
+      data: { challengeId: string; options: { challenge: string; rpId: string } };
+    }>();
+    const pkVer = await app.request(
+      'http://127.0.0.1:8787/api/v1/auth/login/verify',
+      {
+        method: 'POST',
+        headers: { Origin: origin, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          challengeId: pkOptJson.data.challengeId,
+          credential: buildAuthenticationResponse(founderKey, pkOptJson.data.options, origin, true),
+        }),
+      },
+      env,
+    );
+    expect(pkVer.status).toBe(200);
+    const passkeyCookie = extractSessionCookie(pkVer);
+
+    const pkMe = await app.request(
+      'http://127.0.0.1:8787/api/v1/auth/me',
+      { method: 'GET', headers: { Cookie: passkeyCookie } },
+      env,
+    );
+    expect(pkMe.status).toBe(200);
+    expect(pkMe.headers.get('cache-control')).toBe('no-store, private');
+    const pkMeJson = await pkMe.json<{
+      data: { user: { id: string; isPlatformAdmin: boolean } };
+    }>();
+    expect(pkMeJson.data.user.id).toBe(existingUserId);
+    expect(pkMeJson.data.user.isPlatformAdmin).toBe(true);
+
+    const pkSysCheck = await app.request(
+      'http://127.0.0.1:8787/api/v1/admin/system-check',
+      { method: 'GET', headers: { Cookie: passkeyCookie } },
+      env,
+    );
+    expect(pkSysCheck.status).toBe(200);
+
+    // 3b. Password session accesses /admin/system-check (200)
+    const pwLogin = await app.request(
+      'http://127.0.0.1:8787/api/v1/auth/password/login',
+      {
+        method: 'POST',
+        headers: { Origin: origin, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: founderEmail, password: founderPassword }),
+      },
+      env,
+    );
+    expect(pwLogin.status).toBe(200);
+    const pwCookie = extractSessionCookie(pwLogin);
+
+    const pwSysCheck = await app.request(
+      'http://127.0.0.1:8787/api/v1/admin/system-check',
+      { method: 'GET', headers: { Cookie: pwCookie } },
+      env,
+    );
+    expect(pwSysCheck.status).toBe(200);
+
+    // 3c. Non-admin still gets 403
+    const nonAdminSysCheck = await app.request(
+      'http://127.0.0.1:8787/api/v1/admin/system-check',
+      { method: 'GET', headers: { Cookie: nonAdminCookie } },
+      env,
+    );
+    expect(nonAdminSysCheck.status).toBe(403);
   });
 });

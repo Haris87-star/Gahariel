@@ -142,6 +142,7 @@ export function createAuthRoutes(): Hono<AppEnv> {
 
   // 1. Current user & workspace context
   auth.get('/me', async (c) => {
+    c.header('Cache-Control', 'no-store, private');
     const user = c.get('user') ?? null;
     const session = c.get('session') ?? null;
     const activeMembership = c.get('activeMembership') ?? null;
@@ -149,7 +150,10 @@ export function createAuthRoutes(): Hono<AppEnv> {
     const registrationMode = getRegistrationMode(c.env);
     const isolatedTestOtp =
       c.env?.APP_ENV === 'test' && c.env?.OTP_CHANNEL_MODE === 'isolated_test';
-    const emailRecoveryEnabled = isolatedTestOtp || isBrevoEmailConfigured(c.env);
+    const localDevOtpConsole =
+      c.env?.APP_ENV === 'development' && c.env?.LOCAL_DEV_OTP_CONSOLE === 'true';
+    const emailRecoveryEnabled =
+      isolatedTestOtp || localDevOtpConsole || isBrevoEmailConfigured(c.env);
     const authChannels = {
       password: true,
       passkey: true,
@@ -285,12 +289,34 @@ export function createAuthRoutes(): Hono<AppEnv> {
       throw new ApiHttpError(401, 'INVALID_BOOTSTRAP_TOKEN', 'Invalid bootstrap authorization.');
     }
 
+    // Existing-account promotion: if this email already belongs to a live
+    // account, bind the founder passkey to that exact user_id instead of
+    // generating a new identity (which would duplicate the account).
+    const emailLower = body.email.toLowerCase();
+    const existingContact = await db
+      .prepare(
+        `SELECT uc.user_id, u.status AS user_status
+         FROM user_contacts uc
+         JOIN users u ON u.id = uc.user_id
+         WHERE uc.contact_type = 'email' AND uc.contact_value = ?1 AND uc.revoked_at IS NULL`,
+      )
+      .bind(emailLower)
+      .first<{ user_id: string; user_status: string }>();
+    if (existingContact && existingContact.user_status !== 'active') {
+      throw new ApiHttpError(
+        409,
+        'ACCOUNT_CONFLICT',
+        'This email is linked to an unavailable account. Please contact support.',
+      );
+    }
+    const isExistingUser = Boolean(existingContact);
+
     const { rpID, rpName, expectedOrigin } = resolveWebAuthnConfig(c);
-    const userId = `usr_${crypto.randomUUID()}`;
+    const userId = existingContact?.user_id ?? `usr_${crypto.randomUUID()}`;
     const options = await generateRegistrationOptions({
       rpName,
       rpID,
-      userName: body.email.toLowerCase(),
+      userName: emailLower,
       userDisplayName: body.displayName,
       userID: new TextEncoder().encode(userId),
       attestationType: 'none',
@@ -316,9 +342,10 @@ export function createAuthRoutes(): Hono<AppEnv> {
         options.challenge,
         JSON.stringify({
           userId,
-          email: body.email.toLowerCase(),
+          email: emailLower,
           displayName: body.displayName,
           preferredLocale: body.preferredLocale,
+          isExistingUser,
         }),
         rpID,
         expectedOrigin,
@@ -340,8 +367,12 @@ export function createAuthRoutes(): Hono<AppEnv> {
     await checkRateLimit(db, getClientIpHashKey(c, 'founder_boot_v'), 5, 300);
 
     const configuredHash = (c.env?.FOUNDER_BOOTSTRAP_TOKEN_SHA256 ?? '').trim().toLowerCase();
+    const expiresAtEnv = (c.env?.FOUNDER_BOOTSTRAP_EXPIRES_AT ?? '').trim();
     if (configuredHash.length !== 64) {
       throw new ApiHttpError(403, 'BOOTSTRAP_DISABLED', 'Founder provisioning is disabled.');
+    }
+    if (expiresAtEnv && expiresAtEnv <= new Date().toISOString()) {
+      throw new ApiHttpError(403, 'BOOTSTRAP_EXPIRED', 'Founder bootstrap window has expired.');
     }
 
     const body = await parseValidatedJson(c, webauthnVerifyBodySchema);
@@ -393,14 +424,62 @@ export function createAuthRoutes(): Hono<AppEnv> {
       email: string;
       displayName: string;
       preferredLocale: 'kn' | 'en';
+      isExistingUser?: boolean;
     };
+
+    // Re-check at verify time (an account may have been created between
+    // options and verify): if a live email contact now exists, promote that
+    // exact user instead of inserting a duplicate user row.
+    const existingContact = await db
+      .prepare(
+        `SELECT id, user_id, verified_at FROM user_contacts
+         WHERE contact_type = 'email' AND contact_value = ?1 AND revoked_at IS NULL`,
+      )
+      .bind(pending.email.toLowerCase())
+      .first<{ id: string; user_id: string; verified_at: string | null }>();
+    const isExistingUser = Boolean(existingContact);
+    const effectiveUserId = existingContact?.user_id ?? pending.userId;
+    const existingUser = isExistingUser
+      ? await db
+          .prepare(
+            `SELECT email, display_name, preferred_locale, high_contrast_pref, status
+             FROM users WHERE id = ?1`,
+          )
+          .bind(effectiveUserId)
+          .first<{
+            email: string | null;
+            display_name: string;
+            preferred_locale: 'kn' | 'en';
+            high_contrast_pref: number;
+            status: string;
+          }>()
+      : null;
+    if (isExistingUser && (!existingUser || existingUser.status !== 'active')) {
+      throw new ApiHttpError(
+        409,
+        'ACCOUNT_CONFLICT',
+        'This email is linked to an unavailable account. Please contact support.',
+      );
+    }
+
+    const activeMembershipRow = isExistingUser
+      ? await db
+          .prepare(
+            `SELECT tenant_id FROM tenant_memberships
+             WHERE user_id = ?1 AND status = 'active'
+             ORDER BY joined_at ASC LIMIT 1`,
+          )
+          .bind(effectiveUserId)
+          .first<{ tenant_id: string }>()
+      : null;
+    const activeTenantId = activeMembershipRow?.tenant_id ?? null;
 
     const { credential, credentialDeviceType, credentialBackedUp } = verification.registrationInfo;
     const publicKeyB64 = toBase64Url(credential.publicKey);
     const recovery = await generateRecoveryCodes(8);
     const session = await createSessionArtifacts({
-      userId: pending.userId,
-      activeTenantId: null,
+      userId: effectiveUserId,
+      activeTenantId,
       authMethod: 'bootstrap',
       nowMs: Date.now(),
     });
@@ -412,28 +491,62 @@ export function createAuthRoutes(): Hono<AppEnv> {
           `INSERT INTO token_consumptions (token_kind, token_id, consumed_by_user_id, consumed_at)
            VALUES ('auth_challenge', ?1, ?2, ?3)`,
         )
-        .bind(challengeRow.id, pending.userId, nowIso),
+        .bind(challengeRow.id, effectiveUserId, nowIso),
       db
         .prepare(`UPDATE auth_challenges SET consumed_at = ?1 WHERE id = ?2`)
         .bind(nowIso, challengeRow.id),
-      db
-        .prepare(
-          `INSERT INTO users (id, email, display_name, preferred_locale, high_contrast_pref, status, is_platform_admin, created_at, updated_at)
-           VALUES (?1, ?2, ?3, ?4, 0, 'active', 1, ?5, ?5)`,
-        )
-        .bind(pending.userId, pending.email, pending.displayName, pending.preferredLocale, nowIso),
-      db
-        .prepare(
-          `INSERT INTO user_contacts (id, user_id, contact_type, contact_value, verified_at, verification_provenance, created_at, updated_at)
-           VALUES (?1, ?2, 'email', ?3, ?4, 'founder_bootstrap', ?4, ?4)`,
-        )
-        .bind(`uct_${crypto.randomUUID()}`, pending.userId, pending.email.toLowerCase(), nowIso),
+      ...(isExistingUser && existingContact
+        ? [
+            db
+              .prepare(
+                `UPDATE users
+                 SET is_platform_admin = 1,
+                     email = COALESCE(email, ?1),
+                     updated_at = ?2
+                 WHERE id = ?3`,
+              )
+              .bind(pending.email.toLowerCase(), nowIso, effectiveUserId),
+            db
+              .prepare(
+                `UPDATE user_contacts
+                 SET verified_at = COALESCE(verified_at, ?1),
+                     verification_provenance = CASE WHEN ?2 = 1 THEN 'founder_bootstrap' ELSE verification_provenance END,
+                     updated_at = ?1
+                 WHERE id = ?3`,
+              )
+              .bind(nowIso, existingContact.verified_at ? 0 : 1, existingContact.id),
+          ]
+        : [
+            db
+              .prepare(
+                `INSERT INTO users (id, email, display_name, preferred_locale, high_contrast_pref, status, is_platform_admin, created_at, updated_at)
+                 VALUES (?1, ?2, ?3, ?4, 0, 'active', 1, ?5, ?5)`,
+              )
+              .bind(
+                pending.userId,
+                pending.email,
+                pending.displayName,
+                pending.preferredLocale,
+                nowIso,
+              ),
+            db
+              .prepare(
+                `INSERT INTO user_contacts (id, user_id, contact_type, contact_value, verified_at, verification_provenance, created_at, updated_at)
+                 VALUES (?1, ?2, 'email', ?3, ?4, 'founder_bootstrap', ?4, ?4)`,
+              )
+              .bind(
+                `uct_${crypto.randomUUID()}`,
+                pending.userId,
+                pending.email.toLowerCase(),
+                nowIso,
+              ),
+          ]),
       db
         .prepare(
           `INSERT INTO platform_bootstrap_lock (lock_id, bootstrapped_user_id, bootstrapped_at)
            VALUES (1, ?1, ?2)`,
         )
-        .bind(pending.userId, nowIso),
+        .bind(effectiveUserId, nowIso),
       db
         .prepare(
           `INSERT INTO webauthn_credentials
@@ -442,7 +555,7 @@ export function createAuthRoutes(): Hono<AppEnv> {
         )
         .bind(
           credential.id,
-          pending.userId,
+          effectiveUserId,
           publicKeyB64,
           credential.counter,
           JSON.stringify(credential.transports ?? []),
@@ -457,32 +570,37 @@ export function createAuthRoutes(): Hono<AppEnv> {
             `INSERT INTO recovery_codes (id, user_id, code_hash, salt, created_at)
              VALUES (?1, ?2, ?3, ?4, ?5)`,
           )
-          .bind(rc.id, pending.userId, rc.codeHash, rc.salt, nowIso),
+          .bind(rc.id, effectiveUserId, rc.codeHash, rc.salt, nowIso),
       ),
       db
         .prepare(
           `INSERT INTO sessions
            (id, user_id, token_hash, csrf_secret_hash, active_tenant_id, auth_method, recent_auth_at, idle_expires_at, expires_at, created_at)
-           VALUES (?1, ?2, ?3, ?4, NULL, 'bootstrap', ?5, ?6, ?7, ?5)`,
+           VALUES (?1, ?2, ?3, ?4, ?5, 'bootstrap', ?6, ?7, ?8, ?6)`,
         )
         .bind(
           session.sessionId,
-          pending.userId,
+          effectiveUserId,
           session.tokenHash,
           session.csrfSecretHash,
+          activeTenantId,
           session.nowIso,
           session.idleExpiresAt,
           session.expiresAt,
         ),
       buildAuditInsert(db, {
         tenantId: 'platform',
-        actorUserId: pending.userId,
+        actorUserId: effectiveUserId,
         actorRole: 'platform_admin',
         action: 'FOUNDER_BOOTSTRAP_COMPLETED',
         entityType: 'user',
-        entityId: pending.userId,
+        entityId: effectiveUserId,
         correlationId: c.get('requestId'),
-        details: { email: pending.email, passkeyId: credential.id },
+        details: {
+          email: pending.email,
+          passkeyId: credential.id,
+          promotedExistingUser: isExistingUser,
+        },
         createdAt: nowIso,
       }),
     ];
@@ -498,12 +616,12 @@ export function createAuthRoutes(): Hono<AppEnv> {
         data: {
           csrfToken,
           user: {
-            id: pending.userId,
-            email: pending.email,
+            id: effectiveUserId,
+            email: existingUser?.email ?? pending.email,
             phoneE164: null,
-            displayName: pending.displayName,
-            preferredLocale: pending.preferredLocale,
-            highContrastPref: false,
+            displayName: existingUser?.display_name ?? pending.displayName,
+            preferredLocale: existingUser?.preferred_locale ?? pending.preferredLocale,
+            highContrastPref: existingUser ? existingUser.high_contrast_pref === 1 : false,
             status: 'active',
             isPlatformAdmin: true,
           },

@@ -16,6 +16,7 @@ export interface ApiBindings {
   FOUNDER_BOOTSTRAP_EXPIRES_AT?: string;
   OTP_CHANNEL_MODE?: string;
   OTP_PEPPER_SECRET?: string;
+  LOCAL_DEV_OTP_CONSOLE?: string;
   BREVO_API_KEY?: string;
   BREVO_SENDER_EMAIL?: string;
   BREVO_SENDER_NAME?: string;

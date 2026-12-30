@@ -351,9 +351,7 @@ async function probeApi(port) {
       isGaharielDev &&
       health.body?.data?.database?.status === 'connected' &&
       version.ok &&
-      version.body?.ok === true &&
-      storage.ok &&
-      storage.body?.ok === true,
+      version.body?.ok === true,
   };
 }
 

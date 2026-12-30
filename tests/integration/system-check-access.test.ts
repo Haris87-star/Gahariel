@@ -35,6 +35,8 @@ async function createSessionForUser(params: {
   isPlatformAdmin: 0 | 1;
   tenantId?: string;
   roleCode?: string;
+  authMethod?: 'passkey' | 'password' | 'otp_email';
+  skipUserInsert?: boolean;
 }): Promise<string> {
   const nowIso = new Date().toISOString();
   const expiresIso = new Date(Date.now() + 3600_000).toISOString();
@@ -44,13 +46,15 @@ async function createSessionForUser(params: {
     sha256Hex(randomTokenBase64Url(32)),
   ]);
 
-  await db
-    .prepare(
-      `INSERT INTO users (id, email, display_name, is_platform_admin, status, created_at, updated_at)
-       VALUES (?1, ?2, ?3, ?4, 'active', ?5, ?5)`,
-    )
-    .bind(params.userId, params.email, params.userId, params.isPlatformAdmin, nowIso)
-    .run();
+  if (!params.skipUserInsert) {
+    await db
+      .prepare(
+        `INSERT INTO users (id, email, display_name, is_platform_admin, status, created_at, updated_at)
+         VALUES (?1, ?2, ?3, ?4, 'active', ?5, ?5)`,
+      )
+      .bind(params.userId, params.email, params.userId, params.isPlatformAdmin, nowIso)
+      .run();
+  }
 
   if (params.tenantId && params.roleCode) {
     await db
@@ -75,7 +79,7 @@ async function createSessionForUser(params: {
       `INSERT INTO sessions (
         id, user_id, token_hash, csrf_secret_hash, active_tenant_id,
         auth_method, recent_auth_at, idle_expires_at, expires_at, created_at
-      ) VALUES (?1, ?2, ?3, ?4, ?5, 'passkey', ?6, ?7, ?7, ?6)`,
+      ) VALUES (?1, ?2, ?3, ?4, ?5, ?8, ?6, ?7, ?7, ?6)`,
     )
     .bind(
       `ses_${crypto.randomUUID()}`,
@@ -85,6 +89,7 @@ async function createSessionForUser(params: {
       params.tenantId ?? null,
       nowIso,
       expiresIso,
+      params.authMethod ?? 'passkey',
     )
     .run();
 
@@ -202,5 +207,62 @@ describe('System Check Founder-Only Access Control', () => {
       .first<{ action: string; actor_user_id: string }>();
     expect(auditRow?.action).toBe('SYSTEM_CHECK_ACCESSED');
     expect(auditRow?.actor_user_id).toBe('usr_founder');
+  });
+
+  it('allows is_platform_admin via both passkey and password sessions, rejects non-admin password session', async () => {
+    const env = makeEnv();
+    const promotedPasskeyCookie = await createSessionForUser({
+      userId: 'usr_promoted_founder',
+      email: 'promoted-founder@example.com',
+      isPlatformAdmin: 1,
+      authMethod: 'passkey',
+    });
+    const promotedPasswordCookie = await createSessionForUser({
+      userId: 'usr_promoted_founder',
+      email: 'promoted-founder@example.com',
+      isPlatformAdmin: 1,
+      authMethod: 'password',
+      skipUserInsert: true,
+    });
+    const nonAdminPasswordCookie = await createSessionForUser({
+      userId: 'usr_non_admin_password',
+      email: 'non-admin-password@example.com',
+      isPlatformAdmin: 0,
+      tenantId: 'ten_syscheck_qa',
+      roleCode: 'contractor_owner',
+      authMethod: 'password',
+    });
+
+    for (const cookie of [promotedPasskeyCookie, promotedPasswordCookie]) {
+      const res = await app.request(
+        '/api/v1/admin/system-check',
+        { method: 'GET', headers: { cookie } },
+        env,
+      );
+      expect(res.status).toBe(200);
+    }
+
+    const denied = await app.request(
+      '/api/v1/admin/system-check',
+      { method: 'GET', headers: { cookie: nonAdminPasswordCookie } },
+      env,
+    );
+    expect(denied.status).toBe(403);
+
+    const otpFounderCookie = await createSessionForUser({
+      userId: 'usr_promoted_founder',
+      email: 'promoted-founder@example.com',
+      isPlatformAdmin: 1,
+      authMethod: 'otp_email',
+      skipUserInsert: true,
+    });
+    const otpDenied = await app.request(
+      '/api/v1/admin/system-check',
+      { method: 'GET', headers: { cookie: otpFounderCookie } },
+      env,
+    );
+    expect(otpDenied.status).toBe(403);
+    const otpDeniedJson = await otpDenied.json<{ error: { code: string } }>();
+    expect(otpDeniedJson.error.code).toBe('OTP_SESSION_NOT_PERMITTED');
   });
 });
