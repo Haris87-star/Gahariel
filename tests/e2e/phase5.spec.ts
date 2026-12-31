@@ -227,15 +227,15 @@ test.describe('Phase 5 ClientConnect, LeadConnect, Simplicity-First UX & Vision 
     const convertedProjectUrl = contractorPage.url();
     const projectId = convertedProjectUrl.split('/app/contractor/projects/')[1]!.split('?')[0]!;
 
-    // 7. Contractor Generates Customer Invite via Workspace Pro Operations Drawer
+    // 7. Contractor Generates Customer Invite via Workspace Team & Access Drawer
     await contractorPage.goto('/app/contractor');
-    const inviteSummary = contractorPage.locator('summary', {
-      hasText: /Team & Homeowner Invitations/i,
-    });
-    await inviteSummary.click();
+    await contractorPage.getByRole('tab', { name: /Team & Access/i }).click();
+    await contractorPage.getByRole('button', { name: /Invite Member/i }).click();
+    await expect(contractorPage.getByLabel(/Scope to site/i)).toBeVisible();
     await contractorPage.getByLabel(/Scope to site/i).selectOption(projectId);
     await contractorPage.getByLabel(/Recipient name/i).fill('Suresh Kulkarni');
     await contractorPage.getByRole('button', { name: /Generate Invitation Link/i }).click();
+    await expect(contractorPage.getByRole('dialog')).toHaveCount(0);
     const inviteUrlLocator = contractorPage.locator('p.break-all');
     await expect(inviteUrlLocator).toBeVisible();
     const inviteUrl = (await inviteUrlLocator.innerText()).trim();
@@ -245,6 +245,8 @@ test.describe('Phase 5 ClientConnect, LeadConnect, Simplicity-First UX & Vision 
     await expect(
       contractorPage.getByRole('heading', { name: /Itemized Quotations/i }),
     ).toBeVisible();
+    await contractorPage.getByRole('button', { name: /\+ New Quotation/i }).first().click();
+    await expect(contractorPage.getByLabel(/Construction Site/i)).toBeVisible();
     await contractorPage.getByLabel(/Construction Site/i).selectOption(projectId);
     await contractorPage.getByLabel(/Work Description/i).fill('G+1 Turnkey Residence Construction');
     await contractorPage.getByLabel(/Valid Until/i).fill('2027-12-31');
@@ -441,38 +443,53 @@ test.describe('Phase 5 ClientConnect, LeadConnect, Simplicity-First UX & Vision 
 
     // 14. Verify Remote Monitoring Evening Summary + Document Studio Templates + Standalone Below-Cost Bid on /app/contractor & /app/contractor/quotes
     await contractorPage.goto('/app/contractor');
-    const monSummary = contractorPage.locator('summary', { hasText: /Remote Daily Monitoring/i });
-    await expect(monSummary).toBeVisible();
-    await monSummary.click();
+    const supervisionTab = contractorPage.getByRole('tab', { name: /Daily Supervision/i });
+    await expect(supervisionTab).toBeVisible();
+    await supervisionTab.click();
+    await expect(
+      contractorPage.getByRole('heading', { name: /Remote Daily Monitoring/i }),
+    ).toBeVisible();
     await expect(contractorPage.getByText(/Reported today/i).first()).toBeVisible();
 
     await contractorPage.goto('/app/contractor/quotes');
-    const studioDetails = contractorPage.locator('details', {
+    const studioSection = contractorPage.locator('section', {
       hasText: /Document Studio Reusable Templates/i,
     });
-    await studioDetails.locator('summary').click();
-    await studioDetails.getByLabel(/Header Business Name/i).fill('Kaveri Builders Letterhead');
-    await studioDetails.getByRole('button', { name: /Save Document Template/i }).click();
-    await expect(studioDetails.getByText('Kaveri Builders Letterhead').first()).toBeVisible();
+    await studioSection
+      .getByRole('button', { name: /Document Studio Reusable Templates/i })
+      .click();
+    await studioSection.getByRole('button', { name: /\+ New Template/i }).click();
+    const tplDialog = contractorPage.getByRole('dialog');
+    await expect(tplDialog.getByLabel(/Header Business Name/i)).toBeVisible();
+    await tplDialog.getByLabel(/Header Business Name/i).fill('Kaveri Builders Letterhead');
+    await tplDialog.getByRole('button', { name: /Save Document Template/i }).click();
+    await expect(contractorPage.getByRole('dialog')).toHaveCount(0);
+    await expect(studioSection.getByText('Kaveri Builders Letterhead').first()).toBeVisible();
 
-    const bidDetails = contractorPage.locator('details', {
+    const bidSection = contractorPage.locator('section', {
       hasText: /Competitive Quotes & Standalone Tenders/i,
     });
-    await bidDetails.locator('summary').click();
-    await bidDetails.getByLabel(/Bid Title/i).fill('Whitefield Commercial Compound');
-    await bidDetails.getByLabel(/Prospect \/ Client Name/i).fill('Meenakshi Logistics');
-    await bidDetails.getByLabel(/Tender Scope Summary/i).fill('Precast boundary compound wall.');
-    await bidDetails.getByLabel(/^Bid Qty$/i).fill('100');
-    await bidDetails.getByLabel(/Bid Unit Rate \(₹\)/i).fill('150');
-    await bidDetails.getByLabel(/Est\. Cost \(₹\)/i).fill('200');
-    await bidDetails.getByRole('button', { name: /Save Standalone Bid Draft/i }).click();
+    await bidSection
+      .getByRole('button', { name: /Competitive Quotes & Standalone Tenders/i })
+      .click();
+    await bidSection.getByRole('button', { name: /\+ New Standalone Bid/i }).click();
+    const bidDialog = contractorPage.getByRole('dialog');
+    await expect(bidDialog.getByLabel(/Bid Title/i)).toBeVisible();
+    await bidDialog.getByLabel(/Bid Title/i).fill('Whitefield Commercial Compound');
+    await bidDialog.getByLabel(/Prospect \/ Client Name/i).fill('Meenakshi Logistics');
+    await bidDialog.getByLabel(/Tender Scope Summary/i).fill('Precast boundary compound wall.');
+    await bidDialog.getByLabel(/^Bid Qty$/i).fill('100');
+    await bidDialog.getByLabel(/Bid Unit Rate \(₹\)/i).fill('150');
+    await bidDialog.getByLabel(/Est\. Cost \(₹\)/i).fill('200');
+    await bidDialog.getByRole('button', { name: /Save Standalone Bid Draft/i }).click();
+    await expect(contractorPage.getByRole('dialog')).toHaveCount(0);
     await expect(
-      bidDetails.getByText(/Private ProfitGuard Warning: Below-Cost Bid Detected/i),
+      bidSection.getByText(/Private ProfitGuard Warning: Below-Cost Bid Detected/i),
     ).toBeVisible();
-    await bidDetails.getByRole('button', { name: /Mark Prepared/i }).click();
-    await expect(bidDetails.getByRole('button', { name: /Submit & Lock Bid/i })).toBeVisible();
-    await bidDetails.getByRole('button', { name: /Submit & Lock Bid/i }).click();
-    await expect(bidDetails.getByRole('button', { name: /Mark Won/i })).toBeVisible();
+    await bidSection.getByRole('button', { name: /Mark Prepared/i }).click();
+    await expect(bidSection.getByRole('button', { name: /Submit & Lock Bid/i })).toBeVisible();
+    await bidSection.getByRole('button', { name: /Submit & Lock Bid/i }).click();
+    await expect(bidSection.getByRole('button', { name: /Mark Won/i })).toBeVisible();
 
     await custCtx.close();
     await contractorCtx.close();

@@ -84,11 +84,14 @@ test.describe('Nirmaan Nexus Phase 3 — Contractor Business Core E2E, Visual & 
 
     // 2. Customer Directory (No Login Required)
     await pageA.goto('/app/contractor/customers');
+    await pageA.getByRole('button', { name: /\+ New Customer/i }).first().click();
+    await expect(pageA.getByLabel(/Customer display name/i)).toBeVisible();
     await pageA.getByLabel(/Customer display name/i).fill('Smt. Kavitha Hegde');
     await pageA.getByLabel(/Phone \(optional\)/i).fill('+91 98450 55443');
     await pageA.getByLabel(/City/i).fill('Bengaluru');
     await pageA.getByLabel(/Requirements & construction notes/i).fill('G+1 Sadashivanagar plot');
     await pageA.getByRole('button', { name: /Save Customer/i }).click();
+    await expect(pageA.getByRole('dialog')).toHaveCount(0);
     await expect(pageA.getByRole('link', { name: 'Smt. Kavitha Hegde' })).toBeVisible();
     await runAxeAudit(pageA, '/app/contractor/customers');
     await pageA.screenshot({
@@ -98,6 +101,8 @@ test.describe('Nirmaan Nexus Phase 3 — Contractor Business Core E2E, Visual & 
 
     // 3. SiteSync Project + Milestones
     await pageA.goto('/app/contractor');
+    await pageA.getByRole('button', { name: /New Site/i }).first().click();
+    await expect(pageA.getByLabel(/Site code/i)).toBeVisible();
     await pageA.getByLabel(/Site code/i).fill('SAD-01');
     await pageA.getByLabel(/Site name/i).fill('Sadashivanagar Duplex');
     const custSelect = pageA.getByLabel(/Customer \(optional\)/i);
@@ -106,6 +111,7 @@ test.describe('Nirmaan Nexus Phase 3 — Contractor Business Core E2E, Visual & 
     await pageA.getByLabel(/Estimated budget/i).fill('5500000');
     await pageA.getByLabel(/Site address/i).fill('8th Main, Sadashivanagar');
     await pageA.getByRole('button', { name: /Save Site/i }).click();
+    await expect(pageA.getByRole('dialog')).toHaveCount(0);
     await expect(pageA.getByRole('link', { name: 'Sadashivanagar Duplex' })).toBeVisible();
 
     await pageA.getByRole('link', { name: 'Sadashivanagar Duplex' }).click();
@@ -125,6 +131,8 @@ test.describe('Nirmaan Nexus Phase 3 — Contractor Business Core E2E, Visual & 
 
     // 4. Quote Intelligence -> Draft -> Server Totals -> Issue -> SmartContract v1 -> External Agreement
     await pageA.goto('/app/contractor/quotes');
+    await pageA.getByRole('button', { name: /\+ New Quotation/i }).first().click();
+    await expect(pageA.getByLabel('Work Description')).toBeVisible();
     await pageA.getByLabel('Work Description').fill('Civil structure, brickwork & plastering');
     await pageA.getByLabel('Item 1 description').fill('RCC Slab & Columns');
     await pageA.getByLabel('Qty').fill('1000');
@@ -146,6 +154,8 @@ test.describe('Nirmaan Nexus Phase 3 — Contractor Business Core E2E, Visual & 
 
     await pageA.getByRole('link', { name: /Draft SmartContract v1/i }).click();
     await expect(pageA).toHaveURL(/\/app\/contractor\/contracts/);
+    await pageA.getByRole('button', { name: /\+ New Agreement/i }).first().click();
+    await expect(pageA.getByLabel('Agreement Title')).toBeVisible();
     await pageA.getByLabel('Agreement Title').fill('Sadashivanagar Structural Agreement');
     await pageA
       .getByLabel('Agreed Work Scope')
@@ -164,13 +174,15 @@ test.describe('Nirmaan Nexus Phase 3 — Contractor Business Core E2E, Visual & 
 
     // 5. Daily Expense Ledger (Project + Confirmation Dialog + Business Overhead)
     await pageA.goto('/app/contractor/expenses');
+    await pageA.getByRole('button', { name: '+ Record Expense', exact: true }).first().click();
+    await expect(pageA.getByLabel('Description', { exact: true })).toBeVisible();
     await pageA.getByLabel('Description', { exact: true }).fill('UltraTech OPC 53 Cement 120 bags');
     await pageA.getByLabel('Payee / Vendor (optional)').fill('Karnataka Cement Agencies');
     await pageA.getByLabel('Amount (₹)').fill('45600');
     await pageA.getByRole('button', { name: /Review & Confirm Expense/i }).click();
     await expect(pageA.getByRole('button', { name: /Confirm & Post Expense/i })).toBeVisible();
     await pageA.getByRole('button', { name: /Confirm & Post Expense/i }).click();
-    await expect(pageA.getByRole('dialog')).toBeHidden();
+    await expect(pageA.getByRole('dialog')).toHaveCount(0);
     await expect(pageA.getByRole('cell', { name: /UltraTech OPC 53 Cement/i })).toBeVisible();
     await runAxeAudit(pageA, '/app/contractor/expenses');
     await pageA.screenshot({
@@ -180,9 +192,12 @@ test.describe('Nirmaan Nexus Phase 3 — Contractor Business Core E2E, Visual & 
 
     // 6. PayTrack Customer Payment
     await pageA.goto('/app/contractor/payments');
+    await pageA.getByRole('button', { name: '+ Record Payment', exact: true }).first().click();
+    await expect(pageA.getByLabel('Amount (₹)')).toBeVisible();
     await pageA.getByLabel('Amount (₹)').fill('1000000');
     await pageA.getByLabel('Reference / UTR / Cheque No').fill('UTR99887766');
-    await pageA.getByRole('button', { name: /Record Payment/i }).click();
+    await pageA.getByRole('dialog').getByRole('button', { name: /^Record Payment$/i }).click();
+    await expect(pageA.getByRole('dialog')).toHaveCount(0);
     await expect(pageA.getByRole('cell', { name: '₹10,00,000' })).toBeVisible();
     await runAxeAudit(pageA, '/app/contractor/payments');
     await pageA.screenshot({
@@ -192,20 +207,23 @@ test.describe('Nirmaan Nexus Phase 3 — Contractor Business Core E2E, Visual & 
 
     // 7. LabourTrack Worker Directory, Attendance & Wage Payout
     await pageA.goto('/app/contractor/labour');
+    await pageA.getByRole('button', { name: '+ Add Worker', exact: true }).click();
+    await expect(pageA.getByLabel('Worker Name')).toBeVisible();
     await pageA.getByLabel('Worker Name').fill('Basavaraj Mason');
     await pageA.getByLabel('Daily Wage (₹)').fill('950');
-    await pageA.getByRole('button', { name: /Add Worker/i }).click();
+    await pageA.getByRole('dialog').getByRole('button', { name: /^Add Worker$/i }).click();
+    await expect(pageA.getByRole('dialog')).toHaveCount(0);
     await expect(pageA.getByRole('cell', { name: 'Basavaraj Mason' })).toBeVisible();
 
-    await pageA.getByRole('button', { name: /Record Attendance/i }).click();
+    await pageA.getByRole('button', { name: '+ Record Attendance', exact: true }).click();
+    await pageA.getByRole('dialog').getByRole('button', { name: /^Record Attendance$/i }).click();
+    await expect(pageA.getByRole('dialog')).toHaveCount(0);
     await expect(pageA.getByText('₹950').first()).toBeVisible();
 
-    await pageA
-      .locator('form')
-      .filter({ has: pageA.getByRole('button', { name: /Record Wage Entry/i }) })
-      .getByLabel('Amount (₹)')
-      .fill('400');
-    await pageA.getByRole('button', { name: /Record Wage Entry/i }).click();
+    await pageA.getByRole('button', { name: '+ Record Wage Entry', exact: true }).click();
+    await pageA.getByRole('dialog').getByLabel('Amount (₹)').fill('400');
+    await pageA.getByRole('dialog').getByRole('button', { name: /^Record Wage Entry$/i }).click();
+    await expect(pageA.getByRole('dialog')).toHaveCount(0);
     await expect(pageA.getByText('₹550').first()).toBeVisible();
     await pageA.evaluate(() => window.scrollTo(0, 0));
     await runAxeAudit(pageA, '/app/contractor/labour');

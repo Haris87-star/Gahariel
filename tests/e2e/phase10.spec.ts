@@ -204,10 +204,13 @@ test.describe('Phase 10 Slow-3G Laboratory Performance & Multi-Workflow Offline 
     await expect(page.getByTestId('offline-outbox-panel')).toBeVisible({ timeout: 15_000 });
     await ctx.setOffline(true);
 
+    await page.getByRole('button', { name: '+ Record Expense', exact: true }).first().click();
+    await expect(page.getByLabel('Description', { exact: true })).toBeVisible();
     await page.getByLabel('Description', { exact: true }).fill(`Offline Steel ${suffix}`);
     await page.getByLabel('Amount (₹)', { exact: true }).fill('4200');
     await page.getByRole('button', { name: /Review & Confirm Expense/i }).click();
     await page.getByRole('button', { name: /Confirm & Post Expense/i }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(page.getByTestId('offline-outbox-panel').getByText('expense_create')).toBeVisible({
       timeout: 10_000,
     });
@@ -227,14 +230,19 @@ test.describe('Phase 10 Slow-3G Laboratory Performance & Multi-Workflow Offline 
     await page2.goto('/app/contractor/labour');
     await expect(page2.getByTestId('offline-outbox-panel')).toBeVisible({ timeout: 15_000 });
     await ctx.setOffline(true);
-    await page2.getByRole('button', { name: /Record Attendance/i }).click();
+    await page2.getByRole('button', { name: '+ Record Attendance', exact: true }).click();
+    await page2.getByRole('dialog').getByRole('button', { name: /^Record Attendance$/i }).click();
+    await expect(page2.getByRole('dialog')).toHaveCount(0);
     await expect(
       page2.getByTestId('offline-outbox-panel').getByText('attendance_record'),
     ).toBeVisible({ timeout: 10_000 });
 
-    await page2.getByLabel('Entry Type').selectOption('advance');
-    await page2.getByLabel('Amount (₹)').fill('1500');
-    await page2.getByRole('button', { name: /Record Wage Entry/i }).click();
+    await page2.getByRole('button', { name: '+ Record Wage Entry', exact: true }).click();
+    await expect(page2.getByRole('dialog').getByLabel('Entry Type')).toBeVisible();
+    await page2.getByRole('dialog').getByLabel('Entry Type').selectOption('advance');
+    await page2.getByRole('dialog').getByLabel('Amount (₹)').fill('1500');
+    await page2.getByRole('dialog').getByRole('button', { name: /^Record Wage Entry$/i }).click();
+    await expect(page2.getByRole('dialog')).toHaveCount(0);
     await expect(
       page2.getByTestId('offline-outbox-panel').getByText('worker_advance_create'),
     ).toBeVisible({ timeout: 10_000 });

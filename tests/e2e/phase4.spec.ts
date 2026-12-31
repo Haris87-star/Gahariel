@@ -77,24 +77,32 @@ test.describe('Nirmaan Nexus Phase 4 — ScopeLock, Contract Revisions, ProfitGu
     });
 
     // 2. Create Site + Invite Customer + Create & Finalize SmartContract v1 (Rs 10,00,000)
+    await pageA.getByRole('button', { name: /New Site/i }).first().click();
+    await expect(pageA.getByLabel(/Site code/i)).toBeVisible();
     await pageA.getByLabel(/Site code/i).fill('SL-01');
     await pageA.getByLabel(/Site name/i).fill('HSR Layout Residence');
     await pageA.getByLabel(/Estimated budget/i).fill('850000');
     await pageA.getByLabel(/Site address/i).fill('27th Main, HSR Sector 1');
     await pageA.getByRole('button', { name: /Save Site/i }).click();
+    await expect(pageA.getByRole('dialog')).toHaveCount(0);
     await expect(pageA.getByRole('link', { name: 'HSR Layout Residence' })).toBeVisible();
 
-    // Create Customer Invite bound to HSR Layout Residence (expand progressive disclosure panel)
-    await pageA.locator('summary', { hasText: /Team & Homeowner Invitations/i }).click();
+    // Create Customer Invite bound to HSR Layout Residence (Team & Access tab -> Invite Member drawer)
+    await pageA.getByRole('tab', { name: /Team & Access/i }).click();
+    await pageA.getByRole('button', { name: /Invite Member/i }).click();
+    await expect(pageA.getByLabel(/Scope to site/i)).toBeVisible();
     await pageA.getByLabel(/Scope to site/i).selectOption({ index: 1 });
     await pageA.getByLabel(/Recipient name \(optional\)/i).fill('Deepa Kulkarni');
     await pageA.getByRole('button', { name: /Generate Invitation Link/i }).click();
+    await expect(pageA.getByRole('dialog')).toHaveCount(0);
     const inviteUrlEl = pageA.locator('p.font-mono.break-all');
     await expect(inviteUrlEl).toBeVisible();
     const inviteUrl = (await inviteUrlEl.textContent())!.trim();
 
     // Draft & Issue SmartContract v1
     await pageA.goto('/app/contractor/contracts');
+    await pageA.getByRole('button', { name: /\+ New Agreement/i }).first().click();
+    await expect(pageA.getByLabel(/Agreed Amount/i)).toBeVisible();
     await pageA.getByLabel(/Agreed Amount/i).fill('1000000');
     await pageA.getByLabel(/Agreement Title/i).fill('HSR Main Civil Contract');
     await pageA.getByLabel(/Agreed Work Scope/i).fill('G+1 structural civil & finishing scope');
@@ -120,6 +128,8 @@ test.describe('Nirmaan Nexus Phase 4 — ScopeLock, Contract Revisions, ProfitGu
 
     // 4. Contractor creates CR-001 (Add Work +Rs 1,20,000, internal cost +Rs 85,000) -> Submits -> Approves
     await pageA.goto('/app/contractor/scopelock');
+    await pageA.getByRole('button', { name: /\+ New ScopeLock CR/i }).first().click();
+    await expect(pageA.getByLabel(/Change Title/i)).toBeVisible();
     await pageA.getByLabel(/Change Title/i).fill('Compound Wall & MS Gate');
     await pageA
       .getByLabel(/Scope & Reason/i)
@@ -128,6 +138,7 @@ test.describe('Nirmaan Nexus Phase 4 — ScopeLock, Contract Revisions, ProfitGu
     await pageA.getByLabel(/Contractor Cost Delta/i).fill('85000');
     await pageA.getByLabel(/Schedule Impact/i).fill('7');
     await pageA.getByRole('button', { name: /Save ScopeLock Draft/i }).click();
+    await expect(pageA.getByRole('dialog')).toHaveCount(0);
     await expect(pageA.getByRole('link', { name: 'CR-001' })).toBeVisible();
 
     await pageA.getByRole('link', { name: 'CR-001' }).click();
@@ -174,6 +185,8 @@ test.describe('Nirmaan Nexus Phase 4 — ScopeLock, Contract Revisions, ProfitGu
 
     // 7. Contractor creates CR-002 Cancellation Settlement (Rs 1,00,000 cancelled, Rs 40,000 material, Rs 25,000 recoverable => -Rs 85,000) & switches to Kannada
     await pageA.goto('/app/contractor/scopelock');
+    await pageA.getByRole('button', { name: /\+ New ScopeLock CR/i }).first().click();
+    await expect(pageA.getByLabel(/Change Type/i)).toBeVisible();
     await pageA.getByLabel(/Change Type/i).selectOption('cancel_unstarted');
     await pageA.getByLabel(/Change Title/i).fill('Cancel Pergola Canopy');
     await pageA.getByLabel(/Scope & Reason/i).fill('Homeowner cancelled terrace pergola canopy');
@@ -181,6 +194,7 @@ test.describe('Nirmaan Nexus Phase 4 — ScopeLock, Contract Revisions, ProfitGu
     await pageA.getByLabel(/Material Purchases/i).fill('40000');
     await pageA.getByLabel(/Recoverable Credit/i).fill('25000');
     await pageA.getByRole('button', { name: /Save ScopeLock Draft/i }).click();
+    await expect(pageA.getByRole('dialog')).toHaveCount(0);
     await expect(pageA.getByRole('table').getByText('-₹85,000')).toBeVisible();
 
     await pageA.getByRole('button', { name: 'ಕನ್ನಡ', exact: true }).click();

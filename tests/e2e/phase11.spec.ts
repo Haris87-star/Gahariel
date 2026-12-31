@@ -122,10 +122,13 @@ test.describe('Phase 11 Lifecycle Safeguards, BuildingLife, Warranty & Worker Tr
 
     // 7. Verify Expanded Worker Trades in /app/contractor/labour
     await page.goto('/app/contractor/labour');
+    await page.getByRole('button', { name: '+ Add Worker', exact: true }).click();
+    await expect(page.getByLabel('Worker Name')).toBeVisible();
     await page.getByLabel('Worker Name').fill(`Bhim BarBender ${suffix}`);
     await page.getByLabel('Trade').selectOption('steel_fixer');
     await page.getByLabel('Daily Wage (₹)').fill('950');
-    await page.getByRole('button', { name: /^Add Worker$/i }).click();
+    await page.getByRole('dialog').getByRole('button', { name: /^Add Worker$/i }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(
       page
         .locator('p')

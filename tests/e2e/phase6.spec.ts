@@ -108,14 +108,19 @@ test.describe('Phase 6 Workforce Scheduling, Saturday Settlements, MaterialPulse
     await cPage.goto('/app/contractor/labour');
     await expect(cPage.getByRole('heading', { name: /Crew, Attendance & Wages/i })).toBeVisible();
 
+    await cPage.getByRole('button', { name: '+ Add Worker', exact: true }).click();
+    await expect(cPage.getByLabel(/Worker Name/i)).toBeVisible();
     await cPage.getByLabel(/Worker Name/i).fill('Siddappa Helper');
     await cPage.getByLabel(/Daily Wage/i).fill('800');
-    await cPage.getByRole('button', { name: /Add Worker/i }).click();
+    await cPage.getByRole('dialog').getByRole('button', { name: /^Add Worker$/i }).click();
+    await expect(cPage.getByRole('dialog')).toHaveCount(0);
     await expect(cPage.getByRole('cell', { name: /Siddappa Helper/i })).toBeVisible({
       timeout: 10_000,
     });
 
-    await cPage.getByRole('button', { name: /Record Attendance/i }).click();
+    await cPage.getByRole('button', { name: '+ Record Attendance', exact: true }).click();
+    await cPage.getByRole('dialog').getByRole('button', { name: /^Record Attendance$/i }).click();
+    await expect(cPage.getByRole('dialog')).toHaveCount(0);
     await expect(cPage.getByText(/Attendance & wage accrual recorded/i)).toBeVisible({
       timeout: 10_000,
     });
