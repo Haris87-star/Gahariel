@@ -271,7 +271,7 @@ export function EcosystemWorkbench() {
                     </button>
                   ))}
                 </div>
-                <div>
+                <div className="wb-ledger-col">
                   <div className={`waveform-box ${voicePlaying ? 'playing' : ''}`} aria-hidden="true">
                     {Array.from({ length: 26 }, (_, index) => (
                       <span key={index} className="wf-bar" style={{ animationDelay: `${(index % 7) * 0.06}s` }} />
@@ -280,17 +280,24 @@ export function EcosystemWorkbench() {
                   <div className="ledger-sheet mono">
                     <div className="ledger-head">
                       <span className="ledger-tag sage">VERIFIED SITE LEDGER · INTEGER PAISE</span>
+                      <span className="ledger-status">✓ Voice transcript verified</span>
                       <span className="ledger-id">{voice.id}</span>
                     </div>
-                    {voice.rows.map(([title, sub, amount], rowIndex) => (
-                      <div className={`ledger-row ${rowIndex === 2 ? 'total' : ''}`} key={title}>
-                        <div>
-                          <div>{title}</div>
-                          <div className="row-sub">{sub}</div>
+                    <div className="ledger-rows">
+                      {voice.rows.map(([title, sub, amount], rowIndex) => (
+                        <div className={`ledger-row ${rowIndex === 2 ? 'total' : ''}`} key={title}>
+                          <div>
+                            <div>{title}</div>
+                            <div className="row-sub">{sub}</div>
+                          </div>
+                          <strong>{amount}</strong>
                         </div>
-                        <strong>{amount}</strong>
-                      </div>
-                    ))}
+                      ))}
+                    </div>
+                    <div className="ledger-foot">
+                      <span>📍 Geo-stamped at site gate</span>
+                      <span>Saturday Accounts sync · paise-exact</span>
+                    </div>
                   </div>
                 </div>
               </div>

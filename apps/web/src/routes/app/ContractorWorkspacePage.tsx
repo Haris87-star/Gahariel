@@ -561,7 +561,7 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
                 : 'Executive oversight across active sites, crew attendance, cash movement, and approvals.'
           }
           imageSrc={
-            isProjectManager ? '/images/supervisor-tablet.jpg' : '/images/hero-construction.jpg'
+            isProjectManager ? '/images/sunlit/crew-inspection.png' : '/images/sunlit/site-construction.png'
           }
           actions={
             <Link
@@ -601,7 +601,7 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
                 dashboard.todayAttendance.present + dashboard.todayAttendance.halfDay === 0 ? (
                   <Link
                     to="/app/contractor/labour"
-                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-[4px] border border-[rgba(198,139,60,0.45)] bg-[#1C1D20] px-3 py-1 text-xs font-semibold text-[var(--gh-ink)] hover:border-[var(--gh-accent)]"
+                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-[4px] border border-[rgba(198,139,60,0.45)] bg-[var(--gh-surface)] px-3 py-1 text-xs font-semibold text-[var(--gh-ink)] hover:border-[var(--gh-accent)]"
                   >
                     <span>
                       {locale === 'kn'
@@ -613,7 +613,7 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
                 {dashboard.summary.outstandingWagesPaise > 0 ? (
                   <Link
                     to="/app/contractor/labour"
-                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-[4px] border border-[var(--gh-hairline-strong)] bg-[#1C1D20] px-3 py-1 text-xs font-semibold text-[var(--gh-ink)] hover:border-[var(--gh-accent)]"
+                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-[4px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-surface)] px-3 py-1 text-xs font-semibold text-[var(--gh-ink)] hover:border-[var(--gh-accent)]"
                   >
                     <span>{locale === 'kn' ? 'ಬಾಕಿ ಕೂಲಿ:' : 'Wages due:'}</span>
                     <MoneyAmount paise={dashboard.summary.outstandingWagesPaise} />
@@ -622,7 +622,7 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
                 {dashboard.summary.outstandingCustomerBalancePaise > 0 ? (
                   <Link
                     to="/app/contractor/payments"
-                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-[4px] border border-[var(--gh-hairline-strong)] bg-[#1C1D20] px-3 py-1 text-xs font-semibold text-[var(--gh-ink)] hover:border-[var(--gh-accent)]"
+                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-[4px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-surface)] px-3 py-1 text-xs font-semibold text-[var(--gh-ink)] hover:border-[var(--gh-accent)]"
                   >
                     <span>{locale === 'kn' ? 'ಗ್ರಾಹಕ ಬಾಕಿ:' : 'Customer balance:'}</span>
                     <MoneyAmount paise={dashboard.summary.outstandingCustomerBalancePaise} />
@@ -867,17 +867,17 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
                     {(() => {
                       const featured = dashboard.sites[0]!;
                       return (
-                        <div className="relative overflow-hidden rounded-[10px] border border-[var(--gh-hairline)] bg-[#141518] p-5 sm:p-6 lg:col-span-7">
+                        <div className="gh-glass-strong relative overflow-hidden rounded-[10px] border border-[var(--gh-hairline-strong)] p-5 sm:p-6 lg:col-span-7">
                           <div
                             aria-hidden="true"
-                            className="pointer-events-none absolute inset-y-0 right-0 w-full sm:w-[62%]"
+                            className="pointer-events-none absolute inset-y-0 right-0 w-full"
                           >
                             <img
-                              src="/images/site-structure.jpg"
+                              src="/images/sunlit/site-construction.png"
                               alt=""
-                              className="h-full w-full object-cover object-center opacity-40 sm:opacity-65 [data-contrast=high]:opacity-15"
+                              className="h-full w-full object-cover object-center opacity-100 [data-contrast=high]:opacity-55"
                             />
-                            <div className="absolute inset-0 bg-[linear-gradient(90deg,#141518_0%,rgba(20,21,24,0.85)_30%,rgba(20,21,24,0.35)_75%,rgba(20,21,24,0.5)_100%)]" />
+                            <div className="absolute inset-0 bg-[linear-gradient(95deg,rgba(250,247,242,0.94)_0%,rgba(250,247,242,0.78)_46%,rgba(250,247,242,0.12)_100%)] [[data-theme=dusk]_&]:bg-[linear-gradient(95deg,rgba(28,23,20,0.94)_0%,rgba(28,23,20,0.78)_46%,rgba(28,23,20,0.18)_100%)]" />
                           </div>
                           <div className="relative z-10 flex flex-wrap items-center justify-between gap-4">
                             <div className="space-y-1.5">

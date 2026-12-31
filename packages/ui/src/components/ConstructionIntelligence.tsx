@@ -45,30 +45,30 @@ export function FinancialFlowBar({
       key: 'agreed',
       label: locale === 'kn' ? 'ಒಪ್ಪಂದ ಮೌಲ್ಯ' : 'Agreed Contract',
       paise: agreedContractPaise,
-      color: 'bg-[var(--gh-accent)]',
+      color: 'bg-[#C2573A]',
     },
     {
       key: 'received',
       label: locale === 'kn' ? 'ಬಂದ ಹಣ' : 'Payments Received',
       paise: paymentsReceivedPaise,
-      color: 'bg-[#3D7A5A]',
+      color: 'bg-[#3E7052]',
     },
     {
       key: 'expenses',
       label: locale === 'kn' ? 'ಸೈಟ್ ಖರ್ಚು' : 'Site Expenses',
       paise: expensesIncurredPaise,
-      color: 'bg-[#C68B3C]',
+      color: 'bg-[#C98A4B]',
     },
     {
       key: 'wages',
       label: locale === 'kn' ? 'ಕಾರ್ಮಿಕ ಕೂಲಿ' : 'Wages Earned',
       paise: wagesEarnedPaise,
-      color: 'bg-[#929395]',
+      color: 'bg-[#9C8F7E]',
     },
   ];
 
   return (
-    <div className="space-y-3 rounded-[8px] border border-[var(--gh-hairline)] bg-[#141518] p-4">
+    <div className="gh-glass-strong space-y-3 rounded-[8px] p-4">
       <div className="flex items-center justify-between gap-2">
         <p className="text-xs font-semibold tracking-[0.16em] text-[var(--gh-accent)] uppercase">
           {locale === 'kn' ? 'ಹಣಕಾಸು ಹರಿವು ದೃಶ್ಯ' : 'Financial Movement'}
@@ -91,7 +91,7 @@ export function FinancialFlowBar({
                   <MoneyAmount paise={bar.paise} />
                 </span>
               </div>
-              <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--gh-bg-soft)]">
+              <div className="h-2 w-full overflow-hidden rounded-full bg-[#E7DFD3] [[data-theme=dusk]_&]:bg-[#3A332D]">
                 {prefersReduced || typeof IntersectionObserver === 'undefined' ? (
                   <div
                     className={`h-full rounded-full ${bar.color}`}
@@ -167,7 +167,7 @@ export function LifecycleTimeline({
   const fillPct = Math.round(((stageIndex + 1) / stages.length) * 100);
 
   return (
-    <div className="rounded-[8px] border border-[var(--gh-hairline)] bg-[#141518] p-4">
+    <div className="gh-glass-strong rounded-[8px] p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs font-semibold tracking-[0.16em] text-[var(--gh-accent)] uppercase">
           {locale === 'kn' ? 'ನಿರ್ಮಾಣ ಹಂತದ ನಕ್ಷೆ' : 'Construction Lifecycle Stage'}
@@ -191,7 +191,7 @@ export function LifecycleTimeline({
               whileInView={{ width: `${fillPct}%` }}
               viewport={{ once: true, amount: 0.2 }}
               transition={{ duration: 0.6, ease: ARCHITECTURAL_EASE }}
-              className="h-full bg-gradient-to-r from-[#8B6E46] to-[#C6A477]"
+              className="h-full bg-gradient-to-r from-[#A84429] to-[#C2573A]"
             />
           )}
         </div>
@@ -204,7 +204,7 @@ export function LifecycleTimeline({
                 key={st.id}
                 className={`rounded-[6px] border px-2.5 py-2 text-xs ${
                   current
-                    ? 'border-[var(--gh-accent)] bg-[#1C1D20] text-[var(--gh-ink)]'
+                    ? 'border-[var(--gh-accent)] bg-[var(--gh-accent-soft)] text-[var(--gh-ink)]'
                     : reached
                       ? 'border-[rgba(61,122,90,0.45)] bg-[var(--gh-bg-soft)] text-[var(--gh-ink-soft)]'
                       : 'border-[var(--gh-hairline)] bg-[var(--gh-bg-soft)] text-[var(--gh-ink-muted)]'
@@ -213,7 +213,7 @@ export function LifecycleTimeline({
                 <div className="flex items-center gap-1.5">
                   <CheckCircle2
                     className={`h-3.5 w-3.5 shrink-0 ${
-                      current ? 'text-[var(--gh-accent)]' : reached ? 'text-[#3D7A5A]' : 'text-[#555659]'
+                      current ? 'text-[var(--gh-accent)]' : reached ? 'text-[#3E7052]' : 'text-[var(--gh-ink-muted)]'
                     }`}
                     aria-hidden="true"
                   />
@@ -317,8 +317,8 @@ export function EcosystemNodeGraph({ locale }: EcosystemNodeGraphProps) {
               aria-pressed={isSelected}
               className={`flex min-h-[112px] cursor-pointer flex-col justify-between rounded-[8px] border p-4 text-left transition-colors ${
                 isSelected
-                  ? 'border-[var(--gh-accent)] bg-[#1C1D20] ring-1 ring-[rgba(198,164,119,0.4)]'
-                  : 'border-[var(--gh-hairline)] bg-[#141518] hover:border-[var(--gh-hairline-strong)]'
+                  ? 'border-[var(--gh-accent)] bg-[var(--gh-accent-soft)] ring-1 ring-[var(--gh-hairline-strong)]'
+                  : 'gh-glass border-[var(--gh-hairline)] hover:border-[var(--gh-hairline-strong)]'
               }`}
             >
               <div className="flex items-center justify-between gap-2">
@@ -337,7 +337,7 @@ export function EcosystemNodeGraph({ locale }: EcosystemNodeGraphProps) {
         })}
       </div>
 
-      <div className="flex flex-col justify-between rounded-[8px] border border-[var(--gh-hairline-strong)] bg-[#151619] p-6 lg:col-span-5">
+      <div className="gh-glass-strong flex flex-col justify-between rounded-[8px] p-6 lg:col-span-5">
         <div>
           <div className="flex items-center gap-2 text-xs font-semibold tracking-[0.18em] text-[var(--gh-accent)] uppercase">
             <FileSignature className="h-4 w-4" aria-hidden="true" />

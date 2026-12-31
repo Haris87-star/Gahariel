@@ -421,7 +421,7 @@ export function CustomerHomePage() {
               ? 'ಮನೆಯ ಪ್ರಗತಿ, ಕೊಟೇಷನ್, ಕೆಲಸದ ಬದಲಾವಣೆ ಒಪ್ಪಿಗೆಗಳು ಮತ್ತು ಪಾವತಿ ವಿವರಗಳನ್ನು ಇಲ್ಲಿ ಪಾರದರ್ಶಕವಾಗಿ ನೋಡಿ.'
               : 'Follow site progress, review quotations and work-change approvals, and track your payments cleanly.'
           }
-          imageSrc="/images/interior-architecture.jpg"
+          imageSrc="/images/sunlit/courtyard-living.png"
         />
 
         {loading ? (

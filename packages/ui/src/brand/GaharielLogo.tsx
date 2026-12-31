@@ -88,7 +88,7 @@ export function GaharielWordmark({
 
   return (
     <span
-      className={`inline-flex ${
+      className={`inline-flex shrink-0 whitespace-nowrap ${
         layout === 'vertical' ? 'flex-col items-center text-center gap-2.5' : 'items-center gap-3'
       } ${className}`}
     >
@@ -106,7 +106,7 @@ export function GaharielWordmark({
           {BRAND_CONFIG.uppercaseName}
         </span>
         {showTagline && (
-          <span className={`mt-1 text-[11px] font-medium tracking-[0.18em] uppercase ${subColor}`}>
+          <span className={`mt-1 hidden text-[11px] font-medium tracking-[0.18em] uppercase min-[640px]:block ${subColor}`}>
             {tagline}
           </span>
         )}

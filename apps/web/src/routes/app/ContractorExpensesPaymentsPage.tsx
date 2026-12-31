@@ -360,7 +360,7 @@ export function ContractorExpensesPage() {
               ? 'ಪ್ರತಿ ಸೈಟ್ ಖರ್ಚು, ಪಾವತಿ ಸ್ಥಿತಿ ಮತ್ತು ರಸೀದಿ ದಾಖಲೆಗಳನ್ನು ನಿಖರವಾಗಿ ನಿರ್ವಹಿಸಿ.'
               : 'Track site expenses, vendor settlements, and receipt statuses across active builds.'
           }
-          variant="ledger"
+          imageSrc="/images/sunlit/materials-yard.png"
         />
 
         {data ? (
@@ -905,7 +905,7 @@ export function ContractorPaymentsPage() {
               ? 'ನಗದು, ಯುಪಿಐ, ಬ್ಯಾಂಕ್ ವರ್ಗಾವಣೆ ಮತ್ತು ಚೆಕ್ ರಸೀದಿಗಳನ್ನು ದಾಖಲಿಸುತ್ತದೆ. ಬ್ಯಾಂಕ್ ಪರಿಶೀಲನೆ ಸ್ವಯಂಚಾಲಿತವಲ್ಲ.'
               : 'Records manual cash, UPI, bank transfer, and cheque receipts. Bank verification is not automated.'
           }
-          variant="ledger"
+          imageSrc="/images/sunlit/materials-yard.png"
         />
 
         {data ? (

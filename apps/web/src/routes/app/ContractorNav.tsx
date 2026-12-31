@@ -113,7 +113,7 @@ export function ContractorSubNav({ locale }: { locale: Locale }) {
       </summary>
       <nav
         aria-label={locale === 'kn' ? 'ಗುತ್ತಿಗೆದಾರರ ವಿಭಾಗಗಳು' : 'Contractor sections'}
-        className="mt-3 flex flex-wrap gap-2"
+        className="mt-3 flex flex-nowrap gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:flex-wrap md:overflow-visible md:pb-0"
       >
         {links.map((item) => (
           <NavLink
@@ -121,7 +121,7 @@ export function ContractorSubNav({ locale }: { locale: Locale }) {
             to={item.to}
             end={item.end ?? false}
             className={({ isActive }) =>
-              `inline-flex min-h-[44px] items-center gap-1.5 rounded-[6px] border px-3 py-1.5 text-sm font-medium ${
+              `inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[6px] border px-3 py-1.5 text-sm font-medium leading-relaxed ${
                 isActive
                   ? 'border-[var(--gh-accent)] bg-[var(--gh-surface)] text-[var(--gh-ink)]'
                   : 'border-[var(--gh-hairline)] bg-[var(--gh-surface)] text-[var(--gh-ink-soft)] hover:text-[var(--gh-ink)]'

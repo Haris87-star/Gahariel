@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { Building2, HardHat, IndianRupee, LayoutDashboard, Mic, Users } from 'lucide-react';
+import { Building2, HardHat, IndianRupee, LayoutDashboard, Mic, User, Users } from 'lucide-react';
 import {
   Button,
   ConfirmationControls,
@@ -29,6 +29,11 @@ export default function ContractorSimplifiedShell() {
       to: '/preview/contractor',
       label: t.shells.professionalSwitch,
       icon: <LayoutDashboard className="h-5 w-5" />,
+    },
+    {
+      to: '/app/profile',
+      label: locale === 'kn' ? 'ಪ್ರೊಫೈಲ್ ಮತ್ತು ಸೆಟ್ಟಿಂಗ್ಸ್' : 'Profile & Settings',
+      icon: <User className="h-5 w-5" />,
     },
   ];
 

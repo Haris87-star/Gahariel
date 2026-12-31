@@ -497,7 +497,7 @@ export function SaturdayAccountsPage() {
               ? 'ವಾರದ ಕಾರ್ಮಿಕರ ಪಾವತಿ, ಸಪ್ಲೈಯರ್ ಬಿಲ್ ಮತ್ತು ನಗದು ಸಾರಾಂಶ.'
               : 'Weekly crew settlements, supplier ledgers, and exact paise cash summaries.'
           }
-          variant="ledger"
+          imageSrc="/images/sunlit/materials-yard.png"
           actions={
             <Link
               to="/app/contractor/profitguard"

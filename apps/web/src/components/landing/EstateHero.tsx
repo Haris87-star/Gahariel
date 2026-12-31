@@ -14,7 +14,7 @@ const STAGE_PHOTOS: readonly { candidates: readonly string[]; alt: string }[] = 
       '/images/stage-01-groundwork.png',
       '/images/stage-01-groundwork.jpg',
       'https://images.unsplash.com/photo-1503387762-592deb58ef4e?auto=format&fit=crop&w=1920&q=85',
-      '/images/site-structure.jpg',
+      '/images/sunlit/site-construction.png',
     ],
     alt: 'Stage 01 Groundwork and RCC foundation',
   },
@@ -23,7 +23,7 @@ const STAGE_PHOTOS: readonly { candidates: readonly string[]; alt: string }[] = 
       '/images/stage-02-rcc-frame.png',
       '/images/stage-02-rcc-frame.jpg',
       'https://images.unsplash.com/photo-1541888946425-d81bb19240f5?auto=format&fit=crop&w=1920&q=85',
-      '/images/hero-construction.jpg',
+      '/images/sunlit/site-construction.png',
     ],
     alt: 'Stage 02 RCC structural frame',
   },
@@ -32,7 +32,7 @@ const STAGE_PHOTOS: readonly { candidates: readonly string[]; alt: string }[] = 
       '/images/stage-03-bricks-roof.png',
       '/images/stage-03-bricks-roof.jpg',
       'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1920&q=85',
-      '/images/blueprint-villa.jpg',
+      '/images/sunlit/blueprint-desk.png',
     ],
     alt: 'Stage 03 Brick masonry and terracotta roof',
   },
@@ -511,21 +511,23 @@ export function EstateHero() {
 
         <div className="timeline-wrap">
           <div className="timeline-bar liquid-glass-strong">
-            <div className="stage-pills" role="tablist" aria-label="Build Stages">
-              {copy.stages.map((label, index) => (
-                <button
-                  key={label}
-                  className={`stage-btn ${stage === index ? 'active' : ''}`}
-                  type="button"
-                  role="tab"
-                  aria-selected={stage === index}
-                  onClick={() => setStage(index)}
-                >
-                  {label}
-                </button>
-              ))}
+            <div className="stage-zone-left">
+              <div className="stage-pills" role="tablist" aria-label="Build Stages">
+                {copy.stages.map((label, index) => (
+                  <button
+                    key={label}
+                    className={`stage-btn ${stage === index ? 'active' : ''}`}
+                    type="button"
+                    role="tab"
+                    aria-selected={stage === index}
+                    onClick={() => setStage(index)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <span className="stage-desc">{stageData.desc}</span>
             </div>
-            <span className="stage-desc">{stageData.desc}</span>
             <div className="stage-metrics mono">
               <div className="st-metric">
                 <span className="st-label">{copy.progress}</span>

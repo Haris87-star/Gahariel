@@ -487,7 +487,7 @@ export function ContractorStudioBidsPanel({
       <details
         open={bidsOpen}
         onToggle={(e) => setBidsOpen(e.currentTarget.open)}
-        className="rounded-[8px] border border-[var(--gh-hairline)] bg-[#141518] p-5"
+        className="gh-glass-strong rounded-[8px] p-5"
       >
         <summary className="flex cursor-pointer flex-wrap items-center justify-between gap-2 font-editorial text-xl font-semibold text-[var(--gh-ink)]">
           <span className="inline-flex items-center gap-2">
@@ -1057,7 +1057,7 @@ export function ContractorStudioBidsPanel({
       <details
         open={studioOpen}
         onToggle={(e) => setStudioOpen(e.currentTarget.open)}
-        className="rounded-[8px] border border-[var(--gh-hairline)] bg-[#141518] p-5"
+        className="gh-glass-strong rounded-[8px] p-5"
       >
         <summary className="flex cursor-pointer flex-wrap items-center justify-between gap-2 font-editorial text-xl font-semibold text-[var(--gh-ink)]">
           <span className="inline-flex items-center gap-2">

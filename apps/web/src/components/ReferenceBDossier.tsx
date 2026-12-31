@@ -217,7 +217,7 @@ export function RoleWorkspaceBanner({
             alt=""
             className="h-full w-full object-cover object-center opacity-45 sm:opacity-75 [data-contrast=high]:opacity-20"
           />
-          <div className="absolute inset-0 bg-[linear-gradient(90deg,var(--gh-surface)_0%,rgba(255,255,255,0.35)_45%,transparent_75%)]" />
+          <div className="absolute inset-0 bg-[linear-gradient(105deg,color-mix(in_srgb,var(--gh-bg)_90%,transparent)_0%,color-mix(in_srgb,var(--gh-bg)_72%,transparent)_55%,color-mix(in_srgb,var(--gh-bg)_35%,transparent)_100%)]" />
         </div>
       ) : null}
       <div className="relative z-10 flex flex-wrap items-center justify-between gap-4">

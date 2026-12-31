@@ -323,12 +323,26 @@ export default function CommercialPrivacyHubPage() {
                     ? `ಯೋಜನೆ: ${humanizePlanName(entitlement.plan_code, locale)} · ಸಕ್ರಿಯ ಸೈಟ್‌ಗಳು: ${entitlement.active_project_count} / ${entitlement.active_project_limit ?? 'ಅನಿಯಮಿತ'} · ಬಿಲ್ಲಿಂಗ್ ನಿಷ್ಕ್ರಿಯ (₹0 ಪೈಲಟ್)`
                     : `Plan: ${humanizePlanName(entitlement.plan_code, locale)} · Active projects: ${entitlement.active_project_count} / ${entitlement.active_project_limit ?? 'Unlimited'} · Billing disabled (₹0 pilot)`}
                 </p>
+                {entitlement.trial_ends_at ? (
+                  <p className="mt-1 text-xs text-[var(--gh-ink-soft)]">
+                    {locale === 'kn' ? 'ಪ್ರಯೋಗ ಮುಕ್ತಾಯ:' : 'Trial ends:'} {entitlement.trial_ends_at.slice(0, 10)} ·{' '}
+                    {locale === 'kn'
+                      ? 'ಪ್ರಯೋಗಾವಧಿಯಲ್ಲಿ ಪಾವತಿ ವಿಧಾನ ಅಗತ್ಯವಿಲ್ಲ.'
+                      : 'No payment method needed during the trial.'}
+                  </p>
+                ) : null}
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <StatusIndicator
                   label={humanizeEntitlementState(entitlement.effective_state, locale)}
                   tone={entitlement.can_write_mutations ? 'verified' : 'neutral'}
                 />
+                <Link
+                  to="/app"
+                  className="gh-glass inline-flex min-h-[48px] items-center rounded-[6px] px-4 py-2 text-sm font-semibold text-[var(--gh-ink)] hover:bg-[var(--gh-bg-soft)]"
+                >
+                  {locale === 'kn' ? 'ಕಾರ್ಯಕ್ಷೇತ್ರಕ್ಕೆ ಮುಂದುವರಿಯಿರಿ' : 'Continue to Workspace'}
+                </Link>
                 {entitlement.effective_state === 'unentitled' &&
                   !entitlement.trial_already_used &&
                   activeMembership?.roleCode === 'contractor_owner' && (

@@ -6,6 +6,7 @@ import {
   GitBranch,
   LayoutDashboard,
   SlidersHorizontal,
+  User,
 } from 'lucide-react';
 import {
   Button,
@@ -52,6 +53,11 @@ export default function ContractorShell() {
       to: '/preview/customer',
       label: t.shells.roles.customer,
       icon: <ClipboardCheck className="h-5 w-5" />,
+    },
+    {
+      to: '/app/profile',
+      label: locale === 'kn' ? 'ಪ್ರೊಫೈಲ್ ಮತ್ತು ಸೆಟ್ಟಿಂಗ್ಸ್' : 'Profile & Settings',
+      icon: <User className="h-5 w-5" />,
     },
   ];
 

@@ -50,7 +50,7 @@ const STAGES: readonly StageSpec[] = [
 
 /**
  * Interactive 3-stage architectural blueprint-to-building centerpiece.
- * Replaces static wireframe boxes with choreographed isometric volumes and datum lines.
+ * Replaces static placeholder boxes with choreographed isometric volumes and datum lines.
  */
 export function CinematicBlueprintStage({
   locale,
@@ -64,18 +64,18 @@ export function CinematicBlueprintStage({
   const stage = STAGES[stageIdx] ?? STAGES[1]!;
 
   return (
-    <div className="relative overflow-hidden rounded-[10px] border border-[rgba(198,164,119,0.34)] bg-[#0D0E10] p-4 sm:p-5">
+    <div className="gh-glass-strong relative overflow-hidden rounded-[10px] p-4 sm:p-5">
       {/* Subtle architectural depth glow */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -top-24 -right-24 h-64 w-64 rounded-full bg-[radial-gradient(circle,rgba(198,164,119,0.14)_0%,transparent_70%)]"
+        className="pointer-events-none absolute -top-24 -right-24 h-64 w-64 rounded-full bg-[radial-gradient(circle,rgba(194,87,58,0.14)_0%,transparent_70%)]"
       />
 
       {/* Interactive Stage Switcher */}
       <div
         role="tablist"
         aria-label={locale === 'kn' ? 'ನಿರ್ಮಾಣ ಹಂತಗಳು' : 'Architectural progression'}
-        className="relative z-10 grid grid-cols-3 gap-1.5 rounded-[6px] border border-[rgba(241,237,230,0.1)] bg-[#141518] p-1"
+        className="relative z-10 grid grid-cols-3 gap-1.5 rounded-[6px] border border-[var(--gh-hairline)] bg-[var(--gh-bg-soft)] p-1"
       >
         {STAGES.map((st, idx) => {
           const active = idx === stageIdx;
@@ -88,8 +88,8 @@ export function CinematicBlueprintStage({
               onClick={() => setStageIdx(idx)}
               className={`min-h-[42px] cursor-pointer rounded-[4px] px-2 py-1.5 text-left text-xs transition-colors ${
                 active
-                  ? 'bg-[#C6A477] font-bold text-[#101113]'
-                  : 'text-[#b9babd] hover:bg-[#1C1D20] hover:text-[#F1EDE6]'
+                  ? 'bg-[var(--gh-accent)] font-bold text-[#FAF7F2]'
+                  : 'text-[var(--gh-ink-muted)] hover:bg-[var(--gh-surface)] hover:text-[var(--gh-ink)]'
               }`}
             >
               <span className="block font-mono text-[10px] opacity-80">{st.num}</span>
@@ -100,28 +100,38 @@ export function CinematicBlueprintStage({
       </div>
 
       {/* Isometric Architectural Canvas */}
-      <div className="relative mt-4 overflow-hidden rounded-[6px] border border-[rgba(198,164,119,0.18)] bg-[#101113]">
+      <div className="relative mt-4 overflow-hidden rounded-[6px] border border-[var(--gh-hairline)] bg-[var(--gh-bg-soft)]">
+          <img
+            src="/images/sunlit/blueprint-desk.png"
+            alt=""
+            aria-hidden="true"
+            className="absolute inset-0 h-full w-full object-cover opacity-55"
+          />
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-[linear-gradient(105deg,color-mix(in_srgb,var(--gh-bg)_88%,transparent)_0%,color-mix(in_srgb,var(--gh-bg)_68%,transparent)_55%,color-mix(in_srgb,var(--gh-bg)_40%,transparent)_100%)]"
+          />
         <svg
           viewBox="0 0 520 320"
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
           role="img"
           aria-label={ariaLabel}
-          className="h-auto w-full"
+          className="relative z-10 h-auto w-full"
         >
           <defs>
             <linearGradient id="gaharielBronzeFace" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stopColor="#C6A477" stopOpacity="0.28" />
-              <stop offset="100%" stopColor="#8B6E46" stopOpacity="0.08" />
+              <stop offset="0%" stopColor="#C2573A" stopOpacity="0.20" />
+              <stop offset="100%" stopColor="#C6A477" stopOpacity="0.10" />
             </linearGradient>
             <linearGradient id="gaharielObsidianFace" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#242528" />
-              <stop offset="100%" stopColor="#141518" />
+              <stop offset="0%" stopColor="#EFE7DA" />
+              <stop offset="100%" stopColor="#FAF7F2" />
             </linearGradient>
           </defs>
 
           {/* Perspective Architectural Grid */}
-          <g stroke="#C6A477" strokeOpacity="0.12" strokeWidth="1">
+          <g stroke="#C2573A" strokeOpacity="0.18" strokeWidth="1">
             <line x1="40" y1="264" x2="480" y2="264" />
             <line x1="60" y1="210" x2="460" y2="210" strokeDasharray="3 5" />
             <line x1="60" y1="148" x2="460" y2="148" strokeDasharray="3 5" />
@@ -134,8 +144,8 @@ export function CinematicBlueprintStage({
           {/* Ground Plinth Isometric Slab (Always Present) */}
           <polygon
             points="92,248 260,292 436,242 268,200"
-            fill="#17181B"
-            stroke="#C6A477"
+            fill="#E9DFCE"
+            stroke="#C2573A"
             strokeOpacity="0.65"
             strokeWidth="1.5"
           />
@@ -150,7 +160,7 @@ export function CinematicBlueprintStage({
             <polygon
               points="116,242 248,276 248,176 116,144"
               fill={stageIdx === 0 ? 'transparent' : 'url(#gaharielObsidianFace)'}
-              stroke="#F1EDE6"
+              stroke="#1C1917"
               strokeOpacity={stageIdx === 0 ? 0.5 : 0.85}
               strokeWidth="1.5"
               strokeDasharray={stageIdx === 0 ? '5 4' : undefined}
@@ -159,15 +169,15 @@ export function CinematicBlueprintStage({
             <polygon
               points="248,276 388,236 388,140 248,176"
               fill={stageIdx === 0 ? 'transparent' : 'url(#gaharielBronzeFace)'}
-              stroke="#C6A477"
+              stroke="#C2573A"
               strokeWidth="1.5"
               strokeDasharray={stageIdx === 0 ? '5 4' : undefined}
             />
             {/* Ground floor terrace / slab */}
             <polygon
               points="116,144 256,108 388,140 248,176"
-              fill={stageIdx === 0 ? '#141518' : '#242528'}
-              stroke="#C6A477"
+              fill={stageIdx === 0 ? '#FAF7F2' : '#EFE7DA'}
+              stroke="#C2573A"
               strokeOpacity="0.75"
               strokeWidth="1.3"
             />
@@ -185,8 +195,8 @@ export function CinematicBlueprintStage({
             {/* Upper floor left facade */}
             <polygon
               points="146,148 258,176 258,92 146,66"
-              fill={stageIdx >= 2 ? '#1E1F23' : '#17181B'}
-              stroke="#F1EDE6"
+              fill={stageIdx >= 2 ? '#F1EDE6' : '#E9DFCE'}
+              stroke="#1C1917"
               strokeOpacity="0.88"
               strokeWidth="1.5"
             />
@@ -194,14 +204,14 @@ export function CinematicBlueprintStage({
             <polygon
               points="258,176 364,146 364,66 258,92"
               fill="url(#gaharielBronzeFace)"
-              stroke="#C6A477"
+              stroke="#C2573A"
               strokeWidth="1.5"
             />
             {/* Roof overhang slab */}
             <polygon
               points="132,64 252,36 378,64 258,94"
-              fill="#242528"
-              stroke="#C6A477"
+              fill="#EFE7DA"
+              stroke="#C2573A"
               strokeWidth="1.6"
             />
           </motion.g>
@@ -215,32 +225,32 @@ export function CinematicBlueprintStage({
             {/* Warm interior window bays */}
             <polygon
               points="166,134 218,147 218,104 166,92"
-              fill={stageIdx >= 2 ? '#C6A477' : 'transparent'}
+              fill={stageIdx >= 2 ? '#C2573A' : 'transparent'}
               fillOpacity={stageIdx >= 2 ? 0.28 : 0}
-              stroke="#C6A477"
+              stroke="#C2573A"
               strokeWidth="1.2"
             />
             <polygon
               points="280,254 328,240 328,184 280,198"
-              fill={stageIdx >= 2 ? '#C6A477' : 'transparent'}
+              fill={stageIdx >= 2 ? '#C2573A' : 'transparent'}
               fillOpacity={stageIdx >= 2 ? 0.24 : 0}
-              stroke="#C6A477"
+              stroke="#C2573A"
               strokeWidth="1.2"
             />
           </motion.g>
 
           {/* Elevation Datum Callout */}
-          <line x1="428" y1="54" x2="428" y2="254" stroke="#C6A477" strokeOpacity="0.45" />
+          <line x1="428" y1="54" x2="428" y2="254" stroke="#C2573A" strokeOpacity="0.45" />
           <circle
             cx="428"
             cy={stageIdx === 0 ? 176 : stageIdx === 1 ? 94 : 54}
             r="4"
-            fill="#C6A477"
+            fill="#C2573A"
           />
           <text
             x="24"
             y="28"
-            fill="#C6A477"
+            fill="#A84429"
             fontSize="10.5"
             fontFamily="Manrope, sans-serif"
             letterSpacing="1.8"
@@ -253,10 +263,10 @@ export function CinematicBlueprintStage({
       {/* Stage Story Caption */}
       <div className="mt-3.5 flex items-start justify-between gap-3">
         <div>
-          <p className="font-editorial text-lg font-semibold text-[#F1EDE6]">
+          <p className="font-editorial text-lg font-semibold text-[var(--gh-ink)]">
             {locale === 'kn' ? stage.knTitle : stage.enTitle}
           </p>
-          <p className="mt-0.5 text-sm leading-relaxed text-[#b9babd]">
+          <p className="mt-0.5 text-sm leading-relaxed text-[var(--gh-ink-soft)]">
             {locale === 'kn' ? stage.knCaption : stage.enCaption}
           </p>
         </div>

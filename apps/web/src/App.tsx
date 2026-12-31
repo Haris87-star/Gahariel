@@ -2,7 +2,7 @@ import { lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 import { LazyMotion, MotionConfig } from 'motion/react';
 import { LoadingState, ToastProvider } from '@gahariel/ui';
-import { AuthProvider } from './state/AuthContext.js';
+import { AuthProvider, useAuth } from './state/AuthContext.js';
 import { PreferencesProvider, usePreferences } from './state/PreferencesContext.js';
 import PublicLandingPage from './routes/PublicLandingPage.js';
 import ProductionBlockedPage from './routes/shells/ProductionBlockedPage.js';
@@ -68,6 +68,16 @@ const BuildingPassportPage = lazy(() => import('./routes/app/BuildingPassportPag
 const ContractorLeadConnectPage = lazy(() => import('./routes/app/ContractorLeadConnectPage.js'));
 const NotificationsPage = lazy(() => import('./routes/app/NotificationsPage.js'));
 const SecuritySettingsPage = lazy(() => import('./routes/app/SecuritySettingsPage.js'));
+const UserProfileSettingsPage = lazy(() => import('./routes/app/UserProfileSettingsPage.js'));
+
+/** Passkeys & recovery codes are platform-admin only; normal users land on Profile & Settings. */
+function SecuritySettingsRoute() {
+  const { user } = useAuth();
+  if (user?.isPlatformAdmin) {
+    return <SecuritySettingsPage />;
+  }
+  return <Navigate to="/app/profile" replace />;
+}
 const CommercialPrivacyHubPage = lazy(() => import('./routes/app/CommercialPrivacyHubPage.js'));
 const DocumentExportCentrePage = lazy(() => import('./routes/app/DocumentExportCentrePage.js'));
 const CustomerWorkspacePage = lazy(() =>
@@ -233,14 +243,17 @@ export function AppRoutes() {
           <Route path="/app/supervisor" element={<SupervisorWorkspacePage />} />
           <Route path="/app/supplier" element={<SupplierWorkspacePage />} />
           <Route path="/app/accountant" element={<AccountantWorkspacePage />} />
-          <Route path="/app/security" element={<SecuritySettingsPage />} />
+          <Route path="/app/security" element={<SecuritySettingsRoute />} />
+          <Route path="/app/profile" element={<UserProfileSettingsPage />} />
           <Route path="/app/commercial-privacy" element={<CommercialPrivacyHubPage />} />
+          <Route path="/app/billing" element={<CommercialPrivacyHubPage />} />
           <Route path="/app/exports" element={<DocumentExportCentrePage />} />
         </Route>
 
         {/* Isolated Founder Command Centre */}
         <Route element={<RequirePlatformAdmin />}>
           <Route path="/app/admin" element={<FounderCommandCentrePage />} />
+          <Route path="/app/admin/security" element={<SecuritySettingsPage />} />
           <Route path="/app/admin/system-status" element={<SystemStatusPage />} />
           <Route path="/system-status" element={<SystemStatusPage />} />
         </Route>

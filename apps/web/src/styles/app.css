@@ -2,6 +2,66 @@
 @source "../../../../packages/ui/src";
 @import '@gahariel/ui/styles.css';
 
+/* Role banner photos: full-bleed inside the rounded container, vivid on the
+   right, directional frosted scrim only behind the left text. */
+section[class*='rounded-[10px]'] > div[class*='inset-y-0'] {
+  left: 0 !important;
+  right: 0 !important;
+  width: 100% !important;
+}
+section[class*='rounded-[10px]'] > div[class*='inset-y-0'] > img {
+  opacity: 1 !important;
+  object-position: center !important;
+}
+section[class*='rounded-[10px]'] > div[class*='inset-y-0'] > div[class*='color-mix'] {
+  background: linear-gradient(95deg, rgba(250, 247, 242, 0.94) 0%, rgba(250, 247, 242, 0.78) 46%, rgba(250, 247, 242, 0.12) 100%) !important;
+}
+html[data-theme='dusk'] section[class*='rounded-[10px]'] > div[class*='inset-y-0'] > div[class*='color-mix'] {
+  background: linear-gradient(95deg, rgba(28, 23, 20, 0.94) 0%, rgba(28, 23, 20, 0.78) 46%, rgba(28, 23, 20, 0.18) 100%) !important;
+}
+html[data-contrast='high'] section[class*='rounded-[10px]'] > div[class*='inset-y-0'] > img {
+  opacity: 0.55 !important;
+}
+html[data-contrast='high']:not([data-theme='dusk']) section[class*='rounded-[10px]'] > div[class*='inset-y-0'] > div[class*='color-mix'] {
+  background: linear-gradient(95deg, rgba(255, 255, 255, 0.97) 0%, rgba(255, 255, 255, 0.88) 46%, rgba(255, 255, 255, 0.45) 100%) !important;
+}
+
+/* 390px comfort: wide ledgers stack into readable cards (no mid-word clips),
+   Kannada copy wraps cleanly, and content clears the fixed bottom nav. */
+@media (max-width: 639px) {
+  table {
+    min-width: 0 !important;
+    display: block;
+  }
+  thead {
+    display: none;
+  }
+  tbody,
+  tr,
+  td {
+    display: block;
+    width: 100%;
+  }
+  tr {
+    border-bottom: 1px solid var(--gh-hairline);
+    padding: 6px 0;
+  }
+  td {
+    border: none !important;
+    padding: 4px 12px !important;
+    white-space: normal !important;
+    overflow-wrap: break-word;
+  }
+  button,
+  a,
+  span {
+    overflow-wrap: break-word;
+  }
+  main {
+    padding-bottom: calc(6rem + env(safe-area-inset-bottom));
+  }
+}
+
 @media print {
   body {
     background: #ffffff !important;

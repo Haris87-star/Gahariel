@@ -501,7 +501,7 @@ export function VoiceOSPage() {
               ? 'ಕನ್ನಡ ಮತ್ತು ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ ಸೈಟ್ ಹಾಜರಾತಿ, ಖರ್ಚು ಮತ್ತು ಪ್ರಗತಿ ದಾಖಲಿಸಿ.'
               : 'Record site attendance, expenses, and progress updates in Kannada or English.'
           }
-          imageSrc="/images/supervisor-tablet.jpg"
+          imageSrc="/images/sunlit/crew-inspection.png"
           actions={
             <div className="flex items-center gap-2">
               <button

@@ -436,7 +436,7 @@ export default function ContractorLeadConnectPage() {
               ? 'ನಿಮ್ಮ ನಿರ್ಮಾಣ ವ್ಯಾಪಾರದ ಸಾರ್ವಜನಿಕ ಪ್ರೊಫೈಲ್, ಕ್ಯೂಆರ್ ಕೋಡ್ ಮತ್ತು ಗ್ರಾಹಕ ವಿಚಾರಣೆಗಳು.'
               : 'Manage your public construction business profile, QR share card, and incoming homeowner leads.'
           }
-          imageSrc="/images/construction-materials.jpg"
+          imageSrc="/images/sunlit/courtyard-living.png"
           actions={
             publicUrlPath && profileData?.profile?.isPublished ? (
               <div className="flex flex-wrap gap-2">
@@ -724,7 +724,7 @@ export default function ContractorLeadConnectPage() {
             <details
               open={profileEditorOpen}
               onToggle={(e) => setProfileEditorOpen(e.currentTarget.open)}
-              className="rounded-[8px] border border-[var(--gh-hairline)] bg-[#141518] p-5"
+              className="gh-glass-strong rounded-[8px] p-5"
             >
               <summary className="flex cursor-pointer flex-wrap items-center justify-between gap-2 font-editorial text-2xl font-semibold text-[var(--gh-ink)]">
                 <span className="inline-flex items-center gap-2">

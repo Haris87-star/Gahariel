@@ -15,7 +15,7 @@ export function LanguageSelector({
     <div
       role="group"
       aria-label={label}
-      className="inline-flex min-h-[48px] items-center rounded-[6px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-glass-bg)] p-1 backdrop-blur-md"
+      className="inline-flex min-h-[48px] shrink-0 items-center whitespace-nowrap rounded-[6px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-glass-bg)] p-1 backdrop-blur-md"
     >
       <Globe
         className="mx-1.5 hidden h-4 w-4 shrink-0 text-[var(--gh-accent)] sm:block"
@@ -25,7 +25,7 @@ export function LanguageSelector({
         type="button"
         aria-pressed={locale === 'kn'}
         onClick={() => onChange('kn')}
-        className={`min-h-[40px] rounded-[4px] px-2.5 py-1.5 text-sm font-semibold cursor-pointer transition-colors sm:px-3 ${
+        className={`min-h-[40px] whitespace-nowrap rounded-[4px] px-2.5 py-1.5 text-sm font-semibold cursor-pointer transition-colors sm:px-3 ${
           locale === 'kn' ? 'bg-[var(--gh-accent)] text-[var(--gh-bg)]' : 'text-[var(--gh-ink)] hover:bg-[var(--gh-bg-soft)]'
         }`}
       >
@@ -35,7 +35,7 @@ export function LanguageSelector({
         type="button"
         aria-pressed={locale === 'en'}
         onClick={() => onChange('en')}
-        className={`min-h-[40px] rounded-[4px] px-2.5 py-1.5 text-sm font-semibold cursor-pointer transition-colors sm:px-3 ${
+        className={`min-h-[40px] whitespace-nowrap rounded-[4px] px-2.5 py-1.5 text-sm font-semibold cursor-pointer transition-colors sm:px-3 ${
           locale === 'en' ? 'bg-[var(--gh-accent)] text-[var(--gh-bg)]' : 'text-[var(--gh-ink)] hover:bg-[var(--gh-bg-soft)]'
         }`}
       >
@@ -62,14 +62,16 @@ export function ContrastToggle({
       type="button"
       aria-pressed={isHigh}
       onClick={onToggle}
-      className={`inline-flex min-h-[48px] items-center gap-2 rounded-[6px] border px-3.5 py-2 text-sm font-semibold cursor-pointer transition-colors ${
+      aria-label={isHigh ? activeLabel : label}
+      title={isHigh ? activeLabel : label}
+      className={`inline-flex min-h-[48px] shrink-0 items-center gap-2 whitespace-nowrap rounded-[6px] border px-3.5 py-2 text-sm font-semibold cursor-pointer transition-colors ${
         isHigh
           ? 'border-[var(--gh-accent)] bg-[var(--gh-accent-soft)] text-[var(--gh-accent)]'
           : 'border-[var(--gh-hairline-strong)] bg-[var(--gh-glass-bg)] text-[var(--gh-ink)] backdrop-blur-md hover:border-[var(--gh-accent)]'
       }`}
     >
       <Contrast className="h-4 w-4 shrink-0" aria-hidden="true" />
-      <span>{isHigh ? activeLabel : label}</span>
+      <span className="hidden min-[640px]:inline">{isHigh ? activeLabel : label}</span>
     </button>
   );
 }
@@ -93,7 +95,9 @@ export function SunlitThemeToggle({
       type="button"
       aria-pressed={isDusk}
       onClick={onToggle}
-      className={`inline-flex min-h-[48px] items-center gap-2 rounded-[6px] border px-3.5 py-2 text-sm font-semibold cursor-pointer transition-colors backdrop-blur-md ${
+      aria-label={isDusk ? activeLabel : label}
+      title={isDusk ? activeLabel : label}
+      className={`inline-flex min-h-[48px] shrink-0 items-center gap-2 whitespace-nowrap rounded-[6px] border px-3.5 py-2 text-sm font-semibold cursor-pointer transition-colors backdrop-blur-md ${
         isDusk
           ? 'border-[var(--gh-accent)] bg-[var(--gh-accent-soft)] text-[var(--gh-accent)]'
           : 'border-[var(--gh-hairline-strong)] bg-[var(--gh-glass-bg)] text-[var(--gh-ink)] hover:border-[var(--gh-accent)]'
@@ -104,7 +108,7 @@ export function SunlitThemeToggle({
       ) : (
         <Sun className="h-4 w-4 shrink-0" aria-hidden="true" />
       )}
-      <span>{isDusk ? activeLabel : label}</span>
+      <span className="hidden min-[640px]:inline">{isDusk ? activeLabel : label}</span>
     </button>
   );
 }

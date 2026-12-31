@@ -141,7 +141,7 @@ export function AppShell({
       {/* Persistent viewport-locked workspace atmosphere */}
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-0 bg-[radial-gradient(ellipse_75%_45%_at_80%_0%,rgba(184,83,54,0.10)_0%,transparent_60%),radial-gradient(ellipse_65%_55%_at_10%_95%,rgba(47,93,70,0.08)_0%,transparent_65%),linear-gradient(180deg,var(--gh-bg)_0%,var(--gh-bg-soft)_50%,var(--gh-bg)_100%)]"
+className="pointer-events-none fixed inset-0 z-0 bg-[radial-gradient(ellipse_90%_60%_at_82%_-10%,rgba(232,213,188,0.45)_0%,transparent_60%),radial-gradient(ellipse_70%_55%_at_78%_8%,rgba(194,87,58,0.09)_0%,transparent_62%),radial-gradient(ellipse_75%_60%_at_6%_96%,rgba(74,124,89,0.07)_0%,transparent_65%),linear-gradient(180deg,var(--gh-bg)_0%,var(--gh-bg-soft)_50%,var(--gh-bg)_100%)] [data-contrast=high]:bg-none"
       />
       <a href="#main-content" className="nn-skip-link">
         {skipToContentLabel}
@@ -156,7 +156,7 @@ export function AppShell({
       </div>
       <div className="relative z-10 flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 border-b border-[var(--gh-hairline)] bg-[var(--gh-glass-bg-strong)] backdrop-blur-[18px] pt-[env(safe-area-inset-top)]">
-          <div className="flex min-h-[60px] items-center justify-between gap-2 px-3 py-2 sm:px-6">
+          <div className="flex h-14 flex-nowrap items-center justify-between gap-1.5 px-3 sm:px-6">
             <div className="flex min-w-0 items-center gap-3">
               <NavLink to="/" className="shrink-0 rounded-[4px] lg:hidden">
                 <GaharielWordmark compact />
@@ -166,7 +166,7 @@ export function AppShell({
               </span>
             </div>
 
-            <div className="flex items-center gap-1.5 sm:gap-2.5">
+            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
               {persistentActions}
 
               {/* Desktop inline secondary actions */}

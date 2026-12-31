@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { startAuthentication, startRegistration } from '@simplewebauthn/browser';
 import type {
   PublicKeyCredentialCreationOptionsJSON,
@@ -86,6 +86,11 @@ export default function SecuritySettingsPage() {
   }, [locale]);
 
   useEffect(() => {
+    // Passkeys & recovery codes are platform-admin only (see /app/admin/security).
+    if (!user?.isPlatformAdmin) {
+      setLoading(false);
+      return;
+    }
     let active = true;
     void apiRequest('/api/v1/auth/passkeys', passkeysListSchema)
       .then((res) => {
@@ -108,7 +113,7 @@ export default function SecuritySettingsPage() {
     return () => {
       active = false;
     };
-  }, [locale]);
+  }, [locale, user?.isPlatformAdmin]);
 
   async function performStepUpReauth(): Promise<void> {
     const opts = await apiRequest('/api/v1/auth/reauth/options', webauthnOptionsResponseSchema, {
@@ -292,6 +297,45 @@ export default function SecuritySettingsPage() {
     }
   }
 
+  if (!user?.isPlatformAdmin) {
+    return (
+      <AuthenticatedShell
+        roleLabel={locale === 'kn' ? 'ಪ್ರೊಫೈಲ್ ಮತ್ತು ಸೆಟ್ಟಿಂಗ್ಸ್' : 'Profile & Settings'}
+        navItems={[
+          {
+            to: '/app',
+            label: t.auth.openWorkspace,
+            icon: <ShieldCheck className="h-5 w-5" aria-hidden="true" />,
+            end: true,
+          },
+          {
+            to: '/app/profile',
+            label: locale === 'kn' ? 'ಪ್ರೊಫೈಲ್ ಮತ್ತು ಸೆಟ್ಟಿಂಗ್ಸ್' : 'Profile & Settings',
+            icon: <KeyRound className="h-5 w-5" aria-hidden="true" />,
+            end: true,
+          },
+        ]}
+      >
+        <SurfaceCard elevated>
+          <h1 className="font-editorial text-2xl font-semibold text-[var(--gh-ink)]">
+            {locale === 'kn' ? 'ಪ್ರೊಫೈಲ್ ಮತ್ತು ಸೆಟ್ಟಿಂಗ್ಸ್' : 'Profile & Settings'}
+          </h1>
+          <p className="mt-2 text-sm text-[var(--gh-ink-soft)]">
+            {locale === 'kn'
+              ? 'ಪಾಸ್‌ಕೀ ಮತ್ತು ರಿಕವರಿ ಸೆಟ್ಟಿಂಗ್ಸ್ ವೇದಿಕೆ ನಿರ್ವಾಹಕರಿಗೆ ಮಾತ್ರ. ನಿಮ್ಮ ಖಾತೆ ಮತ್ತು ಆದ್ಯತೆಗಳನ್ನು ಇಲ್ಲಿ ನಿರ್ವಹಿಸಿ.'
+              : 'Passkey and recovery settings are restricted to platform administrators. Manage your account and preferences in Profile & Settings.'}
+          </p>
+          <Link
+            to="/app/profile"
+            className="mt-4 inline-flex min-h-[48px] items-center rounded-[6px] bg-[#C2573A] px-4 py-2 text-sm font-semibold text-[#FAF7F2] hover:bg-[#A84429]"
+          >
+            {locale === 'kn' ? 'ಪ್ರೊಫೈಲ್ ಮತ್ತು ಸೆಟ್ಟಿಂಗ್ಸ್ ತೆರೆಯಿರಿ' : 'Open Profile & Settings'}
+          </Link>
+        </SurfaceCard>
+      </AuthenticatedShell>
+    );
+  }
+
   return (
     <AuthenticatedShell
       roleLabel={locale === 'kn' ? 'ಭದ್ರತೆ ಮತ್ತು ಪಾಸ್‌ಕೀಗಳು' : 'Account Security'}
@@ -315,7 +359,7 @@ export default function SecuritySettingsPage() {
           eyebrow={locale === 'kn' ? 'ಖಾತೆ ಭದ್ರತೆ' : 'Account Security'}
           title={locale === 'kn' ? 'ಪಾಸ್‌ಕೀ ಮತ್ತು ರಿಕವರಿ ಭದ್ರತೆ' : 'Passkeys & Recovery Security'}
           subtitle={identitySubtitle}
-          variant="restrained"
+          imageSrc="/images/sunlit/courtyard-living.png"
         />
 
         {!isOnline ? (

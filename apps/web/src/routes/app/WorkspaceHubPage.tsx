@@ -176,7 +176,7 @@ export default function WorkspaceHubPage() {
               ? 'ಹೊಸ ನಿರ್ಮಾಣ ಸಂಸ್ಥೆಯನ್ನು ಪ್ರಾರಂಭಿಸಿ ಅಥವಾ ಅಸ್ತಿತ್ವದಲ್ಲಿರುವ ಕಾರ್ಯಕ್ಷೇತ್ರವನ್ನು ಆಯ್ಕೆಮಾಡಿ.'
               : 'Select an existing workspace or register an independent contracting business under your account.'
           }
-          imageSrc="/images/site-structure.jpg"
+          imageSrc="/images/sunlit/site-construction.png"
         />
 
         {!isOnline ? (

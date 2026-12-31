@@ -1,4 +1,4 @@
-import { GitBranch, Home, ReceiptIndianRupee, ShieldCheck } from 'lucide-react';
+import { GitBranch, Home, ReceiptIndianRupee, ShieldCheck, User } from 'lucide-react';
 import {
   DataTable,
   MoneyAmount,
@@ -37,6 +37,11 @@ export default function CustomerShell() {
       to: '/preview/customer#payments',
       label: t.shells.finance,
       icon: <ReceiptIndianRupee className="h-5 w-5" />,
+    },
+    {
+      to: '/app/profile',
+      label: locale === 'kn' ? 'ಪ್ರೊಫೈಲ್ ಮತ್ತು ಸೆಟ್ಟಿಂಗ್ಸ್' : 'Profile & Settings',
+      icon: <User className="h-5 w-5" />,
     },
   ];
 

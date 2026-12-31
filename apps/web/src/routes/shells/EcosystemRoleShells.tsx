@@ -7,6 +7,7 @@ import {
   Package,
   ShieldAlert,
   Truck,
+  User,
   Wallet,
 } from 'lucide-react';
 import { EmptyState, MoneyAmount, StatusIndicator, SurfaceCard, type NavItem } from '@gahariel/ui';
@@ -23,6 +24,11 @@ export function WorkerShell() {
       end: true,
     },
     { to: '/preview/worker#wages', label: t.shells.finance, icon: <Wallet className="h-5 w-5" /> },
+    {
+      to: '/app/profile',
+      label: locale === 'kn' ? 'ಪ್ರೊಫೈಲ್ ಮತ್ತು ಸೆಟ್ಟಿಂಗ್ಸ್' : 'Profile & Settings',
+      icon: <User className="h-5 w-5" />,
+    },
   ];
 
   return (
@@ -90,6 +96,11 @@ export function SupervisorShell() {
       label: t.shells.sites,
       icon: <ClipboardList className="h-5 w-5" />,
     },
+    {
+      to: '/app/profile',
+      label: locale === 'kn' ? 'ಪ್ರೊಫೈಲ್ ಮತ್ತು ಸೆಟ್ಟಿಂಗ್ಸ್' : 'Profile & Settings',
+      icon: <User className="h-5 w-5" />,
+    },
   ];
 
   return (
@@ -134,6 +145,11 @@ export function SupplierShell() {
       label: t.shells.sites,
       icon: <Package className="h-5 w-5" />,
     },
+    {
+      to: '/app/profile',
+      label: locale === 'kn' ? 'ಪ್ರೊಫೈಲ್ ಮತ್ತು ಸೆಟ್ಟಿಂಗ್ಸ್' : 'Profile & Settings',
+      icon: <User className="h-5 w-5" />,
+    },
   ];
 
   return (
@@ -175,6 +191,11 @@ export function AccountantShell() {
       to: '/preview/accountant#ledger',
       label: t.shells.finance,
       icon: <Wallet className="h-5 w-5" />,
+    },
+    {
+      to: '/app/profile',
+      label: locale === 'kn' ? 'ಪ್ರೊಫೈಲ್ ಮತ್ತು ಸೆಟ್ಟಿಂಗ್ಸ್' : 'Profile & Settings',
+      icon: <User className="h-5 w-5" />,
     },
   ];
 

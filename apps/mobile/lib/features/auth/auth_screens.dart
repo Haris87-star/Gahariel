@@ -540,7 +540,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     };
 
     return Scaffold(
-      body: SafeArea(
+      body: SunlitEcosystemBackdrop(child: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
             return SingleChildScrollView(
@@ -1199,7 +1199,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             );
           },
         ),
-      ),
+      )),
     );
   }
 }
@@ -1304,7 +1304,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         appBar: AppBar(
           title: Text(isKn ? 'ರಿಕವರಿ ಕೋಡ್‌ಗಳು' : 'Save Recovery Codes'),
         ),
-        body: ListView(
+        body: SunlitEcosystemBackdrop(child: ListView(
           padding: const EdgeInsets.all(22),
           children: [
             Text(
@@ -1366,13 +1366,13 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
               child: Text(isKn ? 'ಕಾರ್ಯಕ್ಷೇತ್ರ ತೆರೆಯಿರಿ' : 'Open Workspace'),
             ),
           ],
-        ),
+        )),
       );
     }
 
     return Scaffold(
       appBar: AppBar(title: Text(isKn ? 'ಹೊಸ ನೋಂದಣಿ' : 'Register Business')),
-      body: SafeArea(
+      body: SunlitEcosystemBackdrop(child: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(22, 12, 22, 28),
           children: [
@@ -1512,7 +1512,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             ),
           ],
         ),
-      ),
+      )),
     );
   }
 }
@@ -1588,7 +1588,7 @@ class _RecoverScreenState extends ConsumerState<RecoverScreen> {
 
     return Scaffold(
       appBar: AppBar(title: Text(isKn ? 'ಖಾತೆ ಮರುಪಡೆಯಿರಿ' : 'Recover Account')),
-      body: SafeArea(
+      body: SunlitEcosystemBackdrop(child: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(22, 12, 22, 28),
           children: [
@@ -1690,7 +1690,7 @@ class _RecoverScreenState extends ConsumerState<RecoverScreen> {
             ],
           ],
         ),
-      ),
+      )),
     );
   }
 }

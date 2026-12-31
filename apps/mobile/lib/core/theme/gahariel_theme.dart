@@ -11,7 +11,7 @@ class SunlitColors {
   static const Color terracottaDeep = Color(0xFFA84429);
   static const Color sage = Color(0xFF2F5D46);
   static const Color alabaster = Color(0xFFFAF7F2);
-  static const Color canvas = Color(0xFFF6F3EE);
+  static const Color canvas = Color(0xFFFAF7F2);
   static const Color ink = Color(0xFF1C1917);
   static const Color inkSoft = Color(0xFF57534E);
   static const Color inkMuted = Color(0xFF78716C);
@@ -93,9 +93,9 @@ class GaharielTokens extends ThemeExtension<GaharielTokens> {
   /// Warm Dusk: deep warm-brown surfaces, alabaster text, softened terracotta.
   static const dusk = GaharielTokens(
     accent: Color(0xFFD97254),
-    accentForeground: Color(0xFF1A1715),
+    accentForeground: Color(0xFF1C1714),
     accentMuted: Color(0x2ED97254),
-    surfaceBase: Color(0xFF1A1715),
+    surfaceBase: Color(0xFF1C1714),
     surfaceRaised: Color(0xFF2B2622),
     surfaceMuted: Color(0xFF231F1C),
     hairline: Color(0x1AF5F0E8),
@@ -125,7 +125,7 @@ class GaharielTokens extends ThemeExtension<GaharielTokens> {
     accent: Color(0xFFFF9472),
     accentForeground: Color(0xFF000000),
     accentMuted: Color(0x33FF9472),
-    surfaceBase: Color(0xFF000000),
+    surfaceBase: Color(0xFF12100E),
     surfaceRaised: Color(0xFF141414),
     surfaceMuted: Color(0xFF0E0E0E),
     hairline: Color(0x59FFFFFF),
@@ -206,6 +206,89 @@ extension GaharielThemeX on BuildContext {
   GaharielTokens get gTokens =>
       Theme.of(this).extension<GaharielTokens>() ??
       GaharielTokens.resolve(Theme.of(this).brightness);
+}
+
+/// Fixed organic ambient backdrop shared by every workspace and auth screen:
+/// Day = alabaster with sandstone / terracotta sunlight / sage mist washes,
+/// Warm Dusk = walnut with ember + sandstone glow, High Contrast = solid.
+class SunlitEcosystemBackdrop extends StatelessWidget {
+  const SunlitEcosystemBackdrop({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.gTokens;
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final highContrast =
+        identical(tokens, GaharielTokens.highContrastDay) ||
+        identical(tokens, GaharielTokens.highContrastDusk);
+
+    final sandstone = isDark
+        ? const Color(0x14D9A066)
+        : const Color(0x73E8D5BC);
+    final terracotta = isDark
+        ? const Color(0x24C2573A)
+        : const Color(0x17C2573A);
+    final sage = const Color(0x124A7C59);
+
+    Widget wash({
+      double? top,
+      double? left,
+      double? right,
+      double? bottom,
+      required Color color,
+      double size = 360,
+    }) {
+      return Positioned(
+        top: top,
+        left: left,
+        right: right,
+        bottom: bottom,
+        child: IgnorePointer(
+          child: Container(
+            width: size,
+            height: size,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: RadialGradient(
+                colors: [color, color.withValues(alpha: 0)],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        Container(
+          decoration: BoxDecoration(
+            color: tokens.surfaceBase,
+            gradient: highContrast
+                ? null
+                : LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      tokens.surfaceBase,
+                      tokens.surfaceMuted.withValues(alpha: 0.55),
+                      tokens.surfaceBase,
+                    ],
+                  ),
+          ),
+        ),
+        if (!highContrast) ...[
+          wash(top: -140, right: -90, color: sandstone, size: 420),
+          wash(top: -60, right: 30, color: terracotta),
+          wash(bottom: -150, left: -90, color: isDark ? sandstone : sage),
+        ],
+        child,
+      ],
+    );
+  }
 }
 
 TextTheme _buildTextTheme(Color primary, Color secondary) {

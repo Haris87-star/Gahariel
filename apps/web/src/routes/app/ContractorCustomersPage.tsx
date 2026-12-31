@@ -289,7 +289,7 @@ export default function ContractorCustomersPage() {
                 ? 'ಸೈಟ್‌ಗಳು, ಕೊಟೇಷನ್ ಮತ್ತು ಪಾವತಿ ಇತಿಹಾಸ'
                 : 'Linked sites, quotations, and payment summaries')
             }
-            imageSrc="/images/interior-architecture.jpg"
+            imageSrc="/images/sunlit/courtyard-living.png"
             actions={
               <div className="flex flex-wrap items-center gap-2.5">
                 <Link
@@ -492,7 +492,7 @@ export default function ContractorCustomersPage() {
               ? 'ಗ್ರಾಹಕರಿಗೆ ಸ್ಮಾರ್ಟ್‌ಫೋನ್ ಲಾಗಿನ್ ಇಲ್ಲದೆಯೂ ಅವರ ವಿವರ ಮತ್ತು ಲೆಕ್ಕ ನಿರ್ವಹಿಸಿ.'
               : 'Track client details, construction notes, sites, and payment summaries without requiring every homeowner to register an app login.'
           }
-          imageSrc="/images/interior-architecture.jpg"
+          imageSrc="/images/sunlit/courtyard-living.png"
         />
 
         {/* Search & Filter */}

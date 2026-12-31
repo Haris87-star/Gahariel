@@ -198,7 +198,7 @@ export function PublicFooter({ showMissionBand = true }: { showMissionBand?: boo
       {showMissionBand ? (
         <section className="relative overflow-hidden border-t border-b border-[var(--gh-hairline)]">
           <img
-            src="/images/skyline-tomorrow.jpg"
+            src="/images/sunlit/courtyard-living.png"
             alt=""
             aria-hidden="true"
             className="absolute inset-0 h-full w-full object-cover object-left opacity-80"

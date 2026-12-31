@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router';
 import { CheckCircle2, ShieldCheck, Sparkles } from 'lucide-react';
 import { Button, StatusIndicator, SurfaceCard, useToast } from '@gahariel/ui';
 import { z } from 'zod';
@@ -32,6 +33,7 @@ export function TrialOnboardingCard({ onActivated }: { onActivated?: () => void 
   const { locale, isOnline } = usePreferences();
   const { activeMembership, csrfToken } = useAuth();
   const { pushToast } = useToast();
+  const navigate = useNavigate();
   const isKn = locale === 'kn';
 
   const [status, setStatus] = useState<z.infer<typeof entitlementStatusSchema> | null>(null);
@@ -98,6 +100,7 @@ export function TrialOnboardingCard({ onActivated }: { onActivated?: () => void 
           : 'You can now add sites, customers, workers, and expenses.',
       });
       onActivated?.();
+      navigate('/app/billing', { replace: true });
     } catch (err) {
       setError(
         localizeApiError(
@@ -124,7 +127,13 @@ export function TrialOnboardingCard({ onActivated }: { onActivated?: () => void 
         <span>
           {isKn
             ? 'ನಿಮ್ಮ 30-ದಿನಗಳ ಉಚಿತ ಪ್ರಯೋಗ ಸಕ್ರಿಯವಾಗಿದೆ (5 ಸಕ್ರಿಯ ಸೈಟ್‌ಗಳವರೆಗೆ, ಕಾರ್ಡ್ ಅಗತ್ಯವಿಲ್ಲ).'
-            : 'Your 30-day card-free trial is active (up to 5 active construction sites, no card required).'}
+            : 'Your 30-day card-free trial is active (up to 5 active construction sites, no card required).'}{' '}
+          <Link
+            to="/app/billing"
+            className="font-semibold text-[var(--gh-accent)] underline underline-offset-4"
+          >
+            {isKn ? 'ಪಾವತಿ ಮತ್ತು ಬಿಲ್ಲಿಂಗ್ ನೋಡಿ' : 'View payments & billing'}
+          </Link>
         </span>
       </div>
     );
@@ -199,7 +208,7 @@ export function TrialOnboardingCard({ onActivated }: { onActivated?: () => void 
           {error ? (
             <div
               role="alert"
-              className="mt-2 rounded-[6px] border border-[#B54B4B] bg-[rgba(181,75,75,0.16)] p-3 text-sm font-medium text-[#ff9393]"
+              className="mt-2 rounded-[6px] border border-[#B54B4B] bg-[rgba(181,75,75,0.16)] p-3 text-sm font-medium text-[var(--nn-status-critical)]"
             >
               {error}
             </div>

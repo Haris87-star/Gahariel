@@ -22,7 +22,7 @@ class WorkspaceHubScreen extends ConsumerWidget {
     final tt = Theme.of(context).textTheme;
 
     if (auth.isLoading) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return const Scaffold(body: SunlitEcosystemBackdrop(child: Center(child: CircularProgressIndicator())));
     }
 
     if (!auth.isAuthenticated) {
@@ -97,7 +97,7 @@ class WorkspaceHubScreen extends ConsumerWidget {
           ),
         ],
       ),
-      body: SafeArea(
+      body: SunlitEcosystemBackdrop(child: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
           children: [
@@ -270,7 +270,7 @@ class WorkspaceHubScreen extends ConsumerWidget {
             ],
           ],
         ),
-      ),
+      )),
     );
   }
 }

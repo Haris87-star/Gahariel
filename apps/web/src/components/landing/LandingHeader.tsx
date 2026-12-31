@@ -1,6 +1,4 @@
-import { useEffect, useRef } from 'react';
 import { Link } from 'react-router';
-import { useReducedMotion } from 'motion/react';
 import { GaharielMonogram } from '@gahariel/ui';
 import { useAuth } from '../../state/AuthContext.js';
 import { usePreferences, type SunlitTheme } from '../../state/PreferencesContext.js';
@@ -31,40 +29,8 @@ export function LandingHeader() {
   const nav = NAV_COPY[locale];
   const isDusk = sunlitTheme === 'dusk';
   const isHighContrast = contrast === 'high';
-  const reducedMotion = Boolean(useReducedMotion());
-  const torchRef = useRef<HTMLDivElement | null>(null);
-
-  // Small-radius cursor torch: rAF-throttled pointer tracking on fine
-  // pointers only; disabled for touch/coarse pointers and reduced motion.
-  useEffect(() => {
-    if (reducedMotion || typeof window === 'undefined') return;
-    if (!window.matchMedia('(pointer: fine)').matches) return;
-    let raf = 0;
-    let lastX = 0;
-    let lastY = 0;
-    const onPointerMove = (event: PointerEvent) => {
-      lastX = event.clientX;
-      lastY = event.clientY;
-      if (raf) return;
-      raf = window.requestAnimationFrame(() => {
-        raf = 0;
-        const el = torchRef.current;
-        if (!el) return;
-        el.style.setProperty('--torch-x', `${lastX}px`);
-        el.style.setProperty('--torch-y', `${lastY}px`);
-        el.classList.add('on');
-      });
-    };
-    window.addEventListener('pointermove', onPointerMove, { passive: true });
-    return () => {
-      window.removeEventListener('pointermove', onPointerMove);
-      if (raf) window.cancelAnimationFrame(raf);
-    };
-  }, [reducedMotion]);
 
   return (
-    <>
-      <div ref={torchRef} className="cursor-torch" aria-hidden="true" />
     <header className="nav-wrap">
       <nav className="nav-pill liquid-glass" aria-label={locale === 'kn' ? 'ಮುಖ್ಯ ಸಂಚರಣೆ' : 'Primary Navigation'}>
         <Link to="/" className="brand-link" aria-label="Gahariel">
@@ -146,6 +112,5 @@ export function LandingHeader() {
         </div>
       </nav>
     </header>
-    </>
   );
 }

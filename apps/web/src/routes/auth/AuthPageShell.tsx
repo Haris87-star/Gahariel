@@ -86,16 +86,15 @@ export function AuthPageShell({
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,var(--gh-bg)_0%,var(--gh-bg-soft)_55%,var(--gh-bg)_100%)]"
         >
+          <img
+            src="/images/sunlit/blueprint-desk.png"
+            alt=""
+            className="absolute inset-0 h-full w-full object-cover opacity-45 [data-contrast=high]:opacity-25"
+          />
+          <div className="absolute inset-0 bg-[linear-gradient(105deg,color-mix(in_srgb,var(--gh-bg)_90%,transparent)_0%,color-mix(in_srgb,var(--gh-bg)_72%,transparent)_55%,color-mix(in_srgb,var(--gh-bg)_45%,transparent)_100%)]" />
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_60%_45%_at_78%_18%,rgba(194,87,58,0.14)_0%,transparent_60%)]" />
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_50%_40%_at_12%_85%,rgba(47,93,70,0.10)_0%,transparent_60%)]" />
-          <div
-            className="absolute inset-0 opacity-60"
-            style={{
-              backgroundImage:
-                'linear-gradient(to right, var(--gh-hairline) 1px, transparent 1px), linear-gradient(to bottom, var(--gh-hairline) 1px, transparent 1px)',
-              backgroundSize: '56px 56px',
-            }}
-          />
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_70%_50%_at_85%_0%,rgba(232,213,188,0.45)_0%,transparent_60%)]" />
         </div>
 
         {resolvedPurpose === 'login' ? (

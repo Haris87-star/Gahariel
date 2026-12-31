@@ -622,7 +622,7 @@ export default function ContractorProjectDetailPage() {
                 className="pointer-events-none absolute inset-y-0 right-0 w-full sm:w-[58%]"
               >
                 <img
-                  src="/images/site-structure.jpg"
+                  src="/images/sunlit/site-construction.png"
                   alt=""
                   className="h-full w-full object-cover object-center opacity-40 sm:opacity-65 [data-contrast=high]:opacity-15"
                 />
