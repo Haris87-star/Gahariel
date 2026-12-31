@@ -21,7 +21,7 @@ ALLOWED_ORIGIN = "http://localhost:5173"
 RP_ID = "localhost"
 RP_NAME = "Gahariel"
 EXPECTED_ORIGIN = "http://localhost:5173"
-REGISTRATION_MODE = "restricted"
+REGISTRATION_MODE = "open"
 
 [[d1_databases]]
 binding = "DB"

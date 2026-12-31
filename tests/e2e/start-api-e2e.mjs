@@ -32,7 +32,7 @@ const child = spawn(
         '/d',
         '/s',
         '/c',
-        `pnpm exec wrangler dev --port 8787 --ip 127.0.0.1 --persist-to .wrangler/e2e-state --var FOUNDER_BOOTSTRAP_TOKEN_SHA256:${founderHash} --var TESTER_ACCESS_CODE_SHA256:${testerHash}`,
+        `pnpm exec wrangler dev --port 8787 --ip 127.0.0.1 --persist-to .wrangler/e2e-state --var REGISTRATION_MODE:open --var FOUNDER_BOOTSTRAP_TOKEN_SHA256:${founderHash} --var TESTER_ACCESS_CODE_SHA256:${testerHash}`,
       ]
     : [
         'exec',
@@ -44,6 +44,8 @@ const child = spawn(
         '127.0.0.1',
         '--persist-to',
         '.wrangler/e2e-state',
+        '--var',
+        'REGISTRATION_MODE:open',
         '--var',
         `FOUNDER_BOOTSTRAP_TOKEN_SHA256:${founderHash}`,
         '--var',

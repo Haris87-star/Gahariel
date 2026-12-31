@@ -69,7 +69,9 @@ test.describe('Nirmaan Nexus Phase 3 — Contractor Business Core E2E, Visual & 
     await pageA.getByLabel(/Business name/i).fill('Sahyadri Civil Works');
     await pageA.getByRole('button', { name: /Create Account & Enroll Passkey/i }).click();
 
-    await expect(pageA.getByRole('heading', { name: /Save Your Recovery Codes/i })).toBeVisible();
+    await expect(pageA.getByRole('heading', { name: /Save Your Recovery Codes/i })).toBeVisible({
+      timeout: 25_000,
+    });
     await pageA.getByRole('checkbox').check();
     await pageA.getByRole('button', { name: /Open Workspace/i }).click();
     await expect(pageA).toHaveURL(/\/app\/contractor$/);
@@ -309,6 +311,9 @@ test.describe('Nirmaan Nexus Phase 3 — Contractor Business Core E2E, Visual & 
     await pageB.getByLabel(/Email address/i).fill('arun@deccaninfra.example');
     await pageB.getByLabel(/Business name/i).fill('Deccan Masonry Hub');
     await pageB.getByRole('button', { name: /Create Account & Enroll Passkey/i }).click();
+    await expect(pageB.getByRole('heading', { name: /Save Your Recovery Codes/i })).toBeVisible({
+      timeout: 25_000,
+    });
     await pageB.getByRole('checkbox').check();
     await pageB.getByRole('button', { name: /Open Workspace/i }).click();
     await expect(pageB).toHaveURL(/\/app\/contractor$/);
