@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { Calendar, Check, Plus, Volume2, Wallet } from 'lucide-react';
-import { Button, MoneyAmount } from '@gahariel/ui';
+import { Button, Drawer, MoneyAmount } from '@gahariel/ui';
 import { z } from 'zod';
 import { OfflineOutboxPanel } from '../../components/OfflineOutboxPanel.js';
 import { ContextualPageHeader } from '../../components/ReferenceBDossier.js';
@@ -126,13 +126,19 @@ export function SaturdayAccountsPage() {
   const [purchaseMaterialName, setPurchaseMaterialName] = useState('');
   const [purchaseMaterialUnit, setPurchaseMaterialUnit] = useState('bags');
   const [duplicateWarning, setDuplicateWarning] = useState<string | null>(null);
-  const [priceHistoryHint, setPriceHistoryHint] = useState<string | null>(null);
+  const [priceHistoryHint, setPriceHistoryHint] = useState<{
+    prefix: string;
+    rate?: string;
+  } | null>(null);
   const [purchaseTotalRupees, setPurchaseTotalRupees] = useState('');
   const [purchasePaidRupees, setPurchasePaidRupees] = useState('0');
   const [purchaseDesc, setPurchaseDesc] = useState('');
 
   const [paySupplierId, setPaySupplierId] = useState('');
   const [payRupees, setPayRupees] = useState('');
+  const [supplierDrawerOpen, setSupplierDrawerOpen] = useState(false);
+  const [purchaseDrawerOpen, setPurchaseDrawerOpen] = useState(false);
+  const [payDrawerOpen, setPayDrawerOpen] = useState(false);
 
   const showErr = useCallback(
     (err: unknown, fallback: string) => {
@@ -210,6 +216,7 @@ export function SaturdayAccountsPage() {
       setNewSupplierName('');
       setStatusMsg(isKn ? 'ಸಪ್ಲೈಯರ್ ಸೇರಿಸಲಾಗಿದೆ.' : 'Supplier added.');
       await refreshData();
+      setSupplierDrawerOpen(false);
     } catch (err) {
       showErr(err, isKn ? 'ಸಪ್ಲೈಯರ್ ಸೇರಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.' : 'Failed to add supplier.');
     } finally {
@@ -235,17 +242,18 @@ export function SaturdayAccountsPage() {
       const count = res.data.compatible_count ?? res.data.entries?.length ?? 0;
       if (count > 0 && res.data.average_unit_rate_paise) {
         const inr = (res.data.average_unit_rate_paise / 100).toFixed(2);
-        setPriceHistoryHint(
-          isKn
-            ? `ಹಿಂದಿನ ಹೊಂದಾಣಿಕೆಯ ದರ (${count} ದಾಖಲೆಗಳು): ₹${inr}/${purchaseMaterialUnit}`
-            : `Compatible historical avg (${count} records): ₹${inr}/${purchaseMaterialUnit}`,
-        );
+        setPriceHistoryHint({
+          prefix: isKn
+            ? `ಹಿಂದಿನ ಹೊಂದಾಣಿಕೆಯ ದರ (${count} ದಾಖಲೆಗಳು): `
+            : `Compatible historical avg (${count} records): `,
+          rate: `₹${inr}/${purchaseMaterialUnit}`,
+        });
       } else {
-        setPriceHistoryHint(
-          isKn
+        setPriceHistoryHint({
+          prefix: isKn
             ? 'ಹೊಂದಾಣಿಕೆಯ ಹಿಂದಿನ ದರ ಲಭ್ಯವಿಲ್ಲ (ಅಂದಾಜು ದರ ತೋರಿಸಲಾಗುವುದಿಲ್ಲ).'
             : 'No compatible historical prices recorded yet (no synthetic market rates shown).',
-        );
+        });
       }
     } catch {
       setPriceHistoryHint(null);
@@ -360,6 +368,7 @@ export function SaturdayAccountsPage() {
         setDuplicateWarning(null);
         setStatusMsg(isKn ? 'ಖರೀದಿ ಬಿಲ್ ದಾಖಲಾಗಿದೆ.' : 'Material purchase bill recorded.');
         await refreshData();
+        setPurchaseDrawerOpen(false);
       } catch (innerErr) {
         if (isOfflineNetworkError(innerErr) && user?.id && activeMembership?.tenantId) {
           await enqueueOfflineMutation({
@@ -390,6 +399,7 @@ export function SaturdayAccountsPage() {
               ? 'ಆಫ್‌ಲೈನ್‌ನಲ್ಲಿ ಉಳಿಸಲಾಗಿದೆ — ನೆಟ್‌ವರ್ಕ್ ಬಂದಾಗ ಸಿಂಕ್ ಆಗುತ್ತದೆ.'
               : 'Saved offline — queued for server sync when online.',
           );
+          setPurchaseDrawerOpen(false);
         } else {
           throw innerErr;
         }
@@ -426,6 +436,7 @@ export function SaturdayAccountsPage() {
       setPayRupees('');
       setStatusMsg(isKn ? 'ಸಪ್ಲೈಯರ್ ಪಾವತಿ ದಾಖಲಾಗಿದೆ.' : 'Supplier payment recorded.');
       await refreshData();
+      setPayDrawerOpen(false);
     } catch (err) {
       if (isOfflineNetworkError(err) && user?.id && activeMembership?.tenantId) {
         await enqueueOfflineMutation({
@@ -452,6 +463,7 @@ export function SaturdayAccountsPage() {
             ? 'ಆಫ್‌ಲೈನ್‌ನಲ್ಲಿ ಉಳಿಸಲಾಗಿದೆ — ನೆಟ್‌ವರ್ಕ್ ಬಂದಾಗ ಸಿಂಕ್ ಆಗುತ್ತದೆ.'
             : 'Saved offline — queued for server sync when online.',
         );
+        setPayDrawerOpen(false);
         return;
       }
       showErr(err, isKn ? 'ಪಾವತಿ ದಾಖಲಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.' : 'Could not record supplier payment.');
@@ -486,7 +498,7 @@ export function SaturdayAccountsPage() {
     <div className="relative min-h-screen bg-[var(--gh-bg)] text-[var(--gh-ink)]">
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-0 bg-[radial-gradient(ellipse_75%_45%_at_80%_0%,rgba(198,164,119,0.14)_0%,transparent_60%),radial-gradient(ellipse_65%_55%_at_10%_95%,rgba(44,46,52,0.72)_0%,transparent_65%),linear-gradient(180deg,var(--gh-bg)_0%,var(--gh-bg-soft)_50%,var(--gh-bg)_100%)]"
+        className="pointer-events-none fixed inset-0 z-0 bg-[radial-gradient(ellipse_75%_45%_at_80%_0%,rgba(198,164,119,0.12)_0%,transparent_60%),linear-gradient(180deg,var(--gh-bg)_0%,var(--gh-bg-soft)_50%,var(--gh-bg)_100%)]"
       />
       <div className="relative z-10 mx-auto max-w-4xl space-y-6 px-4 py-6 pb-28">
         <ContextualPageHeader
@@ -512,7 +524,7 @@ export function SaturdayAccountsPage() {
         <section className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <a
             href="#record-accounts"
-            className="flex min-h-[56px] items-center justify-center gap-2 rounded-lg border border-[var(--gh-accent)] bg-[var(--gh-accent)] px-4 py-3 text-center text-sm font-bold text-[var(--gh-ink)]"
+            className="flex min-h-[56px] items-center justify-center gap-2 rounded-lg border border-[#C2573A] bg-[#C2573A] px-4 py-3 text-center text-sm font-bold text-[#FAF7F2] transition-colors hover:bg-[#A6462C]"
           >
             <Plus className="h-5 w-5" />
             {isKn ? 'ಈ ವಾರದ ಲೆಕ್ಕ ದಾಖಲಿಸಿ' : "Record this week's accounts"}
@@ -535,7 +547,7 @@ export function SaturdayAccountsPage() {
         {errorMsg && (
           <div
             role="alert"
-            className="rounded-lg border border-red-400 bg-[var(--gh-surface)] p-3 text-sm text-red-200"
+            className="rounded-lg border border-[var(--gh-danger)] bg-[var(--gh-surface)] p-3 text-sm font-medium text-[var(--gh-danger)]"
           >
             {errorMsg}
           </div>
@@ -550,7 +562,7 @@ export function SaturdayAccountsPage() {
         )}
 
         {/* Period Filter + Consolidated Statement */}
-        <section className="space-y-4 rounded-xl border border-[#34363B] bg-[var(--gh-surface)] p-5">
+        <section className="space-y-4 rounded-xl border border-[var(--gh-line,var(--gh-hairline))] bg-[var(--gh-surface)] p-5">
           <div className="flex flex-wrap items-end gap-3">
             <div>
               <label htmlFor="sat-start" className="block text-xs text-[var(--gh-ink-muted)]">
@@ -561,7 +573,7 @@ export function SaturdayAccountsPage() {
                 type="date"
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
-                className="mt-1 min-h-[48px] rounded-md border border-[#44474E] bg-[var(--gh-bg)] px-3 text-sm text-[var(--gh-ink)]"
+                className="mt-1 min-h-[48px] rounded-md border border-[var(--gh-line,var(--gh-hairline))] bg-[var(--gh-bg)] px-3 text-sm text-[var(--gh-ink)]"
               />
             </div>
             <div>
@@ -573,14 +585,14 @@ export function SaturdayAccountsPage() {
                 type="date"
                 value={endDate}
                 onChange={(e) => setEndDate(e.target.value)}
-                className="mt-1 min-h-[48px] rounded-md border border-[#44474E] bg-[var(--gh-bg)] px-3 text-sm text-[var(--gh-ink)]"
+                className="mt-1 min-h-[48px] rounded-md border border-[var(--gh-line,var(--gh-hairline))] bg-[var(--gh-bg)] px-3 text-sm text-[var(--gh-ink)]"
               />
             </div>
           </div>
 
           {summary && (
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              <div className="rounded-lg border border-[#34363B] bg-[var(--gh-bg)] p-3">
+              <div className="rounded-lg border border-[var(--gh-line,var(--gh-hairline))] bg-[var(--gh-bg)] p-3">
                 <p className="text-xs text-[var(--gh-ink-muted)]">
                   {isKn ? 'ಗ್ರಾಹಕರಿಂದ ಬಂದ ಹಣ' : 'Customer Receipts'}
                 </p>
@@ -588,7 +600,7 @@ export function SaturdayAccountsPage() {
                   <MoneyAmount paise={summary.statement.customerInflowPaise} />
                 </p>
               </div>
-              <div className="rounded-lg border border-[#34363B] bg-[var(--gh-bg)] p-3">
+              <div className="rounded-lg border border-[var(--gh-line,var(--gh-hairline))] bg-[var(--gh-bg)] p-3">
                 <p className="text-xs text-[var(--gh-ink-muted)]">
                   {isKn ? 'ಒಟ್ಟು ವೆಚ್ಚ (Incurred)' : 'Incurred Cost'}
                 </p>
@@ -596,7 +608,7 @@ export function SaturdayAccountsPage() {
                   <MoneyAmount paise={summary.statement.totalIncurredConstructionCostPaise} />
                 </p>
               </div>
-              <div className="rounded-lg border border-[#34363B] bg-[var(--gh-bg)] p-3">
+              <div className="rounded-lg border border-[var(--gh-line,var(--gh-hairline))] bg-[var(--gh-bg)] p-3">
                 <p className="text-xs text-[var(--gh-ink-muted)]">{isKn ? 'ನಗದು ಪಾವತಿ' : 'Cash Paid Out'}</p>
                 <p className="mt-1 text-lg font-bold text-[var(--gh-ink)]">
                   <MoneyAmount paise={summary.statement.totalConstructionCashOutflowPaise} />
@@ -617,224 +629,289 @@ export function SaturdayAccountsPage() {
         {/* Supplier Credit & Payables Ledger */}
         <section
           id="record-accounts"
-          className="space-y-4 rounded-xl border border-[#34363B] bg-[var(--gh-surface)] p-5"
+          className="space-y-5 rounded-xl border border-[var(--gh-line,var(--gh-hairline))] bg-[var(--gh-surface)] p-5"
         >
-          <div className="flex items-center gap-2">
-            <Wallet className="h-5 w-5 text-[var(--gh-accent)]" />
-            <h2 className="text-lg font-bold text-[var(--gh-ink)]">
-              {isKn ? 'ಸಪ್ಲೈಯರ್ ಕ್ರೆಡಿಟ್ ಮತ್ತು ಬಾಕಿ ಲೆಕ್ಕ' : 'Supplier Credit & Payables'}
-            </h2>
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--gh-line,var(--gh-hairline))] pb-4">
+            <div className="flex items-center gap-2">
+              <Wallet className="h-5 w-5 text-[var(--gh-accent)]" />
+              <h2 className="text-lg font-bold text-[var(--gh-ink)]">
+                {isKn ? 'ಸಪ್ಲೈಯರ್ ಕ್ರೆಡಿಟ್ ಮತ್ತು ಬಾಕಿ ಲೆಕ್ಕ' : 'Supplier Credit & Payables'}
+              </h2>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                variant="secondary"
+                size="md"
+                onClick={() => setSupplierDrawerOpen(true)}
+              >
+                {isKn ? '+ ಸಪ್ಲೈಯರ್ ಸೇರಿಸಿ' : '+ Add Supplier'}
+              </Button>
+              <Button
+                type="button"
+                variant="primary"
+                size="md"
+                onClick={() => setPurchaseDrawerOpen(true)}
+              >
+                {isKn ? '+ ಖರೀದಿ ದಾಖಲಿಸಿ' : '+ Record Purchase'}
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                size="md"
+                onClick={() => setPayDrawerOpen(true)}
+              >
+                {isKn ? '+ ಸಪ್ಲೈಯರ್ ಪಾವತಿ' : '+ Pay Supplier'}
+              </Button>
+            </div>
           </div>
 
-          {/* Add Supplier */}
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <input
-              type="text"
-              value={newSupplierName}
-              onChange={(e) => setNewSupplierName(e.target.value)}
-              placeholder={isKn ? 'ಹೊಸ ಸಪ್ಲೈಯರ್ ಹೆಸರು' : 'New supplier name'}
-              className="min-h-[48px] flex-1 rounded-md border border-[#44474E] bg-[var(--gh-bg)] px-3 text-sm text-[var(--gh-ink)]"
-            />
-            <Button
-              size="accessible"
-              disabled={busy || !newSupplierName.trim()}
-              onClick={() => void handleCreateSupplier()}
-            >
-              {isKn ? 'ಸಪ್ಲೈಯರ್ ಸೇರಿಸಿ' : 'Add Supplier'}
-            </Button>
-          </div>
+          {/* Drawer 1: Add Supplier */}
+          <Drawer
+            open={supplierDrawerOpen}
+            onClose={() => setSupplierDrawerOpen(false)}
+            title={isKn ? 'ಹೊಸ ಸಪ್ಲೈಯರ್ ಸೇರಿಸಿ' : 'Add Supplier'}
+            closeLabel={isKn ? 'ಮುಚ್ಚಿ' : 'Close'}
+            size="lg"
+          >
+            <div className="space-y-4">
+              <input
+                type="text"
+                value={newSupplierName}
+                onChange={(e) => setNewSupplierName(e.target.value)}
+                placeholder={isKn ? 'ಹೊಸ ಸಪ್ಲೈಯರ್ ಹೆಸರು' : 'New supplier name'}
+                className="min-h-[48px] w-full rounded-md border border-[var(--gh-line,var(--gh-hairline))] bg-[var(--gh-bg)] px-3 text-sm text-[var(--gh-ink)]"
+              />
+              <Button
+                size="accessible"
+                disabled={busy || !newSupplierName.trim()}
+                onClick={() => void handleCreateSupplier()}
+                fullWidth
+              >
+                {isKn ? 'ಸಪ್ಲೈಯರ್ ಸೇರಿಸಿ' : 'Add Supplier'}
+              </Button>
+            </div>
+          </Drawer>
 
-          {/* Purchase Materials (MaterialPulse Bill Intelligence) */}
-          <div className="grid grid-cols-1 gap-2 rounded-lg border border-[#34363B] bg-[var(--gh-bg)] p-4 sm:grid-cols-2">
-            <h3 className="sm:col-span-2 text-sm font-bold text-[var(--gh-ink)]">
-              {isKn
+          {/* Drawer 2: Record Material Purchase (MaterialPulse Bill Intelligence) */}
+          <Drawer
+            open={purchaseDrawerOpen}
+            onClose={() => setPurchaseDrawerOpen(false)}
+            title={
+              isKn
                 ? 'ಸಾಮಗ್ರಿ ಬಿಲ್ ಬುದ್ಧಿವಂತಿಕೆ (ಧ್ವನಿ / ಕೈಯಾರೆ / ನಗದು / ಸಾಲ)'
-                : 'MaterialPulse Bill Intelligence (Voice / Manual / Cash or Credit)'}
-            </h3>
-            <select
-              aria-label={isKn ? 'ದಾಖಲು ವಿಧಾನ' : 'Recording Pathway'}
-              value={purchasePathway}
-              onChange={(e) => {
-                setPurchasePathway(e.target.value as typeof purchasePathway);
-                setErrorMsg(null);
-              }}
-              className="min-h-[48px] rounded-md border border-[#44474E] bg-[var(--gh-surface)] px-3 text-sm text-[var(--gh-ink)]"
-            >
-              <option value="manual">{isKn ? 'ಕೈಯಾರೆ ನಮೂದು' : 'Manual Entry'}</option>
-              <option value="contractor_voice">
-                {isKn ? 'ಗುತ್ತಿಗೆದಾರರ ಧ್ವನಿ ನಮೂದು' : 'Contractor Voice Entry'}
-              </option>
-              <option value="shopkeeper_assisted_voice">
-                {isKn
-                  ? 'ಅಂಗಡಿಯವರ ಸಹಾಯದ ಧ್ವನಿ (ಖಾತೆ ಅಗತ್ಯವಿಲ್ಲ)'
-                  : 'Shopkeeper-Assisted Voice (No Account Needed)'}
-              </option>
-              <option value="future_bill_scan">
-                {isKn ? 'ಬಿಲ್ ಫೋಟೋ OCR (ತಾತ್ಕಾಲಿಕವಾಗಿ ನಿಷ್ಕ್ರಿಯ)' : 'Bill Photo OCR (Deferred)'}
-              </option>
-            </select>
-            <input
-              type="text"
-              value={purchaseBillNo}
-              onChange={(e) => setPurchaseBillNo(e.target.value)}
-              placeholder={isKn ? 'ಬಿಲ್ ಸಂಖ್ಯೆ (ಐಚ್ಛಿಕ)' : 'Bill Number (optional)'}
-              className="min-h-[48px] rounded-md border border-[#44474E] bg-[var(--gh-surface)] px-3 text-sm text-[var(--gh-ink)]"
-            />
-            {purchasePathway === 'shopkeeper_assisted_voice' && (
-              <label className="sm:col-span-2 flex items-center gap-2 rounded-md border border-[var(--gh-accent)]/50 bg-[var(--gh-surface)] p-2.5 text-xs text-[var(--gh-ink)]">
+                : 'MaterialPulse Bill Intelligence (Voice / Manual / Cash or Credit)'
+            }
+            closeLabel={isKn ? 'ಮುಚ್ಚಿ' : 'Close'}
+            size="lg"
+          >
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <select
+                aria-label={isKn ? 'ದಾಖಲು ವಿಧಾನ' : 'Recording Pathway'}
+                value={purchasePathway}
+                onChange={(e) => {
+                  setPurchasePathway(e.target.value as typeof purchasePathway);
+                  setErrorMsg(null);
+                }}
+                className="min-h-[48px] rounded-md border border-[var(--gh-line,var(--gh-hairline))] bg-[var(--gh-surface)] px-3 text-sm text-[var(--gh-ink)]"
+              >
+                <option value="manual">{isKn ? 'ಕೈಯಾರೆ ನಮೂದು' : 'Manual Entry'}</option>
+                <option value="contractor_voice">
+                  {isKn ? 'ಗುತ್ತಿಗೆದಾರರ ಧ್ವನಿ ನಮೂದು' : 'Contractor Voice Entry'}
+                </option>
+                <option value="shopkeeper_assisted_voice">
+                  {isKn
+                    ? 'ಅಂಗಡಿಯವರ ಸಹಾಯದ ಧ್ವನಿ (ಖಾತೆ ಅಗತ್ಯವಿಲ್ಲ)'
+                    : 'Shopkeeper-Assisted Voice (No Account Needed)'}
+                </option>
+                <option value="future_bill_scan">
+                  {isKn ? 'ಬಿಲ್ ಫೋಟೋ OCR (ತಾತ್ಕಾಲಿಕವಾಗಿ ನಿಷ್ಕ್ರಿಯ)' : 'Bill Photo OCR (Deferred)'}
+                </option>
+              </select>
+              <input
+                type="text"
+                value={purchaseBillNo}
+                onChange={(e) => setPurchaseBillNo(e.target.value)}
+                placeholder={isKn ? 'ಬಿಲ್ ಸಂಖ್ಯೆ (ಐಚ್ಛಿಕ)' : 'Bill Number (optional)'}
+                className="min-h-[48px] rounded-md border border-[var(--gh-line,var(--gh-hairline))] bg-[var(--gh-surface)] px-3 text-sm text-[var(--gh-ink)]"
+              />
+              {purchasePathway === 'shopkeeper_assisted_voice' && (
+                <label className="flex items-center gap-2 rounded-md border border-[var(--gh-accent)]/50 bg-[var(--gh-surface)] p-2.5 text-xs text-[var(--gh-ink)] sm:col-span-2">
+                  <input
+                    type="checkbox"
+                    checked={shopkeeperConsent}
+                    onChange={(e) => setShopkeeperConsent(e.target.checked)}
+                    className="h-5 w-5"
+                  />
+                  <span>
+                    {isKn
+                      ? 'ಅಂಗಡಿಯವರಿಗೆ ಗಹಾರಿಯೆಲ್ ಖಾತೆ ಅಗತ್ಯವಿಲ್ಲ; ಮೌಖಿಕ ಸಮ್ಮತಿ ಪಡೆಯಲಾಗಿದೆ.'
+                      : 'Shopkeeper verbal consent recorded (no Gahariel account or app required).'}
+                  </span>
+                </label>
+              )}
+              <select
+                aria-label={isKn ? 'ಪ್ರಾಜೆಕ್ಟ್' : 'Project'}
+                value={purchaseProjectId}
+                onChange={(e) => setPurchaseProjectId(e.target.value)}
+                className="min-h-[48px] rounded-md border border-[var(--gh-line,var(--gh-hairline))] bg-[var(--gh-surface)] px-3 text-sm text-[var(--gh-ink)]"
+              >
+                {projects.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.code} · {p.name}
+                  </option>
+                ))}
+              </select>
+              <select
+                aria-label={isKn ? 'ಸಪ್ಲೈಯರ್' : 'Supplier'}
+                value={purchaseSupplierId}
+                onChange={(e) => setPurchaseSupplierId(e.target.value)}
+                className="min-h-[48px] rounded-md border border-[var(--gh-line,var(--gh-hairline))] bg-[var(--gh-surface)] px-3 text-sm text-[var(--gh-ink)]"
+              >
+                {suppliers.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.displayName}
+                  </option>
+                ))}
+              </select>
+              <input
+                type="text"
+                value={purchaseTotalRupees}
+                onChange={(e) => setPurchaseTotalRupees(e.target.value)}
+                placeholder={isKn ? 'ಒಟ್ಟು ಮೊತ್ತ (₹)' : 'Total amount (₹)'}
+                className="min-h-[48px] rounded-md border border-[var(--gh-line,var(--gh-hairline))] bg-[var(--gh-surface)] px-3 text-sm text-[var(--gh-ink)]"
+              />
+              <input
+                type="text"
+                value={purchasePaidRupees}
+                onChange={(e) => setPurchasePaidRupees(e.target.value)}
+                placeholder={isKn ? 'ಈಗ ಪಾವತಿಸಿದ ಮೊತ್ತ (₹)' : 'Paid now (₹, 0 for credit)'}
+                className="min-h-[48px] rounded-md border border-[var(--gh-line,var(--gh-hairline))] bg-[var(--gh-surface)] px-3 text-sm text-[var(--gh-ink)]"
+              />
+              <input
+                type="text"
+                value={purchaseDesc}
+                onChange={(e) => setPurchaseDesc(e.target.value)}
+                placeholder={
+                  isKn ? 'ವಿವರ (ಉದಾ: 70 ಚೀಲ ಸಿಮೆಂಟ್)' : 'Description (e.g., 70 bags cement)'
+                }
+                className="min-h-[48px] rounded-md border border-[var(--gh-line,var(--gh-hairline))] bg-[var(--gh-surface)] px-3 text-sm text-[var(--gh-ink)] sm:col-span-2"
+              />
+              <label className="flex items-center gap-2 text-xs text-[var(--gh-ink)] sm:col-span-2">
                 <input
                   type="checkbox"
-                  checked={shopkeeperConsent}
-                  onChange={(e) => setShopkeeperConsent(e.target.checked)}
-                  className="h-5 w-5"
+                  checked={purchaseTotalOnly}
+                  onChange={(e) => setPurchaseTotalOnly(e.target.checked)}
+                  className="h-4 w-4"
                 />
                 <span>
                   {isKn
-                    ? 'ಅಂಗಡಿಯವರಿಗೆ ಗಹಾರಿಯೆಲ್ ಖಾತೆ ಅಗತ್ಯವಿಲ್ಲ; ಮೌಖಿಕ ಸಮ್ಮತಿ ಪಡೆಯಲಾಗಿದೆ.'
-                    : 'Shopkeeper verbal consent recorded (no Gahariel account or app required).'}
+                    ? 'ಒಟ್ಟು ಮೊತ್ತ ಮಾತ್ರ (ವಿವರವಾದ ಸಾಲು-ಐಟಂಗಳು ಲಭ್ಯವಿಲ್ಲದಿದ್ದಾಗ)'
+                    : 'Total-only purchase record (when line-item breakdown is unavailable)'}
                 </span>
               </label>
-            )}
-            <select
-              aria-label={isKn ? 'ಪ್ರಾಜೆಕ್ಟ್' : 'Project'}
-              value={purchaseProjectId}
-              onChange={(e) => setPurchaseProjectId(e.target.value)}
-              className="min-h-[48px] rounded-md border border-[#44474E] bg-[var(--gh-surface)] px-3 text-sm text-[var(--gh-ink)]"
-            >
-              {projects.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.code} · {p.name}
-                </option>
-              ))}
-            </select>
-            <select
-              aria-label={isKn ? 'ಸಪ್ಲೈಯರ್' : 'Supplier'}
-              value={purchaseSupplierId}
-              onChange={(e) => setPurchaseSupplierId(e.target.value)}
-              className="min-h-[48px] rounded-md border border-[#44474E] bg-[var(--gh-surface)] px-3 text-sm text-[var(--gh-ink)]"
-            >
-              {suppliers.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.displayName}
-                </option>
-              ))}
-            </select>
-            <input
-              type="text"
-              value={purchaseTotalRupees}
-              onChange={(e) => setPurchaseTotalRupees(e.target.value)}
-              placeholder={isKn ? 'ಒಟ್ಟು ಮೊತ್ತ (₹)' : 'Total amount (₹)'}
-              className="min-h-[48px] rounded-md border border-[#44474E] bg-[var(--gh-surface)] px-3 text-sm text-[var(--gh-ink)]"
-            />
-            <input
-              type="text"
-              value={purchasePaidRupees}
-              onChange={(e) => setPurchasePaidRupees(e.target.value)}
-              placeholder={isKn ? 'ಈಗ ಪಾವತಿಸಿದ ಮೊತ್ತ (₹)' : 'Paid now (₹, 0 for credit)'}
-              className="min-h-[48px] rounded-md border border-[#44474E] bg-[var(--gh-surface)] px-3 text-sm text-[var(--gh-ink)]"
-            />
-            <input
-              type="text"
-              value={purchaseDesc}
-              onChange={(e) => setPurchaseDesc(e.target.value)}
-              placeholder={isKn ? 'ವಿವರ (ಉದಾ: 70 ಚೀಲ ಸಿಮೆಂಟ್)' : 'Description (e.g., 70 bags cement)'}
-              className="sm:col-span-2 min-h-[48px] rounded-md border border-[#44474E] bg-[var(--gh-surface)] px-3 text-sm text-[var(--gh-ink)]"
-            />
-            <label className="sm:col-span-2 flex items-center gap-2 text-xs text-[var(--gh-ink)]">
-              <input
-                type="checkbox"
-                checked={purchaseTotalOnly}
-                onChange={(e) => setPurchaseTotalOnly(e.target.checked)}
-                className="h-4 w-4"
-              />
-              <span>
-                {isKn
-                  ? 'ಒಟ್ಟು ಮೊತ್ತ ಮಾತ್ರ (ವಿವರವಾದ ಸಾಲು-ಐಟಂಗಳು ಲಭ್ಯವಿಲ್ಲದಿದ್ದಾಗ)'
-                  : 'Total-only purchase record (when line-item breakdown is unavailable)'}
-              </span>
-            </label>
-            <div className="sm:col-span-2 flex flex-wrap gap-2">
-              <input
-                type="text"
-                value={purchaseMaterialName}
-                onChange={(e) => setPurchaseMaterialName(e.target.value)}
-                placeholder={isKn ? 'ದರ ಹೋಲಿಕೆಗೆ ಸಾಮಗ್ರಿ (ಉದಾ: OPC Cement)' : 'Material for price check'}
-                className="min-h-[44px] flex-1 rounded-md border border-[#44474E] bg-[var(--gh-surface)] px-3 text-xs text-[var(--gh-ink)]"
-              />
-              <input
-                type="text"
-                value={purchaseMaterialUnit}
-                onChange={(e) => setPurchaseMaterialUnit(e.target.value)}
-                placeholder="Unit (bags/kg)"
-                className="min-h-[44px] w-28 rounded-md border border-[#44474E] bg-[var(--gh-surface)] px-3 text-xs text-[var(--gh-ink)]"
-              />
-              <Button size="md" variant="secondary" onClick={() => void handleCheckPriceHistory()}>
-                {isKn ? 'ಹಿಂದಿನ ದರ ನೋಡಿ' : 'Check Past Price'}
-              </Button>
-            </div>
-            {priceHistoryHint && (
-              <p className="sm:col-span-2 text-xs text-[var(--gh-accent)]">{priceHistoryHint}</p>
-            )}
-            {duplicateWarning && (
-              <div className="sm:col-span-2 rounded-md border border-amber-500/70 bg-amber-950/30 p-3 text-xs text-amber-200">
-                <p>{duplicateWarning}</p>
-                <Button
-                  size="md"
-                  className="mt-2"
-                  disabled={busy}
-                  onClick={() => void handleRecordPurchase(true)}
-                >
-                  {isKn ? 'ಹೌದು, ಪ್ರತ್ಯೇಕ ಬಿಲ್ ಉಳಿಸಿ' : 'Acknowledge Possible Duplicate & Save'}
+              <div className="flex flex-wrap gap-2 sm:col-span-2">
+                <input
+                  type="text"
+                  value={purchaseMaterialName}
+                  onChange={(e) => setPurchaseMaterialName(e.target.value)}
+                  placeholder={isKn ? 'ದರ ಹೋಲಿಕೆಗೆ ಸಾಮಗ್ರಿ (ಉದಾ: OPC Cement)' : 'Material for price check'}
+                  className="min-h-[44px] flex-1 rounded-md border border-[var(--gh-line,var(--gh-hairline))] bg-[var(--gh-surface)] px-3 text-xs text-[var(--gh-ink)]"
+                />
+                <input
+                  type="text"
+                  value={purchaseMaterialUnit}
+                  onChange={(e) => setPurchaseMaterialUnit(e.target.value)}
+                  placeholder="Unit (bags/kg)"
+                  className="min-h-[44px] w-28 rounded-md border border-[var(--gh-line,var(--gh-hairline))] bg-[var(--gh-surface)] px-3 text-xs text-[var(--gh-ink)]"
+                />
+                <Button size="md" variant="secondary" onClick={() => void handleCheckPriceHistory()}>
+                  {isKn ? 'ಹಿಂದಿನ ದರ ನೋಡಿ' : 'Check Past Price'}
                 </Button>
               </div>
-            )}
-            <Button
-              size="accessible"
-              disabled={busy}
-              onClick={() => void handleRecordPurchase(false)}
-              className="sm:col-span-2"
-            >
-              <Check className="mr-2 h-4 w-4" />
-              {isKn ? 'ಖರೀದಿ ಉಳಿಸಿ' : 'Save Material Purchase'}
-            </Button>
-          </div>
+              {priceHistoryHint && (
+                <p className="text-xs text-[var(--gh-accent)] sm:col-span-2">
+                  {priceHistoryHint.prefix}
+                  {priceHistoryHint.rate ? (
+                    <span className="font-mono tabular-nums">{priceHistoryHint.rate}</span>
+                  ) : null}
+                </p>
+              )}
+              {duplicateWarning && (
+                <div className="rounded-md border border-[var(--gh-warning,#C68B3C)] bg-[var(--gh-surface)] p-3 text-xs text-[var(--gh-ink)] sm:col-span-2">
+                  <p>{duplicateWarning}</p>
+                  <Button
+                    size="md"
+                    className="mt-2"
+                    disabled={busy}
+                    onClick={() => void handleRecordPurchase(true)}
+                  >
+                    {isKn ? 'ಹೌದು, ಪ್ರತ್ಯೇಕ ಬಿಲ್ ಉಳಿಸಿ' : 'Acknowledge Possible Duplicate & Save'}
+                  </Button>
+                </div>
+              )}
+              <Button
+                size="accessible"
+                disabled={busy}
+                onClick={() => void handleRecordPurchase(false)}
+                className="sm:col-span-2"
+              >
+                <Check className="mr-2 h-4 w-4" />
+                {isKn ? 'ಖರೀದಿ ಉಳಿಸಿ' : 'Save Material Purchase'}
+              </Button>
+            </div>
+          </Drawer>
 
-          {/* Pay Supplier */}
-          <div className="grid grid-cols-1 gap-2 rounded-lg border border-[#34363B] bg-[var(--gh-bg)] p-4 sm:grid-cols-3">
-            <select
-              aria-label={isKn ? 'ಪಾವತಿಸುವ ಸಪ್ಲೈಯರ್' : 'Supplier to Pay'}
-              value={paySupplierId}
-              onChange={(e) => setPaySupplierId(e.target.value)}
-              className="min-h-[48px] rounded-md border border-[#44474E] bg-[var(--gh-surface)] px-3 text-sm text-[var(--gh-ink)]"
-            >
-              {suppliers.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.displayName}
-                </option>
-              ))}
-            </select>
-            <input
-              type="text"
-              value={payRupees}
-              onChange={(e) => setPayRupees(e.target.value)}
-              placeholder={isKn ? 'ಪಾವತಿ ಮೊತ್ತ (₹)' : 'Payment amount (₹)'}
-              className="min-h-[48px] rounded-md border border-[#44474E] bg-[var(--gh-surface)] px-3 text-sm text-[var(--gh-ink)]"
-            />
-            <Button
-              size="accessible"
-              disabled={busy || !payRupees}
-              onClick={() => void handlePaySupplier()}
-            >
-              {isKn ? 'ಸಪ್ಲೈಯರ್‌ಗೆ ಪಾವತಿಸಿ' : 'Pay Supplier'}
-            </Button>
-          </div>
+          {/* Drawer 3: Pay Supplier */}
+          <Drawer
+            open={payDrawerOpen}
+            onClose={() => setPayDrawerOpen(false)}
+            title={isKn ? 'ಸಪ್ಲೈಯರ್‌ಗೆ ಪಾವತಿಸಿ' : 'Pay Supplier'}
+            closeLabel={isKn ? 'ಮುಚ್ಚಿ' : 'Close'}
+            size="lg"
+          >
+            <div className="space-y-4">
+              <select
+                aria-label={isKn ? 'ಪಾವತಿಸುವ ಸಪ್ಲೈಯರ್' : 'Supplier to Pay'}
+                value={paySupplierId}
+                onChange={(e) => setPaySupplierId(e.target.value)}
+                className="min-h-[48px] w-full rounded-md border border-[var(--gh-line,var(--gh-hairline))] bg-[var(--gh-surface)] px-3 text-sm text-[var(--gh-ink)]"
+              >
+                {suppliers.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.displayName}
+                  </option>
+                ))}
+              </select>
+              <input
+                type="text"
+                value={payRupees}
+                onChange={(e) => setPayRupees(e.target.value)}
+                placeholder={isKn ? 'ಪಾವತಿ ಮೊತ್ತ (₹)' : 'Payment amount (₹)'}
+                className="min-h-[48px] w-full rounded-md border border-[var(--gh-line,var(--gh-hairline))] bg-[var(--gh-surface)] px-3 text-sm text-[var(--gh-ink)]"
+              />
+              <Button
+                size="accessible"
+                disabled={busy || !payRupees}
+                onClick={() => void handlePaySupplier()}
+                fullWidth
+              >
+                {isKn ? 'ಸಪ್ಲೈಯರ್‌ಗೆ ಪಾವತಿಸಿ' : 'Pay Supplier'}
+              </Button>
+            </div>
+          </Drawer>
 
-          {/* Per-Supplier Balances */}
+          {/* Suppliers Ledger Header & Balances */}
           <div className="space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-sm font-semibold tracking-wider text-[var(--gh-ink-muted)] uppercase">
+                {isKn ? 'ಸಪ್ಲೈಯರ್ ಬಾಕಿ ಪಟ್ಟಿ' : 'Supplier Balances'}
+              </h3>
+            </div>
             {suppliers.map((s) => (
               <div
                 key={s.id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#34363B] bg-[var(--gh-bg)] p-3"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--gh-line,var(--gh-hairline))] bg-[var(--gh-bg)] p-3"
               >
                 <div>
                   <p className="font-bold text-[var(--gh-ink)]">{s.displayName}</p>
@@ -855,7 +932,7 @@ export function SaturdayAccountsPage() {
           </div>
 
           {/* Consolidated / Site-wise / Supplier-wise Purchase Archive & Balances */}
-          <div className="mt-6 space-y-3 border-t border-[#34363B] pt-4">
+          <div className="mt-6 space-y-3 border-t border-[var(--gh-line,var(--gh-hairline))] pt-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-base font-bold text-[var(--gh-ink)]">
                 {isKn ? 'ಖರೀದಿ ದಾಖಲೆಗಳು ಮತ್ತು ಬಾಕಿ ವಿವರ' : 'Purchase Archive & Running Balances'}
@@ -870,7 +947,7 @@ export function SaturdayAccountsPage() {
                 aria-label={isKn ? 'ಅವಧಿ' : 'Report Period'}
                 value={reportPeriod}
                 onChange={(e) => setReportPeriod(e.target.value as typeof reportPeriod)}
-                className="min-h-[48px] rounded-lg border border-[#34363B] bg-[var(--gh-bg)] px-3 text-sm text-[var(--gh-ink)]"
+                className="min-h-[48px] rounded-lg border border-[var(--gh-line,var(--gh-hairline))] bg-[var(--gh-bg)] px-3 text-sm text-[var(--gh-ink)]"
               >
                 <option value="daily">{isKn ? 'ದೈನಂದಿನ' : 'Daily'}</option>
                 <option value="weekly">{isKn ? 'ಸಾಪ್ತಾಹಿಕ' : 'Weekly'}</option>
@@ -883,7 +960,7 @@ export function SaturdayAccountsPage() {
                 aria-label={isKn ? 'ಸೈಟ್ ಫಿಲ್ಟರ್' : 'Filter by Site'}
                 value={filterSiteId}
                 onChange={(e) => setFilterSiteId(e.target.value)}
-                className="min-h-[48px] rounded-lg border border-[#34363B] bg-[var(--gh-bg)] px-3 text-sm text-[var(--gh-ink)]"
+                className="min-h-[48px] rounded-lg border border-[var(--gh-line,var(--gh-hairline))] bg-[var(--gh-bg)] px-3 text-sm text-[var(--gh-ink)]"
               >
                 <option value="">{isKn ? 'ಎಲ್ಲಾ ಸೈಟ್‌ಗಳು' : 'All Sites (Consolidated)'}</option>
                 {projects.map((p) => (
@@ -896,7 +973,7 @@ export function SaturdayAccountsPage() {
                 aria-label={isKn ? 'ಸಪ್ಲೈಯರ್ ಫಿಲ್ಟರ್' : 'Filter by Supplier'}
                 value={filterSupplierId}
                 onChange={(e) => setFilterSupplierId(e.target.value)}
-                className="min-h-[48px] rounded-lg border border-[#34363B] bg-[var(--gh-bg)] px-3 text-sm text-[var(--gh-ink)]"
+                className="min-h-[48px] rounded-lg border border-[var(--gh-line,var(--gh-hairline))] bg-[var(--gh-bg)] px-3 text-sm text-[var(--gh-ink)]"
               >
                 <option value="">{isKn ? 'ಎಲ್ಲಾ ಸಪ್ಲೈಯರ್‌ಗಳು' : 'All Suppliers'}</option>
                 {suppliers.map((s) => (
@@ -910,25 +987,25 @@ export function SaturdayAccountsPage() {
             {report && (
               <>
                 <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
-                  <div className="rounded-lg border border-[#34363B] bg-[var(--gh-bg)] p-2.5">
+                  <div className="rounded-lg border border-[var(--gh-line,var(--gh-hairline))] bg-[var(--gh-bg)] p-2.5">
                     <p className="text-[var(--gh-ink-muted)]">{isKn ? 'ಆರಂಭಿಕ ಬಾಕಿ' : 'Opening Due'}</p>
                     <p className="font-bold text-[var(--gh-ink)]">
                       <MoneyAmount paise={report.balances.opening_supplier_due_paise} />
                     </p>
                   </div>
-                  <div className="rounded-lg border border-[#34363B] bg-[var(--gh-bg)] p-2.5">
+                  <div className="rounded-lg border border-[var(--gh-line,var(--gh-hairline))] bg-[var(--gh-bg)] p-2.5">
                     <p className="text-[var(--gh-ink-muted)]">{isKn ? 'ಹೊಸ ಖರೀದಿ' : 'New Purchases'}</p>
                     <p className="font-bold text-[var(--gh-ink)]">
                       <MoneyAmount paise={report.balances.new_purchases_net_paise} />
                     </p>
                   </div>
-                  <div className="rounded-lg border border-[#34363B] bg-[var(--gh-bg)] p-2.5">
+                  <div className="rounded-lg border border-[var(--gh-line,var(--gh-hairline))] bg-[var(--gh-bg)] p-2.5">
                     <p className="text-[var(--gh-ink-muted)]">{isKn ? 'ಪಾವತಿಗಳು' : 'Payments'}</p>
-                    <p className="font-bold text-emerald-300">
+                    <p className="font-bold text-[var(--gh-success,#2D5E44)]">
                       <MoneyAmount paise={report.balances.payments_paise} />
                     </p>
                   </div>
-                  <div className="rounded-lg border border-[#34363B] bg-[var(--gh-bg)] p-2.5">
+                  <div className="rounded-lg border border-[var(--gh-line,var(--gh-hairline))] bg-[var(--gh-bg)] p-2.5">
                     <p className="text-[var(--gh-ink-muted)]">{isKn ? 'ಅಂತಿಮ ಬಾಕಿ' : 'Closing Due'}</p>
                     <p className="font-bold text-[var(--gh-accent)]">
                       <MoneyAmount paise={report.balances.closing_supplier_due_paise} />
@@ -942,7 +1019,7 @@ export function SaturdayAccountsPage() {
                       key={p.id}
                       type="button"
                       onClick={() => setSelectedPurchase(p)}
-                      className="flex w-full items-center justify-between gap-2 rounded-lg border border-[#34363B] bg-[var(--gh-bg)] p-3 text-left hover:border-[var(--gh-accent)]"
+                      className="flex w-full items-center justify-between gap-2 rounded-lg border border-[var(--gh-line,var(--gh-hairline))] bg-[var(--gh-bg)] p-3 text-left hover:border-[var(--gh-accent)]"
                     >
                       <div>
                         <p className="text-sm font-semibold text-[var(--gh-ink)]">

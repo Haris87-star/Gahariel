@@ -490,7 +490,7 @@ export function VoiceOSPage() {
     <div className="relative min-h-screen bg-[var(--gh-bg)] text-[var(--gh-ink)]">
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-0 bg-[radial-gradient(ellipse_75%_45%_at_80%_0%,rgba(198,164,119,0.14)_0%,transparent_60%),radial-gradient(ellipse_65%_55%_at_10%_95%,rgba(44,46,52,0.72)_0%,transparent_65%),linear-gradient(180deg,var(--gh-bg)_0%,var(--gh-bg-soft)_50%,var(--gh-bg)_100%)]"
+        className="pointer-events-none fixed inset-0 z-0 bg-[radial-gradient(ellipse_75%_45%_at_80%_0%,rgba(198,164,119,0.12)_0%,transparent_60%),linear-gradient(180deg,var(--gh-bg)_0%,var(--gh-bg-soft)_50%,var(--gh-bg)_100%)]"
       />
       <div className="relative z-10 mx-auto max-w-2xl space-y-5 px-4 py-5 pb-28">
         <ContextualPageHeader
@@ -510,7 +510,7 @@ export function VoiceOSPage() {
                 aria-pressed={voiceLocale === 'kn-IN'}
                 className={`min-h-[44px] rounded-md border px-3.5 text-sm font-semibold ${
                   voiceLocale === 'kn-IN'
-                    ? 'border-[var(--gh-accent)] bg-[var(--gh-accent)] text-[var(--gh-bg)]'
+                    ? 'border-[#C2573A] bg-[#C2573A] text-[#FAF7F2] hover:bg-[#A6462C]'
                     : 'border-[var(--gh-hairline-strong)] bg-[var(--gh-glass-bg-strong)] text-[var(--gh-ink)]'
                 }`}
               >
@@ -522,7 +522,7 @@ export function VoiceOSPage() {
                 aria-pressed={voiceLocale === 'en-IN'}
                 className={`min-h-[44px] rounded-md border px-3.5 text-sm font-semibold ${
                   voiceLocale === 'en-IN'
-                    ? 'border-[var(--gh-accent)] bg-[var(--gh-accent)] text-[var(--gh-bg)]'
+                    ? 'border-[#C2573A] bg-[#C2573A] text-[#FAF7F2] hover:bg-[#A6462C]'
                     : 'border-[var(--gh-hairline-strong)] bg-[var(--gh-glass-bg-strong)] text-[var(--gh-ink)]'
                 }`}
               >
@@ -533,7 +533,7 @@ export function VoiceOSPage() {
         />
 
         {/* Honest Device Capability Banner */}
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#34363B] bg-[var(--gh-surface)] p-3 text-xs text-[var(--gh-ink)]">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--gh-line,var(--gh-hairline))] bg-[var(--gh-surface)] p-3 text-xs text-[var(--gh-ink)]">
           <span>
             {asrAvailable
               ? isKn
@@ -544,18 +544,18 @@ export function VoiceOSPage() {
                 : 'Browser speech recognition unavailable — use the large keypad or text box.'}
           </span>
           {!ttsCap.hasKannadaVoice && isKn ? (
-            <span className="rounded bg-[var(--gh-accent)] px-2.5 py-1 text-xs font-semibold text-[var(--gh-ink)]">
+            <span className="rounded bg-[#C2573A] px-2.5 py-1 text-xs font-semibold text-[#FAF7F2]">
               TTS: ಪಠ್ಯ ಸಾರಾಂಶ
             </span>
           ) : (
-            <span className="rounded border border-[#44474E] bg-[var(--gh-bg)] px-2.5 py-1 text-xs font-semibold text-[var(--gh-ink)]">
+            <span className="rounded border border-[var(--gh-line,var(--gh-hairline))] bg-[var(--gh-bg)] px-2.5 py-1 text-xs font-semibold text-[var(--gh-ink)]">
               {isKn ? 'kn-IN / en-IN ಮಾತ್ರ' : 'kn-IN / en-IN Only'}
             </span>
           )}
         </div>
 
         {/* Project Selector */}
-        <div className="rounded-lg border border-[#34363B] bg-[var(--gh-surface)] p-4">
+        <div className="rounded-lg border border-[var(--gh-line,var(--gh-hairline))] bg-[var(--gh-surface)] p-4">
           <label
             htmlFor="voice-project-select"
             className="block text-sm font-semibold text-[var(--gh-ink)]"
@@ -566,7 +566,7 @@ export function VoiceOSPage() {
             id="voice-project-select"
             value={selectedProjectId}
             onChange={(e) => setSelectedProjectId(e.target.value)}
-            className="mt-2 min-h-[48px] w-full rounded-md border border-[#44474E] bg-[var(--gh-bg)] px-3 text-base text-[var(--gh-ink)]"
+            className="mt-2 min-h-[48px] w-full rounded-md border border-[var(--gh-line,var(--gh-hairline))] bg-[var(--gh-bg)] px-3 text-base text-[var(--gh-ink)]"
           >
             <option value="">{isKn ? '-- ಸ್ವಯಂ ಗುರುತಿಸಿ --' : '-- Auto-detect from voice --'}</option>
             {projects.map((p) => (
@@ -578,7 +578,7 @@ export function VoiceOSPage() {
         </div>
 
         {/* Prominent Centered Microphone Control (>= 72x72px) */}
-        <section className="flex flex-col items-center rounded-xl border border-[#34363B] bg-[var(--gh-surface)] p-6 text-center">
+        <section className="flex flex-col items-center rounded-xl border border-[var(--gh-line,var(--gh-hairline))] bg-[var(--gh-surface)] p-6 text-center">
           <button
             type="button"
             onClick={toggleMic}
@@ -586,8 +586,8 @@ export function VoiceOSPage() {
             aria-pressed={listening}
             className={`flex h-20 w-20 items-center justify-center rounded-full border-2 transition ${
               listening
-                ? 'border-[#F1EDE6] bg-[var(--gh-accent)] text-[var(--gh-bg)]'
-                : 'border-[var(--gh-accent)] bg-[var(--gh-bg)] text-[var(--gh-accent)] hover:bg-[#191B1F]'
+                ? 'border-[#C2573A] bg-[#C2573A] text-[#FAF7F2] hover:bg-[#A6462C]'
+                : 'border-[var(--gh-accent)] bg-[var(--gh-bg)] text-[var(--gh-accent)] hover:bg-[var(--gh-bg-soft)]'
             }`}
           >
             {listening ? <MicOff className="h-9 w-9" /> : <Mic className="h-9 w-9" />}
@@ -610,7 +610,7 @@ export function VoiceOSPage() {
               value={transcript}
               onChange={(e) => setTranscript(e.target.value)}
               placeholder={isKn ? 'ಉದಾ: ಸಿಮೆಂಟ್ ಖರ್ಚು 500 ನಗದು' : 'e.g., Spent 500 on cement cash'}
-              className="min-h-[48px] flex-1 rounded-md border border-[#44474E] bg-[var(--gh-bg)] px-3 text-base text-[var(--gh-ink)]"
+              className="min-h-[48px] flex-1 rounded-md border border-[var(--gh-line,var(--gh-hairline))] bg-[var(--gh-bg)] px-3 text-base text-[var(--gh-ink)]"
             />
             <Button
               size="accessible"
@@ -636,7 +636,7 @@ export function VoiceOSPage() {
                   setTranscript(ex);
                   void interpretUtterance(ex, 'manual_text');
                 }}
-                className="min-h-[48px] rounded-md border border-[#44474E] bg-[var(--gh-bg)] px-3 text-xs font-medium text-[var(--gh-ink)] hover:border-[var(--gh-accent)]"
+                className="min-h-[48px] rounded-md border border-[var(--gh-line,var(--gh-hairline))] bg-[var(--gh-bg)] px-3 text-xs font-medium text-[var(--gh-ink)] hover:border-[var(--gh-accent)]"
               >
                 {ex}
               </button>
@@ -655,7 +655,7 @@ export function VoiceOSPage() {
         {errorMsg && (
           <div
             role="alert"
-            className="rounded-lg border border-red-400 bg-[var(--gh-surface)] p-3 text-sm text-red-200"
+            className="rounded-lg border border-[var(--gh-danger)] bg-[var(--gh-surface)] p-3 text-sm font-medium text-[var(--gh-danger)]"
           >
             {errorMsg}
           </div>
@@ -663,7 +663,7 @@ export function VoiceOSPage() {
         {successMsg && (
           <div
             role="status"
-            className="rounded-lg border border-emerald-400 bg-[var(--gh-surface)] p-3 text-sm text-emerald-200"
+            className="rounded-lg border border-[var(--gh-success,#2D5E44)] bg-[var(--gh-surface)] p-3 text-sm font-medium text-[var(--gh-success,#2D5E44)]"
           >
             {successMsg}
           </div>
@@ -721,7 +721,7 @@ export function VoiceOSPage() {
               {activeDraft.confirmationSummary.facts.map((fact) => (
                 <div
                   key={fact.labelEn}
-                  className="rounded-md border border-[#34363B] bg-[var(--gh-bg)] p-3"
+                  className="rounded-md border border-[var(--gh-line,var(--gh-hairline))] bg-[var(--gh-bg)] p-3"
                 >
                   <dt className="text-xs text-[var(--gh-ink-muted)]">{isKn ? fact.labelKn : fact.labelEn}</dt>
                   <dd className="text-lg font-bold text-[var(--gh-ink)]">
@@ -765,7 +765,7 @@ export function VoiceOSPage() {
                   size="accessible"
                   disabled={busy}
                   onClick={() => void handleConfirmDraft()}
-                  className="flex-1 bg-[var(--gh-accent)] text-[var(--gh-bg)] hover:bg-[#d5b58a]"
+                  className="flex-1 bg-[#C2573A] text-[#FAF7F2] hover:bg-[#A6462C]"
                 >
                   <Check className="mr-2 h-5 w-5" />
                   {isKn ? 'ಹೌದು — ಖಚಿತಪಡಿಸಿ' : 'Confirm & Save'}
@@ -794,7 +794,7 @@ export function VoiceOSPage() {
         )}
 
         {/* Large Accessible Numeric Keypad (for noisy sites / low-literacy entry / Fix mode) */}
-        <section className="rounded-xl border border-[#34363B] bg-[var(--gh-surface)] p-4">
+        <section className="rounded-xl border border-[var(--gh-line,var(--gh-hairline))] bg-[var(--gh-surface)] p-4">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-base font-bold text-[var(--gh-ink)]">
               {editMode
@@ -805,7 +805,7 @@ export function VoiceOSPage() {
                   ? 'ದೊಡ್ಡ ಸಂಖ್ಯೆ ಕೀಪ್ಯಾಡ್ (₹)'
                   : 'Large Numeric Keypad (₹)'}
             </h2>
-            <span className="font-mono text-xl font-bold text-[var(--gh-ink)]">
+            <span className="font-mono text-xl font-bold tabular-nums text-[var(--gh-ink)]">
               ₹ {keypadValue || '0'}
             </span>
           </div>
@@ -819,7 +819,7 @@ export function VoiceOSPage() {
                     k === '.' && prev.includes('.') ? prev : (prev + k).slice(0, 10),
                   )
                 }
-                className="min-h-[52px] rounded-md border border-[#44474E] bg-[var(--gh-bg)] text-lg font-bold text-[var(--gh-ink)] hover:border-[var(--gh-accent)]"
+                className="min-h-[52px] rounded-md border border-[var(--gh-line,var(--gh-hairline))] bg-[var(--gh-bg)] text-lg font-bold text-[var(--gh-ink)] hover:border-[var(--gh-accent)]"
               >
                 {k}
               </button>
@@ -839,7 +839,7 @@ export function VoiceOSPage() {
               size="accessible"
               disabled={!keypadValue || busy}
               onClick={() => void handleApplyKeypadAmount()}
-              className="flex-1 bg-[var(--gh-accent)] text-[var(--gh-bg)]"
+              className="flex-1 bg-[#C2573A] text-[#FAF7F2] hover:bg-[#A6462C]"
             >
               {activeDraft
                 ? isKn
@@ -862,7 +862,7 @@ export function VoiceOSPage() {
             {offlineDrafts.map((item) => (
               <div
                 key={item.id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[#34363B] bg-[var(--gh-bg)] p-3"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[var(--gh-line,var(--gh-hairline))] bg-[var(--gh-bg)] p-3"
               >
                 <div>
                   <p className="text-sm font-medium text-[var(--gh-ink)]">{item.transcriptText}</p>
@@ -878,7 +878,7 @@ export function VoiceOSPage() {
         )}
 
         {/* Multi-Site Evening Business Briefing */}
-        <section className="space-y-3 rounded-xl border border-[#34363B] bg-[var(--gh-surface)] p-4">
+        <section className="space-y-3 rounded-xl border border-[var(--gh-line,var(--gh-hairline))] bg-[var(--gh-surface)] p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-base font-bold text-[var(--gh-ink)]">
               {isKn ? 'ಸಂಜೆ ವ್ಯಾಪಾರ ವರದಿ' : 'Evening Business Briefing'}
@@ -894,7 +894,7 @@ export function VoiceOSPage() {
             </Button>
           </div>
           {briefing && (
-            <p className="rounded-md border border-[#34363B] bg-[var(--gh-bg)] p-3 text-sm leading-relaxed text-[var(--gh-ink)]">
+            <p className="rounded-md border border-[var(--gh-line,var(--gh-hairline))] bg-[var(--gh-bg)] p-3 text-sm leading-relaxed text-[var(--gh-ink)]">
               {isKn ? briefing.spokenBriefingKn : briefing.spokenBriefingEn}
             </p>
           )}
@@ -903,7 +903,7 @@ export function VoiceOSPage() {
         <div className="pt-2">
           <Link
             to="/app/contractor/simple"
-            className="inline-flex min-h-[48px] items-center rounded-md border border-[#34363B] bg-[var(--gh-surface)] px-4 text-sm font-semibold text-[var(--gh-ink)] hover:border-[var(--gh-accent)]"
+            className="inline-flex min-h-[48px] items-center rounded-md border border-[var(--gh-line,var(--gh-hairline))] bg-[var(--gh-surface)] px-4 text-sm font-semibold text-[var(--gh-ink)] hover:border-[var(--gh-accent)]"
           >
             {isKn ? '← ಸುಲಭ ಮೋಡ್‌ಗೆ ಹಿಂತಿರುಗಿ' : '← Back to Simple Mode'}
           </Link>
