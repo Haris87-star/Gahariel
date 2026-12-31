@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { GaharielMonogram } from '@gahariel/ui';
 import { useAuth } from '../../state/AuthContext.js';
@@ -23,14 +24,21 @@ const NAV_COPY = {
 } as const;
 
 export function LandingHeader() {
-  const { locale, contrast, sunlitTheme, setLocale, toggleContrast, toggleSunlitTheme, t } =
-    usePreferences();
+  const { locale, setLocale, t } = usePreferences();
   const { authenticated } = useAuth();
   const nav = NAV_COPY[locale];
-  const isDusk = sunlitTheme === 'dusk';
-  const isHighContrast = contrast === 'high';
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 8);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   return (
+    <>
+      <div className={`nav-mask${scrolled ? ' scrolled' : ''}`} aria-hidden="true" />
     <header className="nav-wrap">
       <nav className="nav-pill liquid-glass" aria-label={locale === 'kn' ? 'ಮುಖ್ಯ ಸಂಚರಣೆ' : 'Primary Navigation'}>
         <Link to="/" className="brand-link" aria-label="Gahariel">
@@ -75,33 +83,6 @@ export function LandingHeader() {
               ಕನ್ನಡ
             </button>
           </div>
-          <button
-            className={`icon-pill ${isDusk ? 'active' : ''}`}
-            type="button"
-            title={locale === 'kn' ? 'ಹಗಲು / ಸಾಯಂಕಾಲ' : 'Toggle Sunlit Day / Golden Dusk'}
-            aria-pressed={isDusk}
-            onClick={toggleSunlitTheme}
-          >
-            {isDusk ? (locale === 'kn' ? 'Day' : 'Day') : 'Dusk'}
-          </button>
-          <button
-            className={`icon-pill ${isHighContrast ? 'active' : ''}`}
-            type="button"
-            title={t.meta.highContrastLabel}
-            aria-label={t.meta.highContrastLabel}
-            aria-pressed={isHighContrast}
-            onClick={toggleContrast}
-          >
-            HC
-          </button>
-          <Link to={authenticated ? '/app' : '/login'} className="btn-primary nav-entry-compact">
-            {authenticated ? (locale === 'kn' ? 'ವರ್ಕ್‌ಸ್ಪೇಸ್' : 'Workspace') : t.auth.signIn}
-          </Link>
-          {!authenticated ? (
-            <Link to="/login" className="nav-link nav-signin-desktop">
-              {t.auth.signIn}
-            </Link>
-          ) : null}
           <Link to={authenticated ? '/app' : '/register'} className="btn-primary nav-cta">
             {authenticated
               ? t.auth.openWorkspace
@@ -112,5 +93,6 @@ export function LandingHeader() {
         </div>
       </nav>
     </header>
+    </>
   );
 }

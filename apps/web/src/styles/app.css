@@ -26,6 +26,13 @@ html[data-contrast='high']:not([data-theme='dusk']) section[class*='rounded-[10p
   background: linear-gradient(95deg, rgba(255, 255, 255, 0.97) 0%, rgba(255, 255, 255, 0.88) 46%, rgba(255, 255, 255, 0.45) 100%) !important;
 }
 
+/* Machined numerals across /app/*: KPI, paise, and ledger figures in JetBrains Mono. */
+main .font-mono,
+main .tabular-nums {
+  font-family: var(--gh-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
 /* Odd 5-card KPI grids on 2-column mobile: the 5th card spans full width. */
 @media (max-width: 767px) {
   .grid.grid-cols-2 > *:nth-child(5):last-child {
@@ -65,7 +72,7 @@ html[data-contrast='high']:not([data-theme='dusk']) section[class*='rounded-[10p
     overflow-wrap: break-word;
   }
   main {
-    padding-bottom: calc(6rem + env(safe-area-inset-bottom));
+    padding-bottom: calc(7rem + env(safe-area-inset-bottom));
   }
 }
 

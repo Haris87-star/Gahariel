@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
+import { motion } from 'motion/react';
 import { usePreferences } from '../../state/PreferencesContext.js';
 import { Reveal } from './Reveal.js';
 
@@ -23,6 +24,7 @@ const VOICE_DATA = [
     main: '“ಬಿದರಹಳ್ಳಿ ಸೈಟ್‌ಗೆ 20 ಬ್ಯಾಗ್ ಅಲ್ಟ್ರಾಟೆಕ್ ಸಿಮೆಂಟ್ ಬಂತು, 6 ಮೇಸ್ತ್ರಿ ಫುಲ್ ಶಿಫ್ಟ್”',
     sub: '20 bags UltraTech cement unloaded at Bidarahalli site, 6 masons full shift',
     id: 'Challan #418',
+    acoustic: 'Bidarahalli Site · 20 bags cement · 6 masons · Parsed in 0.4s',
     rows: [
       ['Material Delivery', '20 Bags UltraTech Cement (₹395/bag)', '₹7,900.00'],
       ['Saturday Accounts', '6 Masons · Full Shift (₹900/day)', '₹5,400.00'],
@@ -34,6 +36,7 @@ const VOICE_DATA = [
     main: '“Unloaded 2,000 wire-cut clay bricks and 4 helpers half shift”',
     sub: 'Photo challan attached · Geo-stamped at plot gate',
     id: 'Challan #419',
+    acoustic: 'East Gate · 2,000 bricks · 4 helpers · Parsed in 0.3s',
     rows: [
       ['Material Delivery', '2,000 Wire-Cut Clay Bricks (₹11.50/pc)', '₹23,000.00'],
       ['Saturday Accounts', '4 Helpers · Half Shift (₹350/half)', '₹1,400.00'],
@@ -45,6 +48,7 @@ const VOICE_DATA = [
     main: '“1 ಲೋಡ್ ವಾಶ್ಡ್ ಎಂ-ಸ್ಯಾಂಡ್ ಇಳಿಸಿದ್ದಾರೆ, ಇಬ್ಬರು ಪ್ಲಂಬರ್ ಫುಲ್ ಡೇ”',
     sub: '1 load washed M-sand unloaded, 2 plumbers full day',
     id: 'Challan #420',
+    acoustic: 'Bidarahalli · 1 load M-sand · 2 plumbers · Parsed in 0.4s',
     rows: [
       ['Material Delivery', '1 Load Washed M-Sand (400 cft)', '₹18,500.00'],
       ['Saturday Accounts', '2 Plumbers · Full Shift (₹1,050/day)', '₹2,100.00'],
@@ -96,7 +100,6 @@ export function EcosystemWorkbench() {
   const copy = COPY[locale];
   const [tab, setTab] = useState<WorkbenchTab>('voiceos');
   const [voiceIdx, setVoiceIdx] = useState(0);
-  const [voicePlaying, setVoicePlaying] = useState(false);
   const [scope, setScope] = useState({ marble: true, pergola: false });
   const [slidePct, setSlidePct] = useState(0);
   const [slideLocked, setSlideLocked] = useState(false);
@@ -112,14 +115,6 @@ export function EcosystemWorkbench() {
   const slidingRef = useRef(false);
   const pgWrapRef = useRef<HTMLDivElement | null>(null);
   const draggingPgRef = useRef(false);
-  const voiceTimer = useRef<number | undefined>(undefined);
-
-  useEffect(
-    () => () => {
-      if (voiceTimer.current) window.clearTimeout(voiceTimer.current);
-    },
-    [],
-  );
 
   const scopeTotal = (scope.marble ? SCOPE_COST.marble : 0) + (scope.pergola ? SCOPE_COST.pergola : 0);
   const scopeDays = (scope.marble ? SCOPE_DAYS.marble : 0) + (scope.pergola ? SCOPE_DAYS.pergola : 0);
@@ -127,10 +122,7 @@ export function EcosystemWorkbench() {
 
   function selectVoice(index: number) {
     setVoiceIdx(index);
-    setVoicePlaying(true);
     playGentleChime();
-    if (voiceTimer.current) window.clearTimeout(voiceTimer.current);
-    voiceTimer.current = window.setTimeout(() => setVoicePlaying(false), 950);
   }
 
   function setSlideByPct(pct: number) {
@@ -241,7 +233,15 @@ export function EcosystemWorkbench() {
                 aria-selected={tab === value}
                 onClick={() => setTab(value)}
               >
-                {label}
+                {tab === value ? (
+                  <motion.span
+                    layoutId="wb-tab-pill"
+                    className="wb-tab-pill"
+                    transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                    aria-hidden="true"
+                  />
+                ) : null}
+                <span className="wb-tab-label">{label}</span>
               </button>
             ))}
           </div>
@@ -272,16 +272,19 @@ export function EcosystemWorkbench() {
                   ))}
                 </div>
                 <div className="wb-ledger-col">
-                  <div className={`waveform-box ${voicePlaying ? 'playing' : ''}`} aria-hidden="true">
-                    {Array.from({ length: 26 }, (_, index) => (
-                      <span key={index} className="wf-bar" style={{ animationDelay: `${(index % 7) * 0.06}s` }} />
-                    ))}
-                  </div>
                   <div className="ledger-sheet mono">
                     <div className="ledger-head">
                       <span className="ledger-tag sage">VERIFIED SITE LEDGER · INTEGER PAISE</span>
                       <span className="ledger-status">✓ Voice transcript verified</span>
                       <span className="ledger-id">{voice.id}</span>
+                    </div>
+                    <div className="ledger-acoustic">
+                      <span className="ledger-acoustic-bars" aria-hidden="true">
+                        {Array.from({ length: 12 }, (_, index) => (
+                          <i key={index} />
+                        ))}
+                      </span>
+                      <span>{voice.acoustic}</span>
                     </div>
                     <div className="ledger-rows">
                       {voice.rows.map(([title, sub, amount], rowIndex) => (
@@ -295,8 +298,8 @@ export function EcosystemWorkbench() {
                       ))}
                     </div>
                     <div className="ledger-foot">
-                      <span>📍 Geo-stamped at site gate</span>
-                      <span>Saturday Accounts sync · paise-exact</span>
+                      <span>Synced to General Ledger · Integer Paise Verified</span>
+                      <span>Bidarahalli</span>
                     </div>
                   </div>
                 </div>

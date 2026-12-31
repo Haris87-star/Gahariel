@@ -27,6 +27,28 @@ export default function PublicLandingPage() {
       ?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
   }, [reducedMotion]);
 
+  // Smooth scroll (Lenis) on the public landing only; /app/* stays native.
+  useEffect(() => {
+    if (reducedMotion || typeof window === 'undefined') return;
+    let lenis: { raf: (time: number) => void; destroy: () => void } | null = null;
+    let raf = 0;
+    let cancelled = false;
+    void import('lenis').then(({ default: Lenis }) => {
+      if (cancelled) return;
+      lenis = new Lenis({ duration: 1.15, smoothWheel: true });
+      const loop = (time: number) => {
+        lenis?.raf(time);
+        raf = window.requestAnimationFrame(loop);
+      };
+      raf = window.requestAnimationFrame(loop);
+    }).catch(() => undefined);
+    return () => {
+      cancelled = true;
+      window.cancelAnimationFrame(raf);
+      lenis?.destroy();
+    };
+  }, [reducedMotion]);
+
   // Direct visits to /#ecosystem or /#stakeholders can resolve before React
   // mounts the target; re-scroll after mount and on later hash changes.
   // Section scroll-margin-top in landing.css keeps the fixed pill nav clear.

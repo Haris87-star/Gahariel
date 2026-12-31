@@ -1,10 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
-import { useReducedMotion } from 'motion/react';
+import { motion, useReducedMotion } from 'motion/react';
 import { usePreferences } from '../../state/PreferencesContext.js';
-
-type HeroMode = 'estate' | 'xray';
-type XraySub = 'loupe' | 'curtain';
-type XrayFilter = 'all' | 'rcc' | 'plumb' | 'elec' | 'boq';
 
 // Per-stage candidate chain: exact local .png first, then .jpg, then the
 // verified remote fallback, then the bundled local last-resort photo.
@@ -203,13 +199,9 @@ export function EstateHero() {
   const { locale } = usePreferences();
   const reducedMotion = Boolean(useReducedMotion());
   const copy = COPY[locale];
-  const [mode, setMode] = useState<HeroMode>('estate');
   const [stage, setStage] = useState(3);
   const [activePin, setActivePin] = useState<number | null>(null);
-  const [xraySub, setXraySub] = useState<XraySub>('loupe');
-  const [xrayFilter, setXrayFilter] = useState<XrayFilter>('all');
-  const [curtainPct, setCurtainPct] = useState(48);
-  const [telemetry, setTelemetry] = useState('ELEV +6.40m · BIM X-RAY');
+  const [splitPct, setSplitPct] = useState(62);
   // Error attempt index keyed by stage id — never shared across stages.
   const [stageAttempts, setStageAttempts] = useState<Readonly<Record<number, number>>>({});
   const [rigSize, setRigSize] = useState({ w: 0, h: 0 });
@@ -217,11 +209,10 @@ export function EstateHero() {
 
   const heroRef = useRef<HTMLElement | null>(null);
   const rigRef = useRef<HTMLDivElement | null>(null);
-  const xrayStageRef = useRef<HTMLDivElement | null>(null);
   const parallaxTarget = useRef({ x: 0, y: 0 });
   const parallaxCurrent = useRef({ x: 0, y: 0 });
   const zoom = useRef({ scale: 1, ox: 50, oy: 50 });
-  const draggingCurtain = useRef(false);
+  const splitDragging = useRef(false);
 
   // Preload all 4 primary stage images so stage clicks swap instantly.
   useEffect(() => {
@@ -264,6 +255,8 @@ export function EstateHero() {
           top: (rigSize.h - paintedH) / 2,
           width: paintedW,
           height: paintedH,
+          // Finished-state pins live only on the handover (right) side of the split.
+          clipPath: `inset(0 0 0 ${Math.max(0, (splitPct / 100) * rigSize.w - (rigSize.w - paintedW) / 2)}px)`,
         }
       : undefined;
 
@@ -367,74 +360,99 @@ export function EstateHero() {
     zoom.current.scale = 1;
   }
 
-  function onXrayPointerMove(event: PointerEvent<HTMLDivElement>) {
-    const stageEl = xrayStageRef.current;
-    if (!stageEl) return;
-    const rect = stageEl.getBoundingClientRect();
-    if (draggingCurtain.current && xraySub === 'curtain') {
-      const pct = Math.max(8, Math.min(92, ((event.clientX - rect.left) / rect.width) * 100));
-      setCurtainPct(Math.round(pct));
-      return;
+  function moveSplit(event: PointerEvent<HTMLElement>) {
+    const rig = rigRef.current;
+    if (!rig) return;
+    const rect = rig.getBoundingClientRect();
+    if (!rect.width) return;
+    const pct = Math.max(8, Math.min(92, ((event.clientX - rect.left) / rect.width) * 100));
+    setSplitPct(Math.round(pct));
+  }
+
+  function onSplitPointerDown(event: PointerEvent<HTMLDivElement>) {
+    if ((event.target as HTMLElement).closest('button')) return;
+    splitDragging.current = true;
+    moveSplit(event);
+  }
+
+  function onSplitPointerMove(event: PointerEvent<HTMLDivElement>) {
+    if (!splitDragging.current) return;
+    moveSplit(event);
+  }
+
+  function onSplitPointerUp() {
+    splitDragging.current = false;
+  }
+
+  function onSplitKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
+    if (event.key === 'ArrowLeft') {
+      event.preventDefault();
+      setSplitPct((prev) => Math.max(8, prev - 2));
+    } else if (event.key === 'ArrowRight') {
+      event.preventDefault();
+      setSplitPct((prev) => Math.min(92, prev + 2));
+    } else if (event.key === 'Home') {
+      event.preventDefault();
+      setSplitPct(8);
+    } else if (event.key === 'End') {
+      event.preventDefault();
+      setSplitPct(92);
     }
-    if (xraySub !== 'loupe') return;
-    const x = event.clientX - rect.left;
-    const y = event.clientY - rect.top;
-    stageEl.style.setProperty('--lx', `${x}px`);
-    stageEl.style.setProperty('--ly', `${y}px`);
-    const elev = Math.max(0, (1 - y / rect.height) * 10.5).toFixed(2);
-    setTelemetry(`ELEV +${elev}m · BIM X-RAY`);
   }
 
   const activePinData = activePin !== null ? PINS[activePin] : null;
   const stageData = STAGES[stage] ?? STAGES[3]!;
-  const xrayStyle = { '--cx': `${curtainPct}%` } as CSSProperties;
+  const constructionStage = Math.min(stage, 2);
 
   return (
     <section
       id="estate"
       className="hero"
       ref={heroRef}
-      aria-label={locale === 'kn' ? 'ಸೂರ್ಯನ ಬೆಳಕಿನ ನಿವಾಸ ಮತ್ತು ಎಕ್ಸ್-ರೇ' : 'Sunlit estate and structural X-Ray'}
+      aria-label={locale === 'kn' ? 'ಸೂರ್ಯನ ಬೆಳಕಿನ ನಿವಾಸ, ಹಸ್ತಾಂತರ ವಿಭಜನೆ ಹೋಲಿಕೆ' : 'Sunlit estate handover split comparison'}
       onPointerMove={onHeroPointerMove}
     >
-      <div className="mode-dock-wrap">
-        <div className="mode-dock liquid-glass-strong" role="tablist" aria-label="Architectural Inspection Modes">
-          <button
-            className={`mode-btn ${mode === 'estate' ? 'active' : ''}`}
-            data-mode="estate"
-            type="button"
-            role="tab"
-            aria-selected={mode === 'estate'}
-            onClick={() => setMode('estate')}
-          >
-            <span aria-hidden="true">☀</span> {copy.modeEstate}
-          </button>
-          <button
-            className={`mode-btn ${mode === 'xray' ? 'active' : ''}`}
-            data-mode="xray"
-            type="button"
-            role="tab"
-            aria-selected={mode === 'xray'}
-            onClick={() => setMode('xray')}
-          >
-            <span aria-hidden="true">◎</span> {copy.modeXray}
-          </button>
-        </div>
-      </div>
-
-      <div className={`hero-mode-layer ${mode === 'estate' ? 'active' : ''}`} aria-hidden={mode !== 'estate'}>
-        <div className="hero-rig" ref={rigRef}>
-          {STAGE_PHOTOS.map((photo, index) => (
-            <img
-              key={index}
-              className={`hero-photo ${stage === index ? 'active' : ''}`}
-              src={stageSrc(index)}
-              alt={photo.alt}
-              loading="eager"
-              onLoad={handleStageLoad(index)}
-              onError={handleStageError(index)}
-            />
-          ))}
+      <div className="hero-mode-layer active">
+        <div
+          className="hero-rig"
+          ref={rigRef}
+          onPointerDown={onSplitPointerDown}
+          onPointerMove={onSplitPointerMove}
+          onPointerUp={onSplitPointerUp}
+          onPointerCancel={onSplitPointerUp}
+        >
+          <img
+            className="hero-photo active"
+            src={stageSrc(3)}
+            alt={STAGE_PHOTOS[3]!.alt}
+            loading="eager"
+            onLoad={handleStageLoad(3)}
+            onError={handleStageError(3)}
+          />
+          <img
+            className="hero-photo split-top active"
+            src={stageSrc(constructionStage)}
+            alt={STAGE_PHOTOS[constructionStage]!.alt}
+            loading="eager"
+            onLoad={handleStageLoad(constructionStage)}
+            onError={handleStageError(constructionStage)}
+            style={{ clipPath: `inset(0 ${100 - splitPct}% 0 0)` }}
+          />
+          <div className="hero-split-line" style={{ left: `${splitPct}%` }} aria-hidden="true">
+            <div
+              role="slider"
+              tabIndex={0}
+              aria-label={locale === 'kn' ? 'ಹಂತ ವಿಭಜನೆ ಸರಿಸಿ' : 'Drag construction split'}
+              aria-valuemin={8}
+              aria-valuemax={92}
+              aria-valuenow={splitPct}
+              aria-valuetext={`${splitPct}%`}
+              onKeyDown={onSplitKeyDown}
+              className="hero-split-handle"
+            >
+              <span aria-hidden="true">‹›</span>
+            </div>
+          </div>
           {/* Pins live inside the parallax rig and are positioned over the
               painted cover rectangle, so photo-space % stays locked to the
               image at every container aspect (desktop and 390px mobile). */}
@@ -497,7 +515,7 @@ export function EstateHero() {
         </aside>
 
         <div className="hero-copy">
-          <div className="hero-eyebrow liquid-glass-strong">
+          <div className="hero-eyebrow">
             <span className="dot" />
             <span>{copy.badge}</span>
           </div>
@@ -510,24 +528,30 @@ export function EstateHero() {
         </div>
 
         <div className="timeline-wrap">
-          <div className="timeline-bar liquid-glass-strong">
-            <div className="stage-zone-left">
-              <div className="stage-pills" role="tablist" aria-label="Build Stages">
-                {copy.stages.map((label, index) => (
-                  <button
-                    key={label}
-                    className={`stage-btn ${stage === index ? 'active' : ''}`}
-                    type="button"
-                    role="tab"
-                    aria-selected={stage === index}
-                    onClick={() => setStage(index)}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-              <span className="stage-desc">{stageData.desc}</span>
+          <div className="timeline-bar">
+            <div className="stage-pills" role="tablist" aria-label="Build Stages">
+              {copy.stages.map((label, index) => (
+                <button
+                  key={label}
+                  className={`stage-btn ${stage === index ? 'active' : ''}`}
+                  type="button"
+                  role="tab"
+                  aria-selected={stage === index}
+                  onClick={() => setStage(index)}
+                >
+                  {stage === index ? (
+                    <motion.span
+                      layoutId="stage-active-pill"
+                      className="stage-pill-bg"
+                      transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                      aria-hidden="true"
+                    />
+                  ) : null}
+                  <span className="stage-btn-label">{label}</span>
+                </button>
+              ))}
             </div>
+            <span className="stage-desc">{stageData.desc}</span>
             <div className="stage-metrics mono">
               <div className="st-metric">
                 <span className="st-label">{copy.progress}</span>
@@ -540,163 +564,6 @@ export function EstateHero() {
               <div className="st-metric">
                 <span className="st-label">{copy.spend}</span>
                 <span className="st-val">{stageData.spend}</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div className={`hero-mode-layer ${mode === 'xray' ? 'active' : ''}`} aria-hidden={mode !== 'xray'}>
-        <div
-          className="xray-stage"
-          ref={xrayStageRef}
-          data-xray-sub={xraySub}
-          data-filter={xrayFilter}
-          style={xrayStyle}
-          onPointerMove={onXrayPointerMove}
-          onPointerUp={() => {
-            draggingCurtain.current = false;
-          }}
-        >
-          <img
-            className="xray-base-photo"
-            src={stageSrc(3)}
-            alt="Sunlit estate villa under structural X-Ray inspection"
-            onError={handleStageError(3)}
-          />
-
-          <div className="xray-blueprint-layer">
-            <img
-              className="xray-under-photo"
-              src={stageSrc(3)}
-              alt=""
-              aria-hidden="true"
-              onError={handleStageError(3)}
-            />
-            <svg className="xray-svg" viewBox="0 0 1440 820" preserveAspectRatio="xMidYMid slice" fill="none" aria-hidden="true">
-              <defs>
-                <pattern id="cadGrid" width="40" height="40" patternUnits="userSpaceOnUse">
-                  <path d="M 40 0 L 0 0 0 40" fill="none" stroke="rgba(147,197,253,0.14)" strokeWidth="1" />
-                </pattern>
-              </defs>
-              <rect width="1440" height="820" fill="url(#cadGrid)" />
-              <g className="sys-rcc">
-                <path d="M360 220 H1080 V620 H360 Z" stroke="#93C5FD" strokeWidth="2" strokeDasharray="8 4" />
-                <path d="M360 350 H1080 M360 490 H1080" stroke="#E09862" strokeWidth="2.5" />
-                <path d="M440 220 V620 M640 220 V620 M840 220 V620 M1020 220 V620" stroke="#93C5FD" strokeWidth="3" />
-                <circle cx="440" cy="350" r="7" fill="#1E3A5F" stroke="#FDE68A" strokeWidth="2" />
-                <text x="454" y="344" fill="#FDE68A" fontSize="12" fontFamily="monospace" fontWeight="700">C1 · Fe550D 16mm</text>
-                <circle cx="640" cy="350" r="7" fill="#1E3A5F" stroke="#FDE68A" strokeWidth="2" />
-                <text x="654" y="344" fill="#FDE68A" fontSize="12" fontFamily="monospace" fontWeight="700">C4 · SPAN 5.4m</text>
-                <circle cx="840" cy="490" r="7" fill="#1E3A5F" stroke="#FDE68A" strokeWidth="2" />
-                <text x="854" y="484" fill="#FDE68A" fontSize="12" fontFamily="monospace" fontWeight="700">C8 · M25 BEAM</text>
-                <circle cx="1020" cy="620" r="7" fill="#1E3A5F" stroke="#FDE68A" strokeWidth="2" />
-                <text x="900" y="644" fill="#93C5FD" fontSize="12" fontFamily="monospace">FOOTING ±0.00m · 180 kN/m²</text>
-              </g>
-              <g className="sys-plumb">
-                <path d="M510 260 V560 H780 V660 H980" stroke="#38BDF8" strokeWidth="3.5" strokeLinecap="round" />
-                <path d="M522 260 V548 H768" stroke="#7DD3FC" strokeWidth="1.8" strokeDasharray="6 4" />
-                <rect x="760" y="595" width="230" height="82" rx="8" stroke="#38BDF8" strokeWidth="2.5" fill="rgba(56,189,248,0.12)" />
-                <text x="875" y="642" textAnchor="middle" fill="#BAE6FD" fontSize="13" fontFamily="monospace" fontWeight="700">POOL FILTRATION · 12KL SUMP</text>
-                <text x="532" y="425" fill="#7DD3FC" fontSize="12" fontFamily="monospace">CPVC HOT/COLD RISER</text>
-              </g>
-              <g className="sys-elec">
-                <rect x="590" y="175" width="260" height="58" rx="6" stroke="#F59E0B" strokeWidth="2.5" fill="rgba(245,158,11,0.14)" />
-                <text x="720" y="209" textAnchor="middle" fill="#FDE68A" fontSize="13" fontFamily="monospace" fontWeight="700">EARTHING PIT · 3-PHASE DB</text>
-                <path d="M720 233 V320 H940 V510" stroke="#F59E0B" strokeWidth="2.5" strokeDasharray="8 4" />
-                <circle cx="940" cy="510" r="8" fill="#F59E0B" />
-                <text x="954" y="515" fill="#FDE68A" fontSize="12" fontFamily="monospace">3-PHASE DB PANEL</text>
-              </g>
-              <g className="sys-boq">
-                <rect x="380" y="248" width="210" height="44" rx="8" fill="rgba(16,35,61,0.82)" stroke="#E09862" strokeWidth="1.5" />
-                <text x="485" y="275" textAnchor="middle" fill="#FFFFFF" fontSize="12.5" fontFamily="monospace" fontWeight="700">ROOF BOQ: ₹18,40,000</text>
-                <rect x="665" y="388" width="225" height="44" rx="8" fill="rgba(16,35,61,0.82)" stroke="#E09862" strokeWidth="1.5" />
-                <text x="777" y="415" textAnchor="middle" fill="#FFFFFF" fontSize="12.5" fontFamily="monospace" fontWeight="700">MASONRY BOQ: ₹34,20,000</text>
-              </g>
-
-              {/* Photo-accurate callouts at the exact Estate pin coordinates */}
-              {PINS.map((pin, index) => {
-                const cx = (pin.x / 100) * 1440;
-                const cy = (pin.y / 100) * 820;
-                const anchorEnd = pin.x > 62;
-                return (
-                  <g key={pin.id}>
-                    <circle cx={cx} cy={cy} r="12" fill="#10233D" stroke="#E09862" strokeWidth="2.5" />
-                    <text x={cx} y={cy + 4} textAnchor="middle" fill="#FFFFFF" fontSize="12" fontFamily="monospace" fontWeight="700">
-                      {index + 1}
-                    </text>
-                    <text
-                      x={anchorEnd ? cx - 18 : cx + 18}
-                      y={cy + 4}
-                      textAnchor={anchorEnd ? 'end' : 'start'}
-                      fill="#FDE68A"
-                      fontSize="12"
-                      fontFamily="monospace"
-                      fontWeight="700"
-                    >
-                      {pin.short}
-                    </text>
-                  </g>
-                );
-              })}
-            </svg>
-          </div>
-
-          <div className="loupe-ring">
-            <div className="loupe-crosshair" />
-            <span className="loupe-telemetry mono">{telemetry}</span>
-          </div>
-
-          <div
-            className="xray-curtain-divider"
-            role="slider"
-            tabIndex={0}
-            aria-label="Drag X-Ray Curtain"
-            aria-valuemin={8}
-            aria-valuemax={92}
-            aria-valuenow={curtainPct}
-            onPointerDown={(event) => {
-              draggingCurtain.current = true;
-              event.currentTarget.setPointerCapture(event.pointerId);
-            }}
-            onKeyDown={(event) => {
-              if (event.key === 'ArrowLeft') setCurtainPct((v) => Math.max(8, v - 2));
-              if (event.key === 'ArrowRight') setCurtainPct((v) => Math.min(92, v + 2));
-            }}
-          >
-            <div className="xray-curtain-handle liquid-glass-strong">↔</div>
-          </div>
-
-          <div className="xray-controls">
-            <div className="xray-controls-inner liquid-glass-strong">
-              <div className="seg-control" role="group" aria-label="X-Ray Inspection Style">
-                <button className={`seg-btn ${xraySub === 'loupe' ? 'active' : ''}`} type="button" onClick={() => setXraySub('loupe')}>
-                  ◎ Magic Glass Loupe
-                </button>
-                <button className={`seg-btn ${xraySub === 'curtain' ? 'active' : ''}`} type="button" onClick={() => setXraySub('curtain')}>
-                  ◧ Full X-Ray Curtain
-                </button>
-              </div>
-              <div className="stage-pills" role="group" aria-label="Engineering Layers">
-                {(
-                  [
-                    ['all', 'All Systems'],
-                    ['rcc', 'RCC & Rebar'],
-                    ['plumb', 'Plumbing & Pool'],
-                    ['elec', 'Electrical & Earthing'],
-                    ['boq', 'BOQ Cost Zones'],
-                  ] as const
-                ).map(([value, label]) => (
-                  <button
-                    key={value}
-                    className={`stage-btn ${xrayFilter === value ? 'active' : ''}`}
-                    data-xfilter={value}
-                    type="button"
-                    onClick={() => setXrayFilter(value)}
-                  >
-                    {label}
-                  </button>
-                ))}
               </div>
             </div>
           </div>
