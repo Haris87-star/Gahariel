@@ -106,6 +106,7 @@ export function ContractorSubNav({ locale }: { locale: Locale }) {
   ];
 
   return (
+    <>
     <details className="no-print border-b border-[var(--gh-hairline)] pb-3">
       <summary className="inline-flex min-h-[44px] cursor-pointer list-none items-center gap-2 rounded-[6px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-surface)] px-3.5 py-2 text-sm font-semibold text-[var(--gh-ink)] hover:border-[var(--gh-accent)]">
         <LayoutGrid className="h-4 w-4 text-[var(--gh-accent)]" aria-hidden="true" />
@@ -134,5 +135,15 @@ export function ContractorSubNav({ locale }: { locale: Locale }) {
         ))}
       </nav>
     </details>
+    {/* Floating VoiceOS capsule — contractor mobile only, above the bottom nav */}
+    <NavLink
+      to="/app/contractor/simple"
+      aria-label={locale === 'kn' ? 'ಹಜ್ರಿ ಮಾತಾಡಿ · EN / ಕನ್ನಡ' : 'Speak hazri · EN / ಕನ್ನಡ'}
+      className="no-print fixed right-4 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-40 inline-flex min-h-[48px] items-center gap-2 rounded-full bg-[#C2573A] px-4 py-2 text-sm font-semibold whitespace-nowrap text-[#FAF7F2] shadow-[0_10px_24px_rgba(194,87,58,0.35)] hover:bg-[#A84429] lg:hidden"
+    >
+      <Mic className="h-5 w-5 shrink-0" aria-hidden="true" />
+      <span>{locale === 'kn' ? 'ಹಜ್ರಿ ಮಾತಾಡಿ · EN / ಕನ್ನಡ' : 'Speak hazri · EN / ಕನ್ನಡ'}</span>
+    </NavLink>
+    </>
   );
 }

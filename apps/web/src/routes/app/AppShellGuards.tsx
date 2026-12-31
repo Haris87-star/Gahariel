@@ -1,15 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router';
-import { Bell, KeyRound, LogOut, ShieldCheck, WifiOff } from 'lucide-react';
-import {
-  AppShell,
-  Button,
-  ContrastToggle,
-  LanguageSelector,
-  LoadingState,
-  SunlitThemeToggle,
-  type NavItem,
-} from '@gahariel/ui';
+import { KeyRound, ShieldCheck, User, WifiOff } from 'lucide-react';
+import { AppShell, LanguageSelector, LoadingState, type NavItem } from '@gahariel/ui';
 import { z } from 'zod';
 import type { ContrastMode, Locale } from '@gahariel/schemas';
 import { apiRequest, clearApiCache } from '../../lib/apiClient.js';
@@ -148,16 +140,29 @@ export function AuthenticatedShell({ roleLabel, navItems, children }: Authentica
     void navigate('/login', { replace: true });
   }
 
+  const profileNavItem: NavItem = {
+    to: '/app/profile',
+    label: locale === 'kn' ? 'ಪ್ರೊಫೈಲ್ ಮತ್ತು ಸೆಟ್ಟಿಂಗ್ಸ್' : 'Profile & Settings',
+    icon: <User className="h-5 w-5" aria-hidden="true" />,
+    end: true,
+  };
+
   const securityNavItem: NavItem = {
-    to: '/app/security',
+    to: '/app/admin/security',
     label: locale === 'kn' ? 'ಭದ್ರತೆ' : 'Security',
     icon: <KeyRound className="h-5 w-5" aria-hidden="true" />,
     end: true,
   };
 
-  const fullNav = navItems.some((item) => item.to === '/app/security')
-    ? navItems
-    : [...navItems, securityNavItem];
+  // Normal users: Profile & Settings only. Security (passkeys/recovery) is
+  // injected for platform admins exclusively, at the gated admin route.
+  const fullNav = [
+    ...navItems.filter((item) => item.to !== '/app/security'),
+    ...(navItems.some((item) => item.to === '/app/profile') ? [] : [profileNavItem]),
+    ...(user?.isPlatformAdmin && !navItems.some((item) => item.to === '/app/admin/security')
+      ? [securityNavItem]
+      : []),
+  ];
 
   return (
     <AppShell
@@ -166,20 +171,52 @@ export function AuthenticatedShell({ roleLabel, navItems, children }: Authentica
       navItems={fullNav}
       navAriaLabel={t.shells.navAriaLabel}
       menuToggleLabel={t.meta.menuToggleLabel}
+      sunlitTheme={sunlitTheme}
+      onToggleSunlitTheme={toggleSunlitTheme}
+      highContrast={contrast === 'high'}
+      onToggleContrast={handleContrastToggle}
+      onSignOut={() => void handleSignOut()}
+      commandPalette={{
+        items: [
+          { label: locale === 'kn' ? 'ಸೈಟ್‌ಗಳು' : 'Sites', to: '/app/contractor' },
+          { label: locale === 'kn' ? 'ಕೊಟೇಷನ್‌ಗಳು' : 'Quotations', to: '/app/contractor/quotes' },
+          { label: locale === 'kn' ? 'ಒಪ್ಪಂದಗಳು' : 'Agreements', to: '/app/contractor/contracts' },
+          { label: 'ScopeLock', to: '/app/contractor/scopelock' },
+          { label: 'ProfitGuard', to: '/app/contractor/profitguard' },
+          { label: locale === 'kn' ? 'ಖರ್ಚುಗಳು' : 'Expenses', to: '/app/contractor/expenses' },
+          { label: locale === 'kn' ? 'ಪಾವತಿಗಳು' : 'Payments', to: '/app/contractor/payments' },
+          { label: locale === 'kn' ? 'ಕಾರ್ಮಿಕರು' : 'LabourTrack', to: '/app/contractor/labour' },
+          { label: locale === 'kn' ? 'ವಿಚಾರಣೆ-ಪುಟ' : 'LeadConnect', to: '/app/contractor/leads' },
+          {
+            label: locale === 'kn' ? 'ಸರಳ ಧ್ವನಿ ಮೋಡ್' : 'Simple Voice Mode',
+            hint: 'VoiceOS',
+            to: '/app/contractor/simple',
+          },
+          { label: 'VoiceOS', to: '/app/contractor/voice' },
+          {
+            label: locale === 'kn' ? 'ಬಿಲ್ಲಿಂಗ್ ಮತ್ತು ಪ್ರಯೋಗ' : 'Billing & Trial',
+            to: '/app/billing',
+          },
+          {
+            label: locale === 'kn' ? 'ಪ್ರೊಫೈಲ್ ಮತ್ತು ಸೆಟ್ಟಿಂಗ್ಸ್' : 'Profile & Settings',
+            to: '/app/profile',
+          },
+          { label: locale === 'kn' ? 'ಸೂಚನೆಗಳು' : 'Notifications', to: '/app/notifications' },
+        ],
+        isKannada: locale === 'kn',
+        currentLocale: locale,
+        onSelectLocale: handleLocaleChange,
+        sunlitTheme,
+        onToggleSunlitTheme: toggleSunlitTheme,
+        highContrast: contrast === 'high',
+        onToggleContrast: handleContrastToggle,
+      }}
       persistentActions={
-        <>
-          <LanguageSelector
-            locale={locale}
-            onChange={handleLocaleChange}
-            label={t.meta.languageGroupLabel}
-          />
-          <SunlitThemeToggle
-            theme={sunlitTheme}
-            onToggle={toggleSunlitTheme}
-            label={locale === 'kn' ? 'ಹಗಲು' : 'Day'}
-            activeLabel={locale === 'kn' ? 'ಸಾಯಂಕಾಲ' : 'Warm Dusk'}
-          />
-        </>
+        <LanguageSelector
+          locale={locale}
+          onChange={handleLocaleChange}
+          label={t.meta.languageGroupLabel}
+        />
       }
       banner={
         !isOnline ? (
@@ -225,29 +262,6 @@ export function AuthenticatedShell({ roleLabel, navItems, children }: Authentica
             </Link>
           ) : null}
 
-          <Link
-            to="/app/notifications"
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[6px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-glass-bg)] px-3 py-1.5 text-sm font-medium text-[var(--gh-ink)] backdrop-blur-md hover:border-[var(--gh-accent)]"
-          >
-            <Bell className="h-4 w-4 text-[var(--gh-accent)]" aria-hidden="true" />
-            <span>{locale === 'kn' ? 'ಸೂಚನೆಗಳು' : 'Alerts'}</span>
-          </Link>
-
-          <ContrastToggle
-            contrast={contrast}
-            onToggle={handleContrastToggle}
-            label={t.meta.highContrastLabel}
-            activeLabel={t.meta.highContrastActiveLabel}
-          />
-          <Button
-            type="button"
-            variant="ghost"
-            size="md"
-            onClick={() => void handleSignOut()}
-            leftIcon={<LogOut className="h-4 w-4" aria-hidden="true" />}
-          >
-            {t.auth.signOut}
-          </Button>
         </>
       }
       sidebarFooter={

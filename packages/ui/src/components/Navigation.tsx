@@ -1,7 +1,10 @@
-import { useState, type ReactNode } from 'react';
-import { Menu, X } from 'lucide-react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Bell, Contrast, CreditCard, LogOut, Menu, Moon, Search, Sun, User, X } from 'lucide-react';
 import { NavLink } from 'react-router';
 import { GaharielWordmark } from '../brand/GaharielLogo.js';
+import { CommandPalette, type CommandPaletteProps } from './CommandPalette.js';
+
+export type { CommandPaletteItem, CommandPaletteProps } from './CommandPalette.js';
 
 export interface NavItem {
   to: string;
@@ -119,6 +122,13 @@ export interface AppShellProps {
   menuToggleLabel?: string;
   sidebarFooter?: ReactNode;
   banner?: ReactNode;
+  /** ⌘K command palette wiring (items + locale/theme/contrast callbacks). */
+  commandPalette?: Omit<CommandPaletteProps, 'open' | 'onClose'> | null;
+  sunlitTheme?: 'day' | 'dusk';
+  onToggleSunlitTheme?: () => void;
+  highContrast?: boolean;
+  onToggleContrast?: () => void;
+  onSignOut?: () => void;
   children: ReactNode;
 }
 
@@ -132,9 +142,29 @@ export function AppShell({
   menuToggleLabel = 'Menu',
   sidebarFooter,
   banner,
+  commandPalette,
+  sunlitTheme,
+  onToggleSunlitTheme,
+  highContrast,
+  onToggleContrast,
+  onSignOut,
   children,
 }: AppShellProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+
+  useEffect(() => {
+    if (!commandPalette) return;
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setPaletteOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [commandPalette]);
 
   return (
     <div className="relative flex min-h-screen bg-[var(--gh-bg)] text-[var(--gh-ink)]">
@@ -156,23 +186,159 @@ className="pointer-events-none fixed inset-0 z-0 bg-[radial-gradient(ellipse_90%
       </div>
       <div className="relative z-10 flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 border-b border-[var(--gh-hairline)] bg-[var(--gh-glass-bg-strong)] backdrop-blur-[18px] pt-[env(safe-area-inset-top)]">
-          <div className="flex h-14 flex-nowrap items-center justify-between gap-1.5 px-3 sm:px-6">
+          <div className="grid h-14 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] flex-nowrap items-center gap-2 px-3 sm:px-6">
+            {/* Zone 1 (left): wordmark on mobile; workspace switcher + role on desktop */}
             <div className="flex min-w-0 items-center gap-3">
               <NavLink to="/" className="shrink-0 rounded-[4px] lg:hidden">
                 <GaharielWordmark compact />
               </NavLink>
-              <span className="hidden text-sm font-medium text-[var(--gh-ink-soft)] lg:inline">
+              <span className="hidden truncate text-sm font-medium whitespace-nowrap text-[var(--gh-ink-soft)] lg:inline">
                 {roleLabel}
               </span>
+              <div className="hidden min-w-0 items-center gap-2 lg:flex">{headerActions}</div>
             </div>
 
-            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
+            {/* Zone 2 (center): frosted ⌘K pill */}
+            {commandPalette ? (
+              <button
+                type="button"
+                onClick={() => setPaletteOpen(true)}
+                aria-label={commandPalette.isKannada ? 'ಕಮಾಂಡ್ ಪ್ಯಾಲೆಟ್ ತೆರೆಯಿರಿ' : 'Open command palette'}
+                className="hidden min-h-[40px] min-w-0 cursor-pointer items-center gap-2 rounded-full border border-[var(--gh-hairline)] bg-[var(--gh-glass-bg)] px-4 text-sm whitespace-nowrap text-[var(--gh-ink-muted)] backdrop-blur-md transition-colors hover:border-[var(--gh-accent)] hover:text-[var(--gh-ink)] md:inline-flex"
+              >
+                <Search className="h-4 w-4 shrink-0 text-[var(--gh-accent)]" aria-hidden="true" />
+                <span className="hidden xl:inline">Speak or search in EN / ಕನ್ನಡ</span>
+                <span className="xl:hidden">Search</span>
+                <kbd className="shrink-0 rounded-[4px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-surface)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--gh-ink-soft)]">
+                  ⌘K
+                </kbd>
+              </button>
+            ) : (
+              <span aria-hidden="true" />
+            )}
+
+            {/* Zone 3 (right): language pill, alerts, profile popover / icons */}
+            <div className="flex min-w-0 items-center justify-end gap-1.5 sm:gap-2">
               {persistentActions}
 
-              {/* Desktop inline secondary actions */}
-              <div className="hidden flex-wrap items-center justify-end gap-2 lg:flex">
-                {headerActions}
+              {onToggleSunlitTheme ? (
+                <button
+                  type="button"
+                  onClick={onToggleSunlitTheme}
+                  aria-label={sunlitTheme === 'dusk' ? 'Day' : 'Warm Dusk'}
+                  aria-pressed={sunlitTheme === 'dusk'}
+                  className="inline-flex min-h-[48px] min-w-[48px] shrink-0 cursor-pointer items-center justify-center rounded-[6px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-glass-bg)] text-[var(--gh-ink)] backdrop-blur-md hover:border-[var(--gh-accent)] lg:hidden"
+                >
+                  {sunlitTheme === 'dusk' ? (
+                    <Sun className="h-5 w-5 shrink-0" aria-hidden="true" />
+                  ) : (
+                    <Moon className="h-5 w-5 shrink-0" aria-hidden="true" />
+                  )}
+                </button>
+              ) : null}
+
+              <NavLink
+                to="/app/notifications"
+                aria-label="Alerts"
+                className="hidden min-h-[48px] min-w-[48px] shrink-0 items-center justify-center rounded-[6px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-glass-bg)] text-[var(--gh-ink)] backdrop-blur-md hover:border-[var(--gh-accent)] sm:inline-flex"
+              >
+                <Bell className="h-5 w-5 shrink-0" aria-hidden="true" />
+              </NavLink>
+
+              {/* Desktop profile popover */}
+              <div className="relative hidden lg:block">
+                <button
+                  type="button"
+                  aria-expanded={profileOpen}
+                  aria-haspopup="menu"
+                  aria-label="Profile"
+                  onClick={() => setProfileOpen((prev) => !prev)}
+                  className="inline-flex min-h-[48px] min-w-[48px] shrink-0 cursor-pointer items-center justify-center rounded-full border border-[var(--gh-hairline-strong)] bg-[var(--gh-glass-bg)] text-[var(--gh-ink)] backdrop-blur-md hover:border-[var(--gh-accent)]"
+                >
+                  <User className="h-5 w-5 shrink-0" aria-hidden="true" />
+                </button>
+                {profileOpen ? (
+                  <div
+                    role="menu"
+                    className="gh-glass-strong absolute top-full right-0 z-50 mt-2 w-60 rounded-[10px] p-2"
+                  >
+                    {onToggleSunlitTheme ? (
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          onToggleSunlitTheme();
+                          setProfileOpen(false);
+                        }}
+                        className="flex min-h-[44px] w-full cursor-pointer items-center gap-2.5 rounded-[6px] px-3 py-2 text-left text-sm font-medium whitespace-nowrap text-[var(--gh-ink)] hover:bg-[var(--gh-bg-soft)]"
+                      >
+                        {sunlitTheme === 'dusk' ? (
+                          <Sun className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        ) : (
+                          <Moon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        )}
+                        {sunlitTheme === 'dusk' ? 'Day' : 'Warm Dusk'}
+                      </button>
+                    ) : null}
+                    {onToggleContrast ? (
+                      <button
+                        type="button"
+                        role="menuitem"
+                        aria-pressed={Boolean(highContrast)}
+                        onClick={() => {
+                          onToggleContrast();
+                          setProfileOpen(false);
+                        }}
+                        className="flex min-h-[44px] w-full cursor-pointer items-center gap-2.5 rounded-[6px] px-3 py-2 text-left text-sm font-medium whitespace-nowrap text-[var(--gh-ink)] hover:bg-[var(--gh-bg-soft)]"
+                      >
+                        <Contrast className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        High Contrast{highContrast ? ' ✓' : ''}
+                      </button>
+                    ) : null}
+                    <NavLink
+                      to="/app/profile"
+                      role="menuitem"
+                      onClick={() => setProfileOpen(false)}
+                      className="flex min-h-[44px] items-center gap-2.5 rounded-[6px] px-3 py-2 text-sm font-medium whitespace-nowrap text-[var(--gh-ink)] hover:bg-[var(--gh-bg-soft)]"
+                    >
+                      <User className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      Profile &amp; Settings
+                    </NavLink>
+                    <NavLink
+                      to="/app/billing"
+                      role="menuitem"
+                      onClick={() => setProfileOpen(false)}
+                      className="flex min-h-[44px] items-center gap-2.5 rounded-[6px] px-3 py-2 text-sm font-medium whitespace-nowrap text-[var(--gh-ink)] hover:bg-[var(--gh-bg-soft)]"
+                    >
+                      <CreditCard className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      Billing &amp; Trial
+                    </NavLink>
+                    {onSignOut ? (
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setProfileOpen(false);
+                          onSignOut();
+                        }}
+                        className="flex min-h-[44px] w-full cursor-pointer items-center gap-2.5 rounded-[6px] px-3 py-2 text-left text-sm font-medium whitespace-nowrap text-[var(--gh-ink)] hover:bg-[var(--gh-bg-soft)]"
+                      >
+                        <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        Sign Out
+                      </button>
+                    ) : null}
+                  </div>
+                ) : null}
               </div>
+
+              {/* Mobile profile icon */}
+              <NavLink
+                to="/app/profile"
+                aria-label="Profile & Settings"
+                className="inline-flex min-h-[48px] min-w-[48px] shrink-0 items-center justify-center rounded-full border border-[var(--gh-hairline-strong)] bg-[var(--gh-glass-bg)] text-[var(--gh-ink)] backdrop-blur-md hover:border-[var(--gh-accent)] lg:hidden"
+              >
+                <User className="h-5 w-5 shrink-0" aria-hidden="true" />
+              </NavLink>
 
               {/* Mobile expandable preferences menu */}
               {headerActions ? (
@@ -181,7 +347,7 @@ className="pointer-events-none fixed inset-0 z-0 bg-[radial-gradient(ellipse_90%
                   aria-expanded={mobileMenuOpen}
                   aria-label={menuToggleLabel}
                   onClick={() => setMobileMenuOpen((prev) => !prev)}
-                  className="inline-flex min-h-[48px] min-w-[48px] cursor-pointer items-center justify-center gap-1.5 rounded-[6px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-surface)] px-3 text-sm font-medium text-[var(--gh-ink)] lg:hidden"
+                  className="inline-flex min-h-[48px] min-w-[48px] shrink-0 cursor-pointer items-center justify-center rounded-[6px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-surface)] px-3 text-[var(--gh-ink)] lg:hidden"
                 >
                   {mobileMenuOpen ? (
                     <X className="h-5 w-5 text-[var(--gh-accent)]" aria-hidden="true" />
@@ -196,6 +362,50 @@ className="pointer-events-none fixed inset-0 z-0 bg-[radial-gradient(ellipse_90%
           {mobileMenuOpen && headerActions ? (
             <div className="border-t border-[var(--gh-hairline)] bg-[var(--gh-surface)] px-4 py-3 lg:hidden">
               <div className="flex flex-wrap items-center gap-2.5">{headerActions}</div>
+              <div className="mt-3 flex flex-wrap items-center gap-2.5 border-t border-[var(--gh-hairline)] pt-3">
+                {onToggleSunlitTheme ? (
+                  <button
+                    type="button"
+                    onClick={onToggleSunlitTheme}
+                    className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-glass-bg)] px-3 py-2 text-sm font-medium whitespace-nowrap text-[var(--gh-ink)]"
+                  >
+                    {sunlitTheme === 'dusk' ? (
+                      <Sun className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    ) : (
+                      <Moon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    )}
+                    {sunlitTheme === 'dusk' ? 'Day' : 'Warm Dusk'}
+                  </button>
+                ) : null}
+                {onToggleContrast ? (
+                  <button
+                    type="button"
+                    aria-pressed={Boolean(highContrast)}
+                    onClick={onToggleContrast}
+                    className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-glass-bg)] px-3 py-2 text-sm font-medium whitespace-nowrap text-[var(--gh-ink)]"
+                  >
+                    <Contrast className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    High Contrast{highContrast ? ' ✓' : ''}
+                  </button>
+                ) : null}
+                <NavLink
+                  to="/app/billing"
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-glass-bg)] px-3 py-2 text-sm font-medium whitespace-nowrap text-[var(--gh-ink)]"
+                >
+                  <CreditCard className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  Billing &amp; Trial
+                </NavLink>
+                {onSignOut ? (
+                  <button
+                    type="button"
+                    onClick={onSignOut}
+                    className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-glass-bg)] px-3 py-2 text-sm font-medium whitespace-nowrap text-[var(--gh-ink)]"
+                  >
+                    <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    Sign Out
+                  </button>
+                ) : null}
+              </div>
             </div>
           ) : null}
 
@@ -209,10 +419,24 @@ className="pointer-events-none fixed inset-0 z-0 bg-[radial-gradient(ellipse_90%
         {/* Explicit bottom padding prevents fixed MobileBottomNav from obstructing scrollable content */}
         <main
           id="main-content"
-          className="relative flex-1 overflow-x-hidden px-4 pt-6 pb-[calc(5.75rem+env(safe-area-inset-bottom))] sm:px-6 lg:pt-8 lg:pb-12"
+          className="relative flex-1 overflow-x-hidden px-4 pt-6 pb-[calc(7rem+env(safe-area-inset-bottom))] sm:px-6 lg:pt-8 lg:pb-12"
         >
           <div className="relative z-10 mx-auto max-w-6xl">{children}</div>
         </main>
+        {commandPalette ? (
+          <CommandPalette
+            open={paletteOpen}
+            onClose={() => setPaletteOpen(false)}
+            items={commandPalette.items}
+            isKannada={commandPalette.isKannada}
+            currentLocale={commandPalette.currentLocale}
+            onSelectLocale={commandPalette.onSelectLocale}
+            sunlitTheme={commandPalette.sunlitTheme}
+            onToggleSunlitTheme={commandPalette.onToggleSunlitTheme}
+            highContrast={commandPalette.highContrast}
+            onToggleContrast={commandPalette.onToggleContrast}
+          />
+        ) : null}
         <MobileBottomNav items={navItems} navAriaLabel={navAriaLabel} />
       </div>
     </div>

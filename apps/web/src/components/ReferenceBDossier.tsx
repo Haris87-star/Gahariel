@@ -186,46 +186,28 @@ export function RoleWorkspaceBanner({
   eyebrow,
   title,
   subtitle,
-  imageSrc,
-  variant = 'photo',
+  imageSrc: _imageSrc,
+  variant: _variant = 'photo',
   actions,
 }: {
   eyebrow: string;
   title: string;
   subtitle: string;
+  /** Backwards-compatible: decorative banner photos are no longer rendered inside /app/*. */
   imageSrc?: string;
   variant?: 'photo' | 'ledger' | 'restrained';
   actions?: ReactNode;
 }) {
+  void _imageSrc;
+  void _variant;
   return (
-    <section
-      className={`relative overflow-hidden rounded-[10px] border p-5 sm:p-6 ${
-        variant === 'ledger'
-          ? 'border-[var(--gh-hairline-strong)] bg-[linear-gradient(110deg,var(--gh-bg-soft)_0%,var(--gh-surface)_58%,rgba(194,87,58,0.10)_100%)]'
-          : variant === 'restrained'
-            ? 'border-[var(--gh-hairline)] bg-[linear-gradient(110deg,var(--gh-bg-soft)_0%,var(--gh-surface)_72%,rgba(47,93,70,0.08)_100%)]'
-            : 'gh-glass-strong border-[var(--gh-hairline-strong)]'
-      }`}
-    >
-      {variant === 'photo' && imageSrc ? (
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 right-0 w-full sm:w-[58%] lg:w-[52%]"
-        >
-          <img
-            src={imageSrc}
-            alt=""
-            className="h-full w-full object-cover object-center opacity-45 sm:opacity-75 [data-contrast=high]:opacity-20"
-          />
-          <div className="absolute inset-0 bg-[linear-gradient(105deg,color-mix(in_srgb,var(--gh-bg)_90%,transparent)_0%,color-mix(in_srgb,var(--gh-bg)_72%,transparent)_55%,color-mix(in_srgb,var(--gh-bg)_35%,transparent)_100%)]" />
-        </div>
-      ) : null}
-      <div className="relative z-10 flex flex-wrap items-center justify-between gap-4">
+    <section className="relative overflow-hidden rounded-[10px] border border-[var(--gh-hairline)] bg-[linear-gradient(120deg,var(--gh-surface)_0%,var(--gh-bg-soft)_100%)] p-5 sm:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="max-w-xl space-y-1.5">
-          <p className="text-xs font-semibold tracking-[0.18em] text-[var(--gh-accent)] uppercase">
+          <p className="text-[11px] font-semibold tracking-[0.22em] text-[var(--gh-accent)] uppercase">
             {eyebrow}
           </p>
-          <h1 className="font-editorial text-2xl font-semibold text-[var(--gh-ink)] sm:text-3xl">
+          <h1 className="font-editorial text-2xl font-semibold tracking-[-0.025em] text-[var(--gh-ink)] sm:text-3xl">
             {title}
           </h1>
           <p className="text-sm leading-relaxed text-[var(--gh-ink-soft)]">{subtitle}</p>

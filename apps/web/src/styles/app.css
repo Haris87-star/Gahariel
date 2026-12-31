@@ -26,6 +26,13 @@ html[data-contrast='high']:not([data-theme='dusk']) section[class*='rounded-[10p
   background: linear-gradient(95deg, rgba(255, 255, 255, 0.97) 0%, rgba(255, 255, 255, 0.88) 46%, rgba(255, 255, 255, 0.45) 100%) !important;
 }
 
+/* Odd 5-card KPI grids on 2-column mobile: the 5th card spans full width. */
+@media (max-width: 767px) {
+  .grid.grid-cols-2 > *:nth-child(5):last-child {
+    grid-column: span 2 / span 2;
+  }
+}
+
 /* 390px comfort: wide ledgers stack into readable cards (no mid-word clips),
    Kannada copy wraps cleanly, and content clears the fixed bottom nav. */
 @media (max-width: 639px) {
