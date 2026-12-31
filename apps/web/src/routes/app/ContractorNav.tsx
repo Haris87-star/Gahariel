@@ -106,9 +106,9 @@ export function ContractorSubNav({ locale }: { locale: Locale }) {
   ];
 
   return (
-    <details className="no-print border-b border-[rgba(198,164,119,0.2)] pb-3">
-      <summary className="inline-flex min-h-[44px] cursor-pointer list-none items-center gap-2 rounded-[6px] border border-[rgba(198,164,119,0.34)] bg-[#17181B] px-3.5 py-2 text-sm font-semibold text-[#F1EDE6] hover:border-[#C6A477]">
-        <LayoutGrid className="h-4 w-4 text-[#C6A477]" aria-hidden="true" />
+    <details className="no-print border-b border-[var(--gh-hairline)] pb-3">
+      <summary className="inline-flex min-h-[44px] cursor-pointer list-none items-center gap-2 rounded-[6px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-surface)] px-3.5 py-2 text-sm font-semibold text-[var(--gh-ink)] hover:border-[var(--gh-accent)]">
+        <LayoutGrid className="h-4 w-4 text-[var(--gh-accent)]" aria-hidden="true" />
         <span>{locale === 'kn' ? 'ಎಲ್ಲಾ ವಿಭಾಗಗಳಿಗೆ ತೆರಳಿ' : 'All Contractor Modules'}</span>
       </summary>
       <nav
@@ -123,12 +123,12 @@ export function ContractorSubNav({ locale }: { locale: Locale }) {
             className={({ isActive }) =>
               `inline-flex min-h-[44px] items-center gap-1.5 rounded-[6px] border px-3 py-1.5 text-sm font-medium ${
                 isActive
-                  ? 'border-[#C6A477] bg-[#242528] text-[#F1EDE6]'
-                  : 'border-[rgba(241,237,230,0.16)] bg-[#17181B] text-[#b9babd] hover:text-[#F1EDE6]'
+                  ? 'border-[var(--gh-accent)] bg-[var(--gh-surface)] text-[var(--gh-ink)]'
+                  : 'border-[var(--gh-hairline)] bg-[var(--gh-surface)] text-[var(--gh-ink-soft)] hover:text-[var(--gh-ink)]'
               }`
             }
           >
-            <span className="text-[#C6A477]">{item.icon}</span>
+            <span className="text-[var(--gh-accent)]">{item.icon}</span>
             <span>{locale === 'kn' ? item.kn : item.en}</span>
           </NavLink>
         ))}

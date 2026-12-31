@@ -54,8 +54,8 @@ export function RoleShellLayout({
         <LanguageSelector locale={locale} onChange={setLocale} label={t.meta.languageGroupLabel} />
       }
       banner={
-        <div className="flex flex-wrap items-center justify-between gap-2 text-[#F1EDE6]">
-          <span className="font-medium text-[#C6A477]">{t.shells.devBanner}</span>
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[var(--gh-ink)]">
+          <span className="font-medium text-[var(--gh-accent)]">{t.shells.devBanner}</span>
           <StatusIndicator
             tone={isOnline ? 'verified' : 'attention'}
             label={isOnline ? t.meta.onlineStatus : t.meta.offlineStatus}
@@ -74,10 +74,10 @@ export function RoleShellLayout({
             onChange={(e) => {
               void navigate(e.target.value);
             }}
-            className="min-h-[48px] w-full sm:w-auto rounded-[6px] border border-[rgba(198,164,119,0.45)] bg-[#17181B] px-3 py-2 text-sm font-semibold text-[#F1EDE6]"
+            className="min-h-[48px] w-full sm:w-auto rounded-[6px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-surface)] px-3 py-2 text-sm font-semibold text-[var(--gh-ink)]"
           >
             {roleOptions.map((opt) => (
-              <option key={opt.path} value={opt.path} className="bg-[#17181B] text-[#F1EDE6]">
+              <option key={opt.path} value={opt.path} className="bg-[var(--gh-surface)] text-[var(--gh-ink)]">
                 {opt.label}
               </option>
             ))}
@@ -91,8 +91,8 @@ export function RoleShellLayout({
         </>
       }
       sidebarFooter={
-        <div className="text-xs text-[#929395]">
-          <p className="font-semibold text-[#F1EDE6]">{t.shells.fictionalTag}</p>
+        <div className="text-xs text-[var(--gh-ink-muted)]">
+          <p className="font-semibold text-[var(--gh-ink)]">{t.shells.fictionalTag}</p>
           <p className="mt-1">{t.meta.phaseBadge}</p>
         </div>
       }

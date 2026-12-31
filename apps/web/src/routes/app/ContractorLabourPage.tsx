@@ -434,25 +434,25 @@ export default function ContractorLabourPage() {
         />
 
         {wageTotals ? (
-          <div className="grid grid-cols-2 divide-x divide-[rgba(198,164,119,0.18)] border-y border-[rgba(198,164,119,0.18)] sm:grid-cols-4">
+          <div className="grid grid-cols-2 divide-x divide-[rgba(198,164,119,0.18)] border-y border-[var(--gh-hairline)] sm:grid-cols-4">
             <div className="px-4 py-3.5">
-              <p className="text-xs font-semibold text-[#C6A477] uppercase">
+              <p className="text-xs font-semibold text-[var(--gh-accent)] uppercase">
                 {locale === 'kn' ? 'ಗಳಿಸಿದ ಕೂಲಿ' : 'Wages Earned'}
               </p>
-              <p className="mt-1 font-editorial text-2xl font-semibold text-[#F1EDE6]">
+              <p className="mt-1 font-editorial text-2xl font-semibold text-[var(--gh-ink)]">
                 <MoneyAmount paise={wageTotals.wagesEarnedPaise} />
               </p>
             </div>
             <div className="px-4 py-3.5">
-              <p className="text-xs font-semibold text-[#C6A477] uppercase">
+              <p className="text-xs font-semibold text-[var(--gh-accent)] uppercase">
                 {locale === 'kn' ? 'ಪಾವತಿ + ಮುಂಗಡ' : 'Payouts + Advances'}
               </p>
-              <p className="mt-1 font-editorial text-2xl font-semibold text-[#F1EDE6]">
+              <p className="mt-1 font-editorial text-2xl font-semibold text-[var(--gh-ink)]">
                 <MoneyAmount paise={wageTotals.wagesPaidTotalPaise} />
               </p>
             </div>
             <div className="px-4 py-3.5">
-              <p className="text-xs font-semibold text-[#C6A477] uppercase">
+              <p className="text-xs font-semibold text-[var(--gh-accent)] uppercase">
                 {locale === 'kn' ? 'ಕೊಡಬೇಕಾದ ಕೂಲಿ' : 'Wages Payable'}
               </p>
               <p className="mt-1 font-editorial text-2xl font-semibold text-[#C68B3C]">
@@ -460,7 +460,7 @@ export default function ContractorLabourPage() {
               </p>
             </div>
             <div className="px-4 py-3.5">
-              <p className="text-xs font-semibold text-[#C6A477] uppercase">
+              <p className="text-xs font-semibold text-[var(--gh-accent)] uppercase">
                 {locale === 'kn' ? 'ಮುಂಗಡ ಜಮಾ' : 'Advance Credit'}
               </p>
               <p className="mt-1 font-editorial text-2xl font-semibold text-[#63c18c]">
@@ -476,7 +476,7 @@ export default function ContractorLabourPage() {
           <StatusIndicator tone="critical" label={error} />
         ) : (
           <>
-            <div className="flex flex-wrap gap-2 border-b border-[rgba(198,164,119,0.18)] pb-3">
+            <div className="flex flex-wrap gap-2 border-b border-[var(--gh-hairline)] pb-3">
               <Button
                 type="button"
                 size="md"
@@ -517,7 +517,7 @@ export default function ContractorLabourPage() {
                 <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
                   {/* Attendance Card */}
                   <SurfaceCard elevated>
-                    <h2 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
+                    <h2 className="font-editorial text-xl font-semibold text-[var(--gh-ink)]">
                       {locale === 'kn' ? 'ದೈನಂದಿನ ಹಾಜರಾತಿ ಗುರುತಿಸಿ' : 'Mark Site Attendance'}
                     </h2>
                     <form
@@ -578,7 +578,7 @@ export default function ContractorLabourPage() {
 
                   {/* Wage Payout / Advance Card */}
                   <SurfaceCard elevated>
-                    <h2 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
+                    <h2 className="font-editorial text-xl font-semibold text-[var(--gh-ink)]">
                       {locale === 'kn' ? 'ಕೂಲಿ ಪಾವತಿ / ಮುಂಗಡ' : 'Record Wage Payout or Advance'}
                     </h2>
                     <form
@@ -658,7 +658,7 @@ export default function ContractorLabourPage() {
 
                 {/* Worker Directory Table & Create Form */}
                 <section className="space-y-4">
-                  <h2 className="font-editorial text-2xl font-semibold text-[#F1EDE6]">
+                  <h2 className="font-editorial text-2xl font-semibold text-[var(--gh-ink)]">
                     {locale === 'kn'
                       ? `ಕಾರ್ಮಿಕರ ಪಟ್ಟಿ (${workers.length})`
                       : `Worker Roster (${workers.length})`}
@@ -684,8 +684,8 @@ export default function ContractorLabourPage() {
                           header: locale === 'kn' ? 'ಕಾರ್ಮಿಕ' : 'Worker',
                           render: (r) => (
                             <div>
-                              <p className="font-semibold text-[#F1EDE6]">{r.displayName}</p>
-                              <p className="text-xs text-[#929395]">
+                              <p className="font-semibold text-[var(--gh-ink)]">{r.displayName}</p>
+                              <p className="text-xs text-[var(--gh-ink-muted)]">
                                 {formatWorkerTradeLabel(r, locale)}
                                 {r.assignedProjectName ? ` · ${r.assignedProjectName}` : ''}
                               </p>
@@ -731,7 +731,7 @@ export default function ContractorLabourPage() {
                   )}
 
                   <SurfaceCard>
-                    <h3 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
+                    <h3 className="font-editorial text-xl font-semibold text-[var(--gh-ink)]">
                       {locale === 'kn' ? 'ಹೊಸ ಕಾರ್ಮಿಕರನ್ನು ಸೇರಿಸಿ' : 'Add Worker to Directory'}
                     </h3>
                     <form
@@ -791,8 +791,8 @@ export default function ContractorLabourPage() {
                           />
                         </div>
                       ) : null}
-                      <details className="rounded-[6px] border border-[rgba(198,164,119,0.2)] bg-[#101113] p-3 sm:col-span-4">
-                        <summary className="cursor-pointer text-xs font-semibold text-[#C6A477]">
+                      <details className="rounded-[6px] border border-[var(--gh-hairline)] bg-[var(--gh-bg)] p-3 sm:col-span-4">
+                        <summary className="cursor-pointer text-xs font-semibold text-[var(--gh-accent)]">
                           {locale === 'kn'
                             ? `ಹೆಚ್ಚುವರಿ ಕೌಶಲ್ಯಗಳು (ಐಚ್ಛಿಕ${wSecondaryTrades.length > 0 ? ` · ${wSecondaryTrades.length}` : ''})`
                             : `Additional Skills (optional multi-skill${wSecondaryTrades.length > 0 ? ` · ${wSecondaryTrades.length} selected` : ''})`}
@@ -818,8 +818,8 @@ export default function ContractorLabourPage() {
                                 }
                                 className={`min-h-[36px] cursor-pointer rounded-[4px] border px-2.5 py-1 text-xs ${
                                   activeSkill
-                                    ? 'border-[#C6A477] bg-[#C6A477] font-semibold text-[#101113]'
-                                    : 'border-[rgba(198,164,119,0.25)] bg-[#17181B] text-[#d4d2cc]'
+                                    ? 'border-[var(--gh-accent)] bg-[var(--gh-accent)] font-semibold text-[var(--gh-ink)]'
+                                    : 'border-[rgba(198,164,119,0.25)] bg-[var(--gh-surface)] text-[var(--gh-ink-soft)]'
                                 }`}
                               >
                                 {tr[locale]}
@@ -844,7 +844,7 @@ export default function ContractorLabourPage() {
 
                 {/* Recent Attendance Logs with Corrections */}
                 <section className="space-y-3">
-                  <h2 className="font-editorial text-2xl font-semibold text-[#F1EDE6]">
+                  <h2 className="font-editorial text-2xl font-semibold text-[var(--gh-ink)]">
                     {locale === 'kn' ? 'ಇತ್ತೀಚಿನ ಹಾಜರಾತಿ ದಾಖಲೆಗಳು' : 'Recent Attendance Logs'}
                   </h2>
                   {attendance.length === 0 ? (
@@ -877,8 +877,8 @@ export default function ContractorLabourPage() {
                           header: locale === 'kn' ? 'ಕಾರ್ಮಿಕ ಮತ್ತು ಸೈಟ್' : 'Worker & Site',
                           render: (r) => (
                             <div>
-                              <p className="font-medium text-[#F1EDE6]">{r.workerName}</p>
-                              <p className="text-xs text-[#929395]">{r.projectName}</p>
+                              <p className="font-medium text-[var(--gh-ink)]">{r.workerName}</p>
+                              <p className="text-xs text-[var(--gh-ink-muted)]">{r.projectName}</p>
                             </div>
                           ),
                         },

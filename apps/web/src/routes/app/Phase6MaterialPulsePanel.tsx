@@ -337,22 +337,22 @@ export function Phase6MaterialPulsePanel({
   }
 
   return (
-    <details className="rounded-[8px] border border-[rgba(198,164,119,0.28)] bg-[#17181B] p-5">
-      <summary className="flex min-h-[44px] cursor-pointer items-center justify-between gap-3 font-editorial text-xl font-semibold text-[#F1EDE6]">
+    <details className="rounded-[8px] border border-[var(--gh-hairline)] bg-[var(--gh-surface)] p-5">
+      <summary className="flex min-h-[44px] cursor-pointer items-center justify-between gap-3 font-editorial text-xl font-semibold text-[var(--gh-ink)]">
         <span className="inline-flex items-center gap-2.5">
-          <Package className="h-5 w-5 text-[#C6A477]" aria-hidden="true" />
+          <Package className="h-5 w-5 text-[var(--gh-accent)]" aria-hidden="true" />
           <span>
             {locale === 'kn'
               ? `ಸಾಮಗ್ರಿ ದಾಸ್ತಾನು ಮತ್ತು ಖರೀದಿ ಆದೇಶ (${materials.length})`
               : `Site Materials, POs & Stock (${materials.length})`}
           </span>
         </span>
-        <span className="text-xs font-normal text-[#C6A477]">
+        <span className="text-xs font-normal text-[var(--gh-accent)]">
           {locale === 'kn' ? 'ತೆರೆಯಿರಿ / ಮುಚ್ಚಿ' : 'Expand / Collapse'}
         </span>
       </summary>
 
-      <div className="mt-5 space-y-6 border-t border-[rgba(241,237,230,0.1)] pt-5">
+      <div className="mt-5 space-y-6 border-t border-[var(--gh-hairline)] pt-5">
         <DataTable
           caption={locale === 'kn' ? 'ಸೈಟ್ ದಾಸ್ತಾನು' : 'Site Material Stock'}
           rows={materials}
@@ -364,8 +364,8 @@ export function Phase6MaterialPulsePanel({
               header: locale === 'kn' ? 'ಸಾಮಗ್ರಿ' : 'Material',
               render: (m) => (
                 <div>
-                  <p className="font-semibold text-[#F1EDE6]">{m.name}</p>
-                  <p className="text-xs text-[#929395]">{m.unit}</p>
+                  <p className="font-semibold text-[var(--gh-ink)]">{m.name}</p>
+                  <p className="text-xs text-[var(--gh-ink-muted)]">{m.unit}</p>
                 </div>
               ),
             },
@@ -374,7 +374,7 @@ export function Phase6MaterialPulsePanel({
               header: locale === 'kn' ? 'ಲಭ್ಯ ದಾಸ್ತಾನು' : 'In Stock',
               align: 'right',
               render: (m) => (
-                <span className="font-mono text-sm text-[#F1EDE6]">
+                <span className="font-mono text-sm text-[var(--gh-ink)]">
                   {(m.currentStockMilli / 1000).toLocaleString('en-IN')} {m.unit}
                 </span>
               ),
@@ -402,7 +402,7 @@ export function Phase6MaterialPulsePanel({
 
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <SurfaceCard>
-            <h3 className="font-editorial text-lg font-semibold text-[#F1EDE6]">
+            <h3 className="font-editorial text-lg font-semibold text-[var(--gh-ink)]">
               {locale === 'kn' ? 'ಹೊಸ ಸಾಮಗ್ರಿ ಸೇರಿಸಿ' : 'Add Site Material'}
             </h3>
             <form onSubmit={(e) => void handleAddMaterial(e)} className="mt-3 space-y-3">
@@ -446,7 +446,7 @@ export function Phase6MaterialPulsePanel({
           </SurfaceCard>
 
           <SurfaceCard>
-            <h3 className="font-editorial text-lg font-semibold text-[#F1EDE6]">
+            <h3 className="font-editorial text-lg font-semibold text-[var(--gh-ink)]">
               {locale === 'kn' ? 'ದಾಸ್ತಾನು ಬಳಕೆ / ಸ್ವೀಕೃತಿ' : 'Issue or Receive Stock'}
             </h3>
             <form onSubmit={(e) => void handleRecordMovement(e)} className="mt-3 space-y-3">
@@ -493,7 +493,7 @@ export function Phase6MaterialPulsePanel({
         {/* Purchase Orders & Inter-Site Transfer */}
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <SurfaceCard>
-            <h3 className="font-editorial text-lg font-semibold text-[#F1EDE6]">
+            <h3 className="font-editorial text-lg font-semibold text-[var(--gh-ink)]">
               {locale === 'kn' ? 'ಹೊಸ ಖರೀದಿ ಆದೇಶ (PO)' : 'Issue Purchase Order'}
             </h3>
             <form onSubmit={(e) => void handleCreatePo(e)} className="mt-3 space-y-3">
@@ -535,7 +535,7 @@ export function Phase6MaterialPulsePanel({
 
           {otherProjects.length > 0 ? (
             <SurfaceCard>
-              <h3 className="font-editorial text-lg font-semibold text-[#F1EDE6]">
+              <h3 className="font-editorial text-lg font-semibold text-[var(--gh-ink)]">
                 {locale === 'kn' ? 'ಬೇರೆ ಸೈಟ್‌ಗೆ ಸಾಮಗ್ರಿ ವರ್ಗಾವಣೆ' : 'Transfer Stock to Another Site'}
               </h3>
               <form onSubmit={(e) => void handleTransfer(e)} className="mt-3 space-y-3">
@@ -587,8 +587,8 @@ export function Phase6MaterialPulsePanel({
                 header: locale === 'kn' ? 'PO ಸಂಖ್ಯೆ' : 'PO Number',
                 render: (po) => (
                   <div>
-                    <p className="font-mono text-xs text-[#C6A477]">{po.po_number}</p>
-                    <p className="text-xs text-[#929395]">{po.supplier_name ?? 'Supplier'}</p>
+                    <p className="font-mono text-xs text-[var(--gh-accent)]">{po.po_number}</p>
+                    <p className="text-xs text-[var(--gh-ink-muted)]">{po.supplier_name ?? 'Supplier'}</p>
                   </div>
                 ),
               },

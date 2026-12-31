@@ -41,15 +41,15 @@ export function AuthPageShell({
     resolvedPurpose === 'login' ? 'login' : resolvedPurpose === 'register' ? 'register' : 'recover';
 
   const cardClasses =
-    'rounded-[12px] border border-[rgba(198,164,119,0.28)] bg-[#141518]/88 p-6 shadow-[0_24px_60px_rgba(0,0,0,0.65)] backdrop-blur-md sm:p-9';
+    'rounded-[12px] border border-[var(--gh-hairline)] bg-[#141518]/88 p-6 shadow-[0_24px_60px_rgba(0,0,0,0.65)] backdrop-blur-md sm:p-9';
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#101113] text-[#F1EDE6]">
+    <div className="flex min-h-screen flex-col bg-[var(--gh-bg)] text-[var(--gh-ink)]">
       <a href="#main-content" className="nn-skip-link">
         {t.meta.skipToContent}
       </a>
 
-      <header className="sticky top-0 z-30 border-b border-[rgba(198,164,119,0.18)] bg-[#101113]/82 backdrop-blur-md pt-[env(safe-area-inset-top)]">
+      <header className="sticky top-0 z-30 border-b border-[var(--gh-hairline)] bg-[var(--gh-glass-bg-strong)] backdrop-blur-md pt-[env(safe-area-inset-top)]">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
           <Link to="/" className="rounded-[4px]" aria-label={t.meta.brandName}>
             <GaharielWordmark compact />
@@ -71,7 +71,7 @@ export function AuthPageShell({
         {!isOnline && (
           <div
             role="status"
-            className="border-t border-[#C68B3C] bg-[#17181B] px-4 py-2 text-center text-sm text-[#f0b65a]"
+            className="border-t border-[#C68B3C] bg-[var(--gh-surface)] px-4 py-2 text-center text-sm text-[#f0b65a]"
           >
             <span className="inline-flex items-center gap-2">
               <WifiOff className="h-4 w-4" aria-hidden="true" />
@@ -85,7 +85,7 @@ export function AuthPageShell({
 
       <main
         id="main-content"
-        className="relative flex flex-1 items-center overflow-hidden bg-[#101113]"
+        className="relative flex flex-1 items-center overflow-hidden bg-[var(--gh-bg)]"
       >
         <CinematicBackdrop scene={scene} />
 
@@ -94,23 +94,23 @@ export function AuthPageShell({
             {/* Confident Sign-In Editorial Anchor */}
             <aside className="hidden space-y-6 lg:col-span-6 lg:block">
               <div className="flex items-center gap-3">
-                <span className="text-xs font-semibold tracking-[0.22em] text-[#C6A477] uppercase">
+                <span className="text-xs font-semibold tracking-[0.22em] text-[var(--gh-accent)] uppercase">
                   {isKn ? 'ನಿರ್ಮಾಣ ಬುದ್ಧಿಮತ್ತೆ ವೇದಿಕೆ' : 'CONSTRUCTION INTELLIGENCE'}
                 </span>
                 <span className="h-px w-12 bg-[rgba(198,164,119,0.5)]" aria-hidden="true" />
               </div>
-              <h2 className="font-editorial text-5xl font-semibold leading-[1.02] text-[#F1EDE6] xl:text-6xl">
+              <h2 className="font-editorial text-5xl font-semibold leading-[1.02] text-[var(--gh-ink)] xl:text-6xl">
                 {isKn ? (
                   <>
-                    ಯೋಜಿಸಿ. ನಿರ್ಮಿಸಿ. <span className="text-[#C6A477]">ಬೆಳೆಯಿರಿ.</span>
+                    ಯೋಜಿಸಿ. ನಿರ್ಮಿಸಿ. <span className="text-[var(--gh-accent)]">ಬೆಳೆಯಿರಿ.</span>
                   </>
                 ) : (
                   <>
-                    Plan. Build. <span className="text-[#C6A477]">Grow.</span>
+                    Plan. Build. <span className="text-[var(--gh-accent)]">Grow.</span>
                   </>
                 )}
               </h2>
-              <p className="max-w-md text-base leading-relaxed text-[#d4d2cc]">
+              <p className="max-w-md text-base leading-relaxed text-[var(--gh-ink-soft)]">
                 {isKn
                   ? 'ಪ್ರತಿ ಸೈಟ್, ಕಾರ್ಮಿಕರ ಹಾಜರಾತಿ, ಸಾಮಗ್ರಿ ವೆಚ್ಚ ಮತ್ತು ಗ್ರಾಹಕ ಒಪ್ಪಂದವನ್ನು ಒಂದೇ ವಿಶ್ವಾಸಾರ್ಹ ಕಾರ್ಯಕ್ಷೇತ್ರದಲ್ಲಿ ನಿರ್ವಹಿಸಿ.'
                   : 'Every active site, crew ledger, scope agreement, and rupee tracked in one unified operating workspace.'}
@@ -119,22 +119,22 @@ export function AuthPageShell({
 
             <div className="flex justify-center lg:col-span-6 lg:justify-end">
               <ArchitecturalReveal className={`w-full ${maxWidthClass}`}>
-                <p className="mb-3 text-center text-[11px] font-semibold tracking-[0.22em] text-[#C6A477] uppercase lg:hidden">
+                <p className="mb-3 text-center text-[11px] font-semibold tracking-[0.22em] text-[var(--gh-accent)] uppercase lg:hidden">
                   {isKn ? 'ನಿರ್ಮಾಣ ಬುದ್ಧಿಮತ್ತೆ ವೇದಿಕೆ' : 'CONSTRUCTION INTELLIGENCE'}
                 </p>
                 <section className={cardClasses}>
-                  <div className="border-b border-[rgba(241,237,230,0.12)] pb-5">
-                    <h1 className="font-editorial text-3xl font-semibold tracking-tight text-[#F1EDE6] sm:text-4xl">
+                  <div className="border-b border-[var(--gh-hairline)] pb-5">
+                    <h1 className="font-editorial text-3xl font-semibold tracking-tight text-[var(--gh-ink)] sm:text-4xl">
                       {title}
                     </h1>
                     {subtitle ? (
-                      <p className="mt-2 text-[15px] leading-relaxed text-[#b9babd]">{subtitle}</p>
+                      <p className="mt-2 text-[15px] leading-relaxed text-[var(--gh-ink-soft)]">{subtitle}</p>
                     ) : null}
                   </div>
                   <div className="mt-6">{children}</div>
                 </section>
                 {footer ? (
-                  <div className="mt-6 text-center text-sm text-[#b9babd]">{footer}</div>
+                  <div className="mt-6 text-center text-sm text-[var(--gh-ink-soft)]">{footer}</div>
                 ) : null}
               </ArchitecturalReveal>
             </div>
@@ -144,25 +144,25 @@ export function AuthPageShell({
             {/* Welcoming Business Onboarding Composition */}
             <aside className="hidden space-y-7 lg:col-span-5 lg:block">
               <div className="flex items-center gap-3">
-                <span className="text-xs font-semibold tracking-[0.22em] text-[#C6A477] uppercase">
+                <span className="text-xs font-semibold tracking-[0.22em] text-[var(--gh-accent)] uppercase">
                   {isKn ? 'ಹೊಸ ಕಾರ್ಯಕ್ಷೇತ್ರ' : 'NEW WORKSPACE'}
                 </span>
                 <span className="h-px w-12 bg-[rgba(198,164,119,0.5)]" aria-hidden="true" />
               </div>
-              <h2 className="font-editorial text-4xl font-semibold leading-[1.06] text-[#F1EDE6] xl:text-5xl">
+              <h2 className="font-editorial text-4xl font-semibold leading-[1.06] text-[var(--gh-ink)] xl:text-5xl">
                 {isKn ? (
                   <>
-                    ನಕ್ಷೆಯಿಂದ <span className="text-[#C6A477]">ಹಸ್ತಾಂತರದವರೆಗೆ</span> ಒಂದೇ ವ್ಯವಸ್ಥೆ.
+                    ನಕ್ಷೆಯಿಂದ <span className="text-[var(--gh-accent)]">ಹಸ್ತಾಂತರದವರೆಗೆ</span> ಒಂದೇ ವ್ಯವಸ್ಥೆ.
                   </>
                 ) : (
                   <>
-                    Built from <span className="text-[#C6A477]">blueprint to handover.</span>
+                    Built from <span className="text-[var(--gh-accent)]">blueprint to handover.</span>
                   </>
                 )}
               </h2>
-              <ul className="space-y-4 border-l border-[rgba(198,164,119,0.28)] pl-5 text-sm leading-relaxed text-[#d4d2cc]">
+              <ul className="space-y-4 border-l border-[var(--gh-hairline)] pl-5 text-sm leading-relaxed text-[var(--gh-ink-soft)]">
                 <li>
-                  <span className="block font-semibold text-[#F1EDE6]">
+                  <span className="block font-semibold text-[var(--gh-ink)]">
                     {isKn ? 'ಸೈಟ್ ಮತ್ತು ಸ್ಕೋಪ್‌ಲಾಕ್' : 'Sites & ScopeLock'}
                   </span>
                   {isKn
@@ -170,7 +170,7 @@ export function AuthPageShell({
                     : 'Document change orders and client approvals before work begins.'}
                 </li>
                 <li>
-                  <span className="block font-semibold text-[#F1EDE6]">
+                  <span className="block font-semibold text-[var(--gh-ink)]">
                     {isKn ? 'ಕಾರ್ಮಿಕರು ಮತ್ತು ಶನಿವಾರದ ಲೆಕ್ಕ' : 'Crew & Saturday Accounts'}
                   </span>
                   {isKn
@@ -178,7 +178,7 @@ export function AuthPageShell({
                     : 'Daily site attendance paired with exact paise weekly settlements.'}
                 </li>
                 <li>
-                  <span className="block font-semibold text-[#F1EDE6]">
+                  <span className="block font-semibold text-[var(--gh-ink)]">
                     {isKn ? 'ಕನ್ನಡ ಮತ್ತು ಇಂಗ್ಲಿಷ್ ವಾಯ್ಸ್‌ಓಎಸ್' : 'Kannada & English VoiceOS'}
                   </span>
                   {isKn
@@ -190,22 +190,22 @@ export function AuthPageShell({
 
             <div className="flex justify-center lg:col-span-7 lg:justify-end">
               <ArchitecturalReveal className={`w-full ${maxWidthClass}`}>
-                <p className="mb-3 text-center text-[11px] font-semibold tracking-[0.22em] text-[#C6A477] uppercase lg:hidden">
+                <p className="mb-3 text-center text-[11px] font-semibold tracking-[0.22em] text-[var(--gh-accent)] uppercase lg:hidden">
                   {isKn ? 'ಹೊಸ ಕಾರ್ಯಕ್ಷೇತ್ರ' : 'NEW WORKSPACE'}
                 </p>
                 <section className={cardClasses}>
-                  <div className="border-b border-[rgba(241,237,230,0.12)] pb-5">
-                    <h1 className="font-editorial text-3xl font-semibold tracking-tight text-[#F1EDE6] sm:text-4xl">
+                  <div className="border-b border-[var(--gh-hairline)] pb-5">
+                    <h1 className="font-editorial text-3xl font-semibold tracking-tight text-[var(--gh-ink)] sm:text-4xl">
                       {title}
                     </h1>
                     {subtitle ? (
-                      <p className="mt-2 text-[15px] leading-relaxed text-[#b9babd]">{subtitle}</p>
+                      <p className="mt-2 text-[15px] leading-relaxed text-[var(--gh-ink-soft)]">{subtitle}</p>
                     ) : null}
                   </div>
                   <div className="mt-6">{children}</div>
                 </section>
                 {footer ? (
-                  <div className="mt-6 text-center text-sm text-[#b9babd]">{footer}</div>
+                  <div className="mt-6 text-center text-sm text-[var(--gh-ink-soft)]">{footer}</div>
                 ) : null}
               </ArchitecturalReveal>
             </div>
@@ -215,24 +215,24 @@ export function AuthPageShell({
           <div className="relative z-10 mx-auto flex w-full max-w-7xl justify-center px-4 py-10 sm:px-6 lg:py-16">
             <ArchitecturalReveal className={`w-full ${maxWidthClass}`}>
               {resolvedPurpose === 'recover' ? (
-                <div className="mb-4 flex items-center justify-center gap-2 text-xs font-semibold tracking-[0.2em] text-[#C6A477] uppercase">
+                <div className="mb-4 flex items-center justify-center gap-2 text-xs font-semibold tracking-[0.2em] text-[var(--gh-accent)] uppercase">
                   <ShieldCheck className="h-4 w-4" aria-hidden="true" />
                   <span>{isKn ? 'ಸುರಕ್ಷಿತ ಖಾತೆ ಮರುಪಡೆಯುವಿಕೆ' : 'SECURE ACCOUNT RECOVERY'}</span>
                 </div>
               ) : null}
               <section className={cardClasses}>
-                <div className="border-b border-[rgba(241,237,230,0.12)] pb-5">
-                  <h1 className="font-editorial text-3xl font-semibold tracking-tight text-[#F1EDE6] sm:text-4xl">
+                <div className="border-b border-[var(--gh-hairline)] pb-5">
+                  <h1 className="font-editorial text-3xl font-semibold tracking-tight text-[var(--gh-ink)] sm:text-4xl">
                     {title}
                   </h1>
                   {subtitle ? (
-                    <p className="mt-2 text-[15px] leading-relaxed text-[#b9babd]">{subtitle}</p>
+                    <p className="mt-2 text-[15px] leading-relaxed text-[var(--gh-ink-soft)]">{subtitle}</p>
                   ) : null}
                 </div>
                 <div className="mt-6">{children}</div>
               </section>
               {footer ? (
-                <div className="mt-6 text-center text-sm text-[#b9babd]">{footer}</div>
+                <div className="mt-6 text-center text-sm text-[var(--gh-ink-soft)]">{footer}</div>
               ) : null}
             </ArchitecturalReveal>
           </div>

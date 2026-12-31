@@ -57,25 +57,25 @@ export default function CustomerShell() {
                   : 'Customer Privacy Boundary (Contractor Margins Excluded)'
               }
             />
-            <h1 className="mt-2 font-editorial text-3xl font-semibold text-[#F1EDE6]">
+            <h1 className="mt-2 font-editorial text-3xl font-semibold text-[var(--gh-ink)]">
               {locale === 'kn' ? sampleSite.nameKn : sampleSite.nameEn}
             </h1>
           </div>
-          <ShieldCheck className="h-8 w-8 text-[#C6A477]" aria-hidden="true" />
+          <ShieldCheck className="h-8 w-8 text-[var(--gh-accent)]" aria-hidden="true" />
         </div>
 
         {/* Customer-Safe Summary Only */}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <SurfaceCard>
-            <p className="text-sm text-[#929395]">
+            <p className="text-sm text-[var(--gh-ink-muted)]">
               {locale === 'kn' ? 'ಅನುಮೋದಿತ ಒಪ್ಪಂದದ ಮೊತ್ತ (ಮಾದರಿ)' : 'Approved Contract Value (Sample)'}
             </p>
-            <p className="mt-2 text-2xl text-[#F1EDE6]">
+            <p className="mt-2 text-2xl text-[var(--gh-ink)]">
               <MoneyAmount paise={sampleSite.revisedContractPaise} />
             </p>
           </SurfaceCard>
           <SurfaceCard>
-            <p className="text-sm text-[#929395]">
+            <p className="text-sm text-[var(--gh-ink-muted)]">
               {locale === 'kn' ? 'ಪಾವತಿಸಿದ ಮೊತ್ತ (ಮಾದರಿ)' : 'Payments Made (Sample)'}
             </p>
             <p className="mt-2 text-2xl text-[#63c18c]">
@@ -83,10 +83,10 @@ export default function CustomerShell() {
             </p>
           </SurfaceCard>
           <SurfaceCard>
-            <p className="text-sm text-[#929395]">
+            <p className="text-sm text-[var(--gh-ink-muted)]">
               {locale === 'kn' ? 'ಉಳಿದ ಬಾಕಿ (ಮಾದರಿ)' : 'Balance Payable (Sample)'}
             </p>
-            <p className="mt-2 text-2xl text-[#C6A477]">
+            <p className="mt-2 text-2xl text-[var(--gh-accent)]">
               <MoneyAmount paise={customerOutstandingPaise} />
             </p>
           </SurfaceCard>
@@ -97,7 +97,7 @@ export default function CustomerShell() {
             label={locale === 'kn' ? sampleSite.stageLabelKn : sampleSite.stageLabelEn}
             value={sampleSite.progressPct}
           />
-          <p className="mt-3 text-sm text-[#929395]">
+          <p className="mt-3 text-sm text-[var(--gh-ink-muted)]">
             {locale === 'kn'
               ? 'ಗುತ್ತಿಗೆದಾರರ ಆಂತರಿಕ ವೆಚ್ಚಗಳು, ಲಾಭದ ಅಂತರ ಮತ್ತು ಕಾರ್ಮಿಕರ ಕೂಲಿ ಗ್ರಾಹಕರ API ಯಲ್ಲಿ ಎಂದಿಗೂ ಕಳುಹಿಸಲಾಗುವುದಿಲ್ಲ.'
               : 'Internal contractor cost rates, profit margins, and worker wages are physically excluded from customer DTOs.'}

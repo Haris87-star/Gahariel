@@ -47,32 +47,32 @@ function roleBadgeMeta(roleCode: string, locale: 'en' | 'kn') {
   switch (roleCode) {
     case 'customer':
       return {
-        icon: <Home className="h-7 w-7 text-[#C6A477]" aria-hidden="true" />,
+        icon: <Home className="h-7 w-7 text-[var(--gh-accent)]" aria-hidden="true" />,
         label: locale === 'kn' ? 'ಮನೆ ಮಾಲೀಕ / ಗ್ರಾಹಕ' : 'Homeowner / Customer',
       };
     case 'worker':
       return {
-        icon: <Hammer className="h-7 w-7 text-[#C6A477]" aria-hidden="true" />,
+        icon: <Hammer className="h-7 w-7 text-[var(--gh-accent)]" aria-hidden="true" />,
         label: locale === 'kn' ? 'ಸೈಟ್ ಕಾರ್ಮಿಕ' : 'Site Worker',
       };
     case 'supervisor':
       return {
-        icon: <HardHat className="h-7 w-7 text-[#C6A477]" aria-hidden="true" />,
+        icon: <HardHat className="h-7 w-7 text-[var(--gh-accent)]" aria-hidden="true" />,
         label: locale === 'kn' ? 'ಸೈಟ್ ಮೇಲ್ವಿಚಾರಕ' : 'Site Supervisor',
       };
     case 'supplier':
       return {
-        icon: <Package className="h-7 w-7 text-[#C6A477]" aria-hidden="true" />,
+        icon: <Package className="h-7 w-7 text-[var(--gh-accent)]" aria-hidden="true" />,
         label: locale === 'kn' ? 'ಸರಬರಾಜುದಾರ' : 'Supplier',
       };
     case 'accountant':
       return {
-        icon: <Wallet className="h-7 w-7 text-[#C6A477]" aria-hidden="true" />,
+        icon: <Wallet className="h-7 w-7 text-[var(--gh-accent)]" aria-hidden="true" />,
         label: locale === 'kn' ? 'ಲೆಕ್ಕಪತ್ರಗಾರ' : 'Accountant',
       };
     default:
       return {
-        icon: <Building2 className="h-7 w-7 text-[#C6A477]" aria-hidden="true" />,
+        icon: <Building2 className="h-7 w-7 text-[var(--gh-accent)]" aria-hidden="true" />,
         label: locale === 'kn' ? 'ವ್ಯವಹಾರ ಸದಸ್ಯ' : 'Business Member',
       };
   }
@@ -218,7 +218,7 @@ export default function InviteAcceptPage() {
             tone="critical"
             label={loadError ?? (locale === 'kn' ? 'ಅಮಾನ್ಯ ಆಹ್ವಾನ' : 'Invalid invitation')}
           />
-          <Link to="/" className="inline-block text-sm text-[#C6A477] underline">
+          <Link to="/" className="inline-block text-sm text-[var(--gh-accent)] underline">
             {locale === 'kn' ? 'ಮುಖಪುಟಕ್ಕೆ ಹಿಂತಿರುಗಿ' : 'Back to home'}
           </Link>
         </div>
@@ -228,16 +228,16 @@ export default function InviteAcceptPage() {
             tone="verified"
             label={locale === 'kn' ? 'ಆಹ್ವಾನ ಸ್ವೀಕರಿಸಲಾಗಿದೆ' : 'Invitation Accepted'}
           />
-          <p className="text-sm text-[#b9babd]">
+          <p className="text-sm text-[var(--gh-ink-soft)]">
             {locale === 'kn'
               ? 'ನಿಮ್ಮ ಸಾಧನ ಕಳೆದುಹೋದರೆ ಬಳಸಲು ಈ ರಿಕವರಿ ಕೋಡ್‌ಗಳನ್ನು ಸುರಕ್ಷಿತವಾಗಿ ಉಳಿಸಿ:'
               : 'Save these single-use recovery codes before entering your workspace:'}
           </p>
-          <ul className="grid grid-cols-1 gap-2 rounded-[6px] border border-[rgba(198,164,119,0.28)] bg-[#17181B] p-4 sm:grid-cols-2">
+          <ul className="grid grid-cols-1 gap-2 rounded-[6px] border border-[var(--gh-hairline)] bg-[var(--gh-surface)] p-4 sm:grid-cols-2">
             {recoveryCodes.map((code) => (
               <li
                 key={code}
-                className="rounded-[4px] bg-[#101113] px-3 py-2 text-center font-mono text-sm text-[#F1EDE6]"
+                className="rounded-[4px] bg-[var(--gh-bg)] px-3 py-2 text-center font-mono text-sm text-[var(--gh-ink)]"
               >
                 {code}
               </li>
@@ -256,17 +256,17 @@ export default function InviteAcceptPage() {
         </div>
       ) : (
         <div className="space-y-6">
-          <div className="rounded-[8px] border border-[#C6A477] bg-[#17181B] p-5">
+          <div className="rounded-[8px] border border-[var(--gh-accent)] bg-[var(--gh-surface)] p-5">
             <div className="flex items-start gap-4">
-              <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-[8px] border border-[rgba(198,164,119,0.35)] bg-[#242528]">
+              <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-[8px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-surface)]">
                 {roleMeta.icon}
               </div>
               <div className="min-w-0 space-y-1">
-                <p className="text-xs font-semibold uppercase tracking-wider text-[#C6A477]">
+                <p className="text-xs font-semibold uppercase tracking-wider text-[var(--gh-accent)]">
                   {humanizeRole(invite.roleCode, locale)}
                 </p>
-                <h2 className="text-xl font-semibold text-[#F1EDE6]">{invite.tenantName}</h2>
-                <p className="text-sm text-[#b9babd]">
+                <h2 className="text-xl font-semibold text-[var(--gh-ink)]">{invite.tenantName}</h2>
+                <p className="text-sm text-[var(--gh-ink-soft)]">
                   {invite.projectName ?? (locale === 'kn' ? 'ಸಂಸ್ಥೆಯ ಸದಸ್ಯತ್ವ' : 'Organization access')}
                   {invite.targetEmailHint ? ` · ${invite.targetEmailHint}` : ''}
                 </p>
@@ -328,12 +328,12 @@ export default function InviteAcceptPage() {
                   ? 'ಪಾಸ್‌ಕೀ ರಚಿಸಿ ಮತ್ತು ಆಹ್ವಾನ ಸ್ವೀಕರಿಸಿ'
                   : 'Create Passkey & Accept Invitation'}
               </Button>
-              <p className="text-center text-sm text-[#b9babd]">
+              <p className="text-center text-sm text-[var(--gh-ink-soft)]">
                 {locale === 'kn' ? 'ಈಗಾಗಲೇ ಖಾತೆ ಇದೆಯೇ?' : 'Already have a passkey?'}{' '}
                 <Link
                   to="/login"
                   state={{ from: `/invite/${token}` }}
-                  className="text-[#C6A477] underline-offset-4 hover:underline"
+                  className="text-[var(--gh-accent)] underline-offset-4 hover:underline"
                 >
                   {locale === 'kn' ? 'ಮೊದಲು ಸೈನ್ ಇನ್ ಮಾಡಿ' : 'Sign in first'}
                 </Link>

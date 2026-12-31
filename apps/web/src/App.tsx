@@ -152,7 +152,7 @@ const PlatformAdminShell = DEV_PREVIEWS_BUNDLED
 function RouteFallback() {
   const { t } = usePreferences();
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#101113] p-6">
+    <div className="flex min-h-screen items-center justify-center bg-[var(--gh-bg)] p-6">
       <div className="w-full max-w-md">
         <LoadingState label={t.statusPage.loadingLabel} />
       </div>

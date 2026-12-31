@@ -566,9 +566,9 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
           actions={
             <Link
               to="/app/contractor/simple"
-              className="hidden min-h-[48px] items-center gap-2 rounded-[6px] border border-[#C6A477] bg-[#101113]/85 px-4 py-2 text-sm font-semibold text-[#F1EDE6] backdrop-blur-sm hover:bg-[#242528] sm:inline-flex"
+              className="hidden min-h-[48px] items-center gap-2 rounded-[6px] border border-[var(--gh-accent)] bg-[var(--gh-glass-bg-strong)] px-4 py-2 text-sm font-semibold text-[var(--gh-ink)] backdrop-blur-sm hover:bg-[var(--gh-bg-soft)] sm:inline-flex"
             >
-              <HardHat className="h-4 w-4 text-[#C6A477]" aria-hidden="true" />
+              <HardHat className="h-4 w-4 text-[var(--gh-accent)]" aria-hidden="true" />
               <span>{t.shells.simplifiedSwitch}</span>
             </Link>
           }
@@ -592,16 +592,16 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
                 dashboard.todayAttendance.present + dashboard.todayAttendance.halfDay === 0)) ? (
               <section
                 aria-label={locale === 'kn' ? 'ಗಮನಿಸಬೇಕಾದ ಕಾರ್ಯಗಳು' : 'Requires attention'}
-                className="flex flex-wrap items-center gap-2.5 rounded-[8px] border border-[rgba(198,164,119,0.28)] bg-[#141518] px-4 py-3"
+                className="flex flex-wrap items-center gap-2.5 rounded-[8px] border border-[var(--gh-hairline)] bg-[#141518] px-4 py-3"
               >
-                <span className="text-xs font-semibold tracking-[0.16em] text-[#C6A477] uppercase">
+                <span className="text-xs font-semibold tracking-[0.16em] text-[var(--gh-accent)] uppercase">
                   {locale === 'kn' ? 'ಇಂದಿನ ಗಮನ:' : 'Attention:'}
                 </span>
                 {dashboard.counts.activeWorkers > 0 &&
                 dashboard.todayAttendance.present + dashboard.todayAttendance.halfDay === 0 ? (
                   <Link
                     to="/app/contractor/labour"
-                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-[4px] border border-[rgba(198,139,60,0.45)] bg-[#1C1D20] px-3 py-1 text-xs font-semibold text-[#F1EDE6] hover:border-[#C6A477]"
+                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-[4px] border border-[rgba(198,139,60,0.45)] bg-[#1C1D20] px-3 py-1 text-xs font-semibold text-[var(--gh-ink)] hover:border-[var(--gh-accent)]"
                   >
                     <span>
                       {locale === 'kn'
@@ -613,7 +613,7 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
                 {dashboard.summary.outstandingWagesPaise > 0 ? (
                   <Link
                     to="/app/contractor/labour"
-                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-[4px] border border-[rgba(198,164,119,0.35)] bg-[#1C1D20] px-3 py-1 text-xs font-semibold text-[#F1EDE6] hover:border-[#C6A477]"
+                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-[4px] border border-[var(--gh-hairline-strong)] bg-[#1C1D20] px-3 py-1 text-xs font-semibold text-[var(--gh-ink)] hover:border-[var(--gh-accent)]"
                   >
                     <span>{locale === 'kn' ? 'ಬಾಕಿ ಕೂಲಿ:' : 'Wages due:'}</span>
                     <MoneyAmount paise={dashboard.summary.outstandingWagesPaise} />
@@ -622,7 +622,7 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
                 {dashboard.summary.outstandingCustomerBalancePaise > 0 ? (
                   <Link
                     to="/app/contractor/payments"
-                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-[4px] border border-[rgba(198,164,119,0.35)] bg-[#1C1D20] px-3 py-1 text-xs font-semibold text-[#F1EDE6] hover:border-[#C6A477]"
+                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-[4px] border border-[var(--gh-hairline-strong)] bg-[#1C1D20] px-3 py-1 text-xs font-semibold text-[var(--gh-ink)] hover:border-[var(--gh-accent)]"
                   >
                     <span>{locale === 'kn' ? 'ಗ್ರಾಹಕ ಬಾಕಿ:' : 'Customer balance:'}</span>
                     <MoneyAmount paise={dashboard.summary.outstandingCustomerBalancePaise} />
@@ -637,25 +637,25 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
                 aria-label={locale === 'kn' ? 'ಸೈಟ್ ಸಮನ್ವಯ ಸಾರಾಂಶ' : 'Site coordination summary'}
                 className="space-y-4"
               >
-                <div className="grid grid-cols-2 gap-px border border-[rgba(198,164,119,0.22)] bg-[rgba(198,164,119,0.16)] sm:grid-cols-4">
-                  <div className="bg-[#101113] px-4 py-4">
-                    <p className="text-xs font-semibold tracking-wider text-[#C6A477] uppercase">
+                <div className="grid grid-cols-2 gap-px border border-[var(--gh-hairline)] bg-[rgba(198,164,119,0.16)] sm:grid-cols-4">
+                  <div className="bg-[var(--gh-bg)] px-4 py-4">
+                    <p className="text-xs font-semibold tracking-wider text-[var(--gh-accent)] uppercase">
                       {locale === 'kn' ? 'ಸಕ್ರಿಯ ಸೈಟ್‌ಗಳು' : 'Active Sites'}
                     </p>
-                    <p className="mt-1 font-editorial text-3xl font-semibold tabular-nums text-[#F1EDE6]">
+                    <p className="mt-1 font-editorial text-3xl font-semibold tabular-nums text-[var(--gh-ink)]">
                       {dashboard.counts.activeSites}
-                      <span className="ml-1 text-base font-normal text-[#929395]">
+                      <span className="ml-1 text-base font-normal text-[var(--gh-ink-muted)]">
                         / {dashboard.counts.totalSites}
                       </span>
                     </p>
                   </div>
-                  <div className="bg-[#101113] px-4 py-4">
-                    <p className="text-xs font-semibold tracking-wider text-[#C6A477] uppercase">
+                  <div className="bg-[var(--gh-bg)] px-4 py-4">
+                    <p className="text-xs font-semibold tracking-wider text-[var(--gh-accent)] uppercase">
                       {locale === 'kn' ? 'ಇಂದಿನ ವರದಿಗಳು' : 'Reported Today'}
                     </p>
-                    <p className="mt-1 font-editorial text-3xl font-semibold tabular-nums text-[#F1EDE6]">
+                    <p className="mt-1 font-editorial text-3xl font-semibold tabular-nums text-[var(--gh-ink)]">
                       {dailyMonitoring ? dailyMonitoring.reportedSitesCount : 0}
-                      <span className="ml-1 text-base font-normal text-[#929395]">
+                      <span className="ml-1 text-base font-normal text-[var(--gh-ink-muted)]">
                         /{' '}
                         {dailyMonitoring
                           ? dailyMonitoring.totalActiveSites
@@ -663,8 +663,8 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
                       </span>
                     </p>
                   </div>
-                  <div className="bg-[#101113] px-4 py-4">
-                    <p className="text-xs font-semibold tracking-wider text-[#C6A477] uppercase">
+                  <div className="bg-[var(--gh-bg)] px-4 py-4">
+                    <p className="text-xs font-semibold tracking-wider text-[var(--gh-accent)] uppercase">
                       {locale === 'kn' ? 'ಬಾಕಿ / ಸಮಸ್ಯೆಗಳು' : 'Missing / Issues'}
                     </p>
                     <p className="mt-1 font-editorial text-3xl font-semibold tabular-nums text-[#C68B3C]">
@@ -673,11 +673,11 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
                         : 0}
                     </p>
                   </div>
-                  <div className="bg-[#101113] px-4 py-4">
-                    <p className="text-xs font-semibold tracking-wider text-[#C6A477] uppercase">
+                  <div className="bg-[var(--gh-bg)] px-4 py-4">
+                    <p className="text-xs font-semibold tracking-wider text-[var(--gh-accent)] uppercase">
                       {locale === 'kn' ? 'ಇಂದಿನ ಹಾಜರಾತಿ' : "Today's Crew"}
                     </p>
-                    <p className="mt-1 font-editorial text-2xl font-semibold tabular-nums text-[#F1EDE6]">
+                    <p className="mt-1 font-editorial text-2xl font-semibold tabular-nums text-[var(--gh-ink)]">
                       {dashboard.todayAttendance.present} {locale === 'kn' ? 'ಪೂರ್ಣ' : 'full'} ·{' '}
                       {dashboard.todayAttendance.halfDay} {locale === 'kn' ? 'ಅರ್ಧ' : 'half'}
                     </p>
@@ -686,19 +686,19 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
                 <div className="flex flex-wrap gap-2.5">
                   <Link
                     to="/app/contractor/labour"
-                    className="inline-flex min-h-[44px] items-center rounded-[6px] border border-[rgba(198,164,119,0.4)] bg-[#17181B] px-4 py-2 text-xs font-semibold text-[#F1EDE6] hover:border-[#C6A477]"
+                    className="inline-flex min-h-[44px] items-center rounded-[6px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-surface)] px-4 py-2 text-xs font-semibold text-[var(--gh-ink)] hover:border-[var(--gh-accent)]"
                   >
                     {locale === 'kn' ? 'ಕಾರ್ಮಿಕರ ಹಾಜರಾತಿ' : 'Crew & Attendance'}
                   </Link>
                   <Link
                     to="/app/contractor/scopelock"
-                    className="inline-flex min-h-[44px] items-center rounded-[6px] border border-[rgba(198,164,119,0.4)] bg-[#17181B] px-4 py-2 text-xs font-semibold text-[#F1EDE6] hover:border-[#C6A477]"
+                    className="inline-flex min-h-[44px] items-center rounded-[6px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-surface)] px-4 py-2 text-xs font-semibold text-[var(--gh-ink)] hover:border-[var(--gh-accent)]"
                   >
                     {locale === 'kn' ? 'ಕೆಲಸ ಬದಲಾವಣೆಗಳು' : 'ScopeLock Changes'}
                   </Link>
                   <Link
                     to="/app/contractor/expenses"
-                    className="inline-flex min-h-[44px] items-center rounded-[6px] border border-[rgba(198,164,119,0.4)] bg-[#17181B] px-4 py-2 text-xs font-semibold text-[#F1EDE6] hover:border-[#C6A477]"
+                    className="inline-flex min-h-[44px] items-center rounded-[6px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-surface)] px-4 py-2 text-xs font-semibold text-[var(--gh-ink)] hover:border-[var(--gh-accent)]"
                   >
                     {locale === 'kn' ? 'ಸೈಟ್ ಖರ್ಚು' : 'Site Expenses'}
                   </Link>
@@ -712,70 +712,70 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
                 className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start"
               >
                 <div className="space-y-4 lg:col-span-7">
-                  <div className="grid grid-cols-2 gap-x-6 gap-y-5 border-y border-[rgba(198,164,119,0.2)] py-5 sm:grid-cols-3">
+                  <div className="grid grid-cols-2 gap-x-6 gap-y-5 border-y border-[var(--gh-hairline)] py-5 sm:grid-cols-3">
                     <div>
-                      <p className="text-xs font-semibold tracking-wider text-[#C6A477] uppercase">
+                      <p className="text-xs font-semibold tracking-wider text-[var(--gh-accent)] uppercase">
                         {locale === 'kn' ? 'ಬಂದ ಹಣ' : 'Payments Received'}
                       </p>
-                      <p className="mt-1 font-editorial text-3xl font-semibold text-[#F1EDE6]">
+                      <p className="mt-1 font-editorial text-3xl font-semibold text-[var(--gh-ink)]">
                         <MoneyAmount paise={dashboard.summary.paymentsReceivedPaise} />
                       </p>
                     </div>
                     <div>
-                      <p className="text-xs font-semibold tracking-wider text-[#C6A477] uppercase">
+                      <p className="text-xs font-semibold tracking-wider text-[var(--gh-accent)] uppercase">
                         {locale === 'kn' ? 'ಖರ್ಚು' : 'Expenses Incurred'}
                       </p>
-                      <p className="mt-1 font-editorial text-3xl font-semibold text-[#F1EDE6]">
+                      <p className="mt-1 font-editorial text-3xl font-semibold text-[var(--gh-ink)]">
                         <MoneyAmount paise={dashboard.summary.expensesIncurredPaise} />
                       </p>
-                      <p className="text-xs text-[#929395]">
+                      <p className="text-xs text-[var(--gh-ink-muted)]">
                         {locale === 'kn' ? 'ಪಾವತಿಸಿದ್ದು:' : 'Paid:'}{' '}
                         <MoneyAmount paise={dashboard.summary.expensesPaidPaise} />
                       </p>
                     </div>
                     <div>
-                      <p className="text-xs font-semibold tracking-wider text-[#C6A477] uppercase">
+                      <p className="text-xs font-semibold tracking-wider text-[var(--gh-accent)] uppercase">
                         {locale === 'kn' ? 'ಬಾಕಿ ಕೂಲಿ' : 'Wages Payable'}
                       </p>
                       <p className="mt-1 font-editorial text-3xl font-semibold text-[#C68B3C]">
                         <MoneyAmount paise={dashboard.summary.outstandingWagesPaise} />
                       </p>
-                      <p className="text-xs text-[#929395]">
+                      <p className="text-xs text-[var(--gh-ink-muted)]">
                         {locale === 'kn' ? 'ಗಳಿಸಿದ್ದು:' : 'Earned:'}{' '}
                         <MoneyAmount paise={dashboard.summary.wagesEarnedPaise} />
                       </p>
                     </div>
                     <div>
-                      <p className="text-xs font-semibold tracking-wider text-[#C6A477] uppercase">
+                      <p className="text-xs font-semibold tracking-wider text-[var(--gh-accent)] uppercase">
                         {locale === 'kn' ? 'ಒಪ್ಪಂದ ಮೌಲ್ಯ' : 'Agreed Contracts'}
                       </p>
-                      <p className="mt-1 font-editorial text-2xl font-semibold text-[#F1EDE6]">
+                      <p className="mt-1 font-editorial text-2xl font-semibold text-[var(--gh-ink)]">
                         <MoneyAmount paise={dashboard.summary.agreedContractValuePaise} />
                       </p>
                     </div>
                     <div>
-                      <p className="text-xs font-semibold tracking-wider text-[#C6A477] uppercase">
+                      <p className="text-xs font-semibold tracking-wider text-[var(--gh-accent)] uppercase">
                         {locale === 'kn' ? 'ಗ್ರಾಹಕ ಬಾಕಿ' : 'Customer Balance'}
                       </p>
-                      <p className="mt-1 font-editorial text-2xl font-semibold text-[#F1EDE6]">
+                      <p className="mt-1 font-editorial text-2xl font-semibold text-[var(--gh-ink)]">
                         <MoneyAmount paise={dashboard.summary.outstandingCustomerBalancePaise} />
                       </p>
                     </div>
                     <div>
-                      <p className="text-xs font-semibold tracking-wider text-[#C6A477] uppercase">
+                      <p className="text-xs font-semibold tracking-wider text-[var(--gh-accent)] uppercase">
                         {locale === 'kn' ? 'ಇಂದಿನ ಹಾಜರಾತಿ' : "Today's Crew"}
                       </p>
-                      <p className="mt-1 font-editorial text-2xl font-semibold tabular-nums text-[#F1EDE6]">
+                      <p className="mt-1 font-editorial text-2xl font-semibold tabular-nums text-[var(--gh-ink)]">
                         {dashboard.todayAttendance.present} {locale === 'kn' ? 'ಪೂರ್ಣ' : 'full'} ·{' '}
                         {dashboard.todayAttendance.halfDay} {locale === 'kn' ? 'ಅರ್ಧ' : 'half'}
                       </p>
                     </div>
                   </div>
-                  <p className="text-xs text-[#929395]">
+                  <p className="text-xs text-[var(--gh-ink-muted)]">
                     {locale === 'kn'
                       ? 'ನಿವ್ವಳ ನಗದು ಚಲನೆ (ಒಳಹರಿವು − ಪಾವತಿಸಿದ ಖರ್ಚು − ಪಾವತಿಸಿದ ಕೂಲಿ): '
                       : 'Net operating cash movement (Inflow − Paid Expenses − Paid Wages): '}
-                    <strong className="text-[#F1EDE6]">
+                    <strong className="text-[var(--gh-ink)]">
                       <MoneyAmount
                         paise={dashboard.summary.netOperatingCashMovementPaise}
                         showSign
@@ -803,7 +803,7 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
             <div
               role="tablist"
               aria-label={locale === 'kn' ? 'ಕಾರ್ಯಾಚರಣೆ ವಿಭಾಗಗಳು' : 'Workspace command tabs'}
-              className="flex gap-5 overflow-x-auto border-b border-[rgba(198,164,119,0.22)] pb-px"
+              className="flex gap-5 overflow-x-auto border-b border-[var(--gh-hairline)] pb-px"
             >
               {(
                 [
@@ -847,8 +847,8 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
                     onClick={() => setCommandTab(tab.id)}
                     className={`min-h-[44px] shrink-0 cursor-pointer border-b-2 px-1 py-2.5 text-sm font-semibold whitespace-nowrap transition-colors ${
                       active
-                        ? 'border-[#C6A477] text-[#C6A477]'
-                        : 'border-transparent text-[#929395] hover:text-[#F1EDE6]'
+                        ? 'border-[var(--gh-accent)] text-[var(--gh-accent)]'
+                        : 'border-transparent text-[var(--gh-ink-muted)] hover:text-[var(--gh-ink)]'
                     }`}
                   >
                     {locale === 'kn' ? tab.kn : tab.en}
@@ -867,7 +867,7 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
                     {(() => {
                       const featured = dashboard.sites[0]!;
                       return (
-                        <div className="relative overflow-hidden rounded-[10px] border border-[rgba(198,164,119,0.28)] bg-[#141518] p-5 sm:p-6 lg:col-span-7">
+                        <div className="relative overflow-hidden rounded-[10px] border border-[var(--gh-hairline)] bg-[#141518] p-5 sm:p-6 lg:col-span-7">
                           <div
                             aria-hidden="true"
                             className="pointer-events-none absolute inset-y-0 right-0 w-full sm:w-[62%]"
@@ -881,13 +881,13 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
                           </div>
                           <div className="relative z-10 flex flex-wrap items-center justify-between gap-4">
                             <div className="space-y-1.5">
-                              <span className="font-mono text-xs text-[#C6A477]">
+                              <span className="font-mono text-xs text-[var(--gh-accent)]">
                                 {featured.code}
                               </span>
-                              <h2 className="font-editorial text-2xl font-semibold text-[#F1EDE6]">
+                              <h2 className="font-editorial text-2xl font-semibold text-[var(--gh-ink)]">
                                 {featured.name}
                               </h2>
-                              <p className="text-sm text-[#b9babd]">
+                              <p className="text-sm text-[var(--gh-ink-soft)]">
                                 {featured.city}
                                 {featured.customerName ? ` · ${featured.customerName}` : ''}
                               </p>
@@ -899,16 +899,16 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
                               size={76}
                             />
                           </div>
-                          <div className="relative z-10 mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[rgba(198,164,119,0.18)] pt-4">
-                            <p className="text-xs text-[#929395]">
+                          <div className="relative z-10 mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--gh-hairline)] pt-4">
+                            <p className="text-xs text-[var(--gh-ink-muted)]">
                               {locale === 'kn' ? 'ಗ್ರಾಹಕ ಬಾಕಿ:' : 'Customer balance:'}{' '}
-                              <strong className="text-[#F1EDE6]">
+                              <strong className="text-[var(--gh-ink)]">
                                 <MoneyAmount paise={featured.outstandingCustomerBalancePaise} />
                               </strong>
                             </p>
                             <Link
                               to={`/app/contractor/projects/${featured.id}`}
-                              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full bg-[#C6A477] px-4 py-1.5 text-xs font-bold text-[#101113] transition-colors hover:bg-[#d3b68d]"
+                              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full bg-[var(--gh-accent)] px-4 py-1.5 text-xs font-bold text-[var(--gh-ink)] transition-colors hover:bg-[#d3b68d]"
                             >
                               {locale === 'kn' ? 'ಯೋಜನಾ ಕಡತ ತೆರೆಯಿರಿ' : 'Open Project Dossier'}
                             </Link>
@@ -918,7 +918,7 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
                     })()}
 
                     <SurfaceCard className="lg:col-span-5">
-                      <h2 className="mb-3 font-editorial text-xl font-semibold text-[#F1EDE6]">
+                      <h2 className="mb-3 font-editorial text-xl font-semibold text-[var(--gh-ink)]">
                         {locale === 'kn' ? 'ಸೈಟ್ ಪ್ರಗತಿ ಹಂತಗಳು' : 'Portfolio Progress'}
                       </h2>
                       <ConstructionStageTimeline
@@ -946,7 +946,7 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <h2
                       id="projects-heading"
-                      className="font-editorial text-2xl font-semibold text-[#F1EDE6]"
+                      className="font-editorial text-2xl font-semibold text-[var(--gh-ink)]"
                     >
                       {locale === 'kn' ? 'ನಿರ್ಮಾಣ ಸೈಟ್‌ಗಳು' : 'Construction Sites'} ({projects.length})
                     </h2>
@@ -983,27 +983,27 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
                           return (
                             <div
                               key={r.id}
-                              className="rounded-[6px] border border-[rgba(198,164,119,0.22)] bg-[#17181B] p-4"
+                              className="rounded-[6px] border border-[var(--gh-hairline)] bg-[var(--gh-surface)] p-4"
                             >
                               <div className="flex items-start justify-between gap-2">
                                 <div className="min-w-0">
-                                  <p className="font-mono text-xs text-[#C6A477]">{r.code}</p>
+                                  <p className="font-mono text-xs text-[var(--gh-accent)]">{r.code}</p>
                                   <Link
                                     to={`/app/contractor/projects/${r.id}`}
-                                    className="mt-0.5 block font-semibold text-[#F1EDE6] underline-offset-4 hover:text-[#C6A477] hover:underline"
+                                    className="mt-0.5 block font-semibold text-[var(--gh-ink)] underline-offset-4 hover:text-[var(--gh-accent)] hover:underline"
                                   >
                                     {r.name}
                                   </Link>
-                                  <p className="mt-0.5 text-xs text-[#b9babd]">
+                                  <p className="mt-0.5 text-xs text-[var(--gh-ink-soft)]">
                                     {r.siteAddress}, {r.city}
                                   </p>
                                 </div>
                                 <StatusIndicator tone={s.tone} label={s.label} />
                               </div>
-                              <div className="mt-3 flex items-center justify-between border-t border-[rgba(198,164,119,0.14)] pt-2.5 text-xs">
-                                <span className="text-[#b9babd]">
+                              <div className="mt-3 flex items-center justify-between border-t border-[var(--gh-hairline)] pt-2.5 text-xs">
+                                <span className="text-[var(--gh-ink-soft)]">
                                   {locale === 'kn' ? 'ಅಂದಾಜು:' : 'Estimate:'}{' '}
-                                  <span className="font-semibold text-[#F1EDE6]">
+                                  <span className="font-semibold text-[var(--gh-ink)]">
                                     {typeof r.estimatedCostPaise === 'number' ? (
                                       <MoneyAmount paise={r.estimatedCostPaise} />
                                     ) : (
@@ -1011,9 +1011,9 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
                                     )}
                                   </span>
                                 </span>
-                                <span className="text-[#b9babd]">
+                                <span className="text-[var(--gh-ink-soft)]">
                                   {locale === 'kn' ? 'ಪ್ರಗತಿ:' : 'Progress:'}{' '}
-                                  <span className="font-semibold text-[#F1EDE6]">
+                                  <span className="font-semibold text-[var(--gh-ink)]">
                                     {meta?.hasMilestones ? `${meta.progressPercent}%` : '—'}
                                   </span>
                                 </span>
@@ -1040,7 +1040,7 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
                               render: (r) => (
                                 <Link
                                   to={`/app/contractor/projects/${r.id}`}
-                                  className="font-semibold text-[#C6A477] underline-offset-4 hover:underline"
+                                  className="font-semibold text-[var(--gh-accent)] underline-offset-4 hover:underline"
                                 >
                                   {r.name}
                                 </Link>
@@ -1086,17 +1086,17 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
                   )}
 
                   <details open={projects.length === 0}>
-                    <summary className="inline-flex min-h-[48px] cursor-pointer list-none items-center gap-2 rounded-[6px] border border-[#C6A477] bg-[#17181B] px-4 py-2 text-sm font-semibold text-[#F1EDE6] hover:bg-[#242528]">
-                      <Plus className="h-4 w-4 text-[#C6A477]" aria-hidden="true" />
+                    <summary className="inline-flex min-h-[48px] cursor-pointer list-none items-center gap-2 rounded-[6px] border border-[var(--gh-accent)] bg-[var(--gh-surface)] px-4 py-2 text-sm font-semibold text-[var(--gh-ink)] hover:bg-[var(--gh-bg-soft)]">
+                      <Plus className="h-4 w-4 text-[var(--gh-accent)]" aria-hidden="true" />
                       <span>{locale === 'kn' ? 'ಹೊಸ ಸೈಟ್ ಸೇರಿಸಿ' : 'Add Construction Site'}</span>
                     </summary>
                     <div className="mt-4">
                       <SurfaceCard elevated>
                         <div className="space-y-1">
-                          <h3 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
+                          <h3 className="font-editorial text-xl font-semibold text-[var(--gh-ink)]">
                             {locale === 'kn' ? 'ಹೊಸ ಸೈಟ್ ಸೇರಿಸಿ' : 'Add Construction Site'}
                           </h3>
-                          <p className="text-sm text-[#b9babd]">
+                          <p className="text-sm text-[var(--gh-ink-soft)]">
                             {locale === 'kn'
                               ? 'ಅಂದಾಜು ಮೊತ್ತವನ್ನು ರೂಪಾಯಿಗಳಲ್ಲಿ ನಮೂದಿಸಿ.'
                               : 'Enter estimated budget in Indian Rupees and link a directory customer if applicable.'}
@@ -1198,7 +1198,7 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
               dailyMonitoring && dailyMonitoring.totalActiveSites > 0 ? (
                 <section className="space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h2 className="font-editorial text-2xl font-semibold text-[#F1EDE6]">
+                    <h2 className="font-editorial text-2xl font-semibold text-[var(--gh-ink)]">
                       {locale === 'kn'
                         ? `ದೈನಂದಿನ ಸೈಟ್ ಮೇಲ್ವಿಚಾರಣೆ (${dailyMonitoring.reportedSitesCount}/${dailyMonitoring.totalActiveSites} ವರದಿಗಳು)`
                         : `Remote Daily Monitoring (${dailyMonitoring.reportedSitesCount}/${dailyMonitoring.totalActiveSites} Reported)`}
@@ -1225,7 +1225,7 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <Link
                             to={`/app/contractor/projects/${site.projectId}`}
-                            className="font-semibold text-[#C6A477] hover:underline"
+                            className="font-semibold text-[var(--gh-accent)] hover:underline"
                           >
                             {site.name} ({site.code})
                           </Link>
@@ -1242,15 +1242,15 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
                             }
                           />
                         </div>
-                        <p className="mt-1 text-xs text-[#929395]">
+                        <p className="mt-1 text-xs text-[var(--gh-ink-muted)]">
                           {site.city} · {locale === 'kn' ? 'ಇಂದಿನ ಕೆಲಸಗಾರರು:' : 'Crew present:'}{' '}
                           {site.workersPresentToday}
                         </p>
                         {site.latestUpdate ? (
-                          <div className="mt-2 space-y-1 text-xs text-[#d4d2cc]">
-                            <p className="font-medium text-[#F1EDE6]">{site.latestUpdate.title}</p>
+                          <div className="mt-2 space-y-1 text-xs text-[var(--gh-ink-soft)]">
+                            <p className="font-medium text-[var(--gh-ink)]">{site.latestUpdate.title}</p>
                             {typeof site.latestUpdate.plannedWorkQtyMilli === 'number' ? (
-                              <p className="tabular-nums text-[#C6A477]">
+                              <p className="tabular-nums text-[var(--gh-accent)]">
                                 {(site.latestUpdate.reportedCompletedQtyMilli ?? 0) / 1000} /{' '}
                                 {site.latestUpdate.plannedWorkQtyMilli / 1000}{' '}
                                 {site.latestUpdate.qtyUnit ?? ''} ·{' '}
@@ -1296,18 +1296,18 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
               <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
                 <SurfaceCard>
                   <div className="flex items-center justify-between">
-                    <h3 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
+                    <h3 className="font-editorial text-xl font-semibold text-[var(--gh-ink)]">
                       {locale === 'kn' ? 'ಇತ್ತೀಚಿನ ಖರ್ಚುಗಳು' : 'Recent Expenses'}
                     </h3>
                     <Link
                       to="/app/contractor/expenses"
-                      className="text-xs text-[#C6A477] hover:underline"
+                      className="text-xs text-[var(--gh-accent)] hover:underline"
                     >
                       {locale === 'kn' ? 'ಖರ್ಚು ಪಟ್ಟಿ ತೆರೆಯಿರಿ →' : 'Open Ledger →'}
                     </Link>
                   </div>
                   {dashboard.recentExpenses.length === 0 ? (
-                    <p className="pt-3 text-sm text-[#929395]">
+                    <p className="pt-3 text-sm text-[var(--gh-ink-muted)]">
                       {locale === 'kn' ? 'ಇನ್ನೂ ಖರ್ಚುಗಳನ್ನು ನಮೂದಿಸಿಲ್ಲ.' : 'No expenses posted yet.'}
                     </p>
                   ) : (
@@ -1315,14 +1315,14 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
                       {dashboard.recentExpenses.map((e) => (
                         <li key={e.id} className="flex items-center justify-between gap-2 py-2.5">
                           <div>
-                            <p className="font-medium text-[#F1EDE6]">{e.description}</p>
-                            <p className="text-xs text-[#929395]">
+                            <p className="font-medium text-[var(--gh-ink)]">{e.description}</p>
+                            <p className="text-xs text-[var(--gh-ink-muted)]">
                               {labelFromCatalog(EXPENSE_CATEGORIES, e.category, locale)} ·{' '}
                               {e.projectName ?? (locale === 'kn' ? 'ಸಾಮಾನ್ಯ ವೆಚ್ಚ' : 'Overhead')} ·{' '}
                               {formatIndiaDate(e.expenseDate, locale)}
                             </p>
                           </div>
-                          <span className="font-semibold tabular-nums text-[#F1EDE6]">
+                          <span className="font-semibold tabular-nums text-[var(--gh-ink)]">
                             <MoneyAmount paise={e.totalPaise} />
                           </span>
                         </li>
@@ -1333,21 +1333,21 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
 
                 <SurfaceCard>
                   <div className="flex items-center justify-between">
-                    <h3 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
+                    <h3 className="font-editorial text-xl font-semibold text-[var(--gh-ink)]">
                       {locale === 'kn'
                         ? 'ಇತ್ತೀಚಿನ ಕೊಟೇಷನ್ ಮತ್ತು ಒಪ್ಪಂದಗಳು'
                         : 'Recent Quotations & Agreements'}
                     </h3>
                     <Link
                       to="/app/contractor/quotes"
-                      className="text-xs text-[#C6A477] hover:underline"
+                      className="text-xs text-[var(--gh-accent)] hover:underline"
                     >
                       {locale === 'kn' ? 'ಕೊಟೇಷನ್ ತೆರೆಯಿರಿ →' : 'Open Quotes →'}
                     </Link>
                   </div>
                   {dashboard.recentQuotations.length === 0 &&
                   dashboard.activeContracts.length === 0 ? (
-                    <p className="pt-3 text-sm text-[#929395]">
+                    <p className="pt-3 text-sm text-[var(--gh-ink-muted)]">
                       {locale === 'kn'
                         ? 'ಇನ್ನೂ ಯಾವುದೇ ಕೊಟೇಷನ್ ಅಥವಾ ಒಪ್ಪಂದ ರಚಿಸಲಾಗಿಲ್ಲ.'
                         : 'No quotations or agreements created yet.'}
@@ -1358,7 +1358,7 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
                         <li key={q.id} className="flex items-center justify-between gap-2 py-2.5">
                           <Link
                             to={`/app/contractor/quotes/${q.id}`}
-                            className="font-medium text-[#C6A477] hover:underline"
+                            className="font-medium text-[var(--gh-accent)] hover:underline"
                           >
                             {q.quoteNumber} v{q.revisionNumber} · {q.projectName}
                           </Link>
@@ -1369,7 +1369,7 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
                         <li key={ct.id} className="flex items-center justify-between gap-2 py-2.5">
                           <Link
                             to={`/app/contractor/contracts/${ct.id}`}
-                            className="font-medium text-[#F1EDE6] hover:underline"
+                            className="font-medium text-[var(--gh-ink)] hover:underline"
                           >
                             {ct.contractNumber} · {ct.title ?? ct.projectName}
                           </Link>
@@ -1388,10 +1388,10 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
                 <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
                   <SurfaceCard elevated>
                     <div className="space-y-1">
-                      <h3 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
+                      <h3 className="font-editorial text-xl font-semibold text-[var(--gh-ink)]">
                         {locale === 'kn' ? 'ಏಕ-ಬಳಕೆಯ ಆಹ್ವಾನ ರಚಿಸಿ' : 'Invite to Workspace'}
                       </h3>
-                      <p className="text-sm text-[#b9babd]">
+                      <p className="text-sm text-[var(--gh-ink-soft)]">
                         {locale === 'kn'
                           ? 'ಮನೆ ಮಾಲೀಕರು, ಕಾರ್ಮಿಕರು ಅಥವಾ ಎಂಜಿನಿಯರ್‌ಗಳಿಗೆ ಸುರಕ್ಷಿತ ಆಹ್ವಾನ ಲಿಂಕ್.'
                           : 'Send a single-use link to homeowners, site workers, supervisors, suppliers, or accountants.'}
@@ -1472,11 +1472,11 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
                     </form>
 
                     {latestInviteUrl ? (
-                      <div className="mt-4 space-y-2 rounded-[6px] border border-[#C6A477] bg-[#101113] p-4">
-                        <p className="text-xs font-semibold tracking-wider text-[#C6A477] uppercase">
+                      <div className="mt-4 space-y-2 rounded-[6px] border border-[var(--gh-accent)] bg-[var(--gh-bg)] p-4">
+                        <p className="text-xs font-semibold tracking-wider text-[var(--gh-accent)] uppercase">
                           {locale === 'kn' ? 'ಏಕ-ಬಳಕೆಯ ಆಹ್ವಾನ ಲಿಂಕ್' : 'One-Time Invitation Link'}
                         </p>
-                        <p className="font-mono text-xs break-all text-[#F1EDE6]">
+                        <p className="font-mono text-xs break-all text-[var(--gh-ink)]">
                           {latestInviteUrl}
                         </p>
                         <Button
@@ -1509,10 +1509,10 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
 
                   <SurfaceCard>
                     <div className="space-y-1">
-                      <h3 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
+                      <h3 className="font-editorial text-xl font-semibold text-[var(--gh-ink)]">
                         {locale === 'kn' ? 'ಆಹ್ವಾನಗಳ ಪಟ್ಟಿ' : 'Issued Invitations'}
                       </h3>
-                      <p className="text-sm text-[#929395]">
+                      <p className="text-sm text-[var(--gh-ink-muted)]">
                         {invitations.length}{' '}
                         {locale === 'kn'
                           ? 'ದಾಖಲೆಗಳು'
@@ -1522,13 +1522,13 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
                       </p>
                     </div>
                     {invitations.length === 0 ? (
-                      <p className="pt-4 text-sm text-[#929395]">
+                      <p className="pt-4 text-sm text-[var(--gh-ink-muted)]">
                         {locale === 'kn'
                           ? 'ಇನ್ನೂ ಯಾವುದೇ ಆಹ್ವಾನ ಕಳುಹಿಸಲಾಗಿಲ್ಲ.'
                           : 'No invitations issued yet.'}
                       </p>
                     ) : (
-                      <ul className="divide-y divide-[rgba(241,237,230,0.1)] pt-4">
+                      <ul className="divide-y divide-[var(--gh-hairline)] pt-4">
                         {invitations.map((inv) => {
                           const rawState = inv.revoked_at
                             ? 'revoked'
@@ -1542,12 +1542,12 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
                               className="flex flex-wrap items-center justify-between gap-2 py-3"
                             >
                               <div className="min-w-0">
-                                <p className="text-sm font-semibold text-[#F1EDE6]">
+                                <p className="text-sm font-semibold text-[var(--gh-ink)]">
                                   {inv.recipient_name ??
                                     inv.target_email ??
                                     humanizeRole(inv.role_code, locale)}
                                 </p>
-                                <p className="text-xs text-[#929395]">
+                                <p className="text-xs text-[var(--gh-ink-muted)]">
                                   {humanizeRole(inv.role_code, locale)}
                                 </p>
                               </div>
@@ -1575,12 +1575,12 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
                 {activeMembership?.roleCode === 'contractor_owner' ? (
                   <SurfaceCard elevated>
                     <div className="space-y-1">
-                      <h3 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
+                      <h3 className="font-editorial text-xl font-semibold text-[var(--gh-ink)]">
                         {locale === 'kn'
                           ? 'ಸ್ಥಾಪಕ ತಾಂತ್ರಿಕ ಸಹಾಯ ಅನುಮತಿ'
                           : 'Founder Diagnostic Authorization'}
                       </h3>
-                      <p className="text-sm text-[#b9babd]">
+                      <p className="text-sm text-[var(--gh-ink-soft)]">
                         {locale === 'kn'
                           ? 'ನೀವು ಕೆಳಗೆ ತಾತ್ಕಾಲಿಕ ಸಮಯ-ಸೀಮಿತ ಅನುಮತಿ ನೀಡದ ಹೊರತು ಪ್ಲಾಟ್‌ಫಾರ್ಮ್ ಬೆಂಬಲ ತಂಡವು ನಿಮ್ಮ ವ್ಯವಹಾರದ ದಾಖಲೆಗಳನ್ನು ನೋಡಲು ಸಾಧ್ಯವಿಲ್ಲ.'
                           : 'Platform support cannot inspect business records unless you grant temporary time-boxed access below.'}

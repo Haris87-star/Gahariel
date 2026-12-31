@@ -364,25 +364,25 @@ export function ContractorExpensesPage() {
         />
 
         {data ? (
-          <div className="grid grid-cols-2 divide-x divide-[rgba(198,164,119,0.18)] border-y border-[rgba(198,164,119,0.18)] sm:grid-cols-4">
+          <div className="grid grid-cols-2 divide-x divide-[rgba(198,164,119,0.18)] border-y border-[var(--gh-hairline)] sm:grid-cols-4">
             <div className="px-4 py-3.5">
-              <p className="text-xs font-semibold text-[#C6A477] uppercase">
+              <p className="text-xs font-semibold text-[var(--gh-accent)] uppercase">
                 {locale === 'kn' ? 'ಒಟ್ಟು ಖರ್ಚು' : 'Incurred (Filtered)'}
               </p>
-              <p className="mt-1 font-editorial text-2xl font-semibold text-[#F1EDE6]">
+              <p className="mt-1 font-editorial text-2xl font-semibold text-[var(--gh-ink)]">
                 <MoneyAmount paise={data.totals.filteredIncurredPaise} />
               </p>
             </div>
             <div className="px-4 py-3.5">
-              <p className="text-xs font-semibold text-[#C6A477] uppercase">
+              <p className="text-xs font-semibold text-[var(--gh-accent)] uppercase">
                 {locale === 'kn' ? 'ನಗದು ಪಾವತಿಸಿದದ್ದು' : 'Actually Paid'}
               </p>
-              <p className="mt-1 font-editorial text-2xl font-semibold text-[#F1EDE6]">
+              <p className="mt-1 font-editorial text-2xl font-semibold text-[var(--gh-ink)]">
                 <MoneyAmount paise={data.totals.filteredPaidPaise} />
               </p>
             </div>
             <div className="px-4 py-3.5">
-              <p className="text-xs font-semibold text-[#C6A477] uppercase">
+              <p className="text-xs font-semibold text-[var(--gh-accent)] uppercase">
                 {locale === 'kn' ? 'ಬಾಕಿ ಹೊಣೆಗಾರಿಕೆ' : 'Unpaid Liabilities'}
               </p>
               <p className="mt-1 font-editorial text-2xl font-semibold text-[#C68B3C]">
@@ -390,10 +390,10 @@ export function ContractorExpensesPage() {
               </p>
             </div>
             <div className="px-4 py-3.5">
-              <p className="text-xs font-semibold text-[#C6A477] uppercase">
+              <p className="text-xs font-semibold text-[var(--gh-accent)] uppercase">
                 {locale === 'kn' ? 'ಈ ತಿಂಗಳ ಖರ್ಚು' : 'This Month Total'}
               </p>
-              <p className="mt-1 font-editorial text-2xl font-semibold text-[#F1EDE6]">
+              <p className="mt-1 font-editorial text-2xl font-semibold text-[var(--gh-ink)]">
                 <MoneyAmount paise={data.totals.monthIncurredPaise} />
               </p>
             </div>
@@ -401,7 +401,7 @@ export function ContractorExpensesPage() {
         ) : null}
 
         <SurfaceCard elevated>
-          <h2 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
+          <h2 className="font-editorial text-xl font-semibold text-[var(--gh-ink)]">
             {locale === 'kn' ? 'ಹೊಸ ಖರ್ಚು ದಾಖಲಿಸಿ' : 'Record Expense (Confirmation Required)'}
           </h2>
           <form onSubmit={openConfirmDialog} className="mt-4 space-y-4" noValidate>
@@ -532,7 +532,7 @@ export function ContractorExpensesPage() {
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-              <p className="text-xs text-[#929395]">
+              <p className="text-xs text-[var(--gh-ink-muted)]">
                 {locale === 'kn'
                   ? 'ಕ್ಲೌಡ್ ಸಂಗ್ರಹಣೆ ಸಕ್ರಿಯಗೊಳ್ಳುವವರೆಗೆ ರಸೀದಿ ಫೋಟೋ ಅಪ್‌ಲೋಡ್ ನಿಷ್ಕ್ರಿಯವಾಗಿದೆ.'
                   : 'Receipt photo uploads remain disabled while cloud object storage is deferred.'}
@@ -547,7 +547,7 @@ export function ContractorExpensesPage() {
             </div>
           </form>
 
-          <div className="mt-4 flex flex-wrap items-end gap-2 border-t border-[rgba(241,237,230,0.1)] pt-4">
+          <div className="mt-4 flex flex-wrap items-end gap-2 border-t border-[var(--gh-hairline)] pt-4">
             <InputField
               label={locale === 'kn' ? 'ಐಚ್ಛಿಕ: ಹೊಸ ವರ್ಗ ಸೇರಿಸಿ' : 'Optional: Add Custom Category'}
               placeholder={locale === 'kn' ? 'ವಾಟರ್‌ಪ್ರೂಫಿಂಗ್ ರಾಸಾಯನಿಕ' : 'Waterproofing chemicals'}
@@ -636,8 +636,8 @@ export function ContractorExpensesPage() {
                 header: locale === 'kn' ? 'ವಿವರ / ಸೈಟ್' : 'Item / Site',
                 render: (r) => (
                   <div>
-                    <p className="font-medium text-[#F1EDE6]">{r.description}</p>
-                    <p className="text-xs text-[#929395]">
+                    <p className="font-medium text-[var(--gh-ink)]">{r.description}</p>
+                    <p className="text-xs text-[var(--gh-ink-muted)]">
                       {r.customLabelEn ?? labelFromCatalog(EXPENSE_CATEGORIES, r.category, locale)}{' '}
                       · {r.projectName ?? (locale === 'kn' ? 'ಕಚೇರಿ ವೆಚ್ಚ' : 'Business Overhead')}
                       {r.vendorName ? ` · ${r.vendorName}` : ''}
@@ -676,7 +676,7 @@ export function ContractorExpensesPage() {
                       {locale === 'kn' ? 'ರದ್ದುಮಾಡಿ' : 'Reverse'}
                     </Button>
                   ) : (
-                    <span className="text-xs text-[#929395]">
+                    <span className="text-xs text-[var(--gh-ink-muted)]">
                       {humanizeStatus('reversed', locale).label}
                     </span>
                   ),
@@ -703,11 +703,11 @@ export function ContractorExpensesPage() {
             </>
           }
         >
-          <p className="text-sm text-[#F1EDE6]">
+          <p className="text-sm text-[var(--gh-ink)]">
             {locale === 'kn' ? (
               <>
                 <strong>{description}</strong> ({humanizeStatus(paymentState, locale).label}) ಮೊತ್ತ{' '}
-                <strong className="text-[#C6A477]">
+                <strong className="text-[var(--gh-accent)]">
                   <MoneyAmount paise={parseRupeesToPaise(amountRupees) ?? 0} />
                 </strong>{' '}
                 ದಾಖಲಿಸಲೇ? ಉಳಿಸಿದ ಖರ್ಚನ್ನು ಅಳಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ, ಆಡಿಟ್ ರದ್ದತಿ ಮೂಲಕ ಮಾತ್ರ ಸರಿಪಡಿಸಬಹುದು.
@@ -716,7 +716,7 @@ export function ContractorExpensesPage() {
               <>
                 Post <strong>{description}</strong> (
                 {paymentState === 'paid' ? 'Paid' : 'Unpaid liability'}) for{' '}
-                <strong className="text-[#C6A477]">
+                <strong className="text-[var(--gh-accent)]">
                   <MoneyAmount paise={parseRupeesToPaise(amountRupees) ?? 0} />
                 </strong>
                 ? Finalized expenses are corrected via audit reversals, never silent deletion.
@@ -909,25 +909,25 @@ export function ContractorPaymentsPage() {
         />
 
         {data ? (
-          <div className="grid grid-cols-2 divide-x divide-[rgba(198,164,119,0.18)] border-y border-[rgba(198,164,119,0.18)] sm:grid-cols-5">
+          <div className="grid grid-cols-2 divide-x divide-[rgba(198,164,119,0.18)] border-y border-[var(--gh-hairline)] sm:grid-cols-5">
             <div className="px-3 py-3.5">
-              <p className="text-xs font-semibold text-[#C6A477] uppercase">
+              <p className="text-xs font-semibold text-[var(--gh-accent)] uppercase">
                 {locale === 'kn' ? 'ಒಪ್ಪಂದದ ಮೊತ್ತ' : 'Agreed Contracts'}
               </p>
-              <p className="mt-1 font-editorial text-xl font-semibold text-[#F1EDE6]">
+              <p className="mt-1 font-editorial text-xl font-semibold text-[var(--gh-ink)]">
                 <MoneyAmount paise={data.summary.agreedContractValuePaise} />
               </p>
             </div>
             <div className="px-3 py-3.5">
-              <p className="text-xs font-semibold text-[#C6A477] uppercase">
+              <p className="text-xs font-semibold text-[var(--gh-accent)] uppercase">
                 {locale === 'kn' ? 'ಬಂದ ಖಚಿತ ಹಣ' : 'Confirmed Received'}
               </p>
-              <p className="mt-1 font-editorial text-xl font-semibold text-[#F1EDE6]">
+              <p className="mt-1 font-editorial text-xl font-semibold text-[var(--gh-ink)]">
                 <MoneyAmount paise={data.summary.paymentsReceivedPaise} />
               </p>
             </div>
             <div className="px-3 py-3.5">
-              <p className="text-xs font-semibold text-[#C6A477] uppercase">
+              <p className="text-xs font-semibold text-[var(--gh-accent)] uppercase">
                 {locale === 'kn' ? 'ಕ್ಲಿಯರೆನ್ಸ್ ಬಾಕಿ' : 'Pending Clearance'}
               </p>
               <p className="mt-1 font-editorial text-xl font-semibold text-[#C68B3C]">
@@ -935,15 +935,15 @@ export function ContractorPaymentsPage() {
               </p>
             </div>
             <div className="px-3 py-3.5">
-              <p className="text-xs font-semibold text-[#C6A477] uppercase">
+              <p className="text-xs font-semibold text-[var(--gh-accent)] uppercase">
                 {locale === 'kn' ? 'ಬರಬೇಕಾದ ಬಾಕಿ' : 'Outstanding Balance'}
               </p>
-              <p className="mt-1 font-editorial text-xl font-semibold text-[#F1EDE6]">
+              <p className="mt-1 font-editorial text-xl font-semibold text-[var(--gh-ink)]">
                 <MoneyAmount paise={data.summary.outstandingCustomerBalancePaise} />
               </p>
             </div>
             <div className="px-3 py-3.5">
-              <p className="text-xs font-semibold text-[#C6A477] uppercase">
+              <p className="text-xs font-semibold text-[var(--gh-accent)] uppercase">
                 {locale === 'kn' ? 'ಹೆಚ್ಚುವರಿ / ಜಮಾ' : 'Excess / Unallocated'}
               </p>
               <p className="mt-1 font-editorial text-xl font-semibold text-[#63c18c]">
@@ -954,24 +954,24 @@ export function ContractorPaymentsPage() {
         ) : null}
 
         {receiptPayment ? (
-          <SurfaceCard className="print-sheet border-[#C6A477] bg-[#F1EDE6] text-[#101113]">
+          <SurfaceCard className="print-sheet border-[var(--gh-accent)] bg-[#F1EDE6] text-[var(--gh-ink)]">
             <div className="flex items-start justify-between gap-4">
               <div>
                 <p className="text-xs font-bold text-[#6E522B] uppercase">
                   {locale === 'kn' ? 'ಪಾವತಿ ಸ್ವೀಕೃತಿ ಪತ್ರ' : 'OPERATIONAL PAYMENT ACKNOWLEDGEMENT'}
                 </p>
-                <h2 className="mt-1 font-editorial text-2xl font-semibold text-[#101113]">
+                <h2 className="mt-1 font-editorial text-2xl font-semibold text-[var(--gh-ink)]">
                   {data?.business?.name ?? t.meta.brandName}
                 </h2>
-                <p className="text-sm text-[#242528]">
+                <p className="text-sm text-[var(--gh-ink)]">
                   {locale === 'kn' ? 'ಸೈಟ್:' : 'Site:'} {receiptPayment.projectName} ·{' '}
                   {locale === 'kn' ? 'ದಿನಾಂಕ:' : 'Date:'}{' '}
                   {formatIndiaDate(receiptPayment.receivedAt, locale)}
                 </p>
-                <p className="mt-2 font-editorial text-3xl font-bold text-[#101113]">
+                <p className="mt-2 font-editorial text-3xl font-bold text-[var(--gh-ink)]">
                   <MoneyAmount paise={receiptPayment.amountPaise} />
                 </p>
-                <p className="text-xs text-[#242528]">
+                <p className="text-xs text-[var(--gh-ink)]">
                   {locale === 'kn' ? 'ವಿಧಾನ:' : 'Method:'}{' '}
                   {labelFromCatalog(PAYMENT_METHODS, receiptPayment.method, locale)}
                   {receiptPayment.referenceNo
@@ -998,7 +998,7 @@ export function ContractorPaymentsPage() {
         ) : null}
 
         <SurfaceCard elevated>
-          <h2 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
+          <h2 className="font-editorial text-xl font-semibold text-[var(--gh-ink)]">
             {locale === 'kn' ? 'ಗ್ರಾಹಕರ ಪಾವತಿ ದಾಖಲಿಸಿ' : 'Record Customer Payment'}
           </h2>
           <form onSubmit={(e) => void handleRecordPayment(e)} className="mt-4 space-y-4" noValidate>
@@ -1117,8 +1117,8 @@ export function ContractorPaymentsPage() {
                 header: locale === 'kn' ? 'ಸೈಟ್ ಮತ್ತು ವಿಧ' : 'Site & Type',
                 render: (r) => (
                   <div>
-                    <p className="font-medium text-[#F1EDE6]">{r.projectName}</p>
-                    <p className="text-xs text-[#929395]">
+                    <p className="font-medium text-[var(--gh-ink)]">{r.projectName}</p>
+                    <p className="text-xs text-[var(--gh-ink-muted)]">
                       {r.paymentKind === 'advance'
                         ? locale === 'kn'
                           ? 'ಮುಂಗಡ'

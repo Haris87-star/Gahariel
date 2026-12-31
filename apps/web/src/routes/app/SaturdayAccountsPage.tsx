@@ -483,10 +483,10 @@ export function SaturdayAccountsPage() {
   };
 
   return (
-    <div className="relative min-h-screen bg-[#101113] text-[#F1EDE6]">
+    <div className="relative min-h-screen bg-[var(--gh-bg)] text-[var(--gh-ink)]">
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-0 bg-[radial-gradient(ellipse_75%_45%_at_80%_0%,rgba(198,164,119,0.14)_0%,transparent_60%),radial-gradient(ellipse_65%_55%_at_10%_95%,rgba(44,46,52,0.72)_0%,transparent_65%),linear-gradient(180deg,#101113_0%,#141519_50%,#101113_100%)]"
+        className="pointer-events-none fixed inset-0 z-0 bg-[radial-gradient(ellipse_75%_45%_at_80%_0%,rgba(198,164,119,0.14)_0%,transparent_60%),radial-gradient(ellipse_65%_55%_at_10%_95%,rgba(44,46,52,0.72)_0%,transparent_65%),linear-gradient(180deg,var(--gh-bg)_0%,var(--gh-bg-soft)_50%,var(--gh-bg)_100%)]"
       />
       <div className="relative z-10 mx-auto max-w-4xl space-y-6 px-4 py-6 pb-28">
         <ContextualPageHeader
@@ -501,7 +501,7 @@ export function SaturdayAccountsPage() {
           actions={
             <Link
               to="/app/contractor/profitguard"
-              className="inline-flex min-h-[44px] items-center rounded-md border border-[rgba(198,164,119,0.34)] bg-[#101113]/85 px-4 text-sm font-semibold text-[#F1EDE6] hover:border-[#C6A477]"
+              className="inline-flex min-h-[44px] items-center rounded-md border border-[var(--gh-hairline-strong)] bg-[var(--gh-glass-bg-strong)] px-4 text-sm font-semibold text-[var(--gh-ink)] hover:border-[var(--gh-accent)]"
             >
               {isKn ? '← ಹಣ-ಲಾಭ ವಿಭಾಗ' : '← Money & Profit'}
             </Link>
@@ -512,7 +512,7 @@ export function SaturdayAccountsPage() {
         <section className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <a
             href="#record-accounts"
-            className="flex min-h-[56px] items-center justify-center gap-2 rounded-lg border border-[#C6A477] bg-[#C6A477] px-4 py-3 text-center text-sm font-bold text-[#101113]"
+            className="flex min-h-[56px] items-center justify-center gap-2 rounded-lg border border-[var(--gh-accent)] bg-[var(--gh-accent)] px-4 py-3 text-center text-sm font-bold text-[var(--gh-ink)]"
           >
             <Plus className="h-5 w-5" />
             {isKn ? 'ಈ ವಾರದ ಲೆಕ್ಕ ದಾಖಲಿಸಿ' : "Record this week's accounts"}
@@ -535,7 +535,7 @@ export function SaturdayAccountsPage() {
         {errorMsg && (
           <div
             role="alert"
-            className="rounded-lg border border-red-400 bg-[#242528] p-3 text-sm text-red-200"
+            className="rounded-lg border border-red-400 bg-[var(--gh-surface)] p-3 text-sm text-red-200"
           >
             {errorMsg}
           </div>
@@ -543,17 +543,17 @@ export function SaturdayAccountsPage() {
         {statusMsg && (
           <div
             role="status"
-            className="rounded-lg border border-[#C6A477] bg-[#242528] p-3 text-sm text-[#F1EDE6]"
+            className="rounded-lg border border-[var(--gh-accent)] bg-[var(--gh-surface)] p-3 text-sm text-[var(--gh-ink)]"
           >
             {statusMsg}
           </div>
         )}
 
         {/* Period Filter + Consolidated Statement */}
-        <section className="space-y-4 rounded-xl border border-[#34363B] bg-[#242528] p-5">
+        <section className="space-y-4 rounded-xl border border-[#34363B] bg-[var(--gh-surface)] p-5">
           <div className="flex flex-wrap items-end gap-3">
             <div>
-              <label htmlFor="sat-start" className="block text-xs text-[#929395]">
+              <label htmlFor="sat-start" className="block text-xs text-[var(--gh-ink-muted)]">
                 {isKn ? 'ಆರಂಭ ದಿನಾಂಕ' : 'Period Start'}
               </label>
               <input
@@ -561,11 +561,11 @@ export function SaturdayAccountsPage() {
                 type="date"
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
-                className="mt-1 min-h-[48px] rounded-md border border-[#44474E] bg-[#101113] px-3 text-sm text-[#F1EDE6]"
+                className="mt-1 min-h-[48px] rounded-md border border-[#44474E] bg-[var(--gh-bg)] px-3 text-sm text-[var(--gh-ink)]"
               />
             </div>
             <div>
-              <label htmlFor="sat-end" className="block text-xs text-[#929395]">
+              <label htmlFor="sat-end" className="block text-xs text-[var(--gh-ink-muted)]">
                 {isKn ? 'ಅಂತಿಮ ದಿನಾಂಕ' : 'Period End'}
               </label>
               <input
@@ -573,40 +573,40 @@ export function SaturdayAccountsPage() {
                 type="date"
                 value={endDate}
                 onChange={(e) => setEndDate(e.target.value)}
-                className="mt-1 min-h-[48px] rounded-md border border-[#44474E] bg-[#101113] px-3 text-sm text-[#F1EDE6]"
+                className="mt-1 min-h-[48px] rounded-md border border-[#44474E] bg-[var(--gh-bg)] px-3 text-sm text-[var(--gh-ink)]"
               />
             </div>
           </div>
 
           {summary && (
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              <div className="rounded-lg border border-[#34363B] bg-[#101113] p-3">
-                <p className="text-xs text-[#929395]">
+              <div className="rounded-lg border border-[#34363B] bg-[var(--gh-bg)] p-3">
+                <p className="text-xs text-[var(--gh-ink-muted)]">
                   {isKn ? 'ಗ್ರಾಹಕರಿಂದ ಬಂದ ಹಣ' : 'Customer Receipts'}
                 </p>
-                <p className="mt-1 text-lg font-bold text-[#F1EDE6]">
+                <p className="mt-1 text-lg font-bold text-[var(--gh-ink)]">
                   <MoneyAmount paise={summary.statement.customerInflowPaise} />
                 </p>
               </div>
-              <div className="rounded-lg border border-[#34363B] bg-[#101113] p-3">
-                <p className="text-xs text-[#929395]">
+              <div className="rounded-lg border border-[#34363B] bg-[var(--gh-bg)] p-3">
+                <p className="text-xs text-[var(--gh-ink-muted)]">
                   {isKn ? 'ಒಟ್ಟು ವೆಚ್ಚ (Incurred)' : 'Incurred Cost'}
                 </p>
-                <p className="mt-1 text-lg font-bold text-[#F1EDE6]">
+                <p className="mt-1 text-lg font-bold text-[var(--gh-ink)]">
                   <MoneyAmount paise={summary.statement.totalIncurredConstructionCostPaise} />
                 </p>
               </div>
-              <div className="rounded-lg border border-[#34363B] bg-[#101113] p-3">
-                <p className="text-xs text-[#929395]">{isKn ? 'ನಗದು ಪಾವತಿ' : 'Cash Paid Out'}</p>
-                <p className="mt-1 text-lg font-bold text-[#F1EDE6]">
+              <div className="rounded-lg border border-[#34363B] bg-[var(--gh-bg)] p-3">
+                <p className="text-xs text-[var(--gh-ink-muted)]">{isKn ? 'ನಗದು ಪಾವತಿ' : 'Cash Paid Out'}</p>
+                <p className="mt-1 text-lg font-bold text-[var(--gh-ink)]">
                   <MoneyAmount paise={summary.statement.totalConstructionCashOutflowPaise} />
                 </p>
               </div>
-              <div className="rounded-lg border border-[#C6A477] bg-[#101113] p-3">
-                <p className="text-xs text-[#929395]">
+              <div className="rounded-lg border border-[var(--gh-accent)] bg-[var(--gh-bg)] p-3">
+                <p className="text-xs text-[var(--gh-ink-muted)]">
                   {isKn ? 'ಬಾಕಿ ಪಾವತಿಗಳು' : 'Outstanding Payables'}
                 </p>
-                <p className="mt-1 text-lg font-bold text-[#F1EDE6]">
+                <p className="mt-1 text-lg font-bold text-[var(--gh-ink)]">
                   <MoneyAmount paise={summary.statement.totalPayablesPaise} />
                 </p>
               </div>
@@ -617,11 +617,11 @@ export function SaturdayAccountsPage() {
         {/* Supplier Credit & Payables Ledger */}
         <section
           id="record-accounts"
-          className="space-y-4 rounded-xl border border-[#34363B] bg-[#242528] p-5"
+          className="space-y-4 rounded-xl border border-[#34363B] bg-[var(--gh-surface)] p-5"
         >
           <div className="flex items-center gap-2">
-            <Wallet className="h-5 w-5 text-[#C6A477]" />
-            <h2 className="text-lg font-bold text-[#F1EDE6]">
+            <Wallet className="h-5 w-5 text-[var(--gh-accent)]" />
+            <h2 className="text-lg font-bold text-[var(--gh-ink)]">
               {isKn ? 'ಸಪ್ಲೈಯರ್ ಕ್ರೆಡಿಟ್ ಮತ್ತು ಬಾಕಿ ಲೆಕ್ಕ' : 'Supplier Credit & Payables'}
             </h2>
           </div>
@@ -633,7 +633,7 @@ export function SaturdayAccountsPage() {
               value={newSupplierName}
               onChange={(e) => setNewSupplierName(e.target.value)}
               placeholder={isKn ? 'ಹೊಸ ಸಪ್ಲೈಯರ್ ಹೆಸರು' : 'New supplier name'}
-              className="min-h-[48px] flex-1 rounded-md border border-[#44474E] bg-[#101113] px-3 text-sm text-[#F1EDE6]"
+              className="min-h-[48px] flex-1 rounded-md border border-[#44474E] bg-[var(--gh-bg)] px-3 text-sm text-[var(--gh-ink)]"
             />
             <Button
               size="accessible"
@@ -645,8 +645,8 @@ export function SaturdayAccountsPage() {
           </div>
 
           {/* Purchase Materials (MaterialPulse Bill Intelligence) */}
-          <div className="grid grid-cols-1 gap-2 rounded-lg border border-[#34363B] bg-[#101113] p-4 sm:grid-cols-2">
-            <h3 className="sm:col-span-2 text-sm font-bold text-[#F1EDE6]">
+          <div className="grid grid-cols-1 gap-2 rounded-lg border border-[#34363B] bg-[var(--gh-bg)] p-4 sm:grid-cols-2">
+            <h3 className="sm:col-span-2 text-sm font-bold text-[var(--gh-ink)]">
               {isKn
                 ? 'ಸಾಮಗ್ರಿ ಬಿಲ್ ಬುದ್ಧಿವಂತಿಕೆ (ಧ್ವನಿ / ಕೈಯಾರೆ / ನಗದು / ಸಾಲ)'
                 : 'MaterialPulse Bill Intelligence (Voice / Manual / Cash or Credit)'}
@@ -658,7 +658,7 @@ export function SaturdayAccountsPage() {
                 setPurchasePathway(e.target.value as typeof purchasePathway);
                 setErrorMsg(null);
               }}
-              className="min-h-[48px] rounded-md border border-[#44474E] bg-[#242528] px-3 text-sm text-[#F1EDE6]"
+              className="min-h-[48px] rounded-md border border-[#44474E] bg-[var(--gh-surface)] px-3 text-sm text-[var(--gh-ink)]"
             >
               <option value="manual">{isKn ? 'ಕೈಯಾರೆ ನಮೂದು' : 'Manual Entry'}</option>
               <option value="contractor_voice">
@@ -678,10 +678,10 @@ export function SaturdayAccountsPage() {
               value={purchaseBillNo}
               onChange={(e) => setPurchaseBillNo(e.target.value)}
               placeholder={isKn ? 'ಬಿಲ್ ಸಂಖ್ಯೆ (ಐಚ್ಛಿಕ)' : 'Bill Number (optional)'}
-              className="min-h-[48px] rounded-md border border-[#44474E] bg-[#242528] px-3 text-sm text-[#F1EDE6]"
+              className="min-h-[48px] rounded-md border border-[#44474E] bg-[var(--gh-surface)] px-3 text-sm text-[var(--gh-ink)]"
             />
             {purchasePathway === 'shopkeeper_assisted_voice' && (
-              <label className="sm:col-span-2 flex items-center gap-2 rounded-md border border-[#C6A477]/50 bg-[#242528] p-2.5 text-xs text-[#F1EDE6]">
+              <label className="sm:col-span-2 flex items-center gap-2 rounded-md border border-[var(--gh-accent)]/50 bg-[var(--gh-surface)] p-2.5 text-xs text-[var(--gh-ink)]">
                 <input
                   type="checkbox"
                   checked={shopkeeperConsent}
@@ -699,7 +699,7 @@ export function SaturdayAccountsPage() {
               aria-label={isKn ? 'ಪ್ರಾಜೆಕ್ಟ್' : 'Project'}
               value={purchaseProjectId}
               onChange={(e) => setPurchaseProjectId(e.target.value)}
-              className="min-h-[48px] rounded-md border border-[#44474E] bg-[#242528] px-3 text-sm text-[#F1EDE6]"
+              className="min-h-[48px] rounded-md border border-[#44474E] bg-[var(--gh-surface)] px-3 text-sm text-[var(--gh-ink)]"
             >
               {projects.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -711,7 +711,7 @@ export function SaturdayAccountsPage() {
               aria-label={isKn ? 'ಸಪ್ಲೈಯರ್' : 'Supplier'}
               value={purchaseSupplierId}
               onChange={(e) => setPurchaseSupplierId(e.target.value)}
-              className="min-h-[48px] rounded-md border border-[#44474E] bg-[#242528] px-3 text-sm text-[#F1EDE6]"
+              className="min-h-[48px] rounded-md border border-[#44474E] bg-[var(--gh-surface)] px-3 text-sm text-[var(--gh-ink)]"
             >
               {suppliers.map((s) => (
                 <option key={s.id} value={s.id}>
@@ -724,23 +724,23 @@ export function SaturdayAccountsPage() {
               value={purchaseTotalRupees}
               onChange={(e) => setPurchaseTotalRupees(e.target.value)}
               placeholder={isKn ? 'ಒಟ್ಟು ಮೊತ್ತ (₹)' : 'Total amount (₹)'}
-              className="min-h-[48px] rounded-md border border-[#44474E] bg-[#242528] px-3 text-sm text-[#F1EDE6]"
+              className="min-h-[48px] rounded-md border border-[#44474E] bg-[var(--gh-surface)] px-3 text-sm text-[var(--gh-ink)]"
             />
             <input
               type="text"
               value={purchasePaidRupees}
               onChange={(e) => setPurchasePaidRupees(e.target.value)}
               placeholder={isKn ? 'ಈಗ ಪಾವತಿಸಿದ ಮೊತ್ತ (₹)' : 'Paid now (₹, 0 for credit)'}
-              className="min-h-[48px] rounded-md border border-[#44474E] bg-[#242528] px-3 text-sm text-[#F1EDE6]"
+              className="min-h-[48px] rounded-md border border-[#44474E] bg-[var(--gh-surface)] px-3 text-sm text-[var(--gh-ink)]"
             />
             <input
               type="text"
               value={purchaseDesc}
               onChange={(e) => setPurchaseDesc(e.target.value)}
               placeholder={isKn ? 'ವಿವರ (ಉದಾ: 70 ಚೀಲ ಸಿಮೆಂಟ್)' : 'Description (e.g., 70 bags cement)'}
-              className="sm:col-span-2 min-h-[48px] rounded-md border border-[#44474E] bg-[#242528] px-3 text-sm text-[#F1EDE6]"
+              className="sm:col-span-2 min-h-[48px] rounded-md border border-[#44474E] bg-[var(--gh-surface)] px-3 text-sm text-[var(--gh-ink)]"
             />
-            <label className="sm:col-span-2 flex items-center gap-2 text-xs text-[#F1EDE6]">
+            <label className="sm:col-span-2 flex items-center gap-2 text-xs text-[var(--gh-ink)]">
               <input
                 type="checkbox"
                 checked={purchaseTotalOnly}
@@ -759,21 +759,21 @@ export function SaturdayAccountsPage() {
                 value={purchaseMaterialName}
                 onChange={(e) => setPurchaseMaterialName(e.target.value)}
                 placeholder={isKn ? 'ದರ ಹೋಲಿಕೆಗೆ ಸಾಮಗ್ರಿ (ಉದಾ: OPC Cement)' : 'Material for price check'}
-                className="min-h-[44px] flex-1 rounded-md border border-[#44474E] bg-[#242528] px-3 text-xs text-[#F1EDE6]"
+                className="min-h-[44px] flex-1 rounded-md border border-[#44474E] bg-[var(--gh-surface)] px-3 text-xs text-[var(--gh-ink)]"
               />
               <input
                 type="text"
                 value={purchaseMaterialUnit}
                 onChange={(e) => setPurchaseMaterialUnit(e.target.value)}
                 placeholder="Unit (bags/kg)"
-                className="min-h-[44px] w-28 rounded-md border border-[#44474E] bg-[#242528] px-3 text-xs text-[#F1EDE6]"
+                className="min-h-[44px] w-28 rounded-md border border-[#44474E] bg-[var(--gh-surface)] px-3 text-xs text-[var(--gh-ink)]"
               />
               <Button size="md" variant="secondary" onClick={() => void handleCheckPriceHistory()}>
                 {isKn ? 'ಹಿಂದಿನ ದರ ನೋಡಿ' : 'Check Past Price'}
               </Button>
             </div>
             {priceHistoryHint && (
-              <p className="sm:col-span-2 text-xs text-[#C6A477]">{priceHistoryHint}</p>
+              <p className="sm:col-span-2 text-xs text-[var(--gh-accent)]">{priceHistoryHint}</p>
             )}
             {duplicateWarning && (
               <div className="sm:col-span-2 rounded-md border border-amber-500/70 bg-amber-950/30 p-3 text-xs text-amber-200">
@@ -800,12 +800,12 @@ export function SaturdayAccountsPage() {
           </div>
 
           {/* Pay Supplier */}
-          <div className="grid grid-cols-1 gap-2 rounded-lg border border-[#34363B] bg-[#101113] p-4 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-2 rounded-lg border border-[#34363B] bg-[var(--gh-bg)] p-4 sm:grid-cols-3">
             <select
               aria-label={isKn ? 'ಪಾವತಿಸುವ ಸಪ್ಲೈಯರ್' : 'Supplier to Pay'}
               value={paySupplierId}
               onChange={(e) => setPaySupplierId(e.target.value)}
-              className="min-h-[48px] rounded-md border border-[#44474E] bg-[#242528] px-3 text-sm text-[#F1EDE6]"
+              className="min-h-[48px] rounded-md border border-[#44474E] bg-[var(--gh-surface)] px-3 text-sm text-[var(--gh-ink)]"
             >
               {suppliers.map((s) => (
                 <option key={s.id} value={s.id}>
@@ -818,7 +818,7 @@ export function SaturdayAccountsPage() {
               value={payRupees}
               onChange={(e) => setPayRupees(e.target.value)}
               placeholder={isKn ? 'ಪಾವತಿ ಮೊತ್ತ (₹)' : 'Payment amount (₹)'}
-              className="min-h-[48px] rounded-md border border-[#44474E] bg-[#242528] px-3 text-sm text-[#F1EDE6]"
+              className="min-h-[48px] rounded-md border border-[#44474E] bg-[var(--gh-surface)] px-3 text-sm text-[var(--gh-ink)]"
             />
             <Button
               size="accessible"
@@ -834,19 +834,19 @@ export function SaturdayAccountsPage() {
             {suppliers.map((s) => (
               <div
                 key={s.id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#34363B] bg-[#101113] p-3"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#34363B] bg-[var(--gh-bg)] p-3"
               >
                 <div>
-                  <p className="font-bold text-[#F1EDE6]">{s.displayName}</p>
-                  <p className="text-xs text-[#929395]">
+                  <p className="font-bold text-[var(--gh-ink)]">{s.displayName}</p>
+                  <p className="text-xs text-[var(--gh-ink-muted)]">
                     {isKn ? 'ಖರ್ಚು:' : 'Incurred:'}{' '}
                     <MoneyAmount paise={s.summary.incurredMaterialCostPaise} /> ·{' '}
                     {isKn ? 'ಪಾವತಿ:' : 'Paid:'} <MoneyAmount paise={s.summary.totalCashPaidPaise} />
                   </p>
                 </div>
                 <div className="text-right">
-                  <p className="text-xs text-[#929395]">{isKn ? 'ಬಾಕಿ' : 'Payable'}</p>
-                  <p className="text-base font-bold text-[#F1EDE6]">
+                  <p className="text-xs text-[var(--gh-ink-muted)]">{isKn ? 'ಬಾಕಿ' : 'Payable'}</p>
+                  <p className="text-base font-bold text-[var(--gh-ink)]">
                     <MoneyAmount paise={s.summary.outstandingPayablePaise} />
                   </p>
                 </div>
@@ -857,10 +857,10 @@ export function SaturdayAccountsPage() {
           {/* Consolidated / Site-wise / Supplier-wise Purchase Archive & Balances */}
           <div className="mt-6 space-y-3 border-t border-[#34363B] pt-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-base font-bold text-[#F1EDE6]">
+              <h3 className="text-base font-bold text-[var(--gh-ink)]">
                 {isKn ? 'ಖರೀದಿ ದಾಖಲೆಗಳು ಮತ್ತು ಬಾಕಿ ವಿವರ' : 'Purchase Archive & Running Balances'}
               </h3>
-              <span className="text-xs text-[#929395]">
+              <span className="text-xs text-[var(--gh-ink-muted)]">
                 {isKn ? 'ಸ್ವಯಂ-ಸೆಟಲ್ ಇಲ್ಲ (ಪರಿಶೀಲನೆ ಮಾತ್ರ)' : 'Review Only (Auto-settle disabled)'}
               </span>
             </div>
@@ -870,7 +870,7 @@ export function SaturdayAccountsPage() {
                 aria-label={isKn ? 'ಅವಧಿ' : 'Report Period'}
                 value={reportPeriod}
                 onChange={(e) => setReportPeriod(e.target.value as typeof reportPeriod)}
-                className="min-h-[48px] rounded-lg border border-[#34363B] bg-[#101113] px-3 text-sm text-[#F1EDE6]"
+                className="min-h-[48px] rounded-lg border border-[#34363B] bg-[var(--gh-bg)] px-3 text-sm text-[var(--gh-ink)]"
               >
                 <option value="daily">{isKn ? 'ದೈನಂದಿನ' : 'Daily'}</option>
                 <option value="weekly">{isKn ? 'ಸಾಪ್ತಾಹಿಕ' : 'Weekly'}</option>
@@ -883,7 +883,7 @@ export function SaturdayAccountsPage() {
                 aria-label={isKn ? 'ಸೈಟ್ ಫಿಲ್ಟರ್' : 'Filter by Site'}
                 value={filterSiteId}
                 onChange={(e) => setFilterSiteId(e.target.value)}
-                className="min-h-[48px] rounded-lg border border-[#34363B] bg-[#101113] px-3 text-sm text-[#F1EDE6]"
+                className="min-h-[48px] rounded-lg border border-[#34363B] bg-[var(--gh-bg)] px-3 text-sm text-[var(--gh-ink)]"
               >
                 <option value="">{isKn ? 'ಎಲ್ಲಾ ಸೈಟ್‌ಗಳು' : 'All Sites (Consolidated)'}</option>
                 {projects.map((p) => (
@@ -896,7 +896,7 @@ export function SaturdayAccountsPage() {
                 aria-label={isKn ? 'ಸಪ್ಲೈಯರ್ ಫಿಲ್ಟರ್' : 'Filter by Supplier'}
                 value={filterSupplierId}
                 onChange={(e) => setFilterSupplierId(e.target.value)}
-                className="min-h-[48px] rounded-lg border border-[#34363B] bg-[#101113] px-3 text-sm text-[#F1EDE6]"
+                className="min-h-[48px] rounded-lg border border-[#34363B] bg-[var(--gh-bg)] px-3 text-sm text-[var(--gh-ink)]"
               >
                 <option value="">{isKn ? 'ಎಲ್ಲಾ ಸಪ್ಲೈಯರ್‌ಗಳು' : 'All Suppliers'}</option>
                 {suppliers.map((s) => (
@@ -910,27 +910,27 @@ export function SaturdayAccountsPage() {
             {report && (
               <>
                 <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
-                  <div className="rounded-lg border border-[#34363B] bg-[#101113] p-2.5">
-                    <p className="text-[#929395]">{isKn ? 'ಆರಂಭಿಕ ಬಾಕಿ' : 'Opening Due'}</p>
-                    <p className="font-bold text-[#F1EDE6]">
+                  <div className="rounded-lg border border-[#34363B] bg-[var(--gh-bg)] p-2.5">
+                    <p className="text-[var(--gh-ink-muted)]">{isKn ? 'ಆರಂಭಿಕ ಬಾಕಿ' : 'Opening Due'}</p>
+                    <p className="font-bold text-[var(--gh-ink)]">
                       <MoneyAmount paise={report.balances.opening_supplier_due_paise} />
                     </p>
                   </div>
-                  <div className="rounded-lg border border-[#34363B] bg-[#101113] p-2.5">
-                    <p className="text-[#929395]">{isKn ? 'ಹೊಸ ಖರೀದಿ' : 'New Purchases'}</p>
-                    <p className="font-bold text-[#F1EDE6]">
+                  <div className="rounded-lg border border-[#34363B] bg-[var(--gh-bg)] p-2.5">
+                    <p className="text-[var(--gh-ink-muted)]">{isKn ? 'ಹೊಸ ಖರೀದಿ' : 'New Purchases'}</p>
+                    <p className="font-bold text-[var(--gh-ink)]">
                       <MoneyAmount paise={report.balances.new_purchases_net_paise} />
                     </p>
                   </div>
-                  <div className="rounded-lg border border-[#34363B] bg-[#101113] p-2.5">
-                    <p className="text-[#929395]">{isKn ? 'ಪಾವತಿಗಳು' : 'Payments'}</p>
+                  <div className="rounded-lg border border-[#34363B] bg-[var(--gh-bg)] p-2.5">
+                    <p className="text-[var(--gh-ink-muted)]">{isKn ? 'ಪಾವತಿಗಳು' : 'Payments'}</p>
                     <p className="font-bold text-emerald-300">
                       <MoneyAmount paise={report.balances.payments_paise} />
                     </p>
                   </div>
-                  <div className="rounded-lg border border-[#34363B] bg-[#101113] p-2.5">
-                    <p className="text-[#929395]">{isKn ? 'ಅಂತಿಮ ಬಾಕಿ' : 'Closing Due'}</p>
-                    <p className="font-bold text-[#C6A477]">
+                  <div className="rounded-lg border border-[#34363B] bg-[var(--gh-bg)] p-2.5">
+                    <p className="text-[var(--gh-ink-muted)]">{isKn ? 'ಅಂತಿಮ ಬಾಕಿ' : 'Closing Due'}</p>
+                    <p className="font-bold text-[var(--gh-accent)]">
                       <MoneyAmount paise={report.balances.closing_supplier_due_paise} />
                     </p>
                   </div>
@@ -942,21 +942,21 @@ export function SaturdayAccountsPage() {
                       key={p.id}
                       type="button"
                       onClick={() => setSelectedPurchase(p)}
-                      className="flex w-full items-center justify-between gap-2 rounded-lg border border-[#34363B] bg-[#101113] p-3 text-left hover:border-[#C6A477]"
+                      className="flex w-full items-center justify-between gap-2 rounded-lg border border-[#34363B] bg-[var(--gh-bg)] p-3 text-left hover:border-[var(--gh-accent)]"
                     >
                       <div>
-                        <p className="text-sm font-semibold text-[#F1EDE6]">
+                        <p className="text-sm font-semibold text-[var(--gh-ink)]">
                           {p.supplier_name} {p.bill_number ? `(#${p.bill_number})` : ''}
                         </p>
-                        <p className="text-xs text-[#929395]">
+                        <p className="text-xs text-[var(--gh-ink-muted)]">
                           {p.purchase_date} · {p.description || p.recording_pathway}
                         </p>
                       </div>
                       <div className="text-right">
-                        <p className="text-sm font-bold text-[#F1EDE6]">
+                        <p className="text-sm font-bold text-[var(--gh-ink)]">
                           <MoneyAmount paise={p.total_amount_paise} />
                         </p>
-                        <p className="text-xs text-[#C6A477]">{isKn ? 'ವಿವರ ನೋಡಿ' : 'Open Bill'}</p>
+                        <p className="text-xs text-[var(--gh-accent)]">{isKn ? 'ವಿವರ ನೋಡಿ' : 'Open Bill'}</p>
                       </div>
                     </button>
                   ))}
@@ -965,16 +965,16 @@ export function SaturdayAccountsPage() {
             )}
 
             {selectedPurchase && (
-              <div className="rounded-lg border border-[#C6A477]/70 bg-[#101113] p-4 text-xs text-[#F1EDE6]">
+              <div className="rounded-lg border border-[var(--gh-accent)]/70 bg-[var(--gh-bg)] p-4 text-xs text-[var(--gh-ink)]">
                 <div className="flex items-center justify-between">
-                  <p className="font-bold text-[#C6A477]">
+                  <p className="font-bold text-[var(--gh-accent)]">
                     {selectedPurchase.supplier_name} — {selectedPurchase.purchase_date}
                   </p>
                   <Button size="md" variant="secondary" onClick={() => setSelectedPurchase(null)}>
                     {isKn ? 'ಮುಚ್ಚಿ' : 'Close'}
                   </Button>
                 </div>
-                <p className="mt-1 text-[#929395]">
+                <p className="mt-1 text-[var(--gh-ink-muted)]">
                   {isKn ? 'ದಾಖಲೆ ಮೂಲ:' : 'Document Origin:'}{' '}
                   {selectedPurchase.document_origin === 'original_supplier_bill_deferred_on_device'
                     ? isKn

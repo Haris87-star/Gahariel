@@ -534,7 +534,7 @@ export function ContractorQuotesPage() {
           <div className="no-print flex flex-wrap items-center justify-between gap-3">
             <Link
               to="/app/contractor/quotes"
-              className="inline-flex min-h-[44px] items-center gap-2 text-sm text-[#C6A477] hover:underline"
+              className="inline-flex min-h-[44px] items-center gap-2 text-sm text-[var(--gh-accent)] hover:underline"
             >
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               <span>{locale === 'kn' ? 'ಕೊಟೇಷನ್ ಪಟ್ಟಿ' : 'All Quotations'}</span>
@@ -580,9 +580,9 @@ export function ContractorQuotesPage() {
                 </Button>
                 <Link
                   to={`/app/contractor/contracts?projectId=${detail.project.id}&quoteId=${detail.quotation.id}`}
-                  className="inline-flex min-h-[48px] items-center gap-2 rounded-[6px] border border-[#C6A477] bg-[#17181B] px-4 py-2 text-sm font-semibold text-[#F1EDE6] hover:bg-[#242528]"
+                  className="inline-flex min-h-[48px] items-center gap-2 rounded-[6px] border border-[var(--gh-accent)] bg-[var(--gh-surface)] px-4 py-2 text-sm font-semibold text-[var(--gh-ink)] hover:bg-[var(--gh-bg-soft)]"
                 >
-                  <FileSignature className="h-4 w-4 text-[#C6A477]" aria-hidden="true" />
+                  <FileSignature className="h-4 w-4 text-[var(--gh-accent)]" aria-hidden="true" />
                   <span>{locale === 'kn' ? 'ಒಪ್ಪಂದ ರಚಿಸಿ' : 'Draft SmartContract v1'}</span>
                 </Link>
               </div>
@@ -599,8 +599,8 @@ export function ContractorQuotesPage() {
           ) : (
             <>
               {/* Printable Quotation Sheet (High-Contrast Pearl Ivory / White Print Safe) */}
-              <article className="print-sheet rounded-[8px] border border-[rgba(198,164,119,0.35)] bg-[#F1EDE6] p-6 text-[#101113] sm:p-8">
-                <header className="flex flex-wrap items-start justify-between gap-4 border-b border-[#101113]/20 pb-5">
+              <article className="print-sheet rounded-[8px] border border-[var(--gh-hairline-strong)] bg-[#F1EDE6] p-6 text-[var(--gh-ink)] sm:p-8">
+                <header className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--gh-hairline-strong)] pb-5">
                   <div>
                     <p className="text-xs font-bold tracking-widest text-[#6E522B] uppercase">
                       {locale === 'kn' ? 'ನಿರ್ಮಾಣ ಕೊಟೇಷನ್' : 'CONSTRUCTION QUOTATION'} ·{' '}
@@ -612,32 +612,32 @@ export function ContractorQuotesPage() {
                           ? 'ತೆರಿಗೆ-ಬಾಹ್ಯ ಅಂದಾಜು'
                           : 'TAX-EXCLUSIVE ESTIMATE'}
                     </p>
-                    <h1 className="mt-1 font-editorial text-3xl font-semibold text-[#101113]">
+                    <h1 className="mt-1 font-editorial text-3xl font-semibold text-[var(--gh-ink)]">
                       {detail.business?.legalName ||
                         detail.business?.name ||
                         (locale === 'kn' ? 'ಗಹಾರಿಯೆಲ್ ಗುತ್ತಿಗೆದಾರ' : 'Gahariel Contractor')}
                     </h1>
-                    <p className="text-sm text-[#242528]">
+                    <p className="text-sm text-[var(--gh-ink)]">
                       {detail.business?.city}, {detail.business?.state}
                     </p>
                   </div>
                   <div className="text-right">
-                    <p className="font-mono text-lg font-bold text-[#101113]">
+                    <p className="font-mono text-lg font-bold text-[var(--gh-ink)]">
                       {detail.quotation.quoteNumber} · {locale === 'kn' ? 'ಆವೃತ್ತಿ' : 'Rev'} v
                       {detail.quotation.revisionNumber}
                     </p>
-                    <p className="text-sm text-[#242528]">
+                    <p className="text-sm text-[var(--gh-ink)]">
                       {locale === 'kn' ? 'ಸ್ಥಿತಿ' : 'Status'}:{' '}
                       {humanizeStatus(detail.quotation.status, locale).label}
                     </p>
                     {detail.quotation.issueDate ? (
-                      <p className="text-xs text-[#242528]">
+                      <p className="text-xs text-[var(--gh-ink)]">
                         {locale === 'kn' ? 'ದಿನಾಂಕ' : 'Issued'}:{' '}
                         {formatIndiaDate(detail.quotation.issueDate, locale)}
                       </p>
                     ) : null}
                     {detail.quotation.validUntil ? (
-                      <p className="text-xs text-[#242528]">
+                      <p className="text-xs text-[var(--gh-ink)]">
                         {locale === 'kn' ? 'ಮಾನ್ಯತೆ' : 'Valid until'}:{' '}
                         {formatIndiaDate(detail.quotation.validUntil, locale)}
                       </p>
@@ -645,7 +645,7 @@ export function ContractorQuotesPage() {
                   </div>
                 </header>
 
-                <div className="mt-5 grid grid-cols-1 gap-4 border-b border-[#101113]/15 pb-5 sm:grid-cols-2">
+                <div className="mt-5 grid grid-cols-1 gap-4 border-b border-[var(--gh-hairline-strong)] pb-5 sm:grid-cols-2">
                   <div>
                     <p className="text-xs font-bold text-[#6E522B] uppercase">
                       {locale === 'kn' ? 'ಯಾರಿಗಾಗಿ' : 'Prepared For'}
@@ -675,7 +675,7 @@ export function ContractorQuotesPage() {
                 </div>
 
                 {detail.quotation.workDescription ? (
-                  <p className="mt-4 text-sm leading-relaxed text-[#242528]">
+                  <p className="mt-4 text-sm leading-relaxed text-[var(--gh-ink)]">
                     <strong>{locale === 'kn' ? 'ಕೆಲಸದ ವಿವರ:' : 'Scope Overview:'}</strong>{' '}
                     {detail.quotation.workDescription}
                   </p>
@@ -684,7 +684,7 @@ export function ContractorQuotesPage() {
                 <div className="mt-5 overflow-x-auto">
                   <table className="w-full border-collapse text-left text-sm">
                     <thead>
-                      <tr className="border-b-2 border-[#101113]/30 text-xs uppercase">
+                      <tr className="border-b-2 border-[var(--gh-hairline-strong)] text-xs uppercase">
                         <th className="py-2 pr-3">#</th>
                         <th className="py-2 pr-3">{locale === 'kn' ? 'ಕೆಲಸದ ವಿವರ' : 'Work Item'}</th>
                         <th className="py-2 pr-3 text-right">
@@ -695,7 +695,7 @@ export function ContractorQuotesPage() {
                         <th className="py-2 text-right">{locale === 'kn' ? 'ಮೊತ್ತ' : 'Amount'}</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#101113]/12">
+                    <tbody className="divide-y divide-[var(--gh-hairline)]">
                       {detail.quotation.items.map((item) => (
                         <tr key={item.id}>
                           <td className="py-2.5 pr-3 font-mono">{item.sortOrder}</td>
@@ -718,7 +718,7 @@ export function ContractorQuotesPage() {
                   </table>
                 </div>
 
-                <div className="mt-6 flex flex-col items-end gap-1 border-t border-[#101113]/20 pt-4 text-sm tabular-nums">
+                <div className="mt-6 flex flex-col items-end gap-1 border-t border-[var(--gh-hairline-strong)] pt-4 text-sm tabular-nums">
                   {detail.quotation.labourChargesPaise > 0 ? (
                     <p>
                       {locale === 'kn' ? 'ಕಾರ್ಮಿಕ ವೆಚ್ಚ:' : 'Labour Charges:'}{' '}
@@ -763,7 +763,7 @@ export function ContractorQuotesPage() {
                 </div>
 
                 {detail.quotation.termsExclusions ? (
-                  <p className="mt-5 border-t border-[#101113]/15 pt-3 text-xs text-[#242528]">
+                  <p className="mt-5 border-t border-[var(--gh-hairline-strong)] pt-3 text-xs text-[var(--gh-ink)]">
                     <strong>
                       {locale === 'kn' ? 'ಷರತ್ತು ಮತ್ತು ವಿನಾಯಿತಿಗಳು:' : 'Terms & Exclusions:'}
                     </strong>{' '}
@@ -779,12 +779,12 @@ export function ContractorQuotesPage() {
 
               {typeof detail.quotation.estimatedInternalCostPaise === 'number' ? (
                 <SurfaceCard className="no-print">
-                  <p className="text-xs font-semibold tracking-wider text-[#C6A477] uppercase">
+                  <p className="text-xs font-semibold tracking-wider text-[var(--gh-accent)] uppercase">
                     {locale === 'kn'
                       ? 'ಗುತ್ತಿಗೆದಾರರಿಗೆ ಮಾತ್ರ: ಆಂತರಿಕ ವೆಚ್ಚದ ಅಂದಾಜು (ಪ್ರಿಂಟ್ ಮತ್ತು ಗ್ರಾಹಕರಿಂದ ಮರೆಮಾಡಲಾಗಿದೆ)'
                       : 'Contractor-Only Internal Cost Estimate (Hidden from Print & Client Views)'}
                   </p>
-                  <p className="mt-1 font-editorial text-2xl font-semibold text-[#F1EDE6]">
+                  <p className="mt-1 font-editorial text-2xl font-semibold text-[var(--gh-ink)]">
                     <MoneyAmount paise={detail.quotation.estimatedInternalCostPaise} />
                   </p>
                 </SurfaceCard>
@@ -837,7 +837,7 @@ export function ContractorQuotesPage() {
                 render: (r) => (
                   <Link
                     to={`/app/contractor/quotes/${r.id}`}
-                    className="font-mono font-semibold text-[#C6A477] hover:underline"
+                    className="font-mono font-semibold text-[var(--gh-accent)] hover:underline"
                   >
                     {r.quoteNumber} v{r.revisionNumber}
                   </Link>
@@ -867,7 +867,7 @@ export function ContractorQuotesPage() {
         )}
 
         <SurfaceCard elevated>
-          <h2 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
+          <h2 className="font-editorial text-xl font-semibold text-[var(--gh-ink)]">
             {locale === 'kn' ? 'ಹೊಸ ಕೊಟೇಷನ್ ರಚಿಸಿ' : 'Create Itemized Quotation'}
           </h2>
           <form onSubmit={(e) => void handleCreateQuote(e)} className="mt-4 space-y-4" noValidate>
@@ -911,9 +911,9 @@ export function ContractorQuotesPage() {
               required
             />
 
-            <div className="space-y-3 rounded-[6px] border border-[rgba(241,237,230,0.14)] bg-[#101113] p-4">
+            <div className="space-y-3 rounded-[6px] border border-[var(--gh-hairline)] bg-[var(--gh-bg)] p-4">
               <div className="flex items-center justify-between">
-                <p className="text-sm font-semibold text-[#F1EDE6]">
+                <p className="text-sm font-semibold text-[var(--gh-ink)]">
                   {locale === 'kn' ? 'ಐಟಂವಾರು ಅಂದಾಜು' : 'Itemized Estimates'}
                 </p>
                 <Button
@@ -1342,7 +1342,7 @@ export function ContractorContractsPage() {
           <div className="no-print flex flex-wrap items-center justify-between gap-3">
             <Link
               to="/app/contractor/contracts"
-              className="inline-flex min-h-[44px] items-center gap-2 text-sm text-[#C6A477] hover:underline"
+              className="inline-flex min-h-[44px] items-center gap-2 text-sm text-[var(--gh-accent)] hover:underline"
             >
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               <span>{locale === 'kn' ? 'ಎಲ್ಲಾ ಒಪ್ಪಂದಗಳು' : 'All Agreements'}</span>
@@ -1366,8 +1366,8 @@ export function ContractorContractsPage() {
             />
           ) : (
             <>
-              <article className="print-sheet rounded-[8px] border border-[rgba(198,164,119,0.35)] bg-[#F1EDE6] p-6 text-[#101113] sm:p-8">
-                <header className="flex flex-wrap items-start justify-between gap-4 border-b border-[#101113]/20 pb-4">
+              <article className="print-sheet rounded-[8px] border border-[var(--gh-hairline-strong)] bg-[#F1EDE6] p-6 text-[var(--gh-ink)] sm:p-8">
+                <header className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--gh-hairline-strong)] pb-4">
                   <div>
                     <p className="text-xs font-bold tracking-widest text-[#6E522B] uppercase">
                       {locale === 'kn'
@@ -1377,7 +1377,7 @@ export function ContractorContractsPage() {
                     <h1 className="mt-1 font-editorial text-3xl font-semibold">
                       {detail.contract.title ?? detail.contract.contractNumber}
                     </h1>
-                    <p className="text-sm text-[#242528]">
+                    <p className="text-sm text-[var(--gh-ink)]">
                       {detail.business?.name} · {detail.project.name} ({detail.project.code})
                     </p>
                   </div>
@@ -1415,7 +1415,7 @@ export function ContractorContractsPage() {
                     <strong>{locale === 'kn' ? 'ಷರತ್ತುಗಳು:' : 'Terms:'}</strong>{' '}
                     {detail.contract.termsText}
                   </p>
-                  <p className="rounded-[4px] border border-[#101113]/20 bg-white/60 p-3 text-xs">
+                  <p className="rounded-[4px] border border-[var(--gh-hairline-strong)] bg-white/60 p-3 text-xs">
                     <strong>{locale === 'kn' ? 'ಸಮ್ಮತಿ ದಾಖಲೆ:' : 'Acceptance Provenance:'}</strong>{' '}
                     {detail.contract.acceptanceProvenance === 'pending'
                       ? locale === 'kn'
@@ -1431,7 +1431,7 @@ export function ContractorContractsPage() {
               {detail.contract.contractStage === 'draft' ||
               detail.contract.contractStage === 'issued' ? (
                 <SurfaceCard className="no-print">
-                  <h2 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
+                  <h2 className="font-editorial text-xl font-semibold text-[var(--gh-ink)]">
                     {locale === 'kn'
                       ? 'ಒಪ್ಪಂದ ಬಿಡುಗಡೆ ಮಾಡಿ ಅಥವಾ ಬಾಹ್ಯ ಗ್ರಾಹಕ ಸಮ್ಮತಿ ದಾಖಲಿಸಿ'
                       : 'Issue or Record External Customer Agreement'}
@@ -1487,7 +1487,7 @@ export function ContractorContractsPage() {
                       </Button>
                     ) : null}
 
-                    <div className="grid grid-cols-1 gap-3 border-t border-[rgba(241,237,230,0.12)] pt-4 sm:grid-cols-3">
+                    <div className="grid grid-cols-1 gap-3 border-t border-[var(--gh-hairline)] pt-4 sm:grid-cols-3">
                       <SelectField
                         label={locale === 'kn' ? 'ಬಾಹ್ಯ ಸಮ್ಮತಿ ಮೂಲ' : 'External Provenance'}
                         value={extProvenance}
@@ -1545,13 +1545,13 @@ export function ContractorContractsPage() {
               ) : null}
 
               <SurfaceCard className="no-print">
-                <h2 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
+                <h2 className="font-editorial text-xl font-semibold text-[var(--gh-ink)]">
                   {locale === 'kn'
                     ? 'ಬದಲಾಯಿಸಲಾಗದ ಒಪ್ಪಂದ ಆವೃತ್ತಿ ಇತಿಹಾಸ'
                     : 'Immutable Agreement Version History'}
                 </h2>
                 {detail.versions.length === 0 ? (
-                  <p className="mt-2 text-sm text-[#929395]">
+                  <p className="mt-2 text-sm text-[var(--gh-ink-muted)]">
                     {locale === 'kn'
                       ? 'ಕರಡು ಒಪ್ಪಂದ — ಬಿಡುಗಡೆ ಅಥವಾ ದಾಖಲಿಸಿದಾಗ v1 ಸ್ನ್ಯಾಪ್‌ಶಾಟ್ ರಚಿಸಲಾಗುತ್ತದೆ.'
                       : 'Draft agreement — v1 cryptographic snapshot is created when issued or recorded.'}
@@ -1561,18 +1561,18 @@ export function ContractorContractsPage() {
                     {detail.versions.map((v) => (
                       <li
                         key={v.id}
-                        className="rounded-[6px] border border-[rgba(198,164,119,0.25)] bg-[#101113] p-3"
+                        className="rounded-[6px] border border-[rgba(198,164,119,0.25)] bg-[var(--gh-bg)] p-3"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="font-semibold text-[#F1EDE6]">
+                          <span className="font-semibold text-[var(--gh-ink)]">
                             {locale === 'kn' ? 'ಆವೃತ್ತಿ' : 'Version'} v{v.versionNumber} ·{' '}
                             <MoneyAmount paise={v.revisedValuePaise} />
                           </span>
-                          <span className="font-mono text-xs text-[#C6A477]">
+                          <span className="font-mono text-xs text-[var(--gh-accent)]">
                             SHA-256: {v.contentSha256.slice(0, 16)}…
                           </span>
                         </div>
-                        <p className="mt-1 text-xs text-[#929395]">
+                        <p className="mt-1 text-xs text-[var(--gh-ink-muted)]">
                           {v.provenanceNote ?? humanizeStatus(v.provenanceStatus, locale).label}
                         </p>
                       </li>
@@ -1628,7 +1628,7 @@ export function ContractorContractsPage() {
                 render: (r) => (
                   <Link
                     to={`/app/contractor/contracts/${r.id}`}
-                    className="font-mono font-semibold text-[#C6A477] hover:underline"
+                    className="font-mono font-semibold text-[var(--gh-accent)] hover:underline"
                   >
                     {r.contractNumber}
                   </Link>
@@ -1658,7 +1658,7 @@ export function ContractorContractsPage() {
         )}
 
         <SurfaceCard elevated>
-          <h2 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
+          <h2 className="font-editorial text-xl font-semibold text-[var(--gh-ink)]">
             {locale === 'kn' ? 'ಹೊಸ ಒಪ್ಪಂದ v1 ಕರಡು' : 'Draft SmartContract v1'}
           </h2>
           <form

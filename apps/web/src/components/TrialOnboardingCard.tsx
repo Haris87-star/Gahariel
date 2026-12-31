@@ -118,7 +118,7 @@ export function TrialOnboardingCard({ onActivated }: { onActivated?: () => void 
     return (
       <div
         role="status"
-        className="flex items-center gap-3 rounded-[8px] border border-[rgba(99,193,140,0.45)] bg-[rgba(99,193,140,0.1)] p-4 text-sm text-[#F1EDE6]"
+        className="flex items-center gap-3 rounded-[8px] border border-[rgba(99,193,140,0.45)] bg-[rgba(99,193,140,0.1)] p-4 text-sm text-[var(--gh-ink)]"
       >
         <CheckCircle2 className="h-5 w-5 shrink-0 text-[#63c18c]" aria-hidden="true" />
         <span>
@@ -137,12 +137,12 @@ export function TrialOnboardingCard({ onActivated }: { onActivated?: () => void 
   const trialAvailable = status.effective_state === 'unentitled' && !status.trial_already_used;
 
   return (
-    <SurfaceCard className="border-[rgba(198,164,119,0.55)] bg-[#17181B] p-5 sm:p-6">
+    <SurfaceCard className="border-[var(--gh-hairline-strong)] bg-[var(--gh-surface)] p-5 sm:p-6">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-2">
-            <Sparkles className="h-4 w-4 text-[#C6A477]" aria-hidden="true" />
-            <span className="text-xs font-semibold tracking-widest text-[#C6A477] uppercase">
+            <Sparkles className="h-4 w-4 text-[var(--gh-accent)]" aria-hidden="true" />
+            <span className="text-xs font-semibold tracking-widest text-[var(--gh-accent)] uppercase">
               {trialAvailable
                 ? isKn
                   ? 'ನಿಮ್ಮ ಖಾತೆ ಸಿದ್ಧವಾಗಿದೆ — ಕೊನೆಯ ಹಂತ'
@@ -165,7 +165,7 @@ export function TrialOnboardingCard({ onActivated }: { onActivated?: () => void 
             />
           </div>
 
-          <h2 className="font-editorial text-2xl font-semibold text-[#F1EDE6]">
+          <h2 className="font-editorial text-2xl font-semibold text-[var(--gh-ink)]">
             {trialAvailable
               ? isKn
                 ? '30-ದಿನಗಳ ಉಚಿತ ಪ್ರಯೋಗವನ್ನು ಪ್ರಾರಂಭಿಸಿ'
@@ -175,7 +175,7 @@ export function TrialOnboardingCard({ onActivated }: { onActivated?: () => void 
                 : 'Trial period already used for this business'}
           </h2>
 
-          <p className="max-w-2xl text-sm leading-relaxed text-[#b9babd]">
+          <p className="max-w-2xl text-sm leading-relaxed text-[var(--gh-ink-soft)]">
             {trialAvailable
               ? isKn
                 ? 'ಖಾತೆ ತೆರೆಯುವುದು ಪೂರ್ಣಗೊಂಡಿದೆ. ಹೊಸ ಸೈಟ್‌ಗಳು, ಗ್ರಾಹಕರು, ಕಾರ್ಮಿಕರು, ಹಾಜರಾತಿ ಮತ್ತು ಖರ್ಚುಗಳನ್ನು ಸೇರಿಸಲು ಕೆಳಗಿನ ಬಟನ್ ಒತ್ತಿ. ಯಾವುದೇ ಪಾವತಿ ಕಾರ್ಡ್ ಅಗತ್ಯವಿಲ್ಲ. 5 ಸಕ್ರಿಯ ನಿರ್ಮಾಣ ಸೈಟ್‌ಗಳವರೆಗೆ ಲಭ್ಯ. ಒಂದು ವ್ಯವಹಾರಕ್ಕೆ ಒಂದು ಬಾರಿ.'
@@ -186,8 +186,8 @@ export function TrialOnboardingCard({ onActivated }: { onActivated?: () => void 
           </p>
 
           {trialAvailable ? (
-            <div className="flex items-center gap-2 pt-1 text-xs text-[#b9babd]">
-              <ShieldCheck className="h-4 w-4 shrink-0 text-[#C6A477]" aria-hidden="true" />
+            <div className="flex items-center gap-2 pt-1 text-xs text-[var(--gh-ink-soft)]">
+              <ShieldCheck className="h-4 w-4 shrink-0 text-[var(--gh-accent)]" aria-hidden="true" />
               <span>
                 {isKn
                   ? 'ನೀವು ಕ್ಲಿಕ್ ಮಾಡಿದ ನಂತರ ಮಾತ್ರ ಪ್ರಯೋಗ ಪ್ರಾರಂಭವಾಗುತ್ತದೆ.'
@@ -219,7 +219,7 @@ export function TrialOnboardingCard({ onActivated }: { onActivated?: () => void 
             </Button>
           </div>
         ) : trialAvailable && !isOwner ? (
-          <p className="text-xs text-[#b9babd]">
+          <p className="text-xs text-[var(--gh-ink-soft)]">
             {isKn
               ? 'ಉಚಿತ ಪ್ರಯೋಗವನ್ನು ಪ್ರಾರಂಭಿಸಲು ವ್ಯಾಪಾರ ಮಾಲೀಕರನ್ನು ಸಂಪರ್ಕಿಸಿ.'
               : 'Ask your business owner to activate the 30-day free trial.'}

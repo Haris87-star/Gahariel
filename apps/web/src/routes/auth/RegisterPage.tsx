@@ -186,7 +186,7 @@ export default function RegisterPage() {
         <div className="space-y-5">
           <div className="flex items-start gap-3 rounded-[6px] border border-[#C68B3C] bg-[rgba(198,139,60,0.14)] p-4">
             <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-[#f0b65a]" aria-hidden="true" />
-            <p className="text-sm leading-relaxed text-[#F1EDE6]">
+            <p className="text-sm leading-relaxed text-[var(--gh-ink)]">
               {isKn
                 ? 'ಸರ್ವರ್‌ನಲ್ಲಿ ಮೂಲ ಕೋಡ್‌ಗಳನ್ನು ಸಂಗ್ರಹಿಸಲಾಗುವುದಿಲ್ಲ. ಪುಟವನ್ನು ಬಿಡುವ ಮೊದಲು ಇವುಗಳನ್ನು ನಕಲಿಸಿ ಅಥವಾ ಬರೆದಿಟ್ಟುಕೊಳ್ಳಿ.'
                 : 'Plaintext codes are never stored on the server. Copy or write them down before leaving this screen.'}
@@ -195,12 +195,12 @@ export default function RegisterPage() {
 
           <ul
             aria-label={isKn ? 'ರಿಕವರಿ ಕೋಡ್‌ಗಳು' : 'Recovery codes'}
-            className="grid grid-cols-1 gap-2.5 rounded-[6px] border border-[rgba(198,164,119,0.28)] bg-[#17181B] p-4 sm:grid-cols-2"
+            className="grid grid-cols-1 gap-2.5 rounded-[6px] border border-[var(--gh-hairline)] bg-[var(--gh-surface)] p-4 sm:grid-cols-2"
           >
             {recoveryCodes.map((code) => (
               <li
                 key={code}
-                className="rounded-[4px] border border-[rgba(241,237,230,0.12)] bg-[#101113] px-3 py-2 text-center font-mono text-sm tracking-wider text-[#F1EDE6]"
+                className="rounded-[4px] border border-[var(--gh-hairline)] bg-[var(--gh-bg)] px-3 py-2 text-center font-mono text-sm tracking-wider text-[var(--gh-ink)]"
               >
                 {code}
               </li>
@@ -231,7 +231,7 @@ export default function RegisterPage() {
                 : 'Copy all recovery codes'}
           </Button>
 
-          <label className="flex min-h-[48px] cursor-pointer items-center gap-3 rounded-[6px] border border-[rgba(241,237,230,0.18)] bg-[#17181B] px-4 py-3 text-sm text-[#F1EDE6]">
+          <label className="flex min-h-[48px] cursor-pointer items-center gap-3 rounded-[6px] border border-[var(--gh-hairline)] bg-[var(--gh-surface)] px-4 py-3 text-sm text-[var(--gh-ink)]">
             <input
               type="checkbox"
               checked={savedConfirmed}
@@ -273,20 +273,20 @@ export default function RegisterPage() {
       footer={
         <p>
           {isKn ? 'ಈಗಾಗಲೇ ಖಾತೆ ಇದೆಯೇ?' : 'Already have an account?'}{' '}
-          <Link to="/login" className="text-[#C6A477] underline-offset-4 hover:underline">
+          <Link to="/login" className="text-[var(--gh-accent)] underline-offset-4 hover:underline">
             {t.auth.signIn}
           </Link>
         </p>
       }
     >
       {registrationMode === 'disabled' ? (
-        <div className="space-y-4 rounded-[6px] border border-[#B54B4B] bg-[rgba(181,75,75,0.16)] p-4 text-sm text-[#F1EDE6]">
+        <div className="space-y-4 rounded-[6px] border border-[#B54B4B] bg-[rgba(181,75,75,0.16)] p-4 text-sm text-[var(--gh-ink)]">
           <p>
             {isKn
               ? 'ಪ್ರಸ್ತುತ ಸಾರ್ವಜನಿಕ ನೋಂದಣಿಯನ್ನು ನಿಷ್ಕ್ರಿಯಗೊಳಿಸಲಾಗಿದೆ. ದಯವಿಟ್ಟು ಆಹ್ವಾನ ಲಿಂಕ್ ಬಳಸಿ ಸೇರಿ.'
               : 'Public registration is currently disabled. Please join using a workspace invitation link.'}
           </p>
-          <Link to="/login" className="inline-block text-[#C6A477] underline">
+          <Link to="/login" className="inline-block text-[var(--gh-accent)] underline">
             {t.auth.signIn}
           </Link>
         </div>
@@ -307,8 +307,8 @@ export default function RegisterPage() {
               }}
               className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-[6px] border px-2.5 py-2 text-xs font-semibold transition-colors ${
                 mode === 'password'
-                  ? 'border-[#C6A477] bg-[#C6A477] text-[#101113]'
-                  : 'border-[rgba(241,237,230,0.16)] bg-[#17181B] text-[#F1EDE6] hover:border-[rgba(198,164,119,0.5)]'
+                  ? 'border-[var(--gh-accent)] bg-[var(--gh-accent)] text-[var(--gh-bg)]'
+                  : 'border-[var(--gh-hairline)] bg-[var(--gh-surface)] text-[var(--gh-ink)] hover:border-[var(--gh-hairline-strong)]'
               }`}
             >
               <Mail className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -324,8 +324,8 @@ export default function RegisterPage() {
               }}
               className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-[6px] border px-2.5 py-2 text-xs font-semibold transition-colors ${
                 mode === 'passkey'
-                  ? 'border-[#C6A477] bg-[#C6A477] text-[#101113]'
-                  : 'border-[rgba(241,237,230,0.16)] bg-[#17181B] text-[#F1EDE6] hover:border-[rgba(198,164,119,0.5)]'
+                  ? 'border-[var(--gh-accent)] bg-[var(--gh-accent)] text-[var(--gh-bg)]'
+                  : 'border-[var(--gh-hairline)] bg-[var(--gh-surface)] text-[var(--gh-ink)] hover:border-[var(--gh-hairline-strong)]'
               }`}
             >
               <KeyRound className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -375,7 +375,7 @@ export default function RegisterPage() {
                         : 'Show password'
                   }
                   onClick={() => setShowPassword((prev) => !prev)}
-                  className="absolute right-2 top-[34px] flex h-10 w-10 items-center justify-center rounded-[6px] text-[#b9babd] hover:text-[#F1EDE6]"
+                  className="absolute right-2 top-[34px] flex h-10 w-10 items-center justify-center rounded-[6px] text-[var(--gh-ink-soft)] hover:text-[var(--gh-ink)]"
                 >
                   {showPassword ? (
                     <EyeOff className="h-4 w-4" aria-hidden="true" />

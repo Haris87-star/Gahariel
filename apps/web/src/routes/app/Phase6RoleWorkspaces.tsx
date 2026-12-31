@@ -259,21 +259,21 @@ export function WorkerWorkspaceContent({
       {/* Worker Identity & Daily Rate Strip */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-[rgba(198,164,119,0.24)] bg-[#141518] px-4 py-3">
         <div>
-          <p className="text-sm font-semibold text-[#F1EDE6]">
+          <p className="text-sm font-semibold text-[var(--gh-ink)]">
             {overview.linkedProfile.displayName}
           </p>
-          <p className="text-xs text-[#929395]">
+          <p className="text-xs text-[var(--gh-ink-muted)]">
             {humanizeStatus(overview.linkedProfile.tradeType, locale).label} ·{' '}
             {humanizeStatus(overview.linkedProfile.engagementType, locale).label}
           </p>
         </div>
         <div className="text-right">
-          <p className="text-[11px] font-semibold tracking-wider text-[#C6A477] uppercase">
+          <p className="text-[11px] font-semibold tracking-wider text-[var(--gh-accent)] uppercase">
             {locale === 'kn' ? 'ದಿನದ ದರ' : 'Daily Rate'}
           </p>
           <MoneyAmount
             paise={overview.linkedProfile.dailyRatePaise}
-            className="text-base font-semibold text-[#F1EDE6]"
+            className="text-base font-semibold text-[var(--gh-ink)]"
           />
         </div>
       </div>
@@ -281,18 +281,18 @@ export function WorkerWorkspaceContent({
       {/* Urgent Shift Confirmation Banner */}
       {awaitingShifts.length > 0 ? (
         <SurfaceCard elevated>
-          <p className="text-xs font-semibold tracking-wider text-[#C6A477] uppercase">
+          <p className="text-xs font-semibold tracking-wider text-[var(--gh-accent)] uppercase">
             {locale === 'kn' ? 'ತಕ್ಷಣ ದೃಢೀಕರಿಸಿ' : 'Action Required · Confirm Shift'}
           </p>
           <div className="mt-3 space-y-3">
             {awaitingShifts.map((sh) => (
               <div
                 key={sh.id}
-                className="flex flex-col gap-3 rounded-[6px] border border-[#C6A477]/50 bg-[#101113] p-4 sm:flex-row sm:items-center sm:justify-between"
+                className="flex flex-col gap-3 rounded-[6px] border border-[var(--gh-accent)]/50 bg-[var(--gh-bg)] p-4 sm:flex-row sm:items-center sm:justify-between"
               >
                 <div>
-                  <p className="font-semibold text-[#F1EDE6]">{sh.project_name}</p>
-                  <p className="text-sm text-[#b9babd]">
+                  <p className="font-semibold text-[var(--gh-ink)]">{sh.project_name}</p>
+                  <p className="text-sm text-[var(--gh-ink-soft)]">
                     {formatIndiaDate(sh.scheduled_date, locale)} ·{' '}
                     {humanizeStatus(sh.shift_type, locale).label}
                   </p>
@@ -323,20 +323,20 @@ export function WorkerWorkspaceContent({
       ) : null}
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <div className="rounded-[8px] border border-[rgba(198,164,119,0.28)] bg-[#17181B] p-4">
-          <p className="text-xs font-semibold text-[#C6A477] uppercase">
+        <div className="rounded-[8px] border border-[var(--gh-hairline)] bg-[var(--gh-surface)] p-4">
+          <p className="text-xs font-semibold text-[var(--gh-accent)] uppercase">
             {locale === 'kn' ? 'ಗಳಿಸಿದ ಕೂಲಿ' : 'Wages Earned'}
           </p>
-          <MoneyAmount paise={earned} className="mt-1 text-2xl font-semibold text-[#F1EDE6]" />
+          <MoneyAmount paise={earned} className="mt-1 text-2xl font-semibold text-[var(--gh-ink)]" />
         </div>
-        <div className="rounded-[8px] border border-[rgba(198,164,119,0.28)] bg-[#17181B] p-4">
-          <p className="text-xs font-semibold text-[#C6A477] uppercase">
+        <div className="rounded-[8px] border border-[var(--gh-hairline)] bg-[var(--gh-surface)] p-4">
+          <p className="text-xs font-semibold text-[var(--gh-accent)] uppercase">
             {locale === 'kn' ? 'ಪಡೆದ ಹಣ / ಮುಂಗಡ' : 'Received / Advance'}
           </p>
-          <MoneyAmount paise={paid} className="mt-1 text-2xl font-semibold text-[#F1EDE6]" />
+          <MoneyAmount paise={paid} className="mt-1 text-2xl font-semibold text-[var(--gh-ink)]" />
         </div>
-        <div className="rounded-[8px] border border-[#C6A477] bg-[#17181B] p-4">
-          <p className="text-xs font-semibold text-[#C6A477] uppercase">
+        <div className="rounded-[8px] border border-[var(--gh-accent)] bg-[var(--gh-surface)] p-4">
+          <p className="text-xs font-semibold text-[var(--gh-accent)] uppercase">
             {locale === 'kn' ? 'ಬರಬೇಕಾದ ಬಾಕಿ' : 'Balance Receivable'}
           </p>
           <MoneyAmount
@@ -348,12 +348,12 @@ export function WorkerWorkspaceContent({
 
       {/* Assigned Shifts */}
       <SurfaceCard>
-        <h2 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
+        <h2 className="font-editorial text-xl font-semibold text-[var(--gh-ink)]">
           {locale === 'kn' ? 'ನಿಮ್ಮ ಶಿಫ್ಟ್‌ಗಳು' : 'Your Scheduled Shifts'}
         </h2>
         <div className="mt-3 space-y-3">
           {overview.shifts.length === 0 ? (
-            <p className="text-sm text-[#929395]">
+            <p className="text-sm text-[var(--gh-ink-muted)]">
               {locale === 'kn' ? 'ಯಾವುದೇ ಶಿಫ್ಟ್ ನಿಯೋಜಿಸಲಾಗಿಲ್ಲ.' : 'No shifts scheduled right now.'}
             </p>
           ) : (
@@ -365,11 +365,11 @@ export function WorkerWorkspaceContent({
               return (
                 <div
                   key={sh.id}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-[6px] border border-[rgba(241,237,230,0.12)] bg-[#101113] p-4"
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-[6px] border border-[var(--gh-hairline)] bg-[var(--gh-bg)] p-4"
                 >
                   <div>
-                    <p className="font-semibold text-[#F1EDE6]">{sh.project_name}</p>
-                    <p className="text-sm text-[#b9babd]">
+                    <p className="font-semibold text-[var(--gh-ink)]">{sh.project_name}</p>
+                    <p className="text-sm text-[var(--gh-ink-soft)]">
                       {formatIndiaDate(sh.scheduled_date, locale)} ·{' '}
                       {humanizeStatus(sh.shift_type, locale).label}
                     </p>
@@ -407,7 +407,7 @@ export function WorkerWorkspaceContent({
 
       {/* Request Leave & Recent Leave Status */}
       <SurfaceCard>
-        <h2 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
+        <h2 className="font-editorial text-xl font-semibold text-[var(--gh-ink)]">
           {locale === 'kn' ? 'ರಜೆ ಕೇಳಿ' : 'Request Leave'}
         </h2>
         <form onSubmit={(e) => void handleRequestLeave(e)} className="mt-3 space-y-3">
@@ -447,8 +447,8 @@ export function WorkerWorkspaceContent({
           </Button>
         </form>
         {overview.leaves.length > 0 ? (
-          <div className="mt-4 space-y-2 border-t border-[rgba(241,237,230,0.1)] pt-3">
-            <p className="text-xs font-semibold tracking-wider text-[#C6A477] uppercase">
+          <div className="mt-4 space-y-2 border-t border-[var(--gh-hairline)] pt-3">
+            <p className="text-xs font-semibold tracking-wider text-[var(--gh-accent)] uppercase">
               {locale === 'kn' ? 'ರಜೆ ವಿನಂತಿಗಳ ಸ್ಥಿತಿ' : 'Your Leave Requests'}
             </p>
             <ul className="divide-y divide-[rgba(241,237,230,0.08)]">
@@ -459,7 +459,7 @@ export function WorkerWorkspaceContent({
                     key={lv.id}
                     className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm"
                   >
-                    <span className="text-[#F1EDE6]">
+                    <span className="text-[var(--gh-ink)]">
                       {formatIndiaDate(lv.start_date, locale)} ·{' '}
                       {humanizeStatus(lv.leave_kind, locale).label}
                     </span>
@@ -475,7 +475,7 @@ export function WorkerWorkspaceContent({
       {/* Wage Settlements History */}
       {overview.settlements.length > 0 ? (
         <SurfaceCard>
-          <h2 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
+          <h2 className="font-editorial text-xl font-semibold text-[var(--gh-ink)]">
             {locale === 'kn' ? 'ಇತ್ತೀಚಿನ ಕೂಲಿ ಪಾವತಿಗಳು' : 'Recent Wage Payouts'}
           </h2>
           <ul className="mt-3 divide-y divide-[rgba(241,237,230,0.08)]">
@@ -485,10 +485,10 @@ export function WorkerWorkspaceContent({
                 className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm"
               >
                 <div>
-                  <p className="font-medium text-[#F1EDE6]">
+                  <p className="font-medium text-[var(--gh-ink)]">
                     {formatIndiaDate(stl.settlement_date, locale)}
                   </p>
-                  <p className="text-xs text-[#929395]">
+                  <p className="text-xs text-[var(--gh-ink-muted)]">
                     {locale === 'kn' ? 'ಉಳಿದ ಬಾಕಿ:' : 'Closing balance:'}{' '}
                     <MoneyAmount paise={stl.closing_outstanding_paise} />
                   </p>
@@ -505,30 +505,30 @@ export function WorkerWorkspaceContent({
 
       {/* Attendance & Correction */}
       <div className="space-y-3 md:hidden">
-        <h2 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
+        <h2 className="font-editorial text-xl font-semibold text-[var(--gh-ink)]">
           {locale === 'kn' ? 'ನನ್ನ ಹಾಜರಾತಿ' : 'My Attendance Logs'}
         </h2>
         {overview.attendance.length === 0 ? (
-          <p className="text-sm text-[#929395]">
+          <p className="text-sm text-[var(--gh-ink-muted)]">
             {locale === 'kn' ? 'ಹಾಜರಾತಿ ದಾಖಲೆಗಳಿಲ್ಲ' : 'No attendance logs yet'}
           </p>
         ) : (
           overview.attendance.map((a) => (
             <div
               key={a.id}
-              className="flex flex-col gap-2.5 rounded-[6px] border border-[rgba(198,164,119,0.2)] bg-[#17181B] p-4"
+              className="flex flex-col gap-2.5 rounded-[6px] border border-[var(--gh-hairline)] bg-[var(--gh-surface)] p-4"
             >
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <p className="font-semibold text-[#F1EDE6]">{a.project_name}</p>
-                  <p className="text-xs text-[#929395]">
+                  <p className="font-semibold text-[var(--gh-ink)]">{a.project_name}</p>
+                  <p className="text-xs text-[var(--gh-ink-muted)]">
                     {formatIndiaDate(a.work_date, locale)} ·{' '}
                     {humanizeStatus(a.shift_slot, locale).label}
                   </p>
                 </div>
                 <MoneyAmount
                   paise={a.wage_accrued_paise}
-                  className="font-semibold text-[#F1EDE6]"
+                  className="font-semibold text-[var(--gh-ink)]"
                 />
               </div>
               <div className="flex items-center justify-between border-t border-[rgba(241,237,230,0.08)] pt-2">
@@ -731,25 +731,25 @@ export function SupervisorWorkspaceContent({
   return (
     <div className="space-y-6">
       {/* Field Operations Quick Strip */}
-      <div className="grid grid-cols-3 gap-px border border-[rgba(198,164,119,0.22)] bg-[rgba(198,164,119,0.16)]">
-        <div className="bg-[#101113] px-3 py-3.5">
-          <p className="text-[11px] font-semibold tracking-wider text-[#C6A477] uppercase">
+      <div className="grid grid-cols-3 gap-px border border-[var(--gh-hairline)] bg-[rgba(198,164,119,0.16)]">
+        <div className="bg-[var(--gh-bg)] px-3 py-3.5">
+          <p className="text-[11px] font-semibold tracking-wider text-[var(--gh-accent)] uppercase">
             {locale === 'kn' ? 'ನಿಯೋಜಿತ ಸೈಟ್‌ಗಳು' : 'Assigned Sites'}
           </p>
-          <p className="mt-1 font-editorial text-2xl font-semibold tabular-nums text-[#F1EDE6]">
+          <p className="mt-1 font-editorial text-2xl font-semibold tabular-nums text-[var(--gh-ink)]">
             {projects.length}
           </p>
         </div>
-        <div className="bg-[#101113] px-3 py-3.5">
-          <p className="text-[11px] font-semibold tracking-wider text-[#C6A477] uppercase">
+        <div className="bg-[var(--gh-bg)] px-3 py-3.5">
+          <p className="text-[11px] font-semibold tracking-wider text-[var(--gh-accent)] uppercase">
             {locale === 'kn' ? 'ಬಾಕಿ ಸ್ವೀಕೃತಿ' : 'Pending Receipts'}
           </p>
           <p className="mt-1 font-editorial text-2xl font-semibold tabular-nums text-[#C68B3C]">
             {pendingDeliveries.length}
           </p>
         </div>
-        <div className="bg-[#101113] px-3 py-3.5">
-          <p className="text-[11px] font-semibold tracking-wider text-[#C6A477] uppercase">
+        <div className="bg-[var(--gh-bg)] px-3 py-3.5">
+          <p className="text-[11px] font-semibold tracking-wider text-[var(--gh-accent)] uppercase">
             {locale === 'kn' ? 'ದೃಢೀಕೃತ' : 'Verified'}
           </p>
           <p className="mt-1 font-editorial text-2xl font-semibold tabular-nums text-[#63c18c]">
@@ -761,7 +761,7 @@ export function SupervisorWorkspaceContent({
       {/* Pending Site Deliveries — First for immediate on-site verification */}
       {pos.length > 0 ? (
         <SurfaceCard elevated={pendingDeliveries.length > 0}>
-          <h2 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
+          <h2 className="font-editorial text-xl font-semibold text-[var(--gh-ink)]">
             {locale === 'kn' ? 'ಸೈಟ್ ಸಾಮಗ್ರಿ ಸ್ವೀಕೃತಿ ದೃಢೀಕರಣ' : 'Site Delivery Verification'}
           </h2>
           <div className="mt-3 space-y-2.5 md:hidden">
@@ -773,13 +773,13 @@ export function SupervisorWorkspaceContent({
               return (
                 <div
                   key={po.id}
-                  className="flex flex-col gap-2.5 rounded-[6px] border border-[rgba(198,164,119,0.2)] bg-[#101113] p-3.5"
+                  className="flex flex-col gap-2.5 rounded-[6px] border border-[var(--gh-hairline)] bg-[var(--gh-bg)] p-3.5"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <p className="font-mono text-xs text-[#C6A477]">{po.po_number}</p>
-                      <p className="text-sm font-medium text-[#F1EDE6]">{po.project_name ?? '—'}</p>
-                      <p className="text-xs text-[#929395]">
+                      <p className="font-mono text-xs text-[var(--gh-accent)]">{po.po_number}</p>
+                      <p className="text-sm font-medium text-[var(--gh-ink)]">{po.project_name ?? '—'}</p>
+                      <p className="text-xs text-[var(--gh-ink-muted)]">
                         {pendingLines} {locale === 'kn' ? 'ಬಾಕಿ ವಸ್ತುಗಳು' : 'items pending'}
                       </p>
                     </div>
@@ -852,7 +852,7 @@ export function SupervisorWorkspaceContent({
       ) : null}
 
       <SurfaceCard>
-        <h2 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
+        <h2 className="font-editorial text-xl font-semibold text-[var(--gh-ink)]">
           {locale === 'kn' ? 'ಸೈಟ್ ಸಾಮಗ್ರಿ ವಿನಂತಿಸಿ' : 'Request Site Material'}
         </h2>
         <form onSubmit={(e) => void handleRequestMaterial(e)} className="mt-3 space-y-3">
@@ -1018,38 +1018,38 @@ export function SupplierWorkspaceContent({
   return (
     <div className="space-y-6">
       {/* Procurement Pipeline Summary Strip */}
-      <div className="grid grid-cols-2 gap-px border border-[rgba(198,164,119,0.22)] bg-[rgba(198,164,119,0.16)] sm:grid-cols-4">
-        <div className="bg-[#101113] px-3.5 py-4">
-          <p className="text-xs font-semibold text-[#C6A477] uppercase">
+      <div className="grid grid-cols-2 gap-px border border-[var(--gh-hairline)] bg-[rgba(198,164,119,0.16)] sm:grid-cols-4">
+        <div className="bg-[var(--gh-bg)] px-3.5 py-4">
+          <p className="text-xs font-semibold text-[var(--gh-accent)] uppercase">
             {locale === 'kn' ? 'ಒಟ್ಟು ಆದೇಶಗಳು' : 'Assigned POs'}
           </p>
-          <p className="mt-1 font-editorial text-2xl font-semibold tabular-nums text-[#F1EDE6]">
+          <p className="mt-1 font-editorial text-2xl font-semibold tabular-nums text-[var(--gh-ink)]">
             {pos.length}
           </p>
         </div>
-        <div className="bg-[#101113] px-3.5 py-4">
-          <p className="text-xs font-semibold text-[#C6A477] uppercase">
+        <div className="bg-[var(--gh-bg)] px-3.5 py-4">
+          <p className="text-xs font-semibold text-[var(--gh-accent)] uppercase">
             {locale === 'kn' ? 'ರವಾನೆಗೆ ಬಾಕಿ' : 'Awaiting Dispatch'}
           </p>
           <p className="mt-1 font-editorial text-2xl font-semibold tabular-nums text-[#C68B3C]">
             {awaitingPos.length}
           </p>
         </div>
-        <div className="bg-[#101113] px-3.5 py-4">
-          <p className="text-xs font-semibold text-[#C6A477] uppercase">
+        <div className="bg-[var(--gh-bg)] px-3.5 py-4">
+          <p className="text-xs font-semibold text-[var(--gh-accent)] uppercase">
             {locale === 'kn' ? 'ವಿತರಿಸಿದ ಆದೇಶ' : 'Delivered'}
           </p>
           <p className="mt-1 font-editorial text-2xl font-semibold tabular-nums text-[#63c18c]">
             {deliveredPos.length}
           </p>
         </div>
-        <div className="bg-[#101113] px-3.5 py-4">
-          <p className="text-xs font-semibold text-[#C6A477] uppercase">
+        <div className="bg-[var(--gh-bg)] px-3.5 py-4">
+          <p className="text-xs font-semibold text-[var(--gh-accent)] uppercase">
             {locale === 'kn' ? 'ಆದೇಶ ಮೌಲ್ಯ' : 'Pipeline Value'}
           </p>
           <MoneyAmount
             paise={totalOrderValuePaise}
-            className="mt-1 font-editorial text-2xl font-semibold text-[#F1EDE6]"
+            className="mt-1 font-editorial text-2xl font-semibold text-[var(--gh-ink)]"
           />
         </div>
       </div>
@@ -1086,8 +1086,8 @@ export function SupplierWorkspaceContent({
                 onClick={() => setPipelineFilter(tab.id)}
                 className={`min-h-[42px] shrink-0 cursor-pointer rounded-[6px] border px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors ${
                   active
-                    ? 'border-[#C6A477] bg-[#242528] text-[#F1EDE6]'
-                    : 'border-[rgba(198,164,119,0.22)] bg-[#141518] text-[#929395] hover:text-[#F1EDE6]'
+                    ? 'border-[var(--gh-accent)] bg-[var(--gh-surface)] text-[var(--gh-ink)]'
+                    : 'border-[var(--gh-hairline)] bg-[#141518] text-[var(--gh-ink-muted)] hover:text-[var(--gh-ink)]'
                 }`}
               >
                 {locale === 'kn' ? tab.kn : tab.en}
@@ -1110,7 +1110,7 @@ export function SupplierWorkspaceContent({
       {/* Mobile Stacked PO Cards */}
       <div className="space-y-3 md:hidden">
         {filteredPos.length === 0 ? (
-          <p className="text-sm text-[#929395]">
+          <p className="text-sm text-[var(--gh-ink-muted)]">
             {locale === 'kn' ? 'ನಿಯೋಜಿತ ಖರೀದಿ ಆದೇಶಗಳಿಲ್ಲ' : 'No purchase orders in this stage'}
           </p>
         ) : (
@@ -1120,17 +1120,17 @@ export function SupplierWorkspaceContent({
               <SurfaceCard key={po.id}>
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <p className="font-mono text-xs text-[#C6A477]">{po.po_number}</p>
-                    <p className="font-semibold text-[#F1EDE6]">{po.project_name ?? '—'}</p>
+                    <p className="font-mono text-xs text-[var(--gh-accent)]">{po.po_number}</p>
+                    <p className="font-semibold text-[var(--gh-ink)]">{po.project_name ?? '—'}</p>
                   </div>
                   <StatusIndicator tone={s.tone} label={s.label} />
                 </div>
                 {po.items.length > 0 ? (
-                  <ul className="mt-2.5 space-y-1 border-t border-[rgba(241,237,230,0.08)] pt-2 text-xs text-[#b9babd]">
+                  <ul className="mt-2.5 space-y-1 border-t border-[rgba(241,237,230,0.08)] pt-2 text-xs text-[var(--gh-ink-soft)]">
                     {po.items.map((it) => (
                       <li key={it.id} className="flex justify-between gap-2">
                         <span>{it.description}</span>
-                        <span className="tabular-nums text-[#F1EDE6]">
+                        <span className="tabular-nums text-[var(--gh-ink)]">
                           {(it.delivered_qty_milli / 1000).toFixed(1)} /{' '}
                           {(it.ordered_qty_milli / 1000).toFixed(1)} {it.unit}
                         </span>
@@ -1141,7 +1141,7 @@ export function SupplierWorkspaceContent({
                 <div className="mt-3 flex items-center justify-between border-t border-[rgba(241,237,230,0.08)] pt-3">
                   <MoneyAmount
                     paise={po.total_paise}
-                    className="font-editorial text-lg font-bold text-[#F1EDE6]"
+                    className="font-editorial text-lg font-bold text-[var(--gh-ink)]"
                   />
                   {po.status !== 'delivered' && po.status !== 'cancelled' ? (
                     <Button
@@ -1173,8 +1173,8 @@ export function SupplierWorkspaceContent({
               header: locale === 'kn' ? 'ಆದೇಶ' : 'Order',
               render: (po) => (
                 <div>
-                  <p className="font-mono text-xs text-[#C6A477]">{po.po_number}</p>
-                  <p className="text-xs text-[#929395]">{po.project_name ?? ''}</p>
+                  <p className="font-mono text-xs text-[var(--gh-accent)]">{po.po_number}</p>
+                  <p className="text-xs text-[var(--gh-ink-muted)]">{po.project_name ?? ''}</p>
                 </div>
               ),
             },
@@ -1182,7 +1182,7 @@ export function SupplierWorkspaceContent({
               key: 'items',
               header: locale === 'kn' ? 'ಸಾಮಗ್ರಿ ವಿವರ' : 'Line Items',
               render: (po) => (
-                <ul className="space-y-0.5 text-xs text-[#b9babd]">
+                <ul className="space-y-0.5 text-xs text-[var(--gh-ink-soft)]">
                   {po.items.slice(0, 3).map((it) => (
                     <li key={it.id}>
                       {it.description} ({(it.delivered_qty_milli / 1000).toFixed(1)}/
@@ -1190,7 +1190,7 @@ export function SupplierWorkspaceContent({
                     </li>
                   ))}
                   {po.items.length > 3 ? (
-                    <li className="text-[#929395]">+{po.items.length - 3} more</li>
+                    <li className="text-[var(--gh-ink-muted)]">+{po.items.length - 3} more</li>
                   ) : null}
                 </ul>
               ),

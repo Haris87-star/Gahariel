@@ -453,23 +453,23 @@ export default function ProjectIntelligencePage() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Link
             to={`/app/contractor/projects/${projectId}`}
-            className="inline-flex min-h-[48px] items-center gap-2 rounded-lg border border-[#242528] bg-[#242528]/60 px-4 py-2 text-sm text-[#F1EDE6] hover:border-[#C6A477]"
+            className="inline-flex min-h-[48px] items-center gap-2 rounded-lg border border-[var(--gh-hairline-strong)] bg-[var(--gh-surface)]/60 px-4 py-2 text-sm text-[var(--gh-ink)] hover:border-[var(--gh-accent)]"
           >
-            <ArrowLeft className="h-4 w-4 text-[#C6A477]" />
+            <ArrowLeft className="h-4 w-4 text-[var(--gh-accent)]" />
             <span>{locale === 'kn' ? 'ಪ್ರಾಜೆಕ್ಟ್‌ಗೆ ಹಿಂತಿರುಗಿ' : 'Back to Project'}</span>
           </Link>
 
           <Link
             to={`/app/contractor/projects/${projectId}/passport`}
-            className="inline-flex min-h-[48px] items-center gap-2 rounded-lg border border-[#C6A477]/50 bg-[#C6A477]/10 px-4 py-2 text-sm font-medium text-[#F1EDE6] hover:bg-[#C6A477]/20"
+            className="inline-flex min-h-[48px] items-center gap-2 rounded-lg border border-[var(--gh-accent)]/50 bg-[var(--gh-accent)]/10 px-4 py-2 text-sm font-medium text-[var(--gh-ink)] hover:bg-[var(--gh-accent)]/20"
           >
-            <Layers className="h-4 w-4 text-[#C6A477]" />
+            <Layers className="h-4 w-4 text-[var(--gh-accent)]" />
             <span>{locale === 'kn' ? 'ಕಟ್ಟಡ ಪಾಸ್‌ಪೋರ್ಟ್' : 'Building Passport'}</span>
           </Link>
         </div>
 
         {/* Simplicity-First 5 Primary Action Buttons */}
-        <SurfaceCard className="border-[#C6A477]/30 bg-[#242528]/70 p-4">
+        <SurfaceCard className="border-[var(--gh-accent)]/30 bg-[var(--gh-surface)]/70 p-4">
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-5">
             <Button
               variant={filterMode === 'ready' ? 'primary' : 'secondary'}
@@ -517,7 +517,7 @@ export default function ProjectIntelligencePage() {
               className="min-h-[48px] justify-start gap-2"
               onClick={handleHearSiteStatus}
             >
-              <Volume2 className="h-4 w-4 text-[#C6A477]" />
+              <Volume2 className="h-4 w-4 text-[var(--gh-accent)]" />
               <span>{locale === 'kn' ? 'ಸೈಟ್ ಸ್ಥಿತಿ ಕೇಳಿ' : 'Hear site status'}</span>
             </Button>
           </div>
@@ -541,8 +541,8 @@ export default function ProjectIntelligencePage() {
               onClick={() => setActiveTab(tab.id)}
               className={`min-h-[48px] rounded-lg px-4 py-2 text-sm font-medium transition ${
                 activeTab === tab.id
-                  ? 'bg-[#C6A477] text-[#101113]'
-                  : 'border border-[#242528] bg-[#242528]/50 text-[#F1EDE6] hover:border-[#C6A477]/60'
+                  ? 'bg-[var(--gh-accent)] text-[var(--gh-bg)]'
+                  : 'border border-[var(--gh-hairline-strong)] bg-[var(--gh-surface)]/50 text-[var(--gh-ink)] hover:border-[var(--gh-accent)]/60'
               }`}
             >
               {locale === 'kn' ? tab.kn : tab.en}
@@ -559,7 +559,7 @@ export default function ProjectIntelligencePage() {
             {activeTab === 'tasks' && (
               <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
                 <SurfaceCard className="p-5 lg:col-span-1">
-                  <h2 className="mb-4 text-base font-semibold text-[#F1EDE6]">
+                  <h2 className="mb-4 text-base font-semibold text-[var(--gh-ink)]">
                     {locale === 'kn' ? 'ಹೊಸ ಕೆಲಸ ಸೇರಿಸಿ' : 'Add Construction Task'}
                   </h2>
                   <form onSubmit={(e) => void handleCreateTask(e)} className="space-y-4">
@@ -583,7 +583,7 @@ export default function ProjectIntelligencePage() {
                         { value: 'painting', label: 'Painting' },
                       ]}
                     />
-                    <label className="flex min-h-[48px] items-center gap-3 text-sm text-[#F1EDE6]">
+                    <label className="flex min-h-[48px] items-center gap-3 text-sm text-[var(--gh-ink)]">
                       <input
                         type="checkbox"
                         checked={isConcealed}
@@ -592,7 +592,7 @@ export default function ProjectIntelligencePage() {
                       />
                       <span>{locale === 'kn' ? 'ಅಡಗಿದ ಕೆಲಸ (Concealed)' : 'Concealed Work'}</span>
                     </label>
-                    <label className="flex min-h-[48px] items-center gap-3 text-sm text-[#F1EDE6]">
+                    <label className="flex min-h-[48px] items-center gap-3 text-sm text-[var(--gh-ink)]">
                       <input
                         type="checkbox"
                         checked={requiresInsp}
@@ -626,8 +626,8 @@ export default function ProjectIntelligencePage() {
                         <SurfaceCard key={t.id} className="p-4">
                           <div className="flex flex-wrap items-start justify-between gap-3">
                             <div>
-                              <h3 className="text-base font-semibold text-[#F1EDE6]">{t.title}</h3>
-                              <p className="mt-1 text-xs text-[#929395]">
+                              <h3 className="text-base font-semibold text-[var(--gh-ink)]">{t.title}</h3>
+                              <p className="mt-1 text-xs text-[var(--gh-ink-muted)]">
                                 {t.trade_type ?? 'general'} ·{' '}
                                 {t.is_concealed_work === 1 ? 'Concealed · ' : ''}
                                 {t.inspection_required === 1 ? 'Inspection Required · ' : ''}
@@ -685,7 +685,7 @@ export default function ProjectIntelligencePage() {
               <div className="space-y-6">
                 <SurfaceCard className="p-5">
                   <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-                    <h2 className="text-base font-semibold text-[#F1EDE6]">
+                    <h2 className="text-base font-semibold text-[var(--gh-ink)]">
                       {locale === 'kn' ? 'ಕೆಲಸದ ಅವಲಂಬನೆ ಸೇರಿಸಿ' : 'Add Task Dependency'}
                     </h2>
                     <Button
@@ -752,7 +752,7 @@ export default function ProjectIntelligencePage() {
                             width="144"
                             height="64"
                             rx="8"
-                            fill="#242528"
+                            fill="#1C1917"
                             stroke="#C6A477"
                             strokeWidth="1.5"
                           />
@@ -773,11 +773,11 @@ export default function ProjectIntelligencePage() {
                       const succ = tasks.find((t) => t.id === d.successor_task_id);
                       return (
                         <SurfaceCard key={d.id} className="flex items-center justify-between p-4">
-                          <div className="text-sm text-[#F1EDE6]">
+                          <div className="text-sm text-[var(--gh-ink)]">
                             <span className="font-medium">
                               {pred?.title ?? d.predecessor_task_id}
                             </span>
-                            <span className="mx-2 text-[#C6A477]">→ ({d.dependency_type}) →</span>
+                            <span className="mx-2 text-[var(--gh-accent)]">→ ({d.dependency_type}) →</span>
                             <span className="font-medium">
                               {succ?.title ?? d.successor_task_id}
                             </span>
@@ -801,7 +801,7 @@ export default function ProjectIntelligencePage() {
             {activeTab === 'inspections' && (
               <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
                 <SurfaceCard className="p-5">
-                  <h2 className="mb-4 text-base font-semibold text-[#F1EDE6]">
+                  <h2 className="mb-4 text-base font-semibold text-[var(--gh-ink)]">
                     {locale === 'kn' ? 'ತಪಾಸಣೆ ದಾಖಲಿಸಿ' : 'Record Site Inspection'}
                   </h2>
                   <form onSubmit={(e) => void handleRecordInspection(e)} className="space-y-3">
@@ -857,8 +857,8 @@ export default function ProjectIntelligencePage() {
                 </SurfaceCard>
 
                 <SurfaceCard className="p-5">
-                  <h2 className="mb-4 flex items-center gap-2 text-base font-semibold text-[#F1EDE6]">
-                    <ShieldAlert className="h-4 w-4 text-[#C6A477]" />
+                  <h2 className="mb-4 flex items-center gap-2 text-base font-semibold text-[var(--gh-ink)]">
+                    <ShieldAlert className="h-4 w-4 text-[var(--gh-accent)]" />
                     <span>
                       {locale === 'kn' ? 'ಅಧಿಕೃತ ವಿಶೇಷ ಅನುಮತಿ' : 'Authorized Sequence Override'}
                     </span>
@@ -892,10 +892,10 @@ export default function ProjectIntelligencePage() {
                       className="flex flex-wrap items-center justify-between gap-2 p-4"
                     >
                       <div>
-                        <p className="text-sm font-medium text-[#F1EDE6]">
+                        <p className="text-sm font-medium text-[var(--gh-ink)]">
                           {i.inspection_type} {i.is_superseded === 1 ? '(Superseded)' : ''}
                         </p>
-                        <p className="text-xs text-[#929395]">{i.notes}</p>
+                        <p className="text-xs text-[var(--gh-ink-muted)]">{i.notes}</p>
                       </div>
                       <StatusIndicator
                         label={i.outcome}
@@ -916,7 +916,7 @@ export default function ProjectIntelligencePage() {
             {activeTab === 'hidden_works' && (
               <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
                 <SurfaceCard className="p-5 lg:col-span-1">
-                  <h2 className="mb-4 text-base font-semibold text-[#F1EDE6]">
+                  <h2 className="mb-4 text-base font-semibold text-[var(--gh-ink)]">
                     {locale === 'kn' ? 'ಅಡಗಿದ ಕೆಲಸ ದಾಖಲಿಸಿ' : 'Log HiddenWork Record'}
                   </h2>
                   <form onSubmit={(e) => void handleCreateHiddenWork(e)} className="space-y-3">
@@ -944,7 +944,7 @@ export default function ProjectIntelligencePage() {
                       value={hwNotes}
                       onChange={(e) => setHwNotes(e.target.value)}
                     />
-                    <p className="text-xs text-[#929395]">
+                    <p className="text-xs text-[var(--gh-ink-muted)]">
                       {locale === 'kn'
                         ? 'ಕ್ಲೌಡ್ ಫೋಟೋ ಸಂಗ್ರಹಣೆ ವಿಳಂಬವಾಗಿದೆ; ದಾಖಲೆಗಳು ಸಾಧನ-ಸಿದ್ಧ ಸ್ಥಿತಿಯಲ್ಲಿ ಉಳಿಯುತ್ತವೆ.'
                         : 'Cloud photo storage is deferred (₹0 policy); records preserve honest contractor-recorded provenance.'}
@@ -970,8 +970,8 @@ export default function ProjectIntelligencePage() {
                       <SurfaceCard key={hw.id} className="p-4">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div>
-                            <p className="text-sm font-semibold text-[#F1EDE6]">{hw.zone_label}</p>
-                            <p className="text-xs text-[#929395]">
+                            <p className="text-sm font-semibold text-[var(--gh-ink)]">{hw.zone_label}</p>
+                            <p className="text-xs text-[var(--gh-ink-muted)]">
                               {hw.category} {hw.notes ? `· ${hw.notes}` : ''}
                             </p>
                           </div>

@@ -182,7 +182,7 @@ export default function WorkspaceHubPage() {
         {!isOnline ? (
           <div
             role="status"
-            className="flex items-start gap-3 rounded-[8px] border border-[#C68B3C] bg-[rgba(198,139,60,0.14)] p-3.5 text-sm text-[#F1EDE6]"
+            className="flex items-start gap-3 rounded-[8px] border border-[#C68B3C] bg-[rgba(198,139,60,0.14)] p-3.5 text-sm text-[var(--gh-ink)]"
           >
             <WifiOff className="mt-0.5 h-4 w-4 shrink-0 text-[#f0b65a]" aria-hidden="true" />
             <span>
@@ -210,7 +210,7 @@ export default function WorkspaceHubPage() {
                 <SurfaceCard key={m.tenantId} elevated={isCurrent}>
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <h2 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
+                      <h2 className="font-editorial text-xl font-semibold text-[var(--gh-ink)]">
                         {m.tenantName}
                       </h2>
                       {isCurrent ? (
@@ -220,7 +220,7 @@ export default function WorkspaceHubPage() {
                         />
                       ) : null}
                     </div>
-                    <p className="text-sm text-[#b9babd]">
+                    <p className="text-sm text-[var(--gh-ink-soft)]">
                       {m.tenantSlug} · {humanizeRole(m.roleCode, locale)}
                     </p>
                   </div>
@@ -264,10 +264,10 @@ export default function WorkspaceHubPage() {
 
         <SurfaceCard elevated>
           <div className="space-y-1">
-            <h2 className="font-editorial text-2xl font-semibold text-[#F1EDE6]">
+            <h2 className="font-editorial text-2xl font-semibold text-[var(--gh-ink)]">
               {locale === 'kn' ? 'ಹೊಸ ನಿರ್ಮಾಣ ಸಂಸ್ಥೆ ರಚಿಸಿ' : 'Create Contracting Business'}
             </h2>
-            <p className="text-sm text-[#b9babd]">
+            <p className="text-sm text-[var(--gh-ink-soft)]">
               {locale === 'kn'
                 ? 'ಪ್ರತಿ ಸಂಸ್ಥೆಯು ಪ್ರತ್ಯೇಕ ಟೆನೆಂಟ್ ಡೇಟಾ ಮತ್ತು ಪಾತ್ರಾಧಾರಿತ ಪ್ರವೇಶವನ್ನು ಹೊಂದಿರುತ್ತದೆ.'
                 : 'Each business gets isolated tenant records, role-based access, and idempotent creation.'}
@@ -314,8 +314,8 @@ export default function WorkspaceHubPage() {
             ) : null}
 
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <span className="inline-flex items-center gap-1.5 text-xs text-[#929395]">
-                <ShieldCheck className="h-4 w-4 text-[#C6A477]" aria-hidden="true" />
+              <span className="inline-flex items-center gap-1.5 text-xs text-[var(--gh-ink-muted)]">
+                <ShieldCheck className="h-4 w-4 text-[var(--gh-accent)]" aria-hidden="true" />
                 {locale === 'kn' ? 'ಸುರಕ್ಷಿತ ಏಕ-ಬಾರಿಯ ದಾಖಲಾತಿ' : 'Protected single submission'}
               </span>
               <Button

@@ -174,7 +174,7 @@ export function CustomerWorkspacePage() {
 
   const homeownerSections = [
     {
-      icon: <Camera className="h-5 w-5 text-[#C6A477]" aria-hidden="true" />,
+      icon: <Camera className="h-5 w-5 text-[var(--gh-accent)]" aria-hidden="true" />,
       title: locale === 'kn' ? 'ಸೈಟ್ ಫೋಟೋಗಳು' : 'Project Photographs',
       note:
         locale === 'kn'
@@ -182,7 +182,7 @@ export function CustomerWorkspacePage() {
           : 'Site progress photographs shared by your builder will appear here.',
     },
     {
-      icon: <CheckCircle2 className="h-5 w-5 text-[#C6A477]" aria-hidden="true" />,
+      icon: <CheckCircle2 className="h-5 w-5 text-[var(--gh-accent)]" aria-hidden="true" />,
       title:
         locale === 'kn' ? 'ನಿರ್ಮಾಣ ಹಂತಗಳು ಮತ್ತು ಮುಂದಿನ ಕೆಲಸ' : 'Milestones, Progress & Upcoming Work',
       note:
@@ -191,7 +191,7 @@ export function CustomerWorkspacePage() {
           : 'Completed stages and scheduled upcoming activities.',
     },
     {
-      icon: <FileText className="h-5 w-5 text-[#C6A477]" aria-hidden="true" />,
+      icon: <FileText className="h-5 w-5 text-[var(--gh-accent)]" aria-hidden="true" />,
       title:
         locale === 'kn'
           ? 'ಬಾಕಿ ಮತ್ತು ಒಪ್ಪಿದ ಕೆಲಸ ಬದಲಾವಣೆಗಳು'
@@ -202,7 +202,7 @@ export function CustomerWorkspacePage() {
           : 'Review any change request carefully before approving new terms.',
     },
     {
-      icon: <IndianRupee className="h-5 w-5 text-[#C6A477]" aria-hidden="true" />,
+      icon: <IndianRupee className="h-5 w-5 text-[var(--gh-accent)]" aria-hidden="true" />,
       title:
         locale === 'kn'
           ? 'ಪಾವತಿ ಪಾರದರ್ಶಕತೆ ಮತ್ತು ದಾಖಲೆಗಳು'
@@ -227,14 +227,14 @@ export function CustomerWorkspacePage() {
       ]}
     >
       <div className="space-y-8">
-        <div className="border-b border-[rgba(198,164,119,0.22)] pb-5">
-          <p className="text-xs font-semibold tracking-widest text-[#C6A477] uppercase">
+        <div className="border-b border-[var(--gh-hairline)] pb-5">
+          <p className="text-xs font-semibold tracking-widest text-[var(--gh-accent)] uppercase">
             {activeMembership?.tenantName ?? ''}
           </p>
-          <h1 className="mt-1 font-editorial text-3xl font-semibold text-[#F1EDE6] sm:text-4xl">
+          <h1 className="mt-1 font-editorial text-3xl font-semibold text-[var(--gh-ink)] sm:text-4xl">
             {locale === 'kn' ? 'ನಿಮ್ಮ ಮನೆ ನಿರ್ಮಾಣದ ಸಂಪೂರ್ಣ ನೋಟ' : 'Your Home Construction Dossier'}
           </h1>
-          <p className="mt-2 max-w-2xl text-[15px] text-[#b9babd]">
+          <p className="mt-2 max-w-2xl text-[15px] text-[var(--gh-ink-soft)]">
             {locale === 'kn'
               ? 'ಮನೆಯ ಪ್ರಗತಿ, ಕೆಲಸದ ಬದಲಾವಣೆ ಒಪ್ಪಿಗೆಗಳು ಮತ್ತು ಪಾವತಿ ವಿವರಗಳನ್ನು ಇಲ್ಲಿ ಪಾರದರ್ಶಕವಾಗಿ ನೋಡಿ.'
               : 'Follow site progress, review work-change approvals, and track your payments cleanly.'}
@@ -262,14 +262,14 @@ export function CustomerWorkspacePage() {
                 <SurfaceCard key={proj.id} elevated>
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
-                      <p className="font-mono text-xs text-[#C6A477]">{proj.code}</p>
-                      <h2 className="mt-1 font-editorial text-2xl font-semibold text-[#F1EDE6]">
+                      <p className="font-mono text-xs text-[var(--gh-accent)]">{proj.code}</p>
+                      <h2 className="mt-1 font-editorial text-2xl font-semibold text-[var(--gh-ink)]">
                         {proj.name}
                       </h2>
                     </div>
                     <StatusIndicator tone={s.tone} label={s.label} />
                   </div>
-                  <p className="mt-3 text-sm text-[#b9babd]">
+                  <p className="mt-3 text-sm text-[var(--gh-ink-soft)]">
                     {proj.siteAddress}, {proj.city}
                   </p>
                 </SurfaceCard>
@@ -282,7 +282,7 @@ export function CustomerWorkspacePage() {
         <section className="space-y-4" aria-labelledby="customer-scopelock-heading">
           <h2
             id="customer-scopelock-heading"
-            className="font-editorial text-2xl font-semibold text-[#F1EDE6]"
+            className="font-editorial text-2xl font-semibold text-[var(--gh-ink)]"
           >
             {locale === 'kn'
               ? 'ಕೆಲಸದ ಬದಲಾವಣೆ ಪರಿಶೀಲನೆ (ಸ್ಕೋಪ್‌ಲಾಕ್)'
@@ -290,7 +290,7 @@ export function CustomerWorkspacePage() {
           </h2>
           {customerCrs.length === 0 ? (
             <SurfaceCard>
-              <p className="text-sm text-[#929395]">
+              <p className="text-sm text-[var(--gh-ink-muted)]">
                 {locale === 'kn'
                   ? 'ಪ್ರಸ್ತುತ ನಿಮ್ಮ ಅನುಮೋದನೆಗೆ ಯಾವುದೇ ಕೆಲಸದ ಬದಲಾವಣೆ ವಿನಂತಿಗಳಿಲ್ಲ.'
                   : 'No work change requests have been sent for your review yet.'}
@@ -306,20 +306,20 @@ export function CustomerWorkspacePage() {
                   <SurfaceCard key={cr.id} elevated={cr.state === 'contractor_approved'}>
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div>
-                        <p className="font-mono text-xs text-[#C6A477]">
+                        <p className="font-mono text-xs text-[var(--gh-accent)]">
                           {cr.crNumber} · {typeLabel}
                         </p>
-                        <h3 className="mt-1 font-editorial text-xl font-semibold text-[#F1EDE6]">
+                        <h3 className="mt-1 font-editorial text-xl font-semibold text-[var(--gh-ink)]">
                           {cr.title}
                         </h3>
-                        <p className="mt-1 text-sm text-[#b9babd]">{cr.description}</p>
+                        <p className="mt-1 text-sm text-[var(--gh-ink-soft)]">{cr.description}</p>
                       </div>
                       <div className="text-right">
                         <StatusIndicator tone={st.tone} label={st.label} />
-                        <p className="mt-2 font-editorial text-2xl font-bold text-[#F1EDE6]">
+                        <p className="mt-2 font-editorial text-2xl font-bold text-[var(--gh-ink)]">
                           <MoneyAmount paise={cr.netCustomerDeltaPaise} showSign />
                         </p>
-                        <p className="text-xs text-[#929395]">
+                        <p className="text-xs text-[var(--gh-ink-muted)]">
                           {locale === 'kn'
                             ? `ಕಾಲಾವಧಿ ಬದಲಾವಣೆ: ${cr.scheduleImpactDays} ದಿನ`
                             : `Schedule impact: ${cr.scheduleImpactDays} days`}
@@ -328,7 +328,7 @@ export function CustomerWorkspacePage() {
                     </div>
 
                     {cr.recoverableMaterialCreditPaise > 0 || cr.nonRecoverableMaterialPaise > 0 ? (
-                      <p className="mt-3 text-xs text-[#b9babd]">
+                      <p className="mt-3 text-xs text-[var(--gh-ink-soft)]">
                         {locale === 'kn' ? 'ಸಾಮಗ್ರಿ ಮರುಪಡೆಯುವಿಕೆ ಕ್ರೆಡಿಟ್:' : 'Material recovery credit:'}{' '}
                         <MoneyAmount paise={cr.recoverableMaterialCreditPaise} /> ·{' '}
                         {locale === 'kn' ? 'ಮರುಪಡೆಯಲಾಗದ ಸಾಮಗ್ರಿ:' : 'Non-recoverable:'}{' '}
@@ -337,7 +337,7 @@ export function CustomerWorkspacePage() {
                     ) : null}
 
                     {cr.state === 'contractor_approved' ? (
-                      <div className="mt-4 space-y-3 border-t border-[rgba(241,237,230,0.12)] pt-4">
+                      <div className="mt-4 space-y-3 border-t border-[var(--gh-hairline)] pt-4">
                         {!cr.isBaseVersionCurrent ? (
                           <StatusIndicator
                             tone="attention"
@@ -406,20 +406,20 @@ export function CustomerWorkspacePage() {
         </section>
 
         {/* Homeowner Focus Priorities (Distinct From Contractor Accounting Console) */}
-        <section className="divide-y divide-[rgba(198,164,119,0.16)] border-y border-[rgba(198,164,119,0.16)]">
+        <section className="divide-y divide-[rgba(198,164,119,0.16)] border-y border-[var(--gh-hairline)]">
           {homeownerSections.map((sec) => (
             <div key={sec.title} className="flex items-start gap-4 py-4">
               <div className="mt-0.5 shrink-0">{sec.icon}</div>
               <div>
-                <h2 className="font-editorial text-xl font-semibold text-[#F1EDE6]">{sec.title}</h2>
-                <p className="mt-1 text-sm text-[#929395]">{sec.note}</p>
+                <h2 className="font-editorial text-xl font-semibold text-[var(--gh-ink)]">{sec.title}</h2>
+                <p className="mt-1 text-sm text-[var(--gh-ink-muted)]">{sec.note}</p>
               </div>
             </div>
           ))}
         </section>
 
-        <div className="flex items-start gap-3 border-l-2 border-[#C6A477] pl-4 text-sm text-[#929395]">
-          <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#C6A477]" aria-hidden="true" />
+        <div className="flex items-start gap-3 border-l-2 border-[var(--gh-accent)] pl-4 text-sm text-[var(--gh-ink-muted)]">
+          <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-[var(--gh-accent)]" aria-hidden="true" />
           <span>
             {locale === 'kn'
               ? 'ನಿಮ್ಮ ಮನೆಗೆ ಸಂಬಂಧಿಸಿದ ಪ್ರಗತಿ, ಒಪ್ಪಿಗೆ ಮತ್ತು ಪಾವತಿ ಮಾಹಿತಿ ಮಾತ್ರ ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತದೆ. ಗುತ್ತಿಗೆದಾರರ ಆಂತರಿಕ ಖರ್ಚು ಗೌಪ್ಯವಾಗಿರುತ್ತದೆ.'
@@ -507,12 +507,12 @@ export function SupervisorWorkspacePage() {
             <SupervisorWorkspaceContent locale={locale} csrfToken={csrfToken} projects={projects} />
 
             <section className="space-y-3">
-              <h2 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
+              <h2 className="font-editorial text-xl font-semibold text-[var(--gh-ink)]">
                 {locale === 'kn' ? 'ಮೇಲ್ವಿಚಾರಣಾ ಸೈಟ್‌ಗಳು' : 'Supervised Projects'}
               </h2>
               <div className="space-y-2.5 md:hidden">
                 {projects.length === 0 ? (
-                  <p className="text-sm text-[#929395]">
+                  <p className="text-sm text-[var(--gh-ink-muted)]">
                     {locale === 'kn' ? 'ಯಾವುದೇ ನಿಯೋಜಿತ ಸೈಟ್ ಇಲ್ಲ' : 'No assigned sites'}
                   </p>
                 ) : (
@@ -521,12 +521,12 @@ export function SupervisorWorkspacePage() {
                     return (
                       <div
                         key={p.id}
-                        className="flex items-start justify-between gap-2 rounded-[6px] border border-[rgba(198,164,119,0.2)] bg-[#17181B] p-3.5"
+                        className="flex items-start justify-between gap-2 rounded-[6px] border border-[var(--gh-hairline)] bg-[var(--gh-surface)] p-3.5"
                       >
                         <div>
-                          <p className="font-mono text-xs text-[#C6A477]">{p.code}</p>
-                          <p className="font-semibold text-[#F1EDE6]">{p.name}</p>
-                          <p className="text-xs text-[#929395]">
+                          <p className="font-mono text-xs text-[var(--gh-accent)]">{p.code}</p>
+                          <p className="font-semibold text-[var(--gh-ink)]">{p.name}</p>
+                          <p className="text-xs text-[var(--gh-ink-muted)]">
                             {p.siteAddress}, {p.city}
                           </p>
                         </div>
@@ -713,18 +713,18 @@ export function AccountantWorkspacePage() {
         ) : (
           <>
             {ledger ? (
-              <div className="grid grid-cols-2 gap-px border border-[rgba(198,164,119,0.22)] bg-[rgba(198,164,119,0.16)] sm:grid-cols-3 lg:grid-cols-6">
-                <div className="bg-[#101113] px-3.5 py-4">
-                  <p className="text-[11px] font-semibold text-[#C6A477] uppercase">
+              <div className="grid grid-cols-2 gap-px border border-[var(--gh-hairline)] bg-[rgba(198,164,119,0.16)] sm:grid-cols-3 lg:grid-cols-6">
+                <div className="bg-[var(--gh-bg)] px-3.5 py-4">
+                  <p className="text-[11px] font-semibold text-[var(--gh-accent)] uppercase">
                     {locale === 'kn' ? 'ಒಪ್ಪಂದ ಮೌಲ್ಯ' : 'Agreed Contracts'}
                   </p>
                   <MoneyAmount
                     paise={ledger.summary.agreedContractValuePaise}
-                    className="mt-1 font-editorial text-xl font-bold text-[#F1EDE6]"
+                    className="mt-1 font-editorial text-xl font-bold text-[var(--gh-ink)]"
                   />
                 </div>
-                <div className="bg-[#101113] px-3.5 py-4">
-                  <p className="text-[11px] font-semibold text-[#C6A477] uppercase">
+                <div className="bg-[var(--gh-bg)] px-3.5 py-4">
+                  <p className="text-[11px] font-semibold text-[var(--gh-accent)] uppercase">
                     {locale === 'kn' ? 'ದೃಢೀಕೃತ ಸ್ವೀಕೃತಿ' : 'Payments Received'}
                   </p>
                   <MoneyAmount
@@ -732,30 +732,30 @@ export function AccountantWorkspacePage() {
                     className="mt-1 font-editorial text-xl font-bold text-[#63c18c]"
                   />
                 </div>
-                <div className="bg-[#101113] px-3.5 py-4">
-                  <p className="text-[11px] font-semibold text-[#C6A477] uppercase">
+                <div className="bg-[var(--gh-bg)] px-3.5 py-4">
+                  <p className="text-[11px] font-semibold text-[var(--gh-accent)] uppercase">
                     {locale === 'kn' ? 'ಗ್ರಾಹಕ ಬಾಕಿ' : 'Customer Receivable'}
                   </p>
                   <MoneyAmount
                     paise={ledger.summary.outstandingCustomerBalancePaise}
-                    className="mt-1 font-editorial text-xl font-bold text-[#F1EDE6]"
+                    className="mt-1 font-editorial text-xl font-bold text-[var(--gh-ink)]"
                   />
                 </div>
-                <div className="bg-[#101113] px-3.5 py-4">
-                  <p className="text-[11px] font-semibold text-[#C6A477] uppercase">
+                <div className="bg-[var(--gh-bg)] px-3.5 py-4">
+                  <p className="text-[11px] font-semibold text-[var(--gh-accent)] uppercase">
                     {locale === 'kn' ? 'ಒಟ್ಟು ಖರ್ಚು' : 'Expenses Incurred'}
                   </p>
                   <MoneyAmount
                     paise={ledger.summary.expensesIncurredPaise}
-                    className="mt-1 font-editorial text-xl font-bold text-[#F1EDE6]"
+                    className="mt-1 font-editorial text-xl font-bold text-[var(--gh-ink)]"
                   />
-                  <p className="text-[11px] text-[#929395]">
+                  <p className="text-[11px] text-[var(--gh-ink-muted)]">
                     {locale === 'kn' ? 'ಬಾಕಿ:' : 'Unpaid:'}{' '}
                     <MoneyAmount paise={ledger.summary.expensesUnpaidPaise} />
                   </p>
                 </div>
-                <div className="bg-[#101113] px-3.5 py-4">
-                  <p className="text-[11px] font-semibold text-[#C6A477] uppercase">
+                <div className="bg-[var(--gh-bg)] px-3.5 py-4">
+                  <p className="text-[11px] font-semibold text-[var(--gh-accent)] uppercase">
                     {locale === 'kn' ? 'ಬಾಕಿ ಕೂಲಿ' : 'Wages Payable'}
                   </p>
                   <MoneyAmount
@@ -763,14 +763,14 @@ export function AccountantWorkspacePage() {
                     className="mt-1 font-editorial text-xl font-bold text-[#C68B3C]"
                   />
                 </div>
-                <div className="bg-[#101113] px-3.5 py-4">
-                  <p className="text-[11px] font-semibold text-[#C6A477] uppercase">
+                <div className="bg-[var(--gh-bg)] px-3.5 py-4">
+                  <p className="text-[11px] font-semibold text-[var(--gh-accent)] uppercase">
                     {locale === 'kn' ? 'ನಿವ್ವಳ ನಗದು ಚಲನೆ' : 'Net Cash Movement'}
                   </p>
                   <MoneyAmount
                     paise={ledger.summary.netOperatingCashMovementPaise}
                     showSign
-                    className="mt-1 font-editorial text-xl font-bold text-[#F1EDE6]"
+                    className="mt-1 font-editorial text-xl font-bold text-[var(--gh-ink)]"
                   />
                 </div>
               </div>
@@ -778,7 +778,7 @@ export function AccountantWorkspacePage() {
 
             {/* Project Budgets — Mobile Cards + Desktop Table */}
             <section className="space-y-3">
-              <h2 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
+              <h2 className="font-editorial text-xl font-semibold text-[var(--gh-ink)]">
                 {locale === 'kn' ? 'ಯೋಜನಾ ಬಜೆಟ್ ಮತ್ತು ಬಾಕಿ' : 'Project Budgets & Receivables'}
               </h2>
               <div className="space-y-2.5 md:hidden">
@@ -789,15 +789,15 @@ export function AccountantWorkspacePage() {
                     <SurfaceCard key={p.id}>
                       <div className="flex items-start justify-between gap-2">
                         <div>
-                          <p className="font-mono text-xs text-[#C6A477]">{p.code}</p>
-                          <p className="font-semibold text-[#F1EDE6]">{p.name}</p>
+                          <p className="font-mono text-xs text-[var(--gh-accent)]">{p.code}</p>
+                          <p className="font-semibold text-[var(--gh-ink)]">{p.name}</p>
                         </div>
                         <StatusIndicator tone={s.tone} label={s.label} />
                       </div>
                       <div className="mt-3 flex items-center justify-between border-t border-[rgba(241,237,230,0.08)] pt-2 text-xs">
-                        <span className="text-[#929395]">
+                        <span className="text-[var(--gh-ink-muted)]">
                           {locale === 'kn' ? 'ಅಂದಾಜು:' : 'Baseline:'}{' '}
-                          <strong className="text-[#F1EDE6]">
+                          <strong className="text-[var(--gh-ink)]">
                             {typeof p.estimatedCostPaise === 'number' ? (
                               <MoneyAmount paise={p.estimatedCostPaise} />
                             ) : (
@@ -806,9 +806,9 @@ export function AccountantWorkspacePage() {
                           </strong>
                         </span>
                         {typeof bal === 'number' ? (
-                          <span className="text-[#929395]">
+                          <span className="text-[var(--gh-ink-muted)]">
                             {locale === 'kn' ? 'ಬಾಕಿ:' : 'Due:'}{' '}
-                            <strong className="text-[#F1EDE6]">
+                            <strong className="text-[var(--gh-ink)]">
                               <MoneyAmount paise={bal} />
                             </strong>
                           </span>
@@ -872,11 +872,11 @@ export function AccountantWorkspacePage() {
             {ledger ? (
               <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
                 <SurfaceCard>
-                  <h2 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
+                  <h2 className="font-editorial text-xl font-semibold text-[var(--gh-ink)]">
                     {locale === 'kn' ? 'ಇತ್ತೀಚಿನ ಖರ್ಚು ದಾಖಲೆಗಳು' : 'Recent Expense Entries'}
                   </h2>
                   {ledger.recentExpenses.length === 0 ? (
-                    <p className="pt-3 text-sm text-[#929395]">
+                    <p className="pt-3 text-sm text-[var(--gh-ink-muted)]">
                       {locale === 'kn' ? 'ಇನ್ನೂ ಖರ್ಚುಗಳನ್ನು ನಮೂದಿಸಿಲ್ಲ.' : 'No expenses recorded yet.'}
                     </p>
                   ) : (
@@ -884,8 +884,8 @@ export function AccountantWorkspacePage() {
                       {ledger.recentExpenses.map((e) => (
                         <li key={e.id} className="flex items-start justify-between gap-3 py-2.5">
                           <div className="min-w-0">
-                            <p className="font-medium text-[#F1EDE6]">{e.description}</p>
-                            <p className="text-xs text-[#929395]">
+                            <p className="font-medium text-[var(--gh-ink)]">{e.description}</p>
+                            <p className="text-xs text-[var(--gh-ink-muted)]">
                               {labelFromCatalog(EXPENSE_CATEGORIES, e.category, locale)} ·{' '}
                               {e.projectName ?? (locale === 'kn' ? 'ಸಾಮಾನ್ಯ' : 'Overhead')} ·{' '}
                               {formatIndiaDate(e.expenseDate, locale)}
@@ -894,9 +894,9 @@ export function AccountantWorkspacePage() {
                           <div className="shrink-0 text-right">
                             <MoneyAmount
                               paise={e.totalPaise}
-                              className="font-semibold text-[#F1EDE6]"
+                              className="font-semibold text-[var(--gh-ink)]"
                             />
-                            <p className="text-[11px] text-[#929395]">
+                            <p className="text-[11px] text-[var(--gh-ink-muted)]">
                               {humanizeStatus(e.paymentState, locale).label}
                             </p>
                           </div>
@@ -907,11 +907,11 @@ export function AccountantWorkspacePage() {
                 </SurfaceCard>
 
                 <SurfaceCard>
-                  <h2 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
+                  <h2 className="font-editorial text-xl font-semibold text-[var(--gh-ink)]">
                     {locale === 'kn' ? 'ಇತ್ತೀಚಿನ ಪಾವತಿ ಸ್ವೀಕೃತಿಗಳು' : 'Recent Payment Receipts'}
                   </h2>
                   {ledger.recentPayments.length === 0 ? (
-                    <p className="pt-3 text-sm text-[#929395]">
+                    <p className="pt-3 text-sm text-[var(--gh-ink-muted)]">
                       {locale === 'kn' ? 'ಇನ್ನೂ ಪಾವತಿ ದಾಖಲೆಗಳಿಲ್ಲ.' : 'No payment receipts yet.'}
                     </p>
                   ) : (
@@ -924,8 +924,8 @@ export function AccountantWorkspacePage() {
                             className="flex items-start justify-between gap-3 py-2.5"
                           >
                             <div className="min-w-0">
-                              <p className="font-medium text-[#F1EDE6]">{pay.projectName}</p>
-                              <p className="text-xs text-[#929395]">
+                              <p className="font-medium text-[var(--gh-ink)]">{pay.projectName}</p>
+                              <p className="text-xs text-[var(--gh-ink-muted)]">
                                 {pay.method.toUpperCase()} ·{' '}
                                 {formatIndiaDate(pay.receivedAt, locale)}
                               </p>
@@ -933,7 +933,7 @@ export function AccountantWorkspacePage() {
                             <div className="shrink-0 text-right">
                               <MoneyAmount
                                 paise={pay.amountPaise}
-                                className="font-semibold text-[#F1EDE6]"
+                                className="font-semibold text-[var(--gh-ink)]"
                               />
                               <div className="mt-0.5">
                                 <StatusIndicator tone={st.tone} label={st.label} />

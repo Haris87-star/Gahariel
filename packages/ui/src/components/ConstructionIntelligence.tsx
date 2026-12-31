@@ -45,7 +45,7 @@ export function FinancialFlowBar({
       key: 'agreed',
       label: locale === 'kn' ? 'ಒಪ್ಪಂದ ಮೌಲ್ಯ' : 'Agreed Contract',
       paise: agreedContractPaise,
-      color: 'bg-[#C6A477]',
+      color: 'bg-[var(--gh-accent)]',
     },
     {
       key: 'received',
@@ -68,7 +68,7 @@ export function FinancialFlowBar({
   ];
 
   return (
-    <div className="space-y-3 rounded-[8px] border border-[rgba(198,164,119,0.22)] bg-[#141518] p-4">
+    <div className="space-y-3 rounded-[8px] border border-[var(--gh-hairline)] bg-[#141518] p-4">
       <div className="flex items-center justify-between gap-2">
         <p className="text-xs font-semibold tracking-[0.16em] text-[var(--gh-accent)] uppercase">
           {locale === 'kn' ? 'ಹಣಕಾಸು ಹರಿವು ದೃಶ್ಯ' : 'Financial Movement'}
@@ -167,7 +167,7 @@ export function LifecycleTimeline({
   const fillPct = Math.round(((stageIndex + 1) / stages.length) * 100);
 
   return (
-    <div className="rounded-[8px] border border-[rgba(198,164,119,0.22)] bg-[#141518] p-4">
+    <div className="rounded-[8px] border border-[var(--gh-hairline)] bg-[#141518] p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs font-semibold tracking-[0.16em] text-[var(--gh-accent)] uppercase">
           {locale === 'kn' ? 'ನಿರ್ಮಾಣ ಹಂತದ ನಕ್ಷೆ' : 'Construction Lifecycle Stage'}
@@ -184,7 +184,7 @@ export function LifecycleTimeline({
       <div className="relative mt-4">
         <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--gh-bg-soft)]">
           {prefersReduced || typeof IntersectionObserver === 'undefined' ? (
-            <div className="h-full bg-[#C6A477]" style={{ width: `${fillPct}%` }} />
+            <div className="h-full bg-[var(--gh-accent)]" style={{ width: `${fillPct}%` }} />
           ) : (
             <motion.div
               initial={{ width: 0 }}
@@ -204,10 +204,10 @@ export function LifecycleTimeline({
                 key={st.id}
                 className={`rounded-[6px] border px-2.5 py-2 text-xs ${
                   current
-                    ? 'border-[#C6A477] bg-[#1C1D20] text-[var(--gh-ink)]'
+                    ? 'border-[var(--gh-accent)] bg-[#1C1D20] text-[var(--gh-ink)]'
                     : reached
                       ? 'border-[rgba(61,122,90,0.45)] bg-[var(--gh-bg-soft)] text-[var(--gh-ink-soft)]'
-                      : 'border-[rgba(241,237,230,0.1)] bg-[var(--gh-bg-soft)] text-[var(--gh-ink-muted)]'
+                      : 'border-[var(--gh-hairline)] bg-[var(--gh-bg-soft)] text-[var(--gh-ink-muted)]'
                 }`}
               >
                 <div className="flex items-center gap-1.5">
@@ -317,8 +317,8 @@ export function EcosystemNodeGraph({ locale }: EcosystemNodeGraphProps) {
               aria-pressed={isSelected}
               className={`flex min-h-[112px] cursor-pointer flex-col justify-between rounded-[8px] border p-4 text-left transition-colors ${
                 isSelected
-                  ? 'border-[#C6A477] bg-[#1C1D20] ring-1 ring-[rgba(198,164,119,0.4)]'
-                  : 'border-[rgba(241,237,230,0.14)] bg-[#141518] hover:border-[rgba(198,164,119,0.45)]'
+                  ? 'border-[var(--gh-accent)] bg-[#1C1D20] ring-1 ring-[rgba(198,164,119,0.4)]'
+                  : 'border-[var(--gh-hairline)] bg-[#141518] hover:border-[var(--gh-hairline-strong)]'
               }`}
             >
               <div className="flex items-center justify-between gap-2">
@@ -349,7 +349,7 @@ export function EcosystemNodeGraph({ locale }: EcosystemNodeGraphProps) {
           <p className="mt-3 text-[15px] leading-relaxed text-[var(--gh-ink-soft)]">{active.detail}</p>
         </div>
 
-        <div className="mt-6 flex flex-wrap gap-2 border-t border-[rgba(241,237,230,0.1)] pt-4">
+        <div className="mt-6 flex flex-wrap gap-2 border-t border-[var(--gh-hairline)] pt-4">
           {active.metrics.map((m) => (
             <span
               key={m}

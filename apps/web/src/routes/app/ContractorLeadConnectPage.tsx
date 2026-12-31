@@ -442,7 +442,7 @@ export default function ContractorLeadConnectPage() {
               <div className="flex flex-wrap gap-2">
                 <Link
                   to={publicUrlPath}
-                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[6px] border border-[#C6A477] bg-[#101113]/85 px-3.5 py-2 text-sm font-semibold text-[#C6A477] hover:bg-[#17181B]"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[6px] border border-[var(--gh-accent)] bg-[var(--gh-glass-bg-strong)] px-3.5 py-2 text-sm font-semibold text-[var(--gh-accent)] hover:bg-[var(--gh-surface)]"
                 >
                   <Globe className="h-4 w-4" aria-hidden="true" />
                   <span>{locale === 'kn' ? 'ಸಾರ್ವಜನಿಕ ಪುಟ ನೋಡಿ' : 'View Live Page'}</span>
@@ -455,7 +455,7 @@ export default function ContractorLeadConnectPage() {
                   )}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[6px] bg-[#C6A477] px-3.5 py-2 text-sm font-bold text-[#101113] hover:bg-[#d3b68d]"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[6px] bg-[var(--gh-accent)] px-3.5 py-2 text-sm font-bold text-[var(--gh-ink)] hover:bg-[#d3b68d]"
                 >
                   <Share2 className="h-4 w-4" aria-hidden="true" />
                   <span>{locale === 'kn' ? 'ವಾಟ್ಸಾಪ್ ಹಂಚಿ' : 'Share on WhatsApp'}</span>
@@ -494,10 +494,10 @@ export default function ContractorLeadConnectPage() {
           <SurfaceCard>
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div className="space-y-1">
-                <h2 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
+                <h2 className="font-editorial text-xl font-semibold text-[var(--gh-ink)]">
                   {locale === 'kn' ? 'ನಿಮ್ಮ ವ್ಯಾಪಾರ ಪುಟದ QR ಕೋಡ್' : 'Shareable Business Profile QR'}
                 </h2>
-                <p className="text-sm text-[#b9babd]">
+                <p className="text-sm text-[var(--gh-ink-soft)]">
                   {locale === 'kn'
                     ? 'ಹೊಸ ಗ್ರಾಹಕರು ತಮ್ಮ ಫೋನ್ ಕ್ಯಾಮೆರಾದಿಂದ ಸ್ಕ್ಯಾನ್ ಮಾಡಿ ನಿಮ್ಮ ಪೋರ್ಟ್‌ಫೋಲಿಯೋ ನೋಡಬಹುದು.'
                     : 'Clients can scan this directly from your phone or WhatsApp screenshot to view published work and send enquiries.'}
@@ -520,33 +520,33 @@ export default function ContractorLeadConnectPage() {
           <>
             {/* Genuine Funnel Metrics (Strictly Recorded Tenant Rows) */}
             {leadsData ? (
-              <div className="grid grid-cols-2 divide-x divide-[rgba(198,164,119,0.18)] border-y border-[rgba(198,164,119,0.18)] sm:grid-cols-5">
+              <div className="grid grid-cols-2 divide-x divide-[rgba(198,164,119,0.18)] border-y border-[var(--gh-hairline)] sm:grid-cols-5">
                 <div className="px-3 py-3.5">
-                  <p className="text-xs font-semibold text-[#C6A477] uppercase">
+                  <p className="text-xs font-semibold text-[var(--gh-accent)] uppercase">
                     {locale === 'kn' ? 'ಹೊಸದು' : 'New Enquiries'}
                   </p>
-                  <p className="mt-1 font-editorial text-2xl font-bold text-[#F1EDE6]">
+                  <p className="mt-1 font-editorial text-2xl font-bold text-[var(--gh-ink)]">
                     {leadsData.metrics.newCount}
                   </p>
                 </div>
                 <div className="px-3 py-3.5">
-                  <p className="text-xs font-semibold text-[#C6A477] uppercase">
+                  <p className="text-xs font-semibold text-[var(--gh-accent)] uppercase">
                     {locale === 'kn' ? 'ಚರ್ಚೆಯಲ್ಲಿ' : 'Under Discussion'}
                   </p>
-                  <p className="mt-1 font-editorial text-2xl font-bold text-[#F1EDE6]">
+                  <p className="mt-1 font-editorial text-2xl font-bold text-[var(--gh-ink)]">
                     {leadsData.metrics.underDiscussionCount}
                   </p>
                 </div>
                 <div className="px-3 py-3.5">
-                  <p className="text-xs font-semibold text-[#C6A477] uppercase">
+                  <p className="text-xs font-semibold text-[var(--gh-accent)] uppercase">
                     {locale === 'kn' ? 'ಕೊಟೇಷನ್ ಲಿಂಕ್' : 'Quoted'}
                   </p>
-                  <p className="mt-1 font-editorial text-2xl font-bold text-[#F1EDE6]">
+                  <p className="mt-1 font-editorial text-2xl font-bold text-[var(--gh-ink)]">
                     {leadsData.metrics.quotationLinkedCount}
                   </p>
                 </div>
                 <div className="px-3 py-3.5">
-                  <p className="text-xs font-semibold text-[#C6A477] uppercase">
+                  <p className="text-xs font-semibold text-[var(--gh-accent)] uppercase">
                     {locale === 'kn' ? 'ಪರಿವರ್ತಿತ' : 'Converted'}
                   </p>
                   <p className="mt-1 font-editorial text-2xl font-bold text-[#63c18c]">
@@ -554,10 +554,10 @@ export default function ContractorLeadConnectPage() {
                   </p>
                 </div>
                 <div className="px-3 py-3.5">
-                  <p className="text-xs font-semibold text-[#C6A477] uppercase">
+                  <p className="text-xs font-semibold text-[var(--gh-accent)] uppercase">
                     {locale === 'kn' ? 'ಪರಿವರ್ತನೆ ದರ' : 'Conversion Rate'}
                   </p>
-                  <p className="mt-1 font-editorial text-2xl font-bold text-[#F1EDE6]">
+                  <p className="mt-1 font-editorial text-2xl font-bold text-[var(--gh-ink)]">
                     {leadsData.metrics.conversionRateBps !== null
                       ? `${(leadsData.metrics.conversionRateBps / 100).toFixed(1)}%`
                       : '—'}
@@ -569,7 +569,7 @@ export default function ContractorLeadConnectPage() {
             {/* Lead Inbox */}
             <section className="space-y-4">
               <div className="flex flex-wrap items-end justify-between gap-3">
-                <h2 className="font-editorial text-2xl font-semibold text-[#F1EDE6]">
+                <h2 className="font-editorial text-2xl font-semibold text-[var(--gh-ink)]">
                   {locale === 'kn' ? 'ವಿಚಾರಣೆಗಳ ಪಟ್ಟಿ' : 'Enquiries Inbox'} (
                   {leadsData?.leads.length ?? 0})
                 </h2>
@@ -629,17 +629,17 @@ export default function ContractorLeadConnectPage() {
                         <div className="flex flex-wrap items-start justify-between gap-3">
                           <div className="space-y-1">
                             <div className="flex flex-wrap items-center gap-2">
-                              <h3 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
+                              <h3 className="font-editorial text-xl font-semibold text-[var(--gh-ink)]">
                                 {lead.customerName}
                               </h3>
                               <StatusIndicator tone={st.tone} label={st.label} />
                             </div>
-                            <p className="text-sm text-[#C6A477]">
+                            <p className="text-sm text-[var(--gh-accent)]">
                               {lead.requestedService ?? 'Construction'} · {lead.siteLocation ?? ''}
                               {lead.budgetRangeLabel ? ` · ${lead.budgetRangeLabel}` : ''}
                             </p>
-                            <p className="text-sm text-[#d4d2cc]">{lead.scopeSummary}</p>
-                            <p className="text-xs text-[#929395]">
+                            <p className="text-sm text-[var(--gh-ink-soft)]">{lead.scopeSummary}</p>
+                            <p className="text-xs text-[var(--gh-ink-muted)]">
                               {lead.phone ?? ''} {lead.email ? `· ${lead.email}` : ''}
                             </p>
                           </div>
@@ -671,7 +671,7 @@ export default function ContractorLeadConnectPage() {
                         </div>
 
                         {!lead.convertedProjectId ? (
-                          <div className="mt-4 grid grid-cols-1 gap-3 border-t border-[rgba(241,237,230,0.1)] pt-3 sm:grid-cols-3">
+                          <div className="mt-4 grid grid-cols-1 gap-3 border-t border-[var(--gh-hairline)] pt-3 sm:grid-cols-3">
                             <div className="sm:col-span-2">
                               <InputField
                                 label={locale === 'kn' ? 'ಫಾಲೋ-ಅಪ್ ಟಿಪ್ಪಣಿ' : 'Follow-up Note'}
@@ -724,11 +724,11 @@ export default function ContractorLeadConnectPage() {
             <details
               open={profileEditorOpen}
               onToggle={(e) => setProfileEditorOpen(e.currentTarget.open)}
-              className="rounded-[8px] border border-[rgba(198,164,119,0.28)] bg-[#141518] p-5"
+              className="rounded-[8px] border border-[var(--gh-hairline)] bg-[#141518] p-5"
             >
-              <summary className="flex cursor-pointer flex-wrap items-center justify-between gap-2 font-editorial text-2xl font-semibold text-[#F1EDE6]">
+              <summary className="flex cursor-pointer flex-wrap items-center justify-between gap-2 font-editorial text-2xl font-semibold text-[var(--gh-ink)]">
                 <span className="inline-flex items-center gap-2">
-                  <Megaphone className="h-5 w-5 text-[#C6A477]" aria-hidden="true" />
+                  <Megaphone className="h-5 w-5 text-[var(--gh-accent)]" aria-hidden="true" />
                   <span>
                     {locale === 'kn'
                       ? 'ಸಾರ್ವಜನಿಕ ವ್ಯಾಪಾರ ಪುಟ ಸೆಟಪ್'
@@ -750,7 +750,7 @@ export default function ContractorLeadConnectPage() {
               </summary>
 
               <form onSubmit={(e) => void handleSaveProfile(e)} className="mt-5 space-y-4">
-                <p className="text-sm text-[#b9babd]">
+                <p className="text-sm text-[var(--gh-ink-soft)]">
                   {locale === 'kn'
                     ? 'ನೀವು ಒಪ್ಪಿ ಪ್ರಕಟಿಸುವ ಮಾಹಿತಿ ಮಾತ್ರ ಸಾರ್ವಜನಿಕವಾಗಿ ಕಾಣಿಸುತ್ತದೆ. ಗ್ರಾಹಕರ ಹೆಸರು, ವೆಚ್ಚ ಮತ್ತು ಕಾರ್ಮಿಕರ ವಿವರಗಳು ಎಂದಿಗೂ ಪ್ರಕಟವಾಗುವುದಿಲ್ಲ.'
                     : 'Only information you explicitly save and publish appears on /b/slug. Customer names, site addresses, wages, and financials are never published.'}
@@ -822,14 +822,14 @@ export default function ContractorLeadConnectPage() {
                   />
                 </div>
 
-                <div className="space-y-4 rounded-[8px] border border-[rgba(198,164,119,0.28)] bg-[#101113] p-4">
+                <div className="space-y-4 rounded-[8px] border border-[var(--gh-hairline)] bg-[var(--gh-bg)] p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="font-editorial text-lg font-semibold text-[#F1EDE6]">
+                    <h3 className="font-editorial text-lg font-semibold text-[var(--gh-ink)]">
                       {locale === 'kn'
                         ? `ಪೋರ್ಟ್‌ಫೋಲಿಯೋ ಕೆಲಸಗಳು (${portfolioItems.length})`
                         : `Portfolio Showcase Entries (${portfolioItems.length})`}
                     </h3>
-                    <span className="text-xs text-[#929395]">
+                    <span className="text-xs text-[var(--gh-ink-muted)]">
                       {locale === 'kn'
                         ? 'ಫೋಟೋ ಅಪ್‌ಲೋಡ್ ಪ್ರಸ್ತುತ ನಿಷ್ಕ್ರಿಯ (ಸುರಕ್ಷಿತ ಸ್ಟೋರೇಜ್ ಬಾಕಿ)'
                         : 'Photo uploads deferred until secure storage + EXIF removal active'}
@@ -841,18 +841,18 @@ export default function ContractorLeadConnectPage() {
                       {portfolioItems.map((item, idx) => (
                         <li
                           key={item.id ?? `${item.title}-${idx}`}
-                          className="flex flex-wrap items-center justify-between gap-3 rounded-[6px] border border-[rgba(241,237,230,0.12)] bg-[#17181B] p-3"
+                          className="flex flex-wrap items-center justify-between gap-3 rounded-[6px] border border-[var(--gh-hairline)] bg-[var(--gh-surface)] p-3"
                         >
                           <div className="min-w-0 flex-1">
-                            <p className="font-semibold text-[#F1EDE6]">
+                            <p className="font-semibold text-[var(--gh-ink)]">
                               {item.title}{' '}
                               {item.completionYear ? (
-                                <span className="text-xs text-[#C6A477]">
+                                <span className="text-xs text-[var(--gh-accent)]">
                                   ({item.completionYear})
                                 </span>
                               ) : null}
                             </p>
-                            <p className="text-xs text-[#929395]">
+                            <p className="text-xs text-[var(--gh-ink-muted)]">
                               {item.category} · {item.city} ·{' '}
                               {humanizeStatus(item.projectStatus ?? 'completed', locale).label} ·{' '}
                               {
@@ -862,10 +862,10 @@ export default function ContractorLeadConnectPage() {
                                 ).label
                               }
                             </p>
-                            <p className="mt-1 text-xs text-[#d4d2cc]">{item.summary}</p>
+                            <p className="mt-1 text-xs text-[var(--gh-ink-soft)]">{item.summary}</p>
                           </div>
                           <div className="flex flex-wrap items-center gap-2">
-                            <label className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 text-xs text-[#F1EDE6]">
+                            <label className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 text-xs text-[var(--gh-ink)]">
                               <input
                                 type="checkbox"
                                 checked={item.customerPublishConsent !== false}
@@ -881,7 +881,7 @@ export default function ContractorLeadConnectPage() {
                               />
                               <span>{locale === 'kn' ? 'ಒಪ್ಪಿಗೆ' : 'Consent'}</span>
                             </label>
-                            <label className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 text-xs text-[#F1EDE6]">
+                            <label className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 text-xs text-[var(--gh-ink)]">
                               <input
                                 type="checkbox"
                                 checked={item.isVisible !== false}
@@ -981,7 +981,7 @@ export default function ContractorLeadConnectPage() {
                     onChange={(e) => setNewPfSummary(e.target.value)}
                   />
                   <div className="flex flex-wrap items-center justify-between gap-3">
-                    <label className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 text-sm text-[#F1EDE6]">
+                    <label className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 text-sm text-[var(--gh-ink)]">
                       <input
                         type="checkbox"
                         checked={newPfConsent}
@@ -1036,8 +1036,8 @@ export default function ContractorLeadConnectPage() {
                 </div>
 
                 {/* Consented Client Testimonials */}
-                <div className="space-y-3 rounded-[8px] border border-[rgba(198,164,119,0.22)] bg-[#101113] p-4">
-                  <h3 className="font-editorial text-lg font-semibold text-[#F1EDE6]">
+                <div className="space-y-3 rounded-[8px] border border-[var(--gh-hairline)] bg-[var(--gh-bg)] p-4">
+                  <h3 className="font-editorial text-lg font-semibold text-[var(--gh-ink)]">
                     {locale === 'kn'
                       ? `ಸಮ್ಮತಿಸಿದ ಗ್ರಾಹಕರ ಅಭಿಪ್ರಾಯಗಳು (${testimonials.length})`
                       : `Consented Client Testimonials (${testimonials.length})`}
@@ -1045,10 +1045,10 @@ export default function ContractorLeadConnectPage() {
                   {testimonials.map((tm, idx) => (
                     <div
                       key={tm.id ?? `${tm.clientName}-${idx}`}
-                      className="flex items-center justify-between gap-2 rounded-[6px] border border-[rgba(241,237,230,0.1)] bg-[#17181B] px-3 py-2 text-sm"
+                      className="flex items-center justify-between gap-2 rounded-[6px] border border-[var(--gh-hairline)] bg-[var(--gh-surface)] px-3 py-2 text-sm"
                     >
-                      <p className="text-[#d4d2cc]">
-                        “{tm.quote}” — <strong className="text-[#F1EDE6]">{tm.clientName}</strong>
+                      <p className="text-[var(--gh-ink-soft)]">
+                        “{tm.quote}” — <strong className="text-[var(--gh-ink)]">{tm.clientName}</strong>
                         {tm.city ? ` (${tm.city})` : ''}
                       </p>
                       <Button
@@ -1081,7 +1081,7 @@ export default function ContractorLeadConnectPage() {
                     value={newTmQuote}
                     onChange={(e) => setNewTmQuote(e.target.value)}
                   />
-                  <label className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 text-sm text-[#F1EDE6]">
+                  <label className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 text-sm text-[var(--gh-ink)]">
                     <input
                       type="checkbox"
                       checked={newTmConsent}

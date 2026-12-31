@@ -69,9 +69,9 @@ export default function ContractorShell() {
           <div>
             <div className="flex flex-wrap items-center gap-2.5">
               <StatusIndicator tone="bronze" label={t.shells.fictionalTag} />
-              <span className="text-sm text-[#929395]">{primarySite.code}</span>
+              <span className="text-sm text-[var(--gh-ink-muted)]">{primarySite.code}</span>
             </div>
-            <h1 className="mt-2 font-editorial text-3xl font-semibold text-[#F1EDE6]">
+            <h1 className="mt-2 font-editorial text-3xl font-semibold text-[var(--gh-ink)]">
               {locale === 'kn' ? primarySite.nameKn : primarySite.nameEn}
             </h1>
           </div>
@@ -79,7 +79,7 @@ export default function ContractorShell() {
           <div className="flex flex-wrap gap-3">
             <Link
               to="/preview/contractor-simple"
-              className="inline-flex min-h-[48px] items-center rounded-[6px] border border-[#C6A477] bg-[#17181B] px-4 py-2 text-sm font-semibold text-[#F1EDE6] hover:bg-[#242528]"
+              className="inline-flex min-h-[48px] items-center rounded-[6px] border border-[var(--gh-accent)] bg-[var(--gh-surface)] px-4 py-2 text-sm font-semibold text-[var(--gh-ink)] hover:bg-[var(--gh-bg-soft)]"
             >
               {t.shells.simplifiedSwitch}
             </Link>
@@ -92,15 +92,15 @@ export default function ContractorShell() {
         {/* Separated Financial Buckets (Never blended) */}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <SurfaceCard>
-            <p className="text-sm text-[#929395]">
+            <p className="text-sm text-[var(--gh-ink-muted)]">
               {locale === 'kn' ? 'ಪರಿಷ್ಕೃತ ಒಪ್ಪಂದ (ಕಾಲ್ಪನಿಕ)' : 'Revised Contract (Sample)'}
             </p>
-            <p className="mt-2 text-2xl text-[#F1EDE6]">
+            <p className="mt-2 text-2xl text-[var(--gh-ink)]">
               <MoneyAmount paise={primarySite.revisedContractPaise} />
             </p>
           </SurfaceCard>
           <SurfaceCard>
-            <p className="text-sm text-[#929395]">
+            <p className="text-sm text-[var(--gh-ink-muted)]">
               {locale === 'kn' ? 'ಸ್ವೀಕರಿಸಿದ ಹಣ (ಕಾಲ್ಪನಿಕ)' : 'Cash Received (Sample)'}
             </p>
             <p className="mt-2 text-2xl text-[#63c18c]">
@@ -108,18 +108,18 @@ export default function ContractorShell() {
             </p>
           </SurfaceCard>
           <SurfaceCard>
-            <p className="text-sm text-[#929395]">
+            <p className="text-sm text-[var(--gh-ink-muted)]">
               {locale === 'kn' ? 'ದೃಢೀಕರಿಸಿದ ಖರ್ಚು (ಕಾಲ್ಪನಿಕ)' : 'Actual Expenses (Sample)'}
             </p>
-            <p className="mt-2 text-2xl text-[#F1EDE6]">
+            <p className="mt-2 text-2xl text-[var(--gh-ink)]">
               <MoneyAmount paise={primarySite.actualExpensePaise} />
             </p>
           </SurfaceCard>
           <SurfaceCard>
-            <p className="text-sm text-[#929395]">
+            <p className="text-sm text-[var(--gh-ink-muted)]">
               {locale === 'kn' ? 'ಗ್ರಾಹಕರಿಂದ ಬಾಕಿ (ಕಾಲ್ಪನಿಕ)' : 'Customer Balance (Sample)'}
             </p>
-            <p className="mt-2 text-2xl text-[#C6A477]">
+            <p className="mt-2 text-2xl text-[var(--gh-accent)]">
               <MoneyAmount paise={outstandingPaise} />
             </p>
           </SurfaceCard>
@@ -127,9 +127,9 @@ export default function ContractorShell() {
 
         {/* Active Fictional Sites */}
         <SurfaceCard>
-          <div className="flex items-center gap-2.5 border-b border-[rgba(241,237,230,0.12)] pb-3">
-            <Building2 className="h-5 w-5 text-[#C6A477]" aria-hidden="true" />
-            <h2 className="font-editorial text-2xl font-semibold text-[#F1EDE6]">
+          <div className="flex items-center gap-2.5 border-b border-[var(--gh-hairline)] pb-3">
+            <Building2 className="h-5 w-5 text-[var(--gh-accent)]" aria-hidden="true" />
+            <h2 className="font-editorial text-2xl font-semibold text-[var(--gh-ink)]">
               {locale === 'kn' ? 'ಮಾದರಿ ಸೈಟ್‌ಗಳು (ಕಾಲ್ಪನಿಕ)' : 'Active Site Previews (Fictional)'}
             </h2>
           </div>
@@ -138,16 +138,16 @@ export default function ContractorShell() {
             {FICTIONAL_SITES.map((site) => (
               <div
                 key={site.id}
-                className="rounded-[6px] border border-[rgba(241,237,230,0.14)] bg-[#101113] p-4"
+                className="rounded-[6px] border border-[var(--gh-hairline)] bg-[var(--gh-bg)] p-4"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-[#C6A477]">{site.code}</span>
-                  <span className="text-xs text-[#929395]">{site.locality}</span>
+                  <span className="text-xs font-semibold text-[var(--gh-accent)]">{site.code}</span>
+                  <span className="text-xs text-[var(--gh-ink-muted)]">{site.locality}</span>
                 </div>
-                <p className="mt-1.5 text-base font-semibold text-[#F1EDE6]">
+                <p className="mt-1.5 text-base font-semibold text-[var(--gh-ink)]">
                   {locale === 'kn' ? site.nameKn : site.nameEn}
                 </p>
-                <p className="mt-1 text-sm text-[#b9babd]">
+                <p className="mt-1 text-sm text-[var(--gh-ink-soft)]">
                   {locale === 'kn' ? site.stageLabelKn : site.stageLabelEn}
                 </p>
                 <div className="mt-4">
@@ -164,8 +164,8 @@ export default function ContractorShell() {
         {/* ScopeLock Preview Table */}
         <div className="space-y-3">
           <div className="flex items-center gap-2">
-            <GitBranch className="h-5 w-5 text-[#C6A477]" aria-hidden="true" />
-            <h2 className="font-editorial text-2xl font-semibold text-[#F1EDE6]">
+            <GitBranch className="h-5 w-5 text-[var(--gh-accent)]" aria-hidden="true" />
+            <h2 className="font-editorial text-2xl font-semibold text-[var(--gh-ink)]">
               {locale === 'kn'
                 ? 'ಸ್ಕೋಪ್‌ಲಾಕ್ ಬದಲಾವಣೆ ಮಾದರಿ (ಹಂತ 4 ರಲ್ಲಿ ಕಾರ್ಯಗತ)'
                 : 'ScopeLock Preview Ledger (Implemented in Phase 4)'}
@@ -241,7 +241,7 @@ export default function ContractorShell() {
         }
       >
         <div className="space-y-4">
-          <p className="text-sm text-[#b9babd]">
+          <p className="text-sm text-[var(--gh-ink-soft)]">
             {locale === 'kn'
               ? 'ಇದು ಕೇವಲ ವಿನ್ಯಾಸ ವ್ಯವಸ್ಥೆಯ ಇನ್‌ಪುಟ್ ಪರೀಕ್ಷೆ. ಯಾವುದೇ ಖರ್ಚು ಉಳಿಸಲಾಗುವುದಿಲ್ಲ.'
               : 'Component accessibility preview only. No records are persisted in Phase 1.'}

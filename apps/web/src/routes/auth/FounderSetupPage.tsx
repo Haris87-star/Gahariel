@@ -146,7 +146,7 @@ export default function FounderSetupPage() {
           : 'One-time privileged founder account setup bound to server environment verification and user-verified WebAuthn passkey.'
       }
       footer={
-        <Link to="/login" className="text-[#C6A477] underline-offset-4 hover:underline">
+        <Link to="/login" className="text-[var(--gh-accent)] underline-offset-4 hover:underline">
           {locale === 'kn' ? 'ಸೈನ್ ಇನ್ ಪುಟಕ್ಕೆ ಹಿಂತಿರುಗಿ' : 'Return to Sign In'}
         </Link>
       }
@@ -166,17 +166,17 @@ export default function FounderSetupPage() {
         <div className="space-y-5">
           <div className="flex items-start gap-3 rounded-[6px] border border-[#3D7A5A] bg-[rgba(61,122,90,0.16)] p-4">
             <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#63c18c]" aria-hidden="true" />
-            <p className="text-sm text-[#F1EDE6]">
+            <p className="text-sm text-[var(--gh-ink)]">
               {locale === 'kn'
                 ? 'ಸ್ಥಾಪಕ ಖಾತೆ ಸಿದ್ಧವಾಗಿದೆ ಮತ್ತು ಮರು-ಸ್ಥಾಪನೆ ಶಾಶ್ವತವಾಗಿ ಲಾಕ್ ಆಗಿದೆ. ಆಡಳಿತ ಕೇಂದ್ರ ತೆರೆಯುವ ಮೊದಲು ಈ 8 ರಿಕವರಿ ಕೋಡ್‌ಗಳನ್ನು ಆಫ್‌ಲೈನ್‌ನಲ್ಲಿ ಉಳಿಸಿ.'
                 : 'Founder account provisioned and permanently locked against duplicate bootstrapping. Store these 8 recovery codes offline before opening the Founder Command Centre.'}
             </p>
           </div>
-          <ul className="grid grid-cols-1 gap-2 rounded-[6px] border border-[rgba(198,164,119,0.28)] bg-[#17181B] p-4 sm:grid-cols-2">
+          <ul className="grid grid-cols-1 gap-2 rounded-[6px] border border-[var(--gh-hairline)] bg-[var(--gh-surface)] p-4 sm:grid-cols-2">
             {recoveryCodes.map((code) => (
               <li
                 key={code}
-                className="rounded-[4px] border border-[rgba(241,237,230,0.12)] bg-[#101113] px-3 py-2 text-center font-mono text-sm tracking-wider text-[#F1EDE6]"
+                className="rounded-[4px] border border-[var(--gh-hairline)] bg-[var(--gh-bg)] px-3 py-2 text-center font-mono text-sm tracking-wider text-[var(--gh-ink)]"
               >
                 {code}
               </li>
@@ -205,7 +205,7 @@ export default function FounderSetupPage() {
                 ? 'ರಿಕವರಿ ಕೋಡ್‌ಗಳನ್ನು ನಕಲಿಸಿ'
                 : 'Copy recovery codes'}
           </Button>
-          <label className="flex min-h-[48px] cursor-pointer items-center gap-3 rounded-[6px] border border-[rgba(241,237,230,0.18)] bg-[#17181B] px-4 py-3 text-sm text-[#F1EDE6]">
+          <label className="flex min-h-[48px] cursor-pointer items-center gap-3 rounded-[6px] border border-[var(--gh-hairline)] bg-[var(--gh-surface)] px-4 py-3 text-sm text-[var(--gh-ink)]">
             <input
               type="checkbox"
               checked={savedConfirmed}
@@ -238,25 +238,25 @@ export default function FounderSetupPage() {
               locale === 'kn' ? 'ಸ್ಥಾಪಕ ಖಾತೆ ಪೂರ್ಣ & ಶಾಶ್ವತ ಲಾಕ್' : 'Founder Bootstrap Complete & Locked'
             }
           />
-          <p className="text-[15px] leading-relaxed text-[#b9babd]">
+          <p className="text-[15px] leading-relaxed text-[var(--gh-ink-soft)]">
             {locale === 'kn'
               ? 'ಈ ಪರಿಸರಕ್ಕೆ ಸ್ಥಾಪಕ ಖಾತೆ ಈಗಾಗಲೇ ಸಿದ್ಧವಾಗಿದೆ. ಮತ್ತೆ ಸ್ಥಾಪಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ.'
               : 'A privileged founder account has already been provisioned for this environment. One-time bootstrap cannot be run again.'}
           </p>
           <Link
             to="/login"
-            className="inline-flex min-h-[48px] w-full items-center justify-center rounded-[6px] border border-[#C6A477] bg-[#C6A477] px-5 py-3 text-base font-semibold text-[#101113]"
+            className="inline-flex min-h-[48px] w-full items-center justify-center rounded-[6px] border border-[var(--gh-accent)] bg-[var(--gh-accent)] px-5 py-3 text-base font-semibold text-[var(--gh-ink)]"
           >
             {locale === 'kn' ? 'ಸ್ಥಾಪಕ ಪಾಸ್‌ಕೀ ಮೂಲಕ ಸೈನ್ ಇನ್ ಮಾಡಿ' : 'Sign in with Founder Passkey'}
           </Link>
         </div>
       ) : !bootstrapStatus?.available ? (
-        <div className="space-y-4 rounded-[6px] border border-[rgba(241,237,230,0.2)] bg-[#17181B] p-4">
-          <div className="flex items-center gap-2 text-sm font-semibold text-[#F1EDE6]">
-            <Lock className="h-4 w-4 text-[#C6A477]" aria-hidden="true" />
+        <div className="space-y-4 rounded-[6px] border border-[var(--gh-hairline)] bg-[var(--gh-surface)] p-4">
+          <div className="flex items-center gap-2 text-sm font-semibold text-[var(--gh-ink)]">
+            <Lock className="h-4 w-4 text-[var(--gh-accent)]" aria-hidden="true" />
             {locale === 'kn' ? 'ಬೂಟ್‌ಸ್ಟ್ರ್ಯಾಪ್ ಟೋಕನ್ ಸಿದ್ಧವಾಗಿಲ್ಲ' : 'Bootstrap Token Not Configured'}
           </div>
-          <p className="text-sm leading-relaxed text-[#b9babd]">
+          <p className="text-sm leading-relaxed text-[var(--gh-ink-soft)]">
             {locale === 'kn'
               ? 'ಸ್ಥಾಪಕ ಖಾತೆಯನ್ನು ಸಕ್ರಿಯಗೊಳಿಸುವ ಮೊದಲು ಸರ್ವರ್‌ನಲ್ಲಿ FOUNDER_BOOTSTRAP_TOKEN_SHA256 ಹೊಂದಿಸಿ.'
               : 'Set FOUNDER_BOOTSTRAP_TOKEN_SHA256 in Cloudflare Worker secrets (or apps/api/.dev.vars locally) before provisioning the founder account.'}

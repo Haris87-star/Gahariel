@@ -487,18 +487,18 @@ export function ContractorStudioBidsPanel({
       <details
         open={bidsOpen}
         onToggle={(e) => setBidsOpen(e.currentTarget.open)}
-        className="rounded-[8px] border border-[rgba(198,164,119,0.28)] bg-[#141518] p-5"
+        className="rounded-[8px] border border-[var(--gh-hairline)] bg-[#141518] p-5"
       >
-        <summary className="flex cursor-pointer flex-wrap items-center justify-between gap-2 font-editorial text-xl font-semibold text-[#F1EDE6]">
+        <summary className="flex cursor-pointer flex-wrap items-center justify-between gap-2 font-editorial text-xl font-semibold text-[var(--gh-ink)]">
           <span className="inline-flex items-center gap-2">
-            <FileText className="h-5 w-5 text-[#C6A477]" aria-hidden="true" />
+            <FileText className="h-5 w-5 text-[var(--gh-accent)]" aria-hidden="true" />
             <span>
               {locale === 'kn'
                 ? `ಸ್ಪರ್ಧಾತ್ಮಕ ಬಿಡ್‌ಗಳು ಮತ್ತು ಟೆಂಡರ್‌ಗಳು (${bids.length})`
                 : `Competitive Quotes & Standalone Tenders (${bids.length})`}
             </span>
           </span>
-          <span className="text-xs font-normal text-[#929395]">
+          <span className="text-xs font-normal text-[var(--gh-ink-muted)]">
             {locale === 'kn'
               ? 'ಯಾವುದೇ ಸಕ್ರಿಯ ಸೈಟ್ ಇಲ್ಲದೆಯೇ ಟೆಂಡರ್ ತಯಾರಿಸಿ'
               : 'Draft & submit bids before winning a project'}
@@ -540,7 +540,7 @@ export function ContractorStudioBidsPanel({
                     render: (r) => (
                       <button
                         type="button"
-                        className="font-mono font-semibold text-[#C6A477] hover:underline"
+                        className="font-mono font-semibold text-[var(--gh-accent)] hover:underline"
                         onClick={() => void openBidDetail(r.id)}
                       >
                         {r.bidNumber} v{r.revisionNumber}
@@ -553,7 +553,7 @@ export function ContractorStudioBidsPanel({
                     render: (r) => (
                       <span>
                         {r.opportunityTitle} ·{' '}
-                        <span className="text-[#929395]">{r.prospectName}</span>
+                        <span className="text-[var(--gh-ink-muted)]">{r.prospectName}</span>
                       </span>
                     ),
                   },
@@ -590,13 +590,13 @@ export function ContractorStudioBidsPanel({
             {selectedBid ? (
               <SurfaceCard elevated>
                 <div className="space-y-4">
-                  <div className="no-print flex flex-wrap items-center justify-between gap-2 border-b border-[rgba(198,164,119,0.2)] pb-3">
+                  <div className="no-print flex flex-wrap items-center justify-between gap-2 border-b border-[var(--gh-hairline)] pb-3">
                     <div>
-                      <p className="font-mono text-sm font-bold text-[#C6A477]">
+                      <p className="font-mono text-sm font-bold text-[var(--gh-accent)]">
                         {selectedBid.competitiveQuote.bidNumber} v
                         {selectedBid.competitiveQuote.revisionNumber}
                       </p>
-                      <h3 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
+                      <h3 className="font-editorial text-xl font-semibold text-[var(--gh-ink)]">
                         {selectedBid.competitiveQuote.opportunityTitle} —{' '}
                         {selectedBid.competitiveQuote.prospectName}
                       </h3>
@@ -694,15 +694,15 @@ export function ContractorStudioBidsPanel({
                       className={`no-print rounded-[8px] border p-4 ${
                         selectedBid.competitiveQuote.isBelowCost
                           ? 'border-[#D96B6B] bg-[#1D1214]'
-                          : 'border-[rgba(198,164,119,0.28)] bg-[#101113]'
+                          : 'border-[var(--gh-hairline)] bg-[var(--gh-bg)]'
                       }`}
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#C6A477] uppercase">
+                        <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--gh-accent)] uppercase">
                           {selectedBid.competitiveQuote.isBelowCost ? (
                             <AlertTriangle className="h-4 w-4 text-[#D96B6B]" aria-hidden="true" />
                           ) : (
-                            <ShieldAlert className="h-4 w-4 text-[#C6A477]" aria-hidden="true" />
+                            <ShieldAlert className="h-4 w-4 text-[var(--gh-accent)]" aria-hidden="true" />
                           )}
                           <span>
                             {selectedBid.competitiveQuote.isBelowCost
@@ -714,7 +714,7 @@ export function ContractorStudioBidsPanel({
                                 : 'Private ProfitGuard Pre-Contract Margin (Hidden on Client Sheet)'}
                           </span>
                         </p>
-                        <span className="font-mono text-sm font-bold text-[#F1EDE6]">
+                        <span className="font-mono text-sm font-bold text-[var(--gh-ink)]">
                           {((selectedBid.competitiveQuote.estimatedMarginBps ?? 0) / 100).toFixed(
                             2,
                           )}
@@ -723,33 +723,33 @@ export function ContractorStudioBidsPanel({
                       </div>
                       <div className="mt-2 grid grid-cols-2 gap-3 text-xs sm:grid-cols-4">
                         <div>
-                          <span className="text-[#929395]">
+                          <span className="text-[var(--gh-ink-muted)]">
                             {locale === 'kn' ? 'ಉಲ್ಲೇಖಿತ:' : 'Quoted:'}
                           </span>{' '}
-                          <strong className="text-[#F1EDE6]">
+                          <strong className="text-[var(--gh-ink)]">
                             <MoneyAmount paise={selectedBid.competitiveQuote.totalPaise} />
                           </strong>
                         </div>
                         <div>
-                          <span className="text-[#929395]">
+                          <span className="text-[var(--gh-ink-muted)]">
                             {locale === 'kn' ? 'ಅಂದಾಜು ವೆಚ್ಚ:' : 'Est. Cost:'}
                           </span>{' '}
-                          <strong className="text-[#F1EDE6]">
+                          <strong className="text-[var(--gh-ink)]">
                             <MoneyAmount
                               paise={selectedBid.competitiveQuote.estimatedInternalCostPaise}
                             />
                           </strong>
                         </div>
                         <div>
-                          <span className="text-[#929395]">
+                          <span className="text-[var(--gh-ink-muted)]">
                             {locale === 'kn' ? 'ಮೀಸಲು:' : 'Contingency:'}
                           </span>{' '}
-                          <strong className="text-[#F1EDE6]">
+                          <strong className="text-[var(--gh-ink)]">
                             <MoneyAmount paise={selectedBid.competitiveQuote.contingencyPaise} />
                           </strong>
                         </div>
                         <div>
-                          <span className="text-[#929395]">
+                          <span className="text-[var(--gh-ink-muted)]">
                             {locale === 'kn' ? 'ನಿವ್ವಳ ಅಂದಾಜು:' : 'Est. Profit:'}
                           </span>{' '}
                           <strong
@@ -772,7 +772,7 @@ export function ContractorStudioBidsPanel({
                   {/* Explicit Atomic Win -> Site Conversion */}
                   {selectedBid.competitiveQuote.lifecycleStatus === 'won' &&
                   !selectedBid.competitiveQuote.wonConvertedProjectId ? (
-                    <div className="no-print flex flex-wrap items-end gap-3 rounded-[8px] border border-[#63c18c] bg-[#101113] p-4">
+                    <div className="no-print flex flex-wrap items-end gap-3 rounded-[8px] border border-[#63c18c] bg-[var(--gh-bg)] p-4">
                       <div className="min-w-[180px] flex-1">
                         <InputField
                           label={locale === 'kn' ? 'ಹೊಸ ಸೈಟ್ ಕೋಡ್' : 'New Project Code'}
@@ -809,13 +809,13 @@ export function ContractorStudioBidsPanel({
 
                   {/* Printable Client Commercial Bid Sheet (Snapshot-Isolated Template) */}
                   <article
-                    className="print-sheet rounded-[8px] border bg-[#F1EDE6] p-5 text-[#101113]"
+                    className="print-sheet rounded-[8px] border bg-[#F1EDE6] p-5 text-[var(--gh-ink)]"
                     style={{
                       borderColor:
                         selectedBid.competitiveQuote.templateSnapshot?.accentHex ?? '#6E522B',
                     }}
                   >
-                    <header className="flex flex-wrap items-start justify-between gap-3 border-b border-[#101113]/20 pb-3">
+                    <header className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--gh-hairline-strong)] pb-3">
                       <div>
                         <p
                           className="text-xs font-bold uppercase"
@@ -826,13 +826,13 @@ export function ContractorStudioBidsPanel({
                         >
                           {locale === 'kn' ? 'ವಾಣಿಜ್ಯ ಬಿಡ್ / ಅಂದಾಜು' : 'COMMERCIAL BID / TENDER'}
                         </p>
-                        <h4 className="font-editorial text-2xl font-bold text-[#101113]">
+                        <h4 className="font-editorial text-2xl font-bold text-[var(--gh-ink)]">
                           {selectedBid.competitiveQuote.templateSnapshot?.businessDisplayName ??
                             selectedBid.business?.name ??
                             'Gahariel Builder'}
                         </h4>
                         {selectedBid.competitiveQuote.templateSnapshot?.headerTaglineEn ? (
-                          <p className="text-xs text-[#242528]">
+                          <p className="text-xs text-[var(--gh-ink)]">
                             {locale === 'kn' &&
                             selectedBid.competitiveQuote.templateSnapshot.headerTaglineKn
                               ? selectedBid.competitiveQuote.templateSnapshot.headerTaglineKn
@@ -840,13 +840,13 @@ export function ContractorStudioBidsPanel({
                           </p>
                         ) : null}
                         {selectedBid.competitiveQuote.templateSnapshot?.gstinLabel ? (
-                          <p className="font-mono text-xs text-[#242528]">
+                          <p className="font-mono text-xs text-[var(--gh-ink)]">
                             GSTIN: {selectedBid.competitiveQuote.templateSnapshot.gstinLabel}
                           </p>
                         ) : null}
                       </div>
-                      <div className="text-right text-xs text-[#242528]">
-                        <p className="font-mono text-sm font-bold text-[#101113]">
+                      <div className="text-right text-xs text-[var(--gh-ink)]">
+                        <p className="font-mono text-sm font-bold text-[var(--gh-ink)]">
                           {selectedBid.competitiveQuote.bidNumber} v
                           {selectedBid.competitiveQuote.revisionNumber}
                         </p>
@@ -868,12 +868,12 @@ export function ContractorStudioBidsPanel({
                         ) : null}
                       </div>
                     </header>
-                    <p className="mt-3 text-sm text-[#242528]">
+                    <p className="mt-3 text-sm text-[var(--gh-ink)]">
                       {selectedBid.competitiveQuote.workDescription}
                     </p>
                     <table className="mt-4 w-full border-collapse text-left text-xs">
                       <thead>
-                        <tr className="border-b border-[#101113]/25 uppercase">
+                        <tr className="border-b border-[var(--gh-hairline-strong)] uppercase">
                           <th className="py-1.5">{locale === 'kn' ? 'ಕೆಲಸ' : 'Item'}</th>
                           <th className="py-1.5 text-right">{locale === 'kn' ? 'ಪ್ರಮಾಣ' : 'Qty'}</th>
                           <th className="py-1.5 text-right">{locale === 'kn' ? 'ದರ' : 'Rate'}</th>
@@ -882,7 +882,7 @@ export function ContractorStudioBidsPanel({
                           </th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[#101113]/10">
+                      <tbody className="divide-y divide-[var(--gh-hairline)]">
                         {selectedBid.items.map((it) => (
                           <tr key={it.id}>
                             <td className="py-1.5">{it.description}</td>
@@ -900,19 +900,19 @@ export function ContractorStudioBidsPanel({
                         ))}
                       </tbody>
                     </table>
-                    <div className="mt-3 flex justify-end border-t border-[#101113]/20 pt-2 text-base font-bold">
+                    <div className="mt-3 flex justify-end border-t border-[var(--gh-hairline-strong)] pt-2 text-base font-bold">
                       <span>
                         {locale === 'kn' ? 'ಉಲ್ಲೇಖಿತ ಒಟ್ಟು:' : 'Total Bid:'}{' '}
                         <MoneyAmount paise={selectedBid.competitiveQuote.totalPaise} />
                       </span>
                     </div>
                     {selectedBid.competitiveQuote.templateSnapshot?.paymentTermsText ? (
-                      <p className="mt-2 text-[11px] text-[#242528]">
+                      <p className="mt-2 text-[11px] text-[var(--gh-ink)]">
                         {selectedBid.competitiveQuote.templateSnapshot.paymentTermsText}
                       </p>
                     ) : null}
                     {selectedBid.competitiveQuote.templateSnapshot?.showSignatureBlock ? (
-                      <p className="mt-3 text-right text-[11px] font-semibold text-[#242528]">
+                      <p className="mt-3 text-right text-[11px] font-semibold text-[var(--gh-ink)]">
                         {locale === 'kn'
                           ? 'ಅಧಿಕೃತ ಸಹಿ ಸ್ಥಳ — ವಿನ್ಯಾಸ ಲೇಬಲ್ ಮಾತ್ರ (ಕಾನೂನುಬದ್ಧ ಸಹಿ ಪ್ರಮಾಣಪತ್ರವಲ್ಲ)'
                           : 'Authorized Signatory — Non-binding commercial template label'}
@@ -925,9 +925,9 @@ export function ContractorStudioBidsPanel({
 
             <form
               onSubmit={(e) => void handleCreateBid(e)}
-              className="space-y-3 rounded-[8px] border border-[rgba(198,164,119,0.2)] bg-[#101113] p-4"
+              className="space-y-3 rounded-[8px] border border-[var(--gh-hairline)] bg-[var(--gh-bg)] p-4"
             >
-              <h3 className="font-editorial text-lg font-semibold text-[#F1EDE6]">
+              <h3 className="font-editorial text-lg font-semibold text-[var(--gh-ink)]">
                 {locale === 'kn' ? 'ಹೊಸ ಸ್ವತಂತ್ರ ಬಿಡ್ / ಟೆಂಡರ್ ರಚಿಸಿ' : 'Draft Standalone Quote or Bid'}
               </h3>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -1057,18 +1057,18 @@ export function ContractorStudioBidsPanel({
       <details
         open={studioOpen}
         onToggle={(e) => setStudioOpen(e.currentTarget.open)}
-        className="rounded-[8px] border border-[rgba(198,164,119,0.28)] bg-[#141518] p-5"
+        className="rounded-[8px] border border-[var(--gh-hairline)] bg-[#141518] p-5"
       >
-        <summary className="flex cursor-pointer flex-wrap items-center justify-between gap-2 font-editorial text-xl font-semibold text-[#F1EDE6]">
+        <summary className="flex cursor-pointer flex-wrap items-center justify-between gap-2 font-editorial text-xl font-semibold text-[var(--gh-ink)]">
           <span className="inline-flex items-center gap-2">
-            <Palette className="h-5 w-5 text-[#C6A477]" aria-hidden="true" />
+            <Palette className="h-5 w-5 text-[var(--gh-accent)]" aria-hidden="true" />
             <span>
               {locale === 'kn'
                 ? `ದಾಖಲೆ ಸ್ಟುಡಿಯೋ ಟೆಂಪ್ಲೇಟ್‌ಗಳು (${templates.length})`
                 : `Document Studio Reusable Templates (${templates.length})`}
             </span>
           </span>
-          <span className="text-xs font-normal text-[#929395]">
+          <span className="text-xs font-normal text-[var(--gh-ink-muted)]">
             {locale === 'kn'
               ? 'ಲೆಟರ್‌ಹೆಡ್, GSTIN ಮತ್ತು ಪಾವತಿ ಷರತ್ತುಗಳು — ಹಳೆಯ ದಾಖಲೆಗಳು ಬದಲಾಗುವುದಿಲ್ಲ'
               : 'Letterhead, GSTIN & terms — historical documents remain snapshot-frozen'}
@@ -1082,18 +1082,18 @@ export function ContractorStudioBidsPanel({
                 {templates.map((tpl) => (
                   <li
                     key={tpl.id}
-                    className="flex items-start justify-between gap-3 rounded-[6px] border border-[rgba(241,237,230,0.14)] bg-[#101113] p-3"
+                    className="flex items-start justify-between gap-3 rounded-[6px] border border-[var(--gh-hairline)] bg-[var(--gh-bg)] p-3"
                   >
                     <div>
-                      <p className="font-semibold text-[#F1EDE6]">
+                      <p className="font-semibold text-[var(--gh-ink)]">
                         {tpl.name}{' '}
                         {tpl.isDefault ? (
-                          <span className="ml-1 rounded bg-[#C6A477] px-1.5 py-0.5 text-[10px] font-bold text-[#101113] uppercase">
+                          <span className="ml-1 rounded bg-[var(--gh-accent)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--gh-ink)] uppercase">
                             {locale === 'kn' ? 'ಡೀಫಾಲ್ಟ್' : 'Default'}
                           </span>
                         ) : null}
                       </p>
-                      <p className="text-xs text-[#929395]">
+                      <p className="text-xs text-[var(--gh-ink-muted)]">
                         {tpl.businessDisplayName ?? ''} · {tpl.presetKey} · {tpl.accentHex}
                       </p>
                     </div>
@@ -1104,7 +1104,7 @@ export function ContractorStudioBidsPanel({
 
             <form
               onSubmit={(e) => void handleCreateTemplate(e)}
-              className="space-y-3 rounded-[8px] border border-[rgba(198,164,119,0.2)] bg-[#101113] p-4"
+              className="space-y-3 rounded-[8px] border border-[var(--gh-hairline)] bg-[var(--gh-bg)] p-4"
             >
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <InputField
@@ -1183,7 +1183,7 @@ export function ContractorStudioBidsPanel({
                 onChange={(e) => setTplPaymentTerms(e.target.value)}
               />
               <div className="flex flex-wrap gap-4">
-                <label className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 text-sm text-[#F1EDE6]">
+                <label className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 text-sm text-[var(--gh-ink)]">
                   <input
                     type="checkbox"
                     checked={tplShowSig}
@@ -1195,7 +1195,7 @@ export function ContractorStudioBidsPanel({
                       : 'Show Signature Label Block (Non-Binding Visual Only)'}
                   </span>
                 </label>
-                <label className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 text-sm text-[#F1EDE6]">
+                <label className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 text-sm text-[var(--gh-ink)]">
                   <input
                     type="checkbox"
                     checked={tplDefault}

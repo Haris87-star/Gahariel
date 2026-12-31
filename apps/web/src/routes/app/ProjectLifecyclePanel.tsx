@@ -504,20 +504,20 @@ export function ProjectLifecyclePanel({
       <SurfaceCard>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
+            <h2 className="font-editorial text-xl font-semibold text-[var(--gh-ink)]">
               {locale === 'kn'
                 ? 'ಕಾಮಗಾರಿ ಪೂರ್ಣಗೊಳಿಸುವಿಕೆ, ಹಸ್ತಾಂತರ ಮತ್ತು ಹಣಕಾಸು ಸ್ಥಿತಿ'
                 : 'Construction, Handover & Financial Closure'}
             </h2>
-            <p className="mt-1 text-xs text-[#929395]">
+            <p className="mt-1 text-xs text-[var(--gh-ink-muted)]">
               {locale === 'kn' ? lifecycle.disclaimer.kn : lifecycle.disclaimer.en}
             </p>
           </div>
         </div>
 
         <div className="mt-4 grid gap-4 md:grid-cols-3">
-          <div className="rounded-[6px] border border-[rgba(198,164,119,0.22)] bg-[#101113] p-3">
-            <p className="text-xs font-semibold uppercase text-[#929395]">
+          <div className="rounded-[6px] border border-[var(--gh-hairline)] bg-[var(--gh-bg)] p-3">
+            <p className="text-xs font-semibold uppercase text-[var(--gh-ink-muted)]">
               {locale === 'kn' ? 'ಭೌತಿಕ ಕಾಮಗಾರಿ' : 'Physical Construction'}
             </p>
             <div className="mt-2">
@@ -535,14 +535,14 @@ export function ProjectLifecyclePanel({
               />
             </div>
             {lifecycle.project.constructionCompletedAt ? (
-              <p className="mt-1.5 text-xs text-[#929395]">
+              <p className="mt-1.5 text-xs text-[var(--gh-ink-muted)]">
                 {formatIndiaDate(lifecycle.project.constructionCompletedAt.slice(0, 10), locale)}
               </p>
             ) : null}
           </div>
 
-          <div className="rounded-[6px] border border-[rgba(198,164,119,0.22)] bg-[#101113] p-3">
-            <p className="text-xs font-semibold uppercase text-[#929395]">
+          <div className="rounded-[6px] border border-[var(--gh-hairline)] bg-[var(--gh-bg)] p-3">
+            <p className="text-xs font-semibold uppercase text-[var(--gh-ink-muted)]">
               {locale === 'kn' ? 'ಗ್ರಾಹಕ ಹಸ್ತಾಂತರ' : 'Customer Handover'}
             </p>
             <div className="mt-2">
@@ -561,14 +561,14 @@ export function ProjectLifecyclePanel({
             ) : null}
           </div>
 
-          <div className="rounded-[6px] border border-[rgba(198,164,119,0.22)] bg-[#101113] p-3">
-            <p className="text-xs font-semibold uppercase text-[#929395]">
+          <div className="rounded-[6px] border border-[var(--gh-hairline)] bg-[var(--gh-bg)] p-3">
+            <p className="text-xs font-semibold uppercase text-[var(--gh-ink-muted)]">
               {locale === 'kn' ? 'ಹಣಕಾಸು ಮುಕ್ತಾಯ' : 'Financial Closure'}
             </p>
             <div className="mt-2">
               <StatusIndicator tone={closure.tone} label={closure.label} />
             </div>
-            <div className="mt-2 space-y-1 text-xs text-[#d4d2cc]">
+            <div className="mt-2 space-y-1 text-xs text-[var(--gh-ink-soft)]">
               <div>
                 {locale === 'kn' ? 'ಗ್ರಾಹಕ ಬಾಕಿ: ' : 'Customer due: '}
                 <MoneyAmount paise={lifecycle.states.customerOutstandingPaise} />
@@ -592,10 +592,10 @@ export function ProjectLifecyclePanel({
         {!isCompleted ? (
           <form
             onSubmit={(e) => void handleCompleteConstruction(e)}
-            className="mt-5 space-y-3 rounded-[6px] border border-[rgba(198,164,119,0.25)] bg-[#17181B] p-4"
+            className="mt-5 space-y-3 rounded-[6px] border border-[rgba(198,164,119,0.25)] bg-[var(--gh-surface)] p-4"
           >
-            <h3 className="flex items-center gap-2 text-sm font-semibold text-[#F1EDE6]">
-              <CheckCircle2 className="h-4 w-4 text-[#C6A477]" aria-hidden="true" />
+            <h3 className="flex items-center gap-2 text-sm font-semibold text-[var(--gh-ink)]">
+              <CheckCircle2 className="h-4 w-4 text-[var(--gh-accent)]" aria-hidden="true" />
               {locale === 'kn'
                 ? 'ಕಾಮಗಾರಿ ಪೂರ್ಣಗೊಂಡಿದೆ ಎಂದು ಗುರುತಿಸಿ (ತಪಾಸಣೆ ಪರಿಶೀಲನೆ ಸಹಿತ)'
                 : 'Mark Physical Construction Completed (Enforces Concealed-Work Inspections)'}
@@ -605,7 +605,7 @@ export function ProjectLifecyclePanel({
               value={completionNotes}
               onChange={(e) => setCompletionNotes(e.target.value)}
             />
-            <label className="flex min-h-[44px] cursor-pointer items-center gap-2 text-sm text-[#d4d2cc]">
+            <label className="flex min-h-[44px] cursor-pointer items-center gap-2 text-sm text-[var(--gh-ink-soft)]">
               <input
                 type="checkbox"
                 checked={reportHandoverNow}
@@ -616,7 +616,7 @@ export function ProjectLifecyclePanel({
                 ? 'ಗ್ರಾಹಕರಿಗೆ ಹಸ್ತಾಂತರಕ್ಕೆ ಸಿದ್ಧವಾಗಿದೆ ಎಂದು ವರದಿ ಮಾಡಿ'
                 : 'Report handover ready to customer now'}
             </label>
-            <label className="flex min-h-[44px] cursor-pointer items-center gap-2 text-sm text-[#F1EDE6]">
+            <label className="flex min-h-[44px] cursor-pointer items-center gap-2 text-sm text-[var(--gh-ink)]">
               <input
                 type="checkbox"
                 checked={confirmComplete}
@@ -637,8 +637,8 @@ export function ProjectLifecyclePanel({
 
       {/* 2. Permanent Building Identity (BuildingLife) & Returning Customer Engagements */}
       <SurfaceCard>
-        <h2 className="flex items-center gap-2 font-editorial text-xl font-semibold text-[#F1EDE6]">
-          <Building2 className="h-5 w-5 text-[#C6A477]" aria-hidden="true" />
+        <h2 className="flex items-center gap-2 font-editorial text-xl font-semibold text-[var(--gh-ink)]">
+          <Building2 className="h-5 w-5 text-[var(--gh-accent)]" aria-hidden="true" />
           {locale === 'kn'
             ? 'ಶಾಶ್ವತ ಕಟ್ಟಡ ಗುರುತು (BuildingLife) ಮತ್ತು ಮರು-ಕಾಮಗಾರಿಗಳು'
             : 'Permanent Building Identity (BuildingLife) & Returning Engagements'}
@@ -675,22 +675,22 @@ export function ProjectLifecyclePanel({
           </form>
         ) : (
           <div className="mt-4 space-y-4">
-            <div className="rounded-[6px] border border-[rgba(198,164,119,0.25)] bg-[#101113] p-4">
-              <p className="text-sm font-semibold text-[#F1EDE6]">
+            <div className="rounded-[6px] border border-[rgba(198,164,119,0.25)] bg-[var(--gh-bg)] p-4">
+              <p className="text-sm font-semibold text-[var(--gh-ink)]">
                 {buildingSummary.building.building_name} — {buildingSummary.building.address_text},{' '}
                 {buildingSummary.building.city}
               </p>
               <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <div>
-                  <p className="text-xs text-[#929395]">
+                  <p className="text-xs text-[var(--gh-ink-muted)]">
                     {locale === 'kn' ? 'ಒಟ್ಟು ಒಪ್ಪಂದ ಮೊತ್ತ' : 'Lifetime Agreed'}
                   </p>
-                  <p className="text-base font-bold text-[#F1EDE6]">
+                  <p className="text-base font-bold text-[var(--gh-ink)]">
                     <MoneyAmount paise={buildingSummary.totals.totalContractedPaise} />
                   </p>
                 </div>
                 <div>
-                  <p className="text-xs text-[#929395]">
+                  <p className="text-xs text-[var(--gh-ink-muted)]">
                     {locale === 'kn' ? 'ಒಟ್ಟು ಸ್ವೀಕರಿಸಿದ ಹಣ' : 'Lifetime Received'}
                   </p>
                   <p className="text-base font-bold text-[#7ad39a]">
@@ -698,7 +698,7 @@ export function ProjectLifecyclePanel({
                   </p>
                 </div>
                 <div>
-                  <p className="text-xs text-[#929395]">
+                  <p className="text-xs text-[var(--gh-ink-muted)]">
                     {locale === 'kn' ? 'ಒಟ್ಟು ಬಾಕಿ' : 'Lifetime Outstanding'}
                   </p>
                   <p className="text-base font-bold text-[#ffd18b]">
@@ -706,10 +706,10 @@ export function ProjectLifecyclePanel({
                   </p>
                 </div>
                 <div>
-                  <p className="text-xs text-[#929395]">
+                  <p className="text-xs text-[var(--gh-ink-muted)]">
                     {locale === 'kn' ? 'ವಾರಂಟಿ/ದೋಷ ವೆಚ್ಚ' : 'Warranty/Defect Cost'}
                   </p>
-                  <p className="text-base font-bold text-[#F1EDE6]">
+                  <p className="text-base font-bold text-[var(--gh-ink)]">
                     <MoneyAmount paise={buildingSummary.totals.totalWarrantyDefectCostPaise ?? 0} />
                   </p>
                 </div>
@@ -717,26 +717,26 @@ export function ProjectLifecyclePanel({
             </div>
 
             <div className="space-y-2">
-              <p className="text-xs font-semibold uppercase text-[#929395]">
+              <p className="text-xs font-semibold uppercase text-[var(--gh-ink-muted)]">
                 {locale === 'kn' ? 'ಈ ಕಟ್ಟಡದ ಎಲ್ಲಾ ಕಾಮಗಾರಿಗಳು' : 'Linked Engagements on This Building'}
               </p>
               {buildingSummary.engagements.map((eng) => (
                 <div
                   key={eng.projectId}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-[rgba(198,164,119,0.18)] bg-[#17181B] px-3 py-2 text-sm"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-[var(--gh-hairline)] bg-[var(--gh-surface)] px-3 py-2 text-sm"
                 >
                   <div>
                     <Link
                       to={`/app/contractor/projects/${eng.projectId}`}
-                      className="font-semibold text-[#F1EDE6] hover:underline"
+                      className="font-semibold text-[var(--gh-ink)] hover:underline"
                     >
                       {eng.code} · {eng.name}
                     </Link>
-                    <p className="text-xs text-[#929395]">
+                    <p className="text-xs text-[var(--gh-ink-muted)]">
                       {eng.engagementCategory} · {eng.status}
                     </p>
                   </div>
-                  <div className="text-right text-xs text-[#d4d2cc]">
+                  <div className="text-right text-xs text-[var(--gh-ink-soft)]">
                     <MoneyAmount paise={eng.contractedPaise} /> ·{' '}
                     {locale === 'kn' ? 'ಬಾಕಿ ' : 'Due '}
                     <MoneyAmount paise={eng.outstandingPaise} />
@@ -747,10 +747,10 @@ export function ProjectLifecyclePanel({
 
             <form
               onSubmit={(e) => void handleCreateReturningEngagement(e)}
-              className="grid gap-3 rounded-[6px] border border-[rgba(198,164,119,0.22)] bg-[#17181B] p-4 md:grid-cols-4"
+              className="grid gap-3 rounded-[6px] border border-[var(--gh-hairline)] bg-[var(--gh-surface)] p-4 md:grid-cols-4"
             >
               <div className="md:col-span-4">
-                <p className="text-sm font-semibold text-[#F1EDE6]">
+                <p className="text-sm font-semibold text-[var(--gh-ink)]">
                   {locale === 'kn'
                     ? 'ಅದೇ ಕಟ್ಟಡದಲ್ಲಿ ಹೊಸ ಕಾಮಗಾರಿ (ಮರು-ನವೀಕರಣ / ವಿಸ್ತರಣೆ)'
                     : 'Add Returning-Customer Engagement on This Building'}
@@ -806,8 +806,8 @@ export function ProjectLifecyclePanel({
 
       {/* 3. Warranty & Defect Correction Recording */}
       <SurfaceCard>
-        <h2 className="flex items-center gap-2 font-editorial text-xl font-semibold text-[#F1EDE6]">
-          <Wrench className="h-5 w-5 text-[#C6A477]" aria-hidden="true" />
+        <h2 className="flex items-center gap-2 font-editorial text-xl font-semibold text-[var(--gh-ink)]">
+          <Wrench className="h-5 w-5 text-[var(--gh-accent)]" aria-hidden="true" />
           {locale === 'kn'
             ? 'ವಾರಂಟಿ ಮತ್ತು ದೋಷ ಸರಿಪಡಿಸುವಿಕೆ ದಾಖಲೆ'
             : 'Warranty & Defect Correction Records'}
@@ -876,7 +876,7 @@ export function ProjectLifecyclePanel({
             inputMode="numeric"
           />
           <div className="flex items-end">
-            <label className="flex min-h-[44px] cursor-pointer items-center gap-2 text-xs text-[#F1EDE6]">
+            <label className="flex min-h-[44px] cursor-pointer items-center gap-2 text-xs text-[var(--gh-ink)]">
               <input
                 type="checkbox"
                 checked={wConfirm}
@@ -899,16 +899,16 @@ export function ProjectLifecyclePanel({
             {lifecycle.warrantyDefectRecords.map((rec) => (
               <div
                 key={rec.id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-[rgba(198,164,119,0.2)] bg-[#101113] px-3 py-2 text-sm"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-[var(--gh-hairline)] bg-[var(--gh-bg)] px-3 py-2 text-sm"
               >
                 <div>
-                  <p className="font-semibold text-[#F1EDE6]">{rec.description}</p>
-                  <p className="text-xs text-[#929395]">
+                  <p className="font-semibold text-[var(--gh-ink)]">{rec.description}</p>
+                  <p className="text-xs text-[var(--gh-ink-muted)]">
                     {warrantyKindLabel(rec.record_kind, locale)} ·{' '}
                     {formatIndiaDate(rec.recorded_date, locale)}
                   </p>
                 </div>
-                <div className="text-right text-xs text-[#d4d2cc]">
+                <div className="text-right text-xs text-[var(--gh-ink-soft)]">
                   <div>
                     {locale === 'kn' ? 'ವೆಚ್ಚ: ' : 'Cost: '}
                     <MoneyAmount paise={rec.contractor_cost_paise} />
@@ -922,8 +922,8 @@ export function ProjectLifecyclePanel({
             ))}
           </div>
         ) : (
-          <p className="mt-3 flex items-center gap-2 text-xs text-[#929395]">
-            <ShieldAlert className="h-4 w-4 text-[#C6A477]" aria-hidden="true" />
+          <p className="mt-3 flex items-center gap-2 text-xs text-[var(--gh-ink-muted)]">
+            <ShieldAlert className="h-4 w-4 text-[var(--gh-accent)]" aria-hidden="true" />
             {locale === 'kn'
               ? 'ಇನ್ನೂ ಯಾವುದೇ ವಾರಂಟಿ ಅಥವಾ ದೋಷ ದಾಖಲೆಗಳಿಲ್ಲ.'
               : 'No warranty or defect rectification records yet.'}
@@ -1034,14 +1034,14 @@ export function CustomerLifecycleCard({
 
   return (
     <SurfaceCard>
-      <h2 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
+      <h2 className="font-editorial text-xl font-semibold text-[var(--gh-ink)]">
         {locale === 'kn'
           ? 'ಕಾಮಗಾರಿ ಸ್ಥಿತಿ, ಹಸ್ತಾಂತರ ಮತ್ತು ಬಾಕಿ ವಿವರ'
           : 'Construction Status, Handover & Balance'}
       </h2>
       <div className="mt-4 grid gap-4 sm:grid-cols-3">
-        <div className="rounded-[6px] border border-[rgba(198,164,119,0.22)] bg-[#101113] p-3">
-          <p className="text-xs text-[#929395] uppercase">
+        <div className="rounded-[6px] border border-[var(--gh-hairline)] bg-[var(--gh-bg)] p-3">
+          <p className="text-xs text-[var(--gh-ink-muted)] uppercase">
             {locale === 'kn' ? 'ಕಾಮಗಾರಿ ಸ್ಥಿತಿ' : 'Construction'}
           </p>
           <div className="mt-2">
@@ -1059,19 +1059,19 @@ export function CustomerLifecycleCard({
             />
           </div>
         </div>
-        <div className="rounded-[6px] border border-[rgba(198,164,119,0.22)] bg-[#101113] p-3">
-          <p className="text-xs text-[#929395] uppercase">
+        <div className="rounded-[6px] border border-[var(--gh-hairline)] bg-[var(--gh-bg)] p-3">
+          <p className="text-xs text-[var(--gh-ink-muted)] uppercase">
             {locale === 'kn' ? 'ಹಸ್ತಾಂತರ' : 'Handover'}
           </p>
           <div className="mt-2">
             <StatusIndicator tone={handover.tone} label={handover.label} />
           </div>
         </div>
-        <div className="rounded-[6px] border border-[rgba(198,164,119,0.22)] bg-[#101113] p-3">
-          <p className="text-xs text-[#929395] uppercase">
+        <div className="rounded-[6px] border border-[var(--gh-hairline)] bg-[var(--gh-bg)] p-3">
+          <p className="text-xs text-[var(--gh-ink-muted)] uppercase">
             {locale === 'kn' ? 'ಬಾಕಿ ಪಾವತಿ' : 'Outstanding Balance'}
           </p>
-          <p className="mt-2 font-editorial text-xl font-bold text-[#F1EDE6]">
+          <p className="mt-2 font-editorial text-xl font-bold text-[var(--gh-ink)]">
             <MoneyAmount paise={lifecycle.states.customerOutstandingPaise} />
           </p>
         </div>
@@ -1080,9 +1080,9 @@ export function CustomerLifecycleCard({
       {isCompleted && lifecycle.states.customerHandover !== 'customer_acknowledged' ? (
         <form
           onSubmit={(e) => void handleAcknowledge(e)}
-          className="mt-4 space-y-3 rounded-[6px] border border-[rgba(198,164,119,0.25)] bg-[#17181B] p-4"
+          className="mt-4 space-y-3 rounded-[6px] border border-[rgba(198,164,119,0.25)] bg-[var(--gh-surface)] p-4"
         >
-          <p className="text-xs text-[#929395]">
+          <p className="text-xs text-[var(--gh-ink-muted)]">
             {locale === 'kn' ? lifecycle.disclaimer.kn : lifecycle.disclaimer.en}
           </p>
           <InputField
@@ -1090,7 +1090,7 @@ export function CustomerLifecycleCard({
             value={ackNotes}
             onChange={(e) => setAckNotes(e.target.value)}
           />
-          <label className="flex min-h-[44px] cursor-pointer items-center gap-2 text-sm text-[#F1EDE6]">
+          <label className="flex min-h-[44px] cursor-pointer items-center gap-2 text-sm text-[var(--gh-ink)]">
             <input
               type="checkbox"
               checked={confirmAck}
@@ -1109,12 +1109,12 @@ export function CustomerLifecycleCard({
       ) : null}
 
       {buildingSummary ? (
-        <div className="mt-4 rounded-[6px] border border-[rgba(198,164,119,0.2)] bg-[#101113] p-3 text-sm">
-          <p className="font-semibold text-[#F1EDE6]">
+        <div className="mt-4 rounded-[6px] border border-[var(--gh-hairline)] bg-[var(--gh-bg)] p-3 text-sm">
+          <p className="font-semibold text-[var(--gh-ink)]">
             {buildingSummary.building.building_name} —{' '}
             {locale === 'kn' ? 'ಕಟ್ಟಡದ ಒಟ್ಟು ಕಾಮಗಾರಿ ಇತಿಹಾಸ' : 'BuildingLife Summary'}
           </p>
-          <div className="mt-2 flex flex-wrap gap-4 text-xs text-[#d4d2cc]">
+          <div className="mt-2 flex flex-wrap gap-4 text-xs text-[var(--gh-ink-soft)]">
             <span>
               {locale === 'kn' ? 'ಒಟ್ಟು ಒಪ್ಪಂದ: ' : 'Total Agreed: '}
               <MoneyAmount paise={buildingSummary.totals.totalContractedPaise} />

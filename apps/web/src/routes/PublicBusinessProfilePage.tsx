@@ -171,7 +171,7 @@ export default function PublicBusinessProfilePage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#101113] text-[#F1EDE6]">
+    <div className="min-h-screen bg-[var(--gh-bg)] text-[var(--gh-ink)]">
       <PublicHeader />
 
       <main
@@ -190,28 +190,28 @@ export default function PublicBusinessProfilePage() {
           />
         ) : (
           <>
-            <section className="space-y-4 border-b border-[rgba(198,164,119,0.22)] pb-8">
-              <p className="text-xs font-semibold tracking-[0.2em] text-[#C6A477] uppercase">
+            <section className="space-y-4 border-b border-[var(--gh-hairline)] pb-8">
+              <p className="text-xs font-semibold tracking-[0.2em] text-[var(--gh-accent)] uppercase">
                 {profile.city}, {profile.state}
               </p>
-              <h1 className="font-editorial text-4xl font-semibold text-[#F1EDE6] sm:text-5xl">
+              <h1 className="font-editorial text-4xl font-semibold text-[var(--gh-ink)] sm:text-5xl">
                 {profile.businessDisplayName}
               </h1>
-              <p className="max-w-3xl text-base leading-relaxed text-[#d4d2cc]">
+              <p className="max-w-3xl text-base leading-relaxed text-[var(--gh-ink-soft)]">
                 {locale === 'kn' && profile.descriptionKn
                   ? profile.descriptionKn
                   : profile.descriptionEn}
               </p>
               <div className="flex flex-wrap gap-3 pt-2">
                 {profile.publicPhone ? (
-                  <span className="inline-flex items-center gap-1.5 text-sm text-[#F1EDE6]">
-                    <Phone className="h-4 w-4 text-[#C6A477]" aria-hidden="true" />
+                  <span className="inline-flex items-center gap-1.5 text-sm text-[var(--gh-ink)]">
+                    <Phone className="h-4 w-4 text-[var(--gh-accent)]" aria-hidden="true" />
                     <span>{profile.publicPhone}</span>
                   </span>
                 ) : null}
                 {profile.publicEmail ? (
-                  <span className="inline-flex items-center gap-1.5 text-sm text-[#F1EDE6]">
-                    <Mail className="h-4 w-4 text-[#C6A477]" aria-hidden="true" />
+                  <span className="inline-flex items-center gap-1.5 text-sm text-[var(--gh-ink)]">
+                    <Mail className="h-4 w-4 text-[var(--gh-accent)]" aria-hidden="true" />
                     <span>{profile.publicEmail}</span>
                   </span>
                 ) : null}
@@ -222,7 +222,7 @@ export default function PublicBusinessProfilePage() {
                   )}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[6px] border border-[#C6A477] px-3 py-1.5 text-sm font-semibold text-[#C6A477] hover:bg-[#17181B]"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[6px] border border-[var(--gh-accent)] px-3 py-1.5 text-sm font-semibold text-[var(--gh-accent)] hover:bg-[var(--gh-surface)]"
                 >
                   <Share2 className="h-4 w-4" aria-hidden="true" />
                   <span>{locale === 'kn' ? 'WhatsApp ಹಂಚಿ' : 'Share via WhatsApp'}</span>
@@ -266,14 +266,14 @@ export default function PublicBusinessProfilePage() {
 
             <section className="grid grid-cols-1 gap-6 md:grid-cols-2">
               <SurfaceCard>
-                <h2 className="font-editorial text-2xl font-semibold text-[#F1EDE6]">
+                <h2 className="font-editorial text-2xl font-semibold text-[var(--gh-ink)]">
                   {locale === 'kn' ? 'ನಿರ್ಮಾಣ ಸೇವೆಗಳು' : 'Construction Services'}
                 </h2>
                 <ul className="mt-4 flex flex-wrap gap-2">
                   {profile.services.map((srv) => (
                     <li
                       key={srv}
-                      className="rounded-[6px] border border-[rgba(198,164,119,0.3)] bg-[#101113] px-3 py-1.5 text-sm font-medium text-[#F1EDE6]"
+                      className="rounded-[6px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-bg)] px-3 py-1.5 text-sm font-medium text-[var(--gh-ink)]"
                     >
                       {srv}
                     </li>
@@ -282,36 +282,36 @@ export default function PublicBusinessProfilePage() {
               </SurfaceCard>
 
               <SurfaceCard>
-                <h2 className="font-editorial text-2xl font-semibold text-[#F1EDE6]">
+                <h2 className="font-editorial text-2xl font-semibold text-[var(--gh-ink)]">
                   {locale === 'kn' ? 'ಸೇವಾ ಪ್ರದೇಶಗಳು' : 'Service Areas'}
                 </h2>
                 <ul className="mt-4 flex flex-wrap gap-2">
                   {profile.serviceAreas.map((area) => (
                     <li
                       key={area}
-                      className="inline-flex items-center gap-1.5 rounded-[6px] border border-[rgba(241,237,230,0.16)] bg-[#101113] px-3 py-1.5 text-sm text-[#d4d2cc]"
+                      className="inline-flex items-center gap-1.5 rounded-[6px] border border-[var(--gh-hairline)] bg-[var(--gh-bg)] px-3 py-1.5 text-sm text-[var(--gh-ink-soft)]"
                     >
-                      <MapPin className="h-3.5 w-3.5 text-[#C6A477]" aria-hidden="true" />
+                      <MapPin className="h-3.5 w-3.5 text-[var(--gh-accent)]" aria-hidden="true" />
                       <span>{area}</span>
                     </li>
                   ))}
                 </ul>
                 {profile.operatingHours ? (
-                  <p className="mt-4 text-xs text-[#929395]">{profile.operatingHours}</p>
+                  <p className="mt-4 text-xs text-[var(--gh-ink-muted)]">{profile.operatingHours}</p>
                 ) : null}
               </SurfaceCard>
             </section>
 
             {profile.portfolioItems.length > 0 ? (
               <section className="space-y-4">
-                <h2 className="font-editorial text-2xl font-semibold text-[#F1EDE6]">
+                <h2 className="font-editorial text-2xl font-semibold text-[var(--gh-ink)]">
                   {locale === 'kn' ? 'ಪ್ರಕಟಿತ ಕೆಲಸದ ಉದಾಹರಣೆಗಳು' : 'Selected Work Examples'}
                 </h2>
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                   {profile.portfolioItems.map((item, idx) => (
                     <SurfaceCard key={item.id ?? `${item.title}-${idx}`}>
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <p className="text-xs font-semibold text-[#C6A477] uppercase">
+                        <p className="text-xs font-semibold text-[var(--gh-accent)] uppercase">
                           {item.category} · {item.city}
                           {item.completionYear ? ` · ${item.completionYear}` : ''}
                         </p>
@@ -325,10 +325,10 @@ export default function PublicBusinessProfilePage() {
                           }
                         />
                       </div>
-                      <h3 className="mt-1 font-editorial text-xl font-semibold text-[#F1EDE6]">
+                      <h3 className="mt-1 font-editorial text-xl font-semibold text-[var(--gh-ink)]">
                         {item.title}
                       </h3>
-                      <p className="mt-2 text-sm text-[#b9babd]">{item.summary}</p>
+                      <p className="mt-2 text-sm text-[var(--gh-ink-soft)]">{item.summary}</p>
                     </SurfaceCard>
                   ))}
                 </div>
@@ -337,14 +337,14 @@ export default function PublicBusinessProfilePage() {
 
             {(profile.testimonials?.length ?? 0) > 0 ? (
               <section className="space-y-4">
-                <h2 className="font-editorial text-2xl font-semibold text-[#F1EDE6]">
+                <h2 className="font-editorial text-2xl font-semibold text-[var(--gh-ink)]">
                   {locale === 'kn' ? 'ಗ್ರಾಹಕರ ಅಭಿಪ್ರಾಯಗಳು' : 'Client Testimonials'}
                 </h2>
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                   {profile.testimonials!.map((tm, idx) => (
                     <SurfaceCard key={tm.id ?? `${tm.clientName}-${idx}`}>
-                      <p className="text-sm leading-relaxed text-[#F1EDE6]">“{tm.quote}”</p>
-                      <p className="mt-2 text-xs font-semibold text-[#C6A477]">
+                      <p className="text-sm leading-relaxed text-[var(--gh-ink)]">“{tm.quote}”</p>
+                      <p className="mt-2 text-xs font-semibold text-[var(--gh-accent)]">
                         — {tm.clientName}
                         {tm.city ? `, ${tm.city}` : ''}
                       </p>
@@ -356,17 +356,17 @@ export default function PublicBusinessProfilePage() {
 
             <section id="enquiry-form" className="space-y-4">
               <SurfaceCard elevated>
-                <h2 className="font-editorial text-2xl font-semibold text-[#F1EDE6]">
+                <h2 className="font-editorial text-2xl font-semibold text-[var(--gh-ink)]">
                   {locale === 'kn' ? 'ನಿರ್ಮಾಣ ವಿಚಾರಣೆ ಕಳುಹಿಸಿ' : 'Request a Construction Enquiry'}
                 </h2>
-                <p className="mt-1 text-sm text-[#b9babd]">
+                <p className="mt-1 text-sm text-[var(--gh-ink-soft)]">
                   {locale === 'kn'
                     ? 'ಖಾತೆ ತೆರೆಯದೆಯೇ ನಿಮ್ಮ ಕಟ್ಟಡದ ವಿವರಗಳನ್ನು ನೇರವಾಗಿ ಗುತ್ತಿಗೆದಾರರಿಗೆ ಕಳುಹಿಸಿ.'
                     : 'Share your broad construction requirements directly with this builder without registration.'}
                 </p>
 
                 {submitted ? (
-                  <div className="mt-6 space-y-3 rounded-[8px] border border-[#63c18c] bg-[#101113] p-5">
+                  <div className="mt-6 space-y-3 rounded-[8px] border border-[#63c18c] bg-[var(--gh-bg)] p-5">
                     <div className="flex items-center gap-2 text-[#63c18c]">
                       <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
                       <p className="font-semibold">
@@ -375,7 +375,7 @@ export default function PublicBusinessProfilePage() {
                           : 'Enquiry Received Successfully'}
                       </p>
                     </div>
-                    <p className="text-sm text-[#d4d2cc]">
+                    <p className="text-sm text-[var(--gh-ink-soft)]">
                       {locale === 'kn'
                         ? `${profile.businessDisplayName} ನಿಮ್ಮ ಸಂಪರ್ಕ ವಿವರಗಳನ್ನು ಪರಿಶೀಲಿಸಿ ಶೀಘ್ರದಲ್ಲೇ ಸಂಪರ್ಕಿಸುತ್ತಾರೆ.`
                         : `${profile.businessDisplayName} has received your request and can follow up via your preferred channel.`}
@@ -468,7 +468,7 @@ export default function PublicBusinessProfilePage() {
                       required
                     />
 
-                    <label className="flex cursor-pointer items-start gap-3 text-sm text-[#d4d2cc]">
+                    <label className="flex cursor-pointer items-start gap-3 text-sm text-[var(--gh-ink-soft)]">
                       <input
                         type="checkbox"
                         checked={consentGranted}

@@ -103,38 +103,38 @@ export default function FounderVisionPage() {
   ];
 
   return (
-    <div className="min-h-screen overflow-x-hidden bg-[#101113] text-[#F1EDE6]">
+    <div className="min-h-screen overflow-x-hidden bg-[var(--gh-bg)] text-[var(--gh-ink)]">
       <PublicHeader />
 
-      <section className="nn-arch-grid relative border-b border-[rgba(198,164,119,0.22)] py-14 lg:py-20">
+      <section className="nn-arch-grid relative border-b border-[var(--gh-hairline)] py-14 lg:py-20">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_75%_20%,rgba(198,164,119,0.14)_0%,transparent_60%)]"
         />
         <div className="relative mx-auto max-w-5xl px-4 sm:px-6">
           <div className="flex items-center gap-3">
-            <p className="text-xs font-semibold tracking-[0.22em] text-[#C6A477] uppercase">
+            <p className="text-xs font-semibold tracking-[0.22em] text-[var(--gh-accent)] uppercase">
               {locale === 'kn' ? 'ಸ್ಥಾಪಕರು ಮತ್ತು ದೃಷ್ಟಿಕೋನ' : 'Founder & Vision'}
             </p>
             <span aria-hidden="true" className="h-px w-12 bg-[rgba(198,164,119,0.55)]" />
           </div>
-          <h1 className="mt-3 font-editorial text-5xl font-semibold leading-[1.02] text-[#F1EDE6] sm:text-6xl">
+          <h1 className="mt-3 font-editorial text-5xl font-semibold leading-[1.02] text-[var(--gh-ink)] sm:text-6xl">
             {data.founderName}
           </h1>
-          <p className="mt-2 text-lg font-medium text-[#C6A477]">
+          <p className="mt-2 text-lg font-medium text-[var(--gh-accent)]">
             {locale === 'kn' ? data.designationKn : data.designationEn}
           </p>
           <div className="mt-7 flex flex-wrap gap-3">
             <Link
               to="/#blueprint-to-life"
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[rgba(198,164,119,0.48)] px-5 py-2 text-sm font-medium text-[#F1EDE6] transition-colors hover:border-[#C6A477]"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[rgba(198,164,119,0.48)] px-5 py-2 text-sm font-medium text-[var(--gh-ink)] transition-colors hover:border-[var(--gh-accent)]"
             >
               <span>{locale === 'kn' ? 'ಯೋಜನಾ ಬುದ್ಧಿಮತ್ತೆ' : 'Project Intelligence'}</span>
-              <ArrowRight className="h-4 w-4 text-[#C6A477]" aria-hidden="true" />
+              <ArrowRight className="h-4 w-4 text-[var(--gh-accent)]" aria-hidden="true" />
             </Link>
             <Link
               to="/#ecosystem"
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#C6A477] px-5 py-2 text-sm font-bold text-[#101113] transition-colors hover:bg-[#d3b68d]"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[var(--gh-accent)] px-5 py-2 text-sm font-bold text-[var(--gh-ink)] transition-colors hover:bg-[#d3b68d]"
             >
               <span>{locale === 'kn' ? 'ಪರಿಸರ ವ್ಯವಸ್ಥೆ ನೋಡಿ' : 'Explore Ecosystem'}</span>
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -164,19 +164,19 @@ export default function FounderVisionPage() {
                       <img
                         src={data.approvedPhotoUrl}
                         alt={data.founderName}
-                        className="h-40 w-40 rounded-full border border-[#C6A477] object-cover"
+                        className="h-40 w-40 rounded-full border border-[var(--gh-accent)] object-cover"
                       />
                     ) : (
-                      <div className="flex h-36 w-36 flex-col items-center justify-center rounded-full border border-[rgba(198,164,119,0.45)] bg-[#101113] p-4">
+                      <div className="flex h-36 w-36 flex-col items-center justify-center rounded-full border border-[var(--gh-hairline-strong)] bg-[var(--gh-bg)] p-4">
                         <GaharielMonogram size={48} variant="bronze" aria-hidden="true" />
-                        <span className="mt-2 text-xs text-[#d4d2cc]">
+                        <span className="mt-2 text-xs text-[var(--gh-ink-soft)]">
                           {locale === 'kn' ? 'ಅನುಮೋದಿತ ಭಾವಚಿತ್ರ ಶೀಘ್ರದಲ್ಲಿ' : 'Photo awaiting approval'}
                         </span>
                       </div>
                     )}
-                    <div className="flex items-center gap-2 text-sm text-[#d4d2cc]">
+                    <div className="flex items-center gap-2 text-sm text-[var(--gh-ink-soft)]">
                       <GraduationCap
-                        className="h-4 w-4 shrink-0 text-[#C6A477]"
+                        className="h-4 w-4 shrink-0 text-[var(--gh-accent)]"
                         aria-hidden="true"
                       />
                       <span>{locale === 'kn' ? data.educationKn : data.educationEn}</span>
@@ -187,23 +187,23 @@ export default function FounderVisionPage() {
 
               <div className="space-y-6 md:col-span-8">
                 <SurfaceCard>
-                  <h2 className="font-editorial text-2xl font-semibold text-[#F1EDE6]">
+                  <h2 className="font-editorial text-2xl font-semibold text-[var(--gh-ink)]">
                     {locale === 'kn' ? 'ಗಹಾರಿಯೆಲ್ ಧ್ಯೇಯ' : 'Mission & Architectural Focus'}
                   </h2>
-                  <p className="mt-3 text-base leading-relaxed text-[#F1EDE6]">
+                  <p className="mt-3 text-base leading-relaxed text-[var(--gh-ink)]">
                     {locale === 'kn' ? data.missionKn : data.missionEn}
                   </p>
-                  <p className="mt-3 text-sm leading-relaxed text-[#d4d2cc]">
+                  <p className="mt-3 text-sm leading-relaxed text-[var(--gh-ink-soft)]">
                     {locale === 'kn' ? data.originSummaryKn : data.originSummaryEn}
                   </p>
                 </SurfaceCard>
 
                 {data.isBioPublished && (data.approvedBiographyEn || data.approvedBiographyKn) ? (
                   <SurfaceCard>
-                    <h2 className="font-editorial text-2xl font-semibold text-[#F1EDE6]">
+                    <h2 className="font-editorial text-2xl font-semibold text-[var(--gh-ink)]">
                       {locale === 'kn' ? 'ಮೂಲ ಕಥೆ ಮತ್ತು ಹಿನ್ನೆಲೆ' : 'Founder Story'}
                     </h2>
-                    <p className="mt-3 whitespace-pre-line text-base leading-relaxed text-[#d4d2cc]">
+                    <p className="mt-3 whitespace-pre-line text-base leading-relaxed text-[var(--gh-ink-soft)]">
                       {locale === 'kn'
                         ? (data.approvedBiographyKn ?? data.approvedBiographyEn)
                         : (data.approvedBiographyEn ?? data.approvedBiographyKn)}
@@ -214,7 +214,7 @@ export default function FounderVisionPage() {
                           href={data.linkedinUrl}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[6px] border border-[#C6A477] px-3 py-1.5 text-sm font-semibold text-[#C6A477] hover:bg-[#17181B]"
+                          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[6px] border border-[var(--gh-accent)] px-3 py-1.5 text-sm font-semibold text-[var(--gh-accent)] hover:bg-[var(--gh-surface)]"
                         >
                           <span>LinkedIn</span>
                           <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
@@ -225,7 +225,7 @@ export default function FounderVisionPage() {
                           href={data.githubUrl}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[6px] border border-[rgba(241,237,230,0.28)] px-3 py-1.5 text-sm font-semibold text-[#F1EDE6] hover:border-[#C6A477]"
+                          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[6px] border border-[var(--gh-hairline)] px-3 py-1.5 text-sm font-semibold text-[var(--gh-ink)] hover:border-[var(--gh-accent)]"
                         >
                           <span>GitHub</span>
                           <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
@@ -237,10 +237,10 @@ export default function FounderVisionPage() {
                   <SurfaceCard>
                     <div className="flex items-start gap-3">
                       <ShieldCheck
-                        className="mt-0.5 h-5 w-5 shrink-0 text-[#C6A477]"
+                        className="mt-0.5 h-5 w-5 shrink-0 text-[var(--gh-accent)]"
                         aria-hidden="true"
                       />
-                      <p className="text-sm leading-relaxed text-[#d4d2cc]">
+                      <p className="text-sm leading-relaxed text-[var(--gh-ink-soft)]">
                         {locale === 'kn'
                           ? 'ಸ್ಥಾಪಕರ ವೈಯಕ್ತಿಕ ಜೀವನಚರಿತ್ರೆ ಮತ್ತು ಭಾವಚಿತ್ರವನ್ನು ಅಧಿಕೃತ ಅನುಮೋದನೆಯ ನಂತರ ಮಾತ್ರ ಇಲ್ಲಿ ಪ್ರಕಟಿಸಲಾಗುತ್ತದೆ. ಗುತ್ತಿಗೆದಾರರ ಕೊಟೇಷನ್, ಒಪ್ಪಂದ ಮತ್ತು ಬಿಲ್‌ಗಳಲ್ಲಿ ಅವರ ಸ್ವಂತ ಸಂಸ್ಥೆಯ ಹೆಸರೇ ಪ್ರಮುಖವಾಗಿರುತ್ತದೆ.'
                           : 'Personal founder biography and portrait remain private until explicitly approved for publication. Contractor quotations, agreements, and bills always center the independent contractor business identity.'}
@@ -256,11 +256,11 @@ export default function FounderVisionPage() {
               <div className="grid grid-cols-1 divide-y divide-[rgba(198,164,119,0.2)] rounded-xl border border-[rgba(198,164,119,0.24)] bg-[#141518] md:grid-cols-3 md:divide-x md:divide-y-0">
                 {architecturalTenets.map((tenet) => (
                   <div key={tenet.code} className="space-y-2 p-6">
-                    <p className="font-mono text-xs font-semibold text-[#C6A477]">{tenet.code}</p>
-                    <h3 className="font-editorial text-2xl font-semibold text-[#F1EDE6]">
+                    <p className="font-mono text-xs font-semibold text-[var(--gh-accent)]">{tenet.code}</p>
+                    <h3 className="font-editorial text-2xl font-semibold text-[var(--gh-ink)]">
                       {locale === 'kn' ? tenet.knTitle : tenet.enTitle}
                     </h3>
-                    <p className="text-sm leading-relaxed text-[#d4d2cc]">
+                    <p className="text-sm leading-relaxed text-[var(--gh-ink-soft)]">
                       {locale === 'kn' ? tenet.knBody : tenet.enBody}
                     </p>
                   </div>

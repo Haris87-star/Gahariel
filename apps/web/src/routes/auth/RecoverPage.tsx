@@ -120,7 +120,7 @@ export default function RecoverPage() {
             : 'Account access restored. Enroll a replacement passkey on this device to continue.'
       }
       footer={
-        <Link to="/login" className="text-[#C6A477] underline-offset-4 hover:underline">
+        <Link to="/login" className="text-[var(--gh-accent)] underline-offset-4 hover:underline">
           {t.auth.signIn}
         </Link>
       }
@@ -166,7 +166,7 @@ export default function RecoverPage() {
         <div className="space-y-5">
           <div className="flex items-start gap-3 rounded-[6px] border border-[#3D7A5A] bg-[rgba(61,122,90,0.16)] p-4">
             <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#63c18c]" aria-hidden="true" />
-            <p className="text-sm text-[#F1EDE6]">
+            <p className="text-sm text-[var(--gh-ink)]">
               {locale === 'kn'
                 ? 'ಈ ರಿಕವರಿ ಕೋಡ್ ಈಗ ಬಳಸಲ್ಪಟ್ಟಿದೆ ಮತ್ತು ಮರುಬಳಕೆ ಮಾಡಲು ಸಾಧ್ಯವಿಲ್ಲ. ದಯವಿಟ್ಟು ಹೊಸ ಪಾಸ್‌ಕೀ ನೋಂದಾಯಿಸಿ.'
                 : 'This recovery code has been permanently consumed. Enroll a replacement passkey now.'}

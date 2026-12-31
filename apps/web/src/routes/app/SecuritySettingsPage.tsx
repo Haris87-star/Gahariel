@@ -321,7 +321,7 @@ export default function SecuritySettingsPage() {
         {!isOnline ? (
           <div
             role="status"
-            className="flex items-start gap-3 rounded-[8px] border border-[#C68B3C] bg-[rgba(198,139,60,0.14)] p-3.5 text-sm text-[#F1EDE6]"
+            className="flex items-start gap-3 rounded-[8px] border border-[#C68B3C] bg-[rgba(198,139,60,0.14)] p-3.5 text-sm text-[var(--gh-ink)]"
           >
             <WifiOff className="mt-0.5 h-4 w-4 shrink-0 text-[#f0b65a]" aria-hidden="true" />
             <span>
@@ -359,10 +359,10 @@ export default function SecuritySettingsPage() {
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             <SurfaceCard elevated>
               <div className="space-y-1">
-                <h2 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
+                <h2 className="font-editorial text-xl font-semibold text-[var(--gh-ink)]">
                   {locale === 'kn' ? 'ನೋಂದಾಯಿತ ಪಾಸ್‌ಕೀಗಳು' : 'Enrolled Passkeys'}
                 </h2>
-                <p className="text-sm text-[#b9babd]">
+                <p className="text-sm text-[var(--gh-ink-soft)]">
                   {locale === 'kn'
                     ? `${activePasskeysCount} ಸಕ್ರಿಯವಾಗಿದೆ`
                     : `${activePasskeysCount} active`}
@@ -380,17 +380,17 @@ export default function SecuritySettingsPage() {
                   />
                 </div>
               ) : (
-                <ul className="divide-y divide-[rgba(241,237,230,0.1)] pt-4">
+                <ul className="divide-y divide-[var(--gh-hairline)] pt-4">
                   {data.credentials.map((cred) => (
                     <li
                       key={cred.id}
                       className="flex flex-wrap items-center justify-between gap-3 py-3"
                     >
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-semibold text-[#F1EDE6]">
+                        <p className="truncate text-sm font-semibold text-[var(--gh-ink)]">
                           {cred.friendlyName}
                         </p>
-                        <p className="text-xs text-[#b9babd]">
+                        <p className="text-xs text-[var(--gh-ink-soft)]">
                           {cred.deviceType === 'multiDevice'
                             ? locale === 'kn'
                               ? 'ಬಹು-ಸಾಧನ'
@@ -444,7 +444,7 @@ export default function SecuritySettingsPage() {
                 </ul>
               )}
 
-              <div className="mt-4 space-y-3 border-t border-[rgba(241,237,230,0.12)] pt-4">
+              <div className="mt-4 space-y-3 border-t border-[var(--gh-hairline)] pt-4">
                 <InputField
                   label={locale === 'kn' ? 'ಹೊಸ ಪಾಸ್‌ಕೀ ಹೆಸರು' : 'New passkey label'}
                   placeholder={locale === 'kn' ? 'ಕಚೇರಿ ಫೋನ್' : 'Backup Office Device'}
@@ -467,10 +467,10 @@ export default function SecuritySettingsPage() {
 
             <SurfaceCard elevated>
               <div className="space-y-1">
-                <h2 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
+                <h2 className="font-editorial text-xl font-semibold text-[var(--gh-ink)]">
                   {locale === 'kn' ? 'ರಿಕವರಿ ಕೋಡ್‌ಗಳು ಮತ್ತು ಸೆಷನ್‌ಗಳು' : 'Recovery Codes & Sessions'}
                 </h2>
-                <p className="text-sm text-[#b9babd]">
+                <p className="text-sm text-[var(--gh-ink-soft)]">
                   {locale === 'kn'
                     ? `${data.recoveryCodesRemaining} ಬಳಸದ ಕೋಡ್‌ಗಳು ಬಾಕಿ ಇವೆ`
                     : `${data.recoveryCodesRemaining} unused codes remaining`}
@@ -490,9 +490,9 @@ export default function SecuritySettingsPage() {
                 </Button>
 
                 {newRecoveryCodes ? (
-                  <div className="space-y-3 rounded-[8px] border border-[#C6A477] bg-[#101113] p-3.5">
+                  <div className="space-y-3 rounded-[8px] border border-[var(--gh-accent)] bg-[var(--gh-bg)] p-3.5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <p className="text-xs font-medium text-[#C6A477]">
+                      <p className="text-xs font-medium text-[var(--gh-accent)]">
                         {locale === 'kn'
                           ? 'ಈ ಕೋಡ್‌ಗಳನ್ನು ಸುರಕ್ಷಿತವಾಗಿ ಉಳಿಸಿ — ಇವು ಒಮ್ಮೆ ಮಾತ್ರ ಕಾಣಿಸುತ್ತವೆ.'
                           : 'Save these codes safely — they are shown only once.'}
@@ -512,7 +512,7 @@ export default function SecuritySettingsPage() {
                       {newRecoveryCodes.map((c) => (
                         <li
                           key={c}
-                          className="rounded border border-[rgba(241,237,230,0.12)] bg-[#17181B] px-2.5 py-1.5 font-mono text-xs text-[#F1EDE6]"
+                          className="rounded border border-[var(--gh-hairline)] bg-[var(--gh-surface)] px-2.5 py-1.5 font-mono text-xs text-[var(--gh-ink)]"
                         >
                           {c}
                         </li>
@@ -521,7 +521,7 @@ export default function SecuritySettingsPage() {
                   </div>
                 ) : null}
 
-                <div className="border-t border-[rgba(241,237,230,0.12)] pt-4">
+                <div className="border-t border-[var(--gh-hairline)] pt-4">
                   <Button
                     type="button"
                     variant="danger"

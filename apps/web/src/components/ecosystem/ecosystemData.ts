@@ -267,10 +267,10 @@ export const PARTICIPANT_NODES: ParticipantNodeSpec[] = [
     knSummary: 'ಬಾಡಿಗೆದಾರರ ಗೌಪ್ಯತೆ, ಚಂದಾದಾರಿಕೆ ಹಕ್ಕುಗಳು ಮತ್ತು ಬದಲಾಯಿಸಲಾಗದ ಆಡಿಟ್ ದಾಖಲೆಗಳನ್ನು ಸುರಕ್ಷಿತವಾಗಿ ನಿಯಂತ್ರಿಸಿ.',
     connectedTo: ['contractor', 'finance'],
     capabilities: [
-      { en: 'Founder Governance', kn: 'ಸ್ಥಾಪಕರ ಆಡಳಿತ', to: '/app/admin' },
+      { en: 'Founder Governance', kn: 'ಸ್ಥಾಪಕರ ಆಡಳಿತ', to: '/app' },
       { en: 'Security & Audit', kn: 'ಭದ್ರತೆ ಮತ್ತು ಆಡಿಟ್', to: '/app/security' },
     ],
-    appRoute: '/app/admin',
+    appRoute: '/app',
   },
 ];
 

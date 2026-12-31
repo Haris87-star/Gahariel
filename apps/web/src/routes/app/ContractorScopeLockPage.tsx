@@ -589,7 +589,7 @@ export default function ContractorScopeLockPage() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <Link
               to="/app/contractor/scopelock"
-              className="inline-flex min-h-[44px] items-center gap-2 text-sm text-[#C6A477] hover:underline"
+              className="inline-flex min-h-[44px] items-center gap-2 text-sm text-[var(--gh-accent)] hover:underline"
             >
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               <span>{locale === 'kn' ? 'ಎಲ್ಲಾ ಬದಲಾವಣೆಗಳು' : 'All ScopeLock Changes'}</span>
@@ -597,7 +597,7 @@ export default function ContractorScopeLockPage() {
             {detail ? (
               <Link
                 to={`/app/contractor/contracts/${detail.contract.id}`}
-                className="text-xs font-semibold text-[#C6A477] hover:underline"
+                className="text-xs font-semibold text-[var(--gh-accent)] hover:underline"
               >
                 {detail.contract.contractNumber} (
                 <MoneyAmount paise={detail.contract.agreedAmountPaise} />) →
@@ -621,12 +621,12 @@ export default function ContractorScopeLockPage() {
                     <div className="flex items-start gap-3">
                       <AlertTriangle className="mt-0.5 h-5 w-5 text-[#C68B3C]" aria-hidden="true" />
                       <div>
-                        <p className="font-semibold text-[#F1EDE6]">
+                        <p className="font-semibold text-[var(--gh-ink)]">
                           {locale === 'kn'
                             ? 'ಒಪ್ಪಂದವು ಹೊಸ ಆವೃತ್ತಿಗೆ ಬದಲಾಗಿದೆ — ರೀಬೇಸ್ ಅಗತ್ಯ'
                             : 'Contract moved to a newer version — Rebase required'}
                         </p>
-                        <p className="text-xs text-[#b9babd]">
+                        <p className="text-xs text-[var(--gh-ink-soft)]">
                           {locale === 'kn'
                             ? 'ಹಿಂದಿನ ಬದಲಾವಣೆಯ ನಂತರ ಒಪ್ಪಂದ ನವೀಕರಿಸಲಾಗಿದೆ. ಅನುಮೋದನೆಗೆ ಮುನ್ನ ಹೊಸ ಆವೃತ್ತಿಗೆ ರೀಬೇಸ್ ಮಾಡಿ.'
                             : 'Another change was finalized while this request was open. Rebase onto the latest baseline before final sign-off.'}
@@ -649,16 +649,16 @@ export default function ContractorScopeLockPage() {
               ) : null}
 
               <SurfaceCard elevated>
-                <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[rgba(241,237,230,0.12)] pb-4">
+                <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--gh-hairline)] pb-4">
                   <div>
-                    <p className="font-mono text-xs font-semibold text-[#C6A477]">
+                    <p className="font-mono text-xs font-semibold text-[var(--gh-accent)]">
                       {detail.changeRequest.crNumber} · {detail.project.name} ·{' '}
                       {labelForChangeType(detail.changeRequest.changeType, locale)}
                     </p>
-                    <h1 className="mt-1 font-editorial text-3xl font-semibold text-[#F1EDE6]">
+                    <h1 className="mt-1 font-editorial text-3xl font-semibold text-[var(--gh-ink)]">
                       {detail.changeRequest.title}
                     </h1>
-                    <p className="mt-2 max-w-3xl text-sm text-[#b9babd]">
+                    <p className="mt-2 max-w-3xl text-sm text-[var(--gh-ink-soft)]">
                       {detail.changeRequest.description}
                     </p>
                   </div>
@@ -667,10 +667,10 @@ export default function ContractorScopeLockPage() {
                       tone={humanizeStatus(detail.changeRequest.state, locale).tone}
                       label={humanizeStatus(detail.changeRequest.state, locale).label}
                     />
-                    <p className="mt-2 font-editorial text-3xl font-bold text-[#F1EDE6]">
+                    <p className="mt-2 font-editorial text-3xl font-bold text-[var(--gh-ink)]">
                       <MoneyAmount paise={detail.changeRequest.netCustomerDeltaPaise} showSign />
                     </p>
-                    <p className="text-xs text-[#929395]">
+                    <p className="text-xs text-[var(--gh-ink-muted)]">
                       {locale === 'kn' ? 'ಗ್ರಾಹಕರ ನಿವ್ವಳ ಬದಲಾವಣೆ' : 'Net Customer Contract Delta'}
                     </p>
                   </div>
@@ -679,38 +679,38 @@ export default function ContractorScopeLockPage() {
                 {/* Settlement Breakdown & Private Contractor Profit Impact */}
                 <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
                   <div>
-                    <p className="text-xs text-[#929395]">
+                    <p className="text-xs text-[var(--gh-ink-muted)]">
                       {locale === 'kn' ? 'ಮೂಲ ಕೆಲಸದ ಮೌಲ್ಯ' : 'Original Scope Value'}
                     </p>
-                    <p className="font-semibold text-[#F1EDE6]">
+                    <p className="font-semibold text-[var(--gh-ink)]">
                       <MoneyAmount paise={detail.changeRequest.originalWorkValuePaise} />
                     </p>
                   </div>
                   <div>
-                    <p className="text-xs text-[#929395]">
+                    <p className="text-xs text-[var(--gh-ink-muted)]">
                       {locale === 'kn' ? 'ಮುಗಿದ ಕೆಲಸ / ಪರಿಷ್ಕೃತ' : 'Completed / Revised'}
                     </p>
-                    <p className="font-semibold text-[#F1EDE6]">
+                    <p className="font-semibold text-[var(--gh-ink)]">
                       <MoneyAmount paise={detail.changeRequest.completedWorkValuePaise} /> /{' '}
                       <MoneyAmount paise={detail.changeRequest.revisedWorkValuePaise} />
                     </p>
                   </div>
                   <div>
-                    <p className="text-xs text-[#929395]">
+                    <p className="text-xs text-[var(--gh-ink-muted)]">
                       {locale === 'kn' ? 'ಮರುಪಡೆಯಲಾಗದ ಸಾಮಗ್ರಿ' : 'Non-Recoverable Materials'}
                     </p>
-                    <p className="font-semibold text-[#F1EDE6]">
+                    <p className="font-semibold text-[var(--gh-ink)]">
                       <MoneyAmount paise={detail.changeRequest.nonRecoverableMaterialPaise} />
                     </p>
                   </div>
                   {typeof detail.changeRequest.contractorProfitImpactPaise === 'number' ? (
                     <div>
-                      <p className="text-xs text-[#C6A477]">
+                      <p className="text-xs text-[var(--gh-accent)]">
                         {locale === 'kn'
                           ? 'ಗುತ್ತಿಗೆದಾರರ ಲಾಭದ ಪರಿಣಾಮ (ಖಾಸಗಿ)'
                           : 'Contractor Profit Impact (Private)'}
                       </p>
-                      <p className="font-semibold text-[#C6A477]">
+                      <p className="font-semibold text-[var(--gh-accent)]">
                         <MoneyAmount
                           paise={detail.changeRequest.contractorProfitImpactPaise}
                           showSign
@@ -725,7 +725,7 @@ export default function ContractorScopeLockPage() {
                 detail.changeRequest.state !== 'rejected' &&
                 detail.changeRequest.state !== 'withdrawn' &&
                 detail.changeRequest.state !== 'superseded' ? (
-                  <div className="mt-5 space-y-3 border-t border-[rgba(241,237,230,0.12)] pt-4">
+                  <div className="mt-5 space-y-3 border-t border-[var(--gh-hairline)] pt-4">
                     <InputField
                       label={locale === 'kn' ? 'ಟಿಪ್ಪಣಿ / ಪ್ರತಿಕ್ರಿಯೆ (ಐಚ್ಛಿಕ)' : 'Workflow Note (optional)'}
                       value={transitionComment}
@@ -733,7 +733,7 @@ export default function ContractorScopeLockPage() {
                     />
                     {detail.changeRequest.state === 'customer_approved' &&
                     detail.changeRequest.netCustomerDeltaPaise < 0 ? (
-                      <label className="flex items-center gap-2 text-sm text-[#F1EDE6]">
+                      <label className="flex items-center gap-2 text-sm text-[var(--gh-ink)]">
                         <input
                           type="checkbox"
                           checked={recordCreditAdj}
@@ -814,11 +814,11 @@ export default function ContractorScopeLockPage() {
 
               {/* Material Recoveries Section */}
               <SurfaceCard>
-                <h2 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
+                <h2 className="font-editorial text-xl font-semibold text-[var(--gh-ink)]">
                   {locale === 'kn' ? 'ಸಾಮಗ್ರಿ ಮರುಪಡೆಯುವಿಕೆ ದಾಖಲೆ' : 'Recoverable Material Credits'}
                 </h2>
                 {detail.materialRecoveries.length === 0 ? (
-                  <p className="mt-2 text-sm text-[#929395]">
+                  <p className="mt-2 text-sm text-[var(--gh-ink-muted)]">
                     {locale === 'kn'
                       ? 'ಇನ್ನೂ ಯಾವುದೇ ಸಾಮಗ್ರಿ ಮರುಪಡೆಯುವಿಕೆ ದಾಖಲಿಸಿಲ್ಲ.'
                       : 'No recoverable material return, reuse, or transfer entries recorded yet.'}
@@ -828,13 +828,13 @@ export default function ContractorScopeLockPage() {
                     {detail.materialRecoveries.map((mr) => (
                       <div
                         key={mr.id}
-                        className="flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-[rgba(241,237,230,0.12)] bg-[#101113] p-3 text-sm"
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-[var(--gh-hairline)] bg-[var(--gh-bg)] p-3 text-sm"
                       >
                         <div>
-                          <p className="font-semibold text-[#F1EDE6]">
+                          <p className="font-semibold text-[var(--gh-ink)]">
                             {mr.materialName} · {labelForRecoveryType(mr.recoveryType, locale)}
                           </p>
-                          <p className="text-xs text-[#929395]">
+                          <p className="text-xs text-[var(--gh-ink-muted)]">
                             {locale === 'kn' ? 'ಖರೀದಿ:' : 'Bought:'}{' '}
                             <MoneyAmount paise={mr.originalPurchasePaise} /> ·{' '}
                             {locale === 'kn' ? 'ಮರುಪಡೆಯುವಿಕೆ:' : 'Recovery:'}{' '}
@@ -874,7 +874,7 @@ export default function ContractorScopeLockPage() {
                 {isContractorManager && detail.changeRequest.state !== 'implemented' ? (
                   <form
                     onSubmit={(e) => void handleAddRecovery(e)}
-                    className="mt-4 grid grid-cols-1 gap-3 border-t border-[rgba(241,237,230,0.1)] pt-4 sm:grid-cols-3"
+                    className="mt-4 grid grid-cols-1 gap-3 border-t border-[var(--gh-hairline)] pt-4 sm:grid-cols-3"
                   >
                     <InputField
                       label={locale === 'kn' ? 'ಸಾಮಗ್ರಿ ಹೆಸರು' : 'Material Name'}
@@ -930,7 +930,7 @@ export default function ContractorScopeLockPage() {
 
               {/* Immutable Event Timeline */}
               <SurfaceCard>
-                <h2 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
+                <h2 className="font-editorial text-xl font-semibold text-[var(--gh-ink)]">
                   {locale === 'kn'
                     ? 'ಬದಲಾಯಿಸಲಾಗದ ಅನುಮೋದನೆ ಇತಿಹಾಸ'
                     : 'Append-Only ScopeLock Audit History'}
@@ -939,21 +939,21 @@ export default function ContractorScopeLockPage() {
                   {detail.events.map((ev) => (
                     <li
                       key={ev.id}
-                      className="rounded-[6px] border border-[rgba(198,164,119,0.2)] bg-[#101113] p-3"
+                      className="rounded-[6px] border border-[var(--gh-hairline)] bg-[var(--gh-bg)] p-3"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="font-semibold text-[#F1EDE6]">
+                        <span className="font-semibold text-[var(--gh-ink)]">
                           {humanizeStatus(ev.toState, locale).label}
                         </span>
-                        <span className="text-xs text-[#929395]">
+                        <span className="text-xs text-[var(--gh-ink-muted)]">
                           {ev.actorName} ({humanizeRole(ev.actorRole, locale)}) ·{' '}
                           {formatIndiaDate(ev.createdAt.slice(0, 10), locale)}
                         </span>
                       </div>
                       {ev.comment ? (
-                        <p className="mt-1 text-xs text-[#b9babd]">{ev.comment}</p>
+                        <p className="mt-1 text-xs text-[var(--gh-ink-soft)]">{ev.comment}</p>
                       ) : null}
-                      <p className="mt-1 font-mono text-[11px] text-[#C6A477]">
+                      <p className="mt-1 font-mono text-[11px] text-[var(--gh-accent)]">
                         SHA-256: {ev.snapshotHash.slice(0, 16)}…
                       </p>
                     </li>
@@ -987,9 +987,9 @@ export default function ContractorScopeLockPage() {
           actions={
             <Link
               to="/app/contractor/profitguard"
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] border border-[#C6A477] bg-[#101113]/85 px-4 py-2 text-sm font-semibold text-[#F1EDE6] hover:bg-[#242528]"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] border border-[var(--gh-accent)] bg-[var(--gh-glass-bg-strong)] px-4 py-2 text-sm font-semibold text-[var(--gh-ink)] hover:bg-[var(--gh-bg-soft)]"
             >
-              <Layers className="h-4 w-4 text-[#C6A477]" aria-hidden="true" />
+              <Layers className="h-4 w-4 text-[var(--gh-accent)]" aria-hidden="true" />
               <span>{locale === 'kn' ? 'ಪ್ರಾಫಿಟ್‌ಗಾರ್ಡ್ ತೆರೆಯಿರಿ' : 'Open ProfitGuard'}</span>
             </Link>
           }
@@ -1020,23 +1020,23 @@ export default function ContractorScopeLockPage() {
                       <div>
                         <Link
                           to={`/app/contractor/scopelock/${r.id}`}
-                          className="font-mono text-xs font-semibold text-[#C6A477] hover:underline"
+                          className="font-mono text-xs font-semibold text-[var(--gh-accent)] hover:underline"
                         >
                           {r.crNumber}
                         </Link>
-                        <p className="mt-0.5 font-medium text-[#F1EDE6]">
+                        <p className="mt-0.5 font-medium text-[var(--gh-ink)]">
                           <Link
                             to={`/app/contractor/scopelock/${r.id}`}
-                            className="hover:text-[#C6A477]"
+                            className="hover:text-[var(--gh-accent)]"
                           >
                             {r.title}
                           </Link>
                         </p>
-                        <p className="text-xs text-[#929395]">
+                        <p className="text-xs text-[var(--gh-ink-muted)]">
                           {labelForChangeType(r.changeType, locale)}
                         </p>
                       </div>
-                      <p className="font-editorial text-lg font-bold text-[#F1EDE6]">
+                      <p className="font-editorial text-lg font-bold text-[var(--gh-ink)]">
                         <MoneyAmount paise={r.netCustomerDeltaPaise} showSign />
                       </p>
                     </div>
@@ -1068,7 +1068,7 @@ export default function ContractorScopeLockPage() {
                     render: (r) => (
                       <Link
                         to={`/app/contractor/scopelock/${r.id}`}
-                        className="font-mono font-semibold text-[#C6A477] hover:underline"
+                        className="font-mono font-semibold text-[var(--gh-accent)] hover:underline"
                       >
                         {r.crNumber}
                       </Link>
@@ -1081,11 +1081,11 @@ export default function ContractorScopeLockPage() {
                       <div>
                         <Link
                           to={`/app/contractor/scopelock/${r.id}`}
-                          className="font-medium text-[#F1EDE6] hover:text-[#C6A477]"
+                          className="font-medium text-[var(--gh-ink)] hover:text-[var(--gh-accent)]"
                         >
                           {r.title}
                         </Link>
-                        <p className="text-xs text-[#929395]">
+                        <p className="text-xs text-[var(--gh-ink-muted)]">
                           {labelForChangeType(r.changeType, locale)}
                         </p>
                       </div>
@@ -1122,7 +1122,7 @@ export default function ContractorScopeLockPage() {
         )}
 
         <SurfaceCard elevated>
-          <h2 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
+          <h2 className="font-editorial text-xl font-semibold text-[var(--gh-ink)]">
             {locale === 'kn' ? 'ಹೊಸ ಕೆಲಸ ಬದಲಾವಣೆ ಕರಡು ರಚಿಸಿ' : 'Draft ScopeLock Change Request'}
           </h2>
           <form onSubmit={(e) => void handleCreateCr(e)} className="mt-4 space-y-4" noValidate>
@@ -1179,8 +1179,8 @@ export default function ContractorScopeLockPage() {
               />
             </div>
 
-            <details className="rounded-[6px] border border-[rgba(198,164,119,0.22)] bg-[#101113] p-3">
-              <summary className="cursor-pointer text-sm font-semibold text-[#C6A477]">
+            <details className="rounded-[6px] border border-[var(--gh-hairline)] bg-[var(--gh-bg)] p-3">
+              <summary className="cursor-pointer text-sm font-semibold text-[var(--gh-accent)]">
                 {locale === 'kn'
                   ? 'ವಿವರವಾದ ವೆಚ್ಚ, ಸಾಮಗ್ರಿ ಮತ್ತು ತೆರಿಗೆ ವಿಂಗಡಣೆ (ಐಚ್ಛಿಕ)'
                   : 'Detailed Cost, Material & Tax Breakdown (Optional)'}
@@ -1238,7 +1238,7 @@ export default function ContractorScopeLockPage() {
             </details>
 
             {changeType === 'defect_rework' ? (
-              <label className="flex items-center gap-2 text-sm text-[#F1EDE6]">
+              <label className="flex items-center gap-2 text-sm text-[var(--gh-ink)]">
                 <input
                   type="checkbox"
                   checked={mixedScopeApproved}
@@ -1253,9 +1253,9 @@ export default function ContractorScopeLockPage() {
               </label>
             ) : null}
 
-            <div className="space-y-2 rounded-[6px] border border-[rgba(241,237,230,0.12)] bg-[#101113] p-3">
+            <div className="space-y-2 rounded-[6px] border border-[var(--gh-hairline)] bg-[var(--gh-bg)] p-3">
               <div className="flex items-center justify-between">
-                <p className="text-sm font-semibold text-[#F1EDE6]">
+                <p className="text-sm font-semibold text-[var(--gh-ink)]">
                   {locale === 'kn' ? 'ಐಚ್ಛಿಕ ಐಟಂವಾರು ಸಾಲುಗಳು' : 'Optional Itemized Line Breakdown'}
                 </p>
                 <Button

@@ -351,14 +351,14 @@ export default function ContractorProfitGuardPage() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <Link
               to="/app/contractor/profitguard"
-              className="inline-flex min-h-[44px] items-center gap-2 text-sm text-[#C6A477] hover:underline"
+              className="inline-flex min-h-[44px] items-center gap-2 text-sm text-[var(--gh-accent)] hover:underline"
             >
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               <span>{locale === 'kn' ? 'ಎಲ್ಲಾ ಸೈಟ್ ಲಾಭ ವಿಶ್ಲೇಷಣೆ' : 'All Sites Portfolio'}</span>
             </Link>
             <Link
               to={`/app/contractor/projects/${projectId}/scopelock`}
-              className="text-xs font-semibold text-[#C6A477] hover:underline"
+              className="text-xs font-semibold text-[var(--gh-accent)] hover:underline"
             >
               {locale === 'kn' ? 'ಸೈಟ್ ಸ್ಕೋಪ್‌ಲಾಕ್ →' : 'Site ScopeLock Changes →'}
             </Link>
@@ -402,7 +402,7 @@ export default function ContractorProfitGuardPage() {
                   className="space-y-2"
                   aria-label={locale === 'kn' ? 'ಆರ್ಥಿಕ ಎಚ್ಚರಿಕೆಗಳು' : 'Risk warnings'}
                 >
-                  <h2 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
+                  <h2 className="font-editorial text-xl font-semibold text-[var(--gh-ink)]">
                     {locale === 'kn' ? 'ಸಕ್ರಿಯ ಎಚ್ಚರಿಕೆಗಳು' : 'Active Financial Risk Warnings'} (
                     {m.warnings.length})
                   </h2>
@@ -415,7 +415,7 @@ export default function ContractorProfitGuardPage() {
                             ? 'border-[#B54B4B] bg-[#1E1415]'
                             : w.severity === 'attention'
                               ? 'border-[#C68B3C] bg-[#1C1810]'
-                              : 'border-[rgba(198,164,119,0.3)] bg-[#17181B]'
+                              : 'border-[var(--gh-hairline-strong)] bg-[var(--gh-surface)]'
                         }`}
                       >
                         <AlertTriangle
@@ -424,15 +424,15 @@ export default function ContractorProfitGuardPage() {
                               ? 'text-[#ff9393]'
                               : w.severity === 'attention'
                                 ? 'text-[#f0b65a]'
-                                : 'text-[#C6A477]'
+                                : 'text-[var(--gh-accent)]'
                           }`}
                           aria-hidden="true"
                         />
                         <div>
-                          <p className="text-sm font-semibold text-[#F1EDE6]">
+                          <p className="text-sm font-semibold text-[var(--gh-ink)]">
                             {locale === 'kn' ? w.titleKn : w.titleEn}
                           </p>
-                          <p className="text-xs text-[#b9babd]">
+                          <p className="text-xs text-[var(--gh-ink-soft)]">
                             {locale === 'kn' ? w.detailKn : w.detailEn}
                           </p>
                         </div>
@@ -445,19 +445,19 @@ export default function ContractorProfitGuardPage() {
               {/* Explicitly Separated Cost Buckets (Estimates vs Commitments vs Actuals) */}
               <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                 <SurfaceCard elevated>
-                  <p className="text-xs font-semibold tracking-wider text-[#C6A477] uppercase">
+                  <p className="text-xs font-semibold tracking-wider text-[var(--gh-accent)] uppercase">
                     {locale === 'kn' ? '1. ಪರಿಷ್ಕೃತ ಒಪ್ಪಂದದ ಆದಾಯ' : '1. Revised Contract Revenue'}
                   </p>
-                  <p className="mt-1 font-editorial text-3xl font-bold text-[#F1EDE6]">
+                  <p className="mt-1 font-editorial text-3xl font-bold text-[var(--gh-ink)]">
                     <MoneyAmount paise={m.revisedContractPaise} />
                   </p>
-                  <p className="mt-2 text-xs text-[#929395]">
+                  <p className="mt-2 text-xs text-[var(--gh-ink-muted)]">
                     {locale === 'kn' ? 'ಮೂಲ ಒಪ್ಪಂದ:' : 'Original:'}{' '}
                     <MoneyAmount paise={m.originalContractPaise} /> ·{' '}
                     {locale === 'kn' ? 'ಅನುಮೋದಿತ CR:' : 'Approved CRs:'}{' '}
                     <MoneyAmount paise={m.approvedChangeOrdersDeltaPaise} showSign />
                   </p>
-                  <p className="mt-1 text-xs text-[#929395]">
+                  <p className="mt-1 text-xs text-[var(--gh-ink-muted)]">
                     {locale === 'kn'
                       ? `ಬಾಕಿ CR (${m.pendingScopeLockCount}) ಒಪ್ಪಂದಕ್ಕೆ ಸೇರಿಲ್ಲ:`
                       : `Pending CRs (${m.pendingScopeLockCount}, excluded):`}{' '}
@@ -467,13 +467,13 @@ export default function ContractorProfitGuardPage() {
                 </SurfaceCard>
 
                 <SurfaceCard elevated>
-                  <p className="text-xs font-semibold tracking-wider text-[#C6A477] uppercase">
+                  <p className="text-xs font-semibold tracking-wider text-[var(--gh-accent)] uppercase">
                     {locale === 'kn'
                       ? '2. ಅಂದಾಜು ಒಟ್ಟು ವೆಚ್ಚ (ಪ್ರತ್ಯೇಕ)'
                       : '2. Forecast Total Cost (Separated)'}
                   </p>
                   {m.forecastTotalCostPaise !== null ? (
-                    <p className="mt-1 font-editorial text-3xl font-bold text-[#F1EDE6]">
+                    <p className="mt-1 font-editorial text-3xl font-bold text-[var(--gh-ink)]">
                       <MoneyAmount paise={m.forecastTotalCostPaise} />
                     </p>
                   ) : (
@@ -483,7 +483,7 @@ export default function ContractorProfitGuardPage() {
                         : 'Incomplete Forecast — Add Cost Estimate'}
                     </p>
                   )}
-                  <ul className="mt-2 space-y-1 text-xs text-[#b9babd]">
+                  <ul className="mt-2 space-y-1 text-xs text-[var(--gh-ink-soft)]">
                     <li>
                       {locale === 'kn' ? 'ವಾಸ್ತವ ವೆಚ್ಚ (ಖರ್ಚು + ಗಳಿಸಿದ ಕೂಲಿ):' : 'Actual Incurred:'}{' '}
                       <strong>
@@ -546,7 +546,7 @@ export default function ContractorProfitGuardPage() {
                 </SurfaceCard>
 
                 <SurfaceCard elevated>
-                  <p className="text-xs font-semibold tracking-wider text-[#C6A477] uppercase">
+                  <p className="text-xs font-semibold tracking-wider text-[var(--gh-accent)] uppercase">
                     {locale === 'kn' ? '3. ಅಂದಾಜು ನಿವ್ವಳ ಲಾಭ' : '3. Projected Gross Profit'}
                   </p>
                   {m.projectedGrossProfitPaise !== null ? (
@@ -564,16 +564,16 @@ export default function ContractorProfitGuardPage() {
                         : 'Withheld — Cost Estimate Required'}
                     </p>
                   )}
-                  <p className="mt-2 text-sm font-semibold text-[#F1EDE6]">
+                  <p className="mt-2 text-sm font-semibold text-[var(--gh-ink)]">
                     {locale === 'kn' ? 'ಅಂದಾಜು ಲಾಭಾಂಶ:' : 'Projected Margin:'}{' '}
                     {formatMargin(m.projectedGrossMarginBps, locale, m.forecastCompleteness)}
                   </p>
-                  <p className="mt-1 text-xs text-[#929395]">
+                  <p className="mt-1 text-xs text-[var(--gh-ink-muted)]">
                     {locale === 'kn' ? 'ಬಂದ ಹಣ / ಗ್ರಾಹಕ ಬಾಕಿ:' : 'Collected / Customer Balance:'}{' '}
                     <MoneyAmount paise={m.customerPaymentsReceivedPaise} /> /{' '}
                     <MoneyAmount paise={m.customerOutstandingBalancePaise} />
                   </p>
-                  <p className="mt-1 text-xs text-[#929395]">
+                  <p className="mt-1 text-xs text-[var(--gh-ink-muted)]">
                     {locale === 'kn' ? 'ನೈಜ ನಗದು ಹೊರಹರಿವು / ಹರಿವು:' : 'Cash Outflow / Net Cash:'}{' '}
                     <MoneyAmount paise={m.actualCashOutflowPaise} /> /{' '}
                     <MoneyAmount paise={m.netOperatingCashMovementPaise} showSign />
@@ -583,7 +583,7 @@ export default function ContractorProfitGuardPage() {
 
               {/* Configure Budget & Thresholds */}
               <SurfaceCard>
-                <h2 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
+                <h2 className="font-editorial text-xl font-semibold text-[var(--gh-ink)]">
                   {locale === 'kn'
                     ? 'ಬಜೆಟ್ ಮಿತಿ ಮತ್ತು ಎಚ್ಚರಿಕೆ ಗುರಿ ಹೊಂದಿಸಿ'
                     : 'Configure Cost Budget & Margin Thresholds'}
@@ -637,12 +637,12 @@ export default function ContractorProfitGuardPage() {
 
               {/* Open Unincurred Commitments (Prevents Double Counting When Linked to Expenses) */}
               <SurfaceCard>
-                <h2 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
+                <h2 className="font-editorial text-xl font-semibold text-[var(--gh-ink)]">
                   {locale === 'kn'
                     ? 'ತೆರೆದ ವ್ಯಾಪಾರಿ / ಉಪ-ಗುತ್ತಿಗೆ ಬದ್ಧತೆಗಳು'
                     : 'Open Unincurred Vendor Commitments'}
                 </h2>
-                <p className="mt-1 text-xs text-[#929395]">
+                <p className="mt-1 text-xs text-[var(--gh-ink-muted)]">
                   {locale === 'kn'
                     ? 'ಖರ್ಚು ದಾಖಲಿಸುವಾಗ ಈ ಬದ್ಧತೆಯನ್ನು ಜೋಡಿಸಿದರೆ ಎರಡು ಬಾರಿ ಎಣಿಕೆಯಾಗುವುದಿಲ್ಲ.'
                     : 'Link posted site expenses to an open commitment in the Expense Ledger to convert committed balances into actuals with zero double counting.'}
@@ -657,35 +657,35 @@ export default function ContractorProfitGuardPage() {
                         return (
                           <div
                             key={c.id}
-                            className="rounded-[6px] border border-[rgba(198,164,119,0.22)] bg-[#17181B] p-3.5"
+                            className="rounded-[6px] border border-[var(--gh-hairline)] bg-[var(--gh-surface)] p-3.5"
                           >
                             <div className="flex flex-wrap items-start justify-between gap-2">
                               <div>
-                                <p className="font-semibold text-[#F1EDE6]">{c.vendorName}</p>
-                                <p className="text-xs text-[#929395]">{c.description}</p>
+                                <p className="font-semibold text-[var(--gh-ink)]">{c.vendorName}</p>
+                                <p className="text-xs text-[var(--gh-ink-muted)]">{c.description}</p>
                               </div>
                               <StatusIndicator tone={st.tone} label={st.label} />
                             </div>
                             <div className="mt-3 grid grid-cols-2 gap-2 border-t border-[rgba(241,237,230,0.08)] pt-2.5 text-xs">
                               <div>
-                                <p className="text-[#929395]">
+                                <p className="text-[var(--gh-ink-muted)]">
                                   {locale === 'kn' ? 'ಮೂಲ ಬದ್ಧತೆ' : 'Committed'}
                                 </p>
-                                <p className="font-semibold text-[#F1EDE6]">
+                                <p className="font-semibold text-[var(--gh-ink)]">
                                   <MoneyAmount paise={c.originalCommittedPaise} />
                                 </p>
                               </div>
                               <div className="text-right">
-                                <p className="text-[#929395]">
+                                <p className="text-[var(--gh-ink-muted)]">
                                   {locale === 'kn' ? 'ಬಾಕಿ ತೆರೆದ ಮೊತ್ತ' : 'Remaining'}
                                 </p>
-                                <p className="font-semibold text-[#C6A477]">
+                                <p className="font-semibold text-[var(--gh-accent)]">
                                   <MoneyAmount paise={c.remainingCommittedPaise} />
                                 </p>
                               </div>
                             </div>
-                            <details className="mt-2 text-xs text-[#b9babd]">
-                              <summary className="cursor-pointer font-medium text-[#C6A477]">
+                            <details className="mt-2 text-xs text-[var(--gh-ink-soft)]">
+                              <summary className="cursor-pointer font-medium text-[var(--gh-accent)]">
                                 {locale === 'kn' ? 'ಖರ್ಚಾದ ವಿವರ' : 'Incurred breakdown'}
                               </summary>
                               <div className="mt-2 flex items-center justify-between">
@@ -723,8 +723,8 @@ export default function ContractorProfitGuardPage() {
                             header: locale === 'kn' ? 'ವ್ಯಾಪಾರಿ / ವಿವರ' : 'Vendor & Scope',
                             render: (c) => (
                               <div>
-                                <p className="font-semibold text-[#F1EDE6]">{c.vendorName}</p>
-                                <p className="text-xs text-[#929395]">{c.description}</p>
+                                <p className="font-semibold text-[var(--gh-ink)]">{c.vendorName}</p>
+                                <p className="text-xs text-[var(--gh-ink-muted)]">{c.description}</p>
                               </div>
                             ),
                           },
@@ -776,7 +776,7 @@ export default function ContractorProfitGuardPage() {
 
                 <form
                   onSubmit={(e) => void handleCreateCommitment(e)}
-                  className="mt-4 grid grid-cols-1 gap-3 border-t border-[rgba(241,237,230,0.1)] pt-4 sm:grid-cols-4"
+                  className="mt-4 grid grid-cols-1 gap-3 border-t border-[var(--gh-hairline)] pt-4 sm:grid-cols-4"
                 >
                   <InputField
                     label={locale === 'kn' ? 'ವ್ಯಾಪಾರಿ / ಉಪ-ಗುತ್ತಿಗೆದಾರ' : 'Vendor / Subcontractor'}
@@ -847,7 +847,7 @@ export default function ContractorProfitGuardPage() {
             <div className="flex flex-wrap gap-2">
               <Link
                 to="/app/contractor/accounts"
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] border border-[#C6A477] bg-[#C6A477] px-4 py-2 text-sm font-semibold text-[#101113]"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] border border-[var(--gh-accent)] bg-[var(--gh-accent)] px-4 py-2 text-sm font-semibold text-[var(--gh-ink)]"
               >
                 <span>
                   {locale === 'kn' ? 'ಶನಿವಾರ ಲೆಕ್ಕ ಮತ್ತು ಸಪ್ಲೈಯರ್' : 'Saturday Accounts & Suppliers'}
@@ -855,7 +855,7 @@ export default function ContractorProfitGuardPage() {
               </Link>
               <Link
                 to="/app/contractor/scopelock"
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] border border-[rgba(198,164,119,0.45)] bg-[#101113]/85 px-4 py-2 text-sm font-semibold text-[#F1EDE6] hover:border-[#C6A477]"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-glass-bg-strong)] px-4 py-2 text-sm font-semibold text-[var(--gh-ink)] hover:border-[var(--gh-accent)]"
               >
                 <span>{locale === 'kn' ? 'ಸ್ಕೋಪ್‌ಲಾಕ್ ಬದಲಾವಣೆಗಳು' : 'ScopeLock Changes'}</span>
               </Link>
@@ -872,20 +872,20 @@ export default function ContractorProfitGuardPage() {
           />
         ) : (
           <>
-            <div className="grid grid-cols-2 divide-x divide-[rgba(198,164,119,0.18)] border-y border-[rgba(198,164,119,0.18)] lg:grid-cols-5">
+            <div className="grid grid-cols-2 divide-x divide-[rgba(198,164,119,0.18)] border-y border-[var(--gh-hairline)] lg:grid-cols-5">
               <div className="px-3 py-4">
-                <p className="text-xs font-semibold text-[#C6A477] uppercase">
+                <p className="text-xs font-semibold text-[var(--gh-accent)] uppercase">
                   {locale === 'kn' ? 'ಒಟ್ಟು ಪರಿಷ್ಕೃತ ಒಪ್ಪಂದ' : 'Portfolio Contracts'}
                 </p>
-                <p className="mt-1 font-editorial text-2xl font-semibold text-[#F1EDE6]">
+                <p className="mt-1 font-editorial text-2xl font-semibold text-[var(--gh-ink)]">
                   <MoneyAmount paise={portfolioData.portfolio.totalRevisedContractPaise} />
                 </p>
               </div>
               <div className="px-3 py-4">
-                <p className="text-xs font-semibold text-[#C6A477] uppercase">
+                <p className="text-xs font-semibold text-[var(--gh-accent)] uppercase">
                   {locale === 'kn' ? 'ವಾಸ್ತವ ವೆಚ್ಚ + ಬದ್ಧತೆ' : 'Actual + Commitments'}
                 </p>
-                <p className="mt-1 font-editorial text-2xl font-semibold text-[#F1EDE6]">
+                <p className="mt-1 font-editorial text-2xl font-semibold text-[var(--gh-ink)]">
                   <MoneyAmount
                     paise={
                       portfolioData.portfolio.totalActualCostPaise +
@@ -895,11 +895,11 @@ export default function ContractorProfitGuardPage() {
                 </p>
               </div>
               <div className="px-3 py-4">
-                <p className="text-xs font-semibold text-[#C6A477] uppercase">
+                <p className="text-xs font-semibold text-[var(--gh-accent)] uppercase">
                   {locale === 'kn' ? 'ಒಟ್ಟು ಅಂದಾಜು ವೆಚ್ಚ' : 'Forecast Total Cost'}
                 </p>
                 {portfolioData.portfolio.totalForecastCostPaise !== null ? (
-                  <p className="mt-1 font-editorial text-2xl font-semibold text-[#F1EDE6]">
+                  <p className="mt-1 font-editorial text-2xl font-semibold text-[var(--gh-ink)]">
                     <MoneyAmount paise={portfolioData.portfolio.totalForecastCostPaise} />
                   </p>
                 ) : (
@@ -909,7 +909,7 @@ export default function ContractorProfitGuardPage() {
                 )}
               </div>
               <div className="px-3 py-4">
-                <p className="text-xs font-semibold text-[#C6A477] uppercase">
+                <p className="text-xs font-semibold text-[var(--gh-accent)] uppercase">
                   {locale === 'kn' ? 'ಅಂದಾಜು ಲಾಭ' : 'Projected Profit'}
                 </p>
                 {portfolioData.portfolio.totalProjectedGrossProfitPaise !== null ? (
@@ -932,17 +932,17 @@ export default function ContractorProfitGuardPage() {
                 )}
               </div>
               <div className="px-3 py-4">
-                <p className="text-xs font-semibold text-[#C6A477] uppercase">
+                <p className="text-xs font-semibold text-[var(--gh-accent)] uppercase">
                   {locale === 'kn' ? 'ತೂಕದ ಲಾಭಾಂಶ / ಎಚ್ಚರಿಕೆ' : 'Weighted Margin'}
                 </p>
-                <p className="mt-1 font-editorial text-2xl font-semibold text-[#F1EDE6]">
+                <p className="mt-1 font-editorial text-2xl font-semibold text-[var(--gh-ink)]">
                   {formatMargin(
                     portfolioData.portfolio.weightedGrossMarginBps,
                     locale,
                     portfolioData.portfolio.portfolioForecastCompleteness,
                   )}
                 </p>
-                <p className="text-xs text-[#929395]">
+                <p className="text-xs text-[var(--gh-ink-muted)]">
                   {portfolioData.portfolio.totalWarningsCount}{' '}
                   {locale === 'kn'
                     ? portfolioData.portfolio.totalWarningsCount === 1
@@ -984,7 +984,7 @@ export default function ContractorProfitGuardPage() {
                       <div className="flex flex-wrap items-start justify-between gap-2">
                         <Link
                           to={`/app/contractor/projects/${r.projectId}/profitguard`}
-                          className="font-semibold text-[#C6A477] hover:underline"
+                          className="font-semibold text-[var(--gh-accent)] hover:underline"
                         >
                           {r.projectName} ({r.projectCode})
                         </Link>
@@ -1001,16 +1001,16 @@ export default function ContractorProfitGuardPage() {
                       </div>
                       <div className="mt-3 grid grid-cols-2 gap-2 border-t border-[rgba(241,237,230,0.08)] pt-2.5 text-xs">
                         <div>
-                          <p className="text-[#929395]">{locale === 'kn' ? 'ಒಪ್ಪಂದ' : 'Contract'}</p>
-                          <p className="font-semibold text-[#F1EDE6]">
+                          <p className="text-[var(--gh-ink-muted)]">{locale === 'kn' ? 'ಒಪ್ಪಂದ' : 'Contract'}</p>
+                          <p className="font-semibold text-[var(--gh-ink)]">
                             <MoneyAmount paise={r.revisedContractPaise} />
                           </p>
                         </div>
                         <div className="text-right">
-                          <p className="text-[#929395]">
+                          <p className="text-[var(--gh-ink-muted)]">
                             {locale === 'kn' ? 'ಅಂದಾಜು ಲಾಭ' : 'Est. Profit'}
                           </p>
-                          <p className="font-semibold text-[#F1EDE6]">
+                          <p className="font-semibold text-[var(--gh-ink)]">
                             {r.projectedGrossProfitPaise !== null ? (
                               <MoneyAmount paise={r.projectedGrossProfitPaise} showSign />
                             ) : locale === 'kn' ? (
@@ -1021,16 +1021,16 @@ export default function ContractorProfitGuardPage() {
                           </p>
                         </div>
                         <div>
-                          <p className="text-[#929395]">
+                          <p className="text-[var(--gh-ink-muted)]">
                             {locale === 'kn' ? 'ವಾಸ್ತವ ವೆಚ್ಚ' : 'Actual Cost'}
                           </p>
-                          <p className="text-[#F1EDE6]">
+                          <p className="text-[var(--gh-ink)]">
                             <MoneyAmount paise={r.actualTotalCostPaise} />
                           </p>
                         </div>
                         <div className="text-right">
-                          <p className="text-[#929395]">{locale === 'kn' ? 'ಲಾಭಾಂಶ' : 'Margin'}</p>
-                          <p className="text-[#F1EDE6]">
+                          <p className="text-[var(--gh-ink-muted)]">{locale === 'kn' ? 'ಲಾಭಾಂಶ' : 'Margin'}</p>
+                          <p className="text-[var(--gh-ink)]">
                             {formatMargin(
                               r.projectedGrossMarginBps,
                               locale,
@@ -1039,8 +1039,8 @@ export default function ContractorProfitGuardPage() {
                           </p>
                         </div>
                       </div>
-                      <details className="mt-2 text-xs text-[#b9babd]">
-                        <summary className="cursor-pointer font-medium text-[#C6A477]">
+                      <details className="mt-2 text-xs text-[var(--gh-ink-soft)]">
+                        <summary className="cursor-pointer font-medium text-[var(--gh-accent)]">
                           {locale === 'kn' ? 'ಬದ್ಧತೆ ಮತ್ತು ನಗದು ವಿವರ' : 'Commitments & cash details'}
                         </summary>
                         <div className="mt-2 space-y-1">
@@ -1080,7 +1080,7 @@ export default function ContractorProfitGuardPage() {
                         render: (r) => (
                           <Link
                             to={`/app/contractor/projects/${r.projectId}/profitguard`}
-                            className="font-semibold text-[#C6A477] hover:underline"
+                            className="font-semibold text-[var(--gh-accent)] hover:underline"
                           >
                             {r.projectName} ({r.projectCode})
                           </Link>
@@ -1122,7 +1122,7 @@ export default function ContractorProfitGuardPage() {
                         header: locale === 'kn' ? 'ಲಾಭಾಂಶ / ಎಚ್ಚರಿಕೆ' : 'Margin / Risks',
                         render: (r) => (
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-mono text-xs text-[#F1EDE6]">
+                            <span className="font-mono text-xs text-[var(--gh-ink)]">
                               {formatMargin(
                                 r.projectedGrossMarginBps,
                                 locale,

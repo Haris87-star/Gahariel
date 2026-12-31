@@ -304,7 +304,7 @@ export default function LoginPage() {
           {isKn ? 'ಗಹಾರಿಯೆಲ್‌ಗೆ ಹೊಸಬರೇ?' : 'New to Gahariel?'}{' '}
           <Link
             to="/register"
-            className="font-semibold text-[#C6A477] underline-offset-4 hover:underline"
+            className="font-semibold text-[var(--gh-accent)] underline-offset-4 hover:underline"
           >
             {t.auth.register}
           </Link>
@@ -324,8 +324,8 @@ export default function LoginPage() {
             onClick={() => selectMode('password')}
             className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-[6px] border px-2.5 py-2 text-xs font-semibold transition-colors ${
               mode === 'password'
-                ? 'border-[#C6A477] bg-[#C6A477] text-[#101113]'
-                : 'border-[rgba(241,237,230,0.16)] bg-[#17181B] text-[#F1EDE6] hover:border-[rgba(198,164,119,0.5)]'
+                ? 'border-[var(--gh-accent)] bg-[var(--gh-accent)] text-[var(--gh-bg)]'
+                : 'border-[var(--gh-hairline)] bg-[var(--gh-surface)] text-[var(--gh-ink)] hover:border-[var(--gh-hairline-strong)]'
             }`}
           >
             <Mail className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -338,8 +338,8 @@ export default function LoginPage() {
             onClick={() => selectMode('passkey')}
             className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-[6px] border px-2.5 py-2 text-xs font-semibold transition-colors ${
               mode === 'passkey'
-                ? 'border-[#C6A477] bg-[#C6A477] text-[#101113]'
-                : 'border-[rgba(241,237,230,0.16)] bg-[#17181B] text-[#F1EDE6] hover:border-[rgba(198,164,119,0.5)]'
+                ? 'border-[var(--gh-accent)] bg-[var(--gh-accent)] text-[var(--gh-bg)]'
+                : 'border-[var(--gh-hairline)] bg-[var(--gh-surface)] text-[var(--gh-ink)] hover:border-[var(--gh-hairline-strong)]'
             }`}
           >
             <KeyRound className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -382,7 +382,7 @@ export default function LoginPage() {
                     : 'Show password'
               }
               onClick={() => setShowPassword((prev) => !prev)}
-              className="absolute right-2 top-[34px] flex h-10 w-10 items-center justify-center rounded-[6px] text-[#b9babd] hover:text-[#F1EDE6]"
+              className="absolute right-2 top-[34px] flex h-10 w-10 items-center justify-center rounded-[6px] text-[var(--gh-ink-soft)] hover:text-[var(--gh-ink)]"
             >
               {showPassword ? (
                 <EyeOff className="h-4 w-4" aria-hidden="true" />
@@ -396,7 +396,7 @@ export default function LoginPage() {
             <button
               type="button"
               onClick={() => selectMode('recovery')}
-              className="text-xs font-medium text-[#C6A477] underline-offset-4 hover:underline"
+              className="text-xs font-medium text-[var(--gh-accent)] underline-offset-4 hover:underline"
             >
               {isKn ? 'ಪಾಸ್‌ವರ್ಡ್ ಮರೆತಿದ್ದೀರಾ / ಹೊಸದಾಗಿ ಹೊಂದಿಸಿ?' : 'Forgot or need to set a password?'}
             </button>
@@ -424,9 +424,9 @@ export default function LoginPage() {
         </form>
       ) : mode === 'passkey' ? (
         <form onSubmit={(e) => void handlePasskeySignIn(e)} className="space-y-5" noValidate>
-          <div className="flex items-start gap-3 rounded-[6px] border border-[rgba(198,164,119,0.28)] bg-[#17181B] p-4">
-            <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#C6A477]" aria-hidden="true" />
-            <p className="text-sm leading-relaxed text-[#b9babd]">
+          <div className="flex items-start gap-3 rounded-[6px] border border-[var(--gh-hairline)] bg-[var(--gh-surface)] p-4">
+            <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-[var(--gh-accent)]" aria-hidden="true" />
+            <p className="text-sm leading-relaxed text-[var(--gh-ink-soft)]">
               {isKn
                 ? 'ಇಮೇಲ್ ಐಚ್ಛಿಕವಾಗಿದೆ. ನಿಮ್ಮ ಫೋನ್ ಅಥವಾ ಕಂಪ್ಯೂಟರ್‌ನಲ್ಲಿ ಹಲವು ಖಾತೆಗಳಿದ್ದರೆ ಮಾತ್ರ ಇಮೇಲ್ ನಮೂದಿಸಿ.'
                 : 'Email is optional. Enter it only if this device holds more than one account.'}
@@ -473,7 +473,7 @@ export default function LoginPage() {
           {!recoveryAvailable ? (
             <div
               role="status"
-              className="rounded-[6px] border border-[rgba(198,164,119,0.4)] bg-[#17181B] p-4 text-sm leading-relaxed text-[#F1EDE6]"
+              className="rounded-[6px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-surface)] p-4 text-sm leading-relaxed text-[var(--gh-ink)]"
             >
               {isKn
                 ? 'ಇಮೇಲ್ ಮರುಹೊಂದಿಸುವ ಸೇವೆ ಪ್ರಸ್ತುತ ಲಭ್ಯವಿಲ್ಲ. ದಯವಿಟ್ಟು ನಿಮ್ಮ ಪಾಸ್‌ಕೀ ಮೂಲಕ ಸೈನ್ ಇನ್ ಮಾಡಿ ಅಥವಾ ಬೆಂಬಲವನ್ನು ಸಂಪರ್ಕಿಸಿ.'
@@ -528,7 +528,7 @@ export default function LoginPage() {
                         : 'Show password'
                   }
                   onClick={() => setShowNewPassword((prev) => !prev)}
-                  className="absolute right-2 top-[34px] flex h-10 w-10 items-center justify-center rounded-[6px] text-[#b9babd] hover:text-[#F1EDE6]"
+                  className="absolute right-2 top-[34px] flex h-10 w-10 items-center justify-center rounded-[6px] text-[var(--gh-ink-soft)] hover:text-[var(--gh-ink)]"
                 >
                   {showNewPassword ? (
                     <EyeOff className="h-4 w-4" aria-hidden="true" />
@@ -553,7 +553,7 @@ export default function LoginPage() {
           {infoMessage ? (
             <div
               role="status"
-              className="rounded-[6px] border border-[rgba(198,164,119,0.45)] bg-[#17181B] p-3.5 text-sm text-[#F1EDE6]"
+              className="rounded-[6px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-surface)] p-3.5 text-sm text-[var(--gh-ink)]"
             >
               {infoMessage}
             </div>
@@ -586,7 +586,7 @@ export default function LoginPage() {
                 : 'Send verification code'}
           </Button>
 
-          <div className="flex items-center justify-between text-xs text-[#b9babd]">
+          <div className="flex items-center justify-between text-xs text-[var(--gh-ink-soft)]">
             <button
               type="button"
               className="underline-offset-4 hover:underline"
@@ -598,7 +598,7 @@ export default function LoginPage() {
               <button
                 type="button"
                 disabled={resendSeconds > 0 || submitting}
-                className="text-[#C6A477] disabled:opacity-50"
+                className="text-[var(--gh-accent)] disabled:opacity-50"
                 onClick={(e) => void handleRequestRecoveryOtp(e)}
               >
                 {resendSeconds > 0

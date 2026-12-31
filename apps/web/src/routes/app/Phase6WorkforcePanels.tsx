@@ -471,10 +471,10 @@ export function Phase6WorkforcePanels({
     return (
       <div className="space-y-6">
         <SurfaceCard>
-          <h2 className="font-editorial text-2xl font-semibold text-[#F1EDE6]">
+          <h2 className="font-editorial text-2xl font-semibold text-[var(--gh-ink)]">
             {locale === 'kn' ? 'ಶನಿವಾರ ವಾರದ ಕೂಲಿ ತೀರ್ಮಾನ' : 'Saturday Weekly Settlement'}
           </h2>
-          <p className="mt-1 text-sm text-[#929395]">
+          <p className="mt-1 text-sm text-[var(--gh-ink-muted)]">
             {locale === 'kn'
               ? 'ಗಳಿಸಿದ ಕೂಲಿಯಿಂದ ಮುಂಗಡ ಮತ್ತು ಪಾವತಿಗಳನ್ನು ಕಳೆದು ನಿಖರ ಬಾಕಿ ಅಥವಾ ಉಳಿದ ಮುಂಗಡವನ್ನು ಲೆಕ್ಕಹಾಕಿ.'
               : 'Reconcile earned wages against advances and cash paid before confirming payout.'}
@@ -511,41 +511,41 @@ export function Phase6WorkforcePanels({
             </div>
 
             {livePreview && selectedSettlementWorker ? (
-              <div className="grid grid-cols-2 gap-3 rounded-[6px] border border-[rgba(198,164,119,0.28)] bg-[#101113] p-4 sm:grid-cols-4">
+              <div className="grid grid-cols-2 gap-3 rounded-[6px] border border-[var(--gh-hairline)] bg-[var(--gh-bg)] p-4 sm:grid-cols-4">
                 <div>
-                  <p className="text-xs text-[#929395]">
+                  <p className="text-xs text-[var(--gh-ink-muted)]">
                     {locale === 'kn' ? 'ಒಟ್ಟು ಗಳಿಕೆ' : 'Total Earned'}
                   </p>
                   <MoneyAmount
                     paise={selectedSettlementWorker.wageSummary.wagesEarnedPaise}
-                    className="mt-1 text-base font-semibold text-[#F1EDE6]"
+                    className="mt-1 text-base font-semibold text-[var(--gh-ink)]"
                   />
                 </div>
                 <div>
-                  <p className="text-xs text-[#929395]">
+                  <p className="text-xs text-[var(--gh-ink-muted)]">
                     {locale === 'kn' ? 'ಮುಂಗಡ / ಪಾವತಿಸಿದ್ದು' : 'Advances & Paid'}
                   </p>
                   <MoneyAmount
                     paise={selectedSettlementWorker.wageSummary.wagesPaidTotalPaise}
-                    className="mt-1 text-base font-semibold text-[#C6A477]"
+                    className="mt-1 text-base font-semibold text-[var(--gh-accent)]"
                   />
                 </div>
                 <div>
-                  <p className="text-xs text-[#929395]">
+                  <p className="text-xs text-[var(--gh-ink-muted)]">
                     {locale === 'kn' ? 'ಉಳಿಯುವ ಬಾಕಿ' : 'Closing Due'}
                   </p>
                   <MoneyAmount
                     paise={livePreview.closingOutstandingPaise}
-                    className="mt-1 text-base font-semibold text-[#F1EDE6]"
+                    className="mt-1 text-base font-semibold text-[var(--gh-ink)]"
                   />
                 </div>
                 <div>
-                  <p className="text-xs text-[#929395]">
+                  <p className="text-xs text-[var(--gh-ink-muted)]">
                     {locale === 'kn' ? 'ಮುಂದುವರಿಯುವ ಮುಂಗಡ' : 'Carry-Forward Advance'}
                   </p>
                   <MoneyAmount
                     paise={livePreview.closingAdvancePaise}
-                    className="mt-1 text-base font-semibold text-[#C6A477]"
+                    className="mt-1 text-base font-semibold text-[var(--gh-accent)]"
                   />
                 </div>
               </div>
@@ -582,7 +582,7 @@ export function Phase6WorkforcePanels({
         </SurfaceCard>
 
         <section className="space-y-3">
-          <h3 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
+          <h3 className="font-editorial text-xl font-semibold text-[var(--gh-ink)]">
             {locale === 'kn' ? 'ಹಿಂದಿನ ವಾರದ ತೀರ್ಮಾನಗಳು' : 'Recorded Weekly Settlements'}
           </h3>
           {settlements.length === 0 ? (
@@ -627,7 +627,7 @@ export function Phase6WorkforcePanels({
                   align: 'right',
                   render: (r) =>
                     r.closing_advance_paise > 0 ? (
-                      <span className="text-xs text-[#C6A477]">
+                      <span className="text-xs text-[var(--gh-accent)]">
                         {locale === 'kn' ? 'ಮುಂಗಡ: ' : 'Adv: '}
                         <MoneyAmount paise={r.closing_advance_paise} />
                       </span>
@@ -648,7 +648,7 @@ export function Phase6WorkforcePanels({
       {conflictBanner ? (
         <div
           role="alert"
-          className="flex items-center gap-3 rounded-[8px] border border-[#e07060] bg-[#17181B] p-4 text-sm text-[#f4b0a6]"
+          className="flex items-center gap-3 rounded-[8px] border border-[#e07060] bg-[var(--gh-surface)] p-4 text-sm text-[#f4b0a6]"
         >
           <ShieldAlert className="h-5 w-5 shrink-0" aria-hidden="true" />
           <span>{conflictBanner}</span>
@@ -658,7 +658,7 @@ export function Phase6WorkforcePanels({
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* Schedule Shift */}
         <SurfaceCard>
-          <h2 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
+          <h2 className="font-editorial text-xl font-semibold text-[var(--gh-ink)]">
             {locale === 'kn' ? 'ಶಿಫ್ಟ್ ವೇಳಾಪಟ್ಟಿ ನಿಗದಿ' : 'Schedule Worker Shift'}
           </h2>
           <form onSubmit={(e) => void handleScheduleShift(e)} className="mt-4 space-y-3">
@@ -721,7 +721,7 @@ export function Phase6WorkforcePanels({
 
         {/* Leave Request */}
         <SurfaceCard>
-          <h2 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
+          <h2 className="font-editorial text-xl font-semibold text-[var(--gh-ink)]">
             {locale === 'kn' ? 'ರಜೆ ಮತ್ತು ಗೈರು ನಿರ್ವಹಣೆ' : 'Leave & Absence Entry'}
           </h2>
           <form onSubmit={(e) => void handleCreateLeave(e)} className="mt-4 space-y-3">
@@ -788,7 +788,7 @@ export function Phase6WorkforcePanels({
 
       {/* Scheduled Shifts Table */}
       <section className="space-y-3">
-        <h3 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
+        <h3 className="font-editorial text-xl font-semibold text-[var(--gh-ink)]">
           {locale === 'kn'
             ? `ನಿಗದಿತ ಶಿಫ್ಟ್‌ಗಳು (${shifts.length})`
             : `Scheduled Shifts (${shifts.length})`}
@@ -807,7 +807,7 @@ export function Phase6WorkforcePanels({
                   <span className="font-mono text-xs">
                     {formatIndiaDate(r.scheduled_date, locale)}
                   </span>
-                  <p className="text-xs text-[#929395]">
+                  <p className="text-xs text-[var(--gh-ink-muted)]">
                     {humanizeStatus(r.shift_type, locale).label}
                   </p>
                 </div>
@@ -818,8 +818,8 @@ export function Phase6WorkforcePanels({
               header: locale === 'kn' ? 'ಕಾರ್ಮಿಕ ಮತ್ತು ಸೈಟ್' : 'Worker & Site',
               render: (r) => (
                 <div>
-                  <p className="font-medium text-[#F1EDE6]">{r.worker_name ?? r.worker_id}</p>
-                  <p className="text-xs text-[#929395]">{r.project_name ?? r.project_id}</p>
+                  <p className="font-medium text-[var(--gh-ink)]">{r.worker_name ?? r.worker_id}</p>
+                  <p className="text-xs text-[var(--gh-ink-muted)]">{r.project_name ?? r.project_id}</p>
                 </div>
               ),
             },
@@ -856,7 +856,7 @@ export function Phase6WorkforcePanels({
       {/* Pending Leaves & Correction Approvals */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <section className="space-y-3">
-          <h3 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
+          <h3 className="font-editorial text-xl font-semibold text-[var(--gh-ink)]">
             {locale === 'kn' ? 'ರಜೆ ವಿನಂತಿಗಳು' : 'Leave Requests'}
           </h3>
           <DataTable
@@ -870,8 +870,8 @@ export function Phase6WorkforcePanels({
                 header: locale === 'kn' ? 'ಕಾರ್ಮಿಕ' : 'Worker',
                 render: (r) => (
                   <div>
-                    <p className="font-medium text-[#F1EDE6]">{r.worker_name ?? r.worker_id}</p>
-                    <p className="text-xs text-[#929395]">
+                    <p className="font-medium text-[var(--gh-ink)]">{r.worker_name ?? r.worker_id}</p>
+                    <p className="text-xs text-[var(--gh-ink-muted)]">
                       {formatIndiaDate(r.start_date, locale)} ·{' '}
                       {humanizeStatus(r.pay_mode, locale).label}
                     </p>
@@ -915,7 +915,7 @@ export function Phase6WorkforcePanels({
         </section>
 
         <section className="space-y-3">
-          <h3 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
+          <h3 className="font-editorial text-xl font-semibold text-[var(--gh-ink)]">
             {locale === 'kn' ? 'ಹಾಜರಾತಿ ತಿದ್ದುಪಡಿ ವಿನಂತಿಗಳು' : 'Attendance Correction Requests'}
           </h3>
           <DataTable
@@ -929,8 +929,8 @@ export function Phase6WorkforcePanels({
                 header: locale === 'kn' ? 'ಕಾರ್ಮಿಕ' : 'Worker',
                 render: (r) => (
                   <div>
-                    <p className="font-medium text-[#F1EDE6]">{r.worker_name ?? r.worker_id}</p>
-                    <p className="text-xs text-[#929395]">{r.reason}</p>
+                    <p className="font-medium text-[var(--gh-ink)]">{r.worker_name ?? r.worker_id}</p>
+                    <p className="text-xs text-[var(--gh-ink-muted)]">{r.reason}</p>
                   </div>
                 ),
               },

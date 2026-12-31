@@ -21,10 +21,10 @@ interface ToastContextValue {
 const ToastContext = createContext<ToastContextValue | null>(null);
 
 const TONE_STYLES: Record<ToastTone, string> = {
-  info: 'border-[#C6A477] bg-[#17181B]',
-  verified: 'border-[#3D7A5A] bg-[#17181B]',
-  attention: 'border-[#C68B3C] bg-[#17181B]',
-  critical: 'border-[#B54B4B] bg-[#17181B]',
+  info: 'border-[var(--gh-accent)] bg-[var(--gh-surface)]',
+  verified: 'border-[#3D7A5A] bg-[var(--gh-surface)]',
+  attention: 'border-[#C68B3C] bg-[var(--gh-surface)]',
+  critical: 'border-[#B54B4B] bg-[var(--gh-surface)]',
 };
 
 export function ToastProvider({
@@ -65,7 +65,7 @@ export function ToastProvider({
           <div
             key={item.id}
             role="status"
-            className={`flex items-start gap-3 rounded-[8px] border-l-4 border p-3.5 text-[#F1EDE6] shadow-lg ${TONE_STYLES[item.tone]}`}
+            className={`flex items-start gap-3 rounded-[8px] border-l-4 border p-3.5 text-[var(--gh-ink)] shadow-lg ${TONE_STYLES[item.tone]}`}
           >
             <span className="mt-0.5 shrink-0" aria-hidden="true">
               {item.tone === 'verified' ? (
@@ -73,15 +73,15 @@ export function ToastProvider({
               ) : item.tone === 'critical' || item.tone === 'attention' ? (
                 <AlertTriangle className="h-5 w-5 text-[#f0b65a]" />
               ) : (
-                <Info className="h-5 w-5 text-[#C6A477]" />
+                <Info className="h-5 w-5 text-[var(--gh-accent)]" />
               )}
             </span>
             <div className="min-w-0 flex-1">
-              <p className="text-[15px] font-semibold text-[#F1EDE6]">
+              <p className="text-[15px] font-semibold text-[var(--gh-ink)]">
                 {locale === 'kn' && item.titleKn ? item.titleKn : item.title}
               </p>
               {item.description || item.descriptionKn ? (
-                <p className="mt-0.5 text-sm text-[#b9babd]">
+                <p className="mt-0.5 text-sm text-[var(--gh-ink-soft)]">
                   {locale === 'kn' && item.descriptionKn ? item.descriptionKn : item.description}
                 </p>
               ) : null}

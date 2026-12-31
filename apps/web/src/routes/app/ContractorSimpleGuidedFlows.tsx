@@ -90,11 +90,11 @@ function BigNumericKeypad({
 
   return (
     <div className="space-y-3">
-      <div className="rounded-[8px] border-2 border-[#C6A477] bg-[#101113] px-4 py-3 text-right">
-        <p className="text-left text-xs font-semibold text-[#C6A477] uppercase">{label}</p>
+      <div className="rounded-[8px] border-2 border-[var(--gh-accent)] bg-[var(--gh-bg)] px-4 py-3 text-right">
+        <p className="text-left text-xs font-semibold text-[var(--gh-accent)] uppercase">{label}</p>
         <p
           aria-live="polite"
-          className="mt-1 font-editorial text-3xl font-bold tabular-nums text-[#F1EDE6]"
+          className="mt-1 font-editorial text-3xl font-bold tabular-nums text-[var(--gh-ink)]"
         >
           ₹{value || '0'}
         </p>
@@ -108,7 +108,7 @@ function BigNumericKeypad({
               if (value.length >= 8) return;
               onChange(value === '0' ? k : `${value}${k}`);
             }}
-            className="flex min-h-[56px] cursor-pointer items-center justify-center rounded-[6px] border border-[rgba(198,164,119,0.35)] bg-[#17181B] text-xl font-bold text-[#F1EDE6] hover:border-[#C6A477] hover:bg-[#242528]"
+            className="flex min-h-[56px] cursor-pointer items-center justify-center rounded-[6px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-surface)] text-xl font-bold text-[var(--gh-ink)] hover:border-[var(--gh-accent)] hover:bg-[var(--gh-bg-soft)]"
           >
             {k}
           </button>
@@ -117,7 +117,7 @@ function BigNumericKeypad({
           type="button"
           aria-label={backspaceLabel}
           onClick={() => onChange(value.slice(0, -1))}
-          className="flex min-h-[56px] cursor-pointer items-center justify-center rounded-[6px] border border-[rgba(181,75,75,0.5)] bg-[#17181B] text-[#ff9393] hover:bg-[#242528]"
+          className="flex min-h-[56px] cursor-pointer items-center justify-center rounded-[6px] border border-[rgba(181,75,75,0.5)] bg-[var(--gh-surface)] text-[#ff9393] hover:bg-[var(--gh-bg-soft)]"
         >
           <Delete className="h-6 w-6" aria-hidden="true" />
         </button>
@@ -416,25 +416,25 @@ export function ContractorSimpleGuidedView({
       key: 'projects' as const,
       label: locale === 'kn' ? 'ಯೋಜನೆಗಳು' : 'Projects',
       hint: locale === 'kn' ? 'ಸೈಟ್, ಪ್ರಗತಿ, ಬದಲಾವಣೆ' : 'Sites, updates & changes',
-      icon: <Building2 className="h-9 w-9 text-[#C6A477]" aria-hidden="true" />,
+      icon: <Building2 className="h-9 w-9 text-[var(--gh-accent)]" aria-hidden="true" />,
     },
     {
       key: 'workers' as const,
       label: locale === 'kn' ? 'ಕಾರ್ಮಿಕರು' : 'Workers',
       hint: locale === 'kn' ? 'ಹಾಜರಾತಿ ಮತ್ತು ಕೂಲಿ' : 'Attendance & daily wages',
-      icon: <HardHat className="h-9 w-9 text-[#C6A477]" aria-hidden="true" />,
+      icon: <HardHat className="h-9 w-9 text-[var(--gh-accent)]" aria-hidden="true" />,
     },
     {
       key: 'money' as const,
       label: locale === 'kn' ? 'ಹಣ' : 'Money',
       hint: locale === 'kn' ? 'ಖರ್ಚು, ಬಂದ ಹಣ, ಲೆಕ್ಕ' : 'Expenses, receipts & summary',
-      icon: <IndianRupee className="h-9 w-9 text-[#C6A477]" aria-hidden="true" />,
+      icon: <IndianRupee className="h-9 w-9 text-[var(--gh-accent)]" aria-hidden="true" />,
     },
     {
       key: 'customers' as const,
       label: locale === 'kn' ? 'ಗ್ರಾಹಕರು' : 'Customers',
       hint: locale === 'kn' ? 'ಕೊಟೇಷನ್, ಆಹ್ವಾನ, ವಿಚಾರಣೆ' : 'Quotes, invites & enquiries',
-      icon: <Users className="h-9 w-9 text-[#C6A477]" aria-hidden="true" />,
+      icon: <Users className="h-9 w-9 text-[var(--gh-accent)]" aria-hidden="true" />,
     },
   ];
 
@@ -462,7 +462,7 @@ export function ContractorSimpleGuidedView({
           actions={
             <Link
               to="/app/contractor"
-              className="inline-flex min-h-[48px] items-center rounded-[6px] border border-[rgba(198,164,119,0.45)] bg-[#101113]/85 px-4 py-2 text-sm font-semibold text-[#F1EDE6] backdrop-blur-sm hover:border-[#C6A477]"
+              className="inline-flex min-h-[48px] items-center rounded-[6px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-glass-bg-strong)] px-4 py-2 text-sm font-semibold text-[var(--gh-ink)] backdrop-blur-sm hover:border-[var(--gh-accent)]"
             >
               {t.shells.professionalSwitch}
             </Link>
@@ -470,22 +470,22 @@ export function ContractorSimpleGuidedView({
         />
 
         {/* Calm Daily Business Summary Strip + Spoken Read-Back Entry */}
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-[rgba(198,164,119,0.28)] bg-[#17181B]/80 px-4 py-3.5 backdrop-blur-md">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-[var(--gh-hairline)] bg-[var(--gh-surface)]/80 px-4 py-3.5 backdrop-blur-md">
           <div className="flex flex-wrap gap-5 text-sm">
             <div>
-              <p className="text-xs text-[#929395]">{locale === 'kn' ? 'ಬಂದ ಹಣ' : 'Received'}</p>
+              <p className="text-xs text-[var(--gh-ink-muted)]">{locale === 'kn' ? 'ಬಂದ ಹಣ' : 'Received'}</p>
               <p className="font-editorial text-xl font-bold text-[#63c18c]">
                 <MoneyAmount paise={summary.paymentsReceivedPaise} />
               </p>
             </div>
             <div>
-              <p className="text-xs text-[#929395]">{locale === 'kn' ? 'ಖರ್ಚು' : 'Expenses'}</p>
-              <p className="font-editorial text-xl font-bold text-[#F1EDE6]">
+              <p className="text-xs text-[var(--gh-ink-muted)]">{locale === 'kn' ? 'ಖರ್ಚು' : 'Expenses'}</p>
+              <p className="font-editorial text-xl font-bold text-[var(--gh-ink)]">
                 <MoneyAmount paise={summary.expensesIncurredPaise} />
               </p>
             </div>
             <div>
-              <p className="text-xs text-[#929395]">{locale === 'kn' ? 'ಬಾಕಿ ಕೂಲಿ' : 'Wages Due'}</p>
+              <p className="text-xs text-[var(--gh-ink-muted)]">{locale === 'kn' ? 'ಬಾಕಿ ಕೂಲಿ' : 'Wages Due'}</p>
               <p className="font-editorial text-xl font-bold text-[#C68B3C]">
                 <MoneyAmount paise={summary.outstandingWagesPaise} />
               </p>
@@ -496,24 +496,24 @@ export function ContractorSimpleGuidedView({
             variant="secondary"
             size="accessible"
             onClick={() => openFlow('accounts')}
-            leftIcon={<Volume2 className="h-5 w-5 text-[#C6A477]" aria-hidden="true" />}
+            leftIcon={<Volume2 className="h-5 w-5 text-[var(--gh-accent)]" aria-hidden="true" />}
           >
             {t.simplified.actions.listenAccounts.title}
           </Button>
         </div>
 
         {/* Single Prominent Centered VoiceOS Entry Point */}
-        <div className="flex flex-col items-center justify-center rounded-[8px] border border-[#C6A477] bg-[#17181B]/80 px-5 py-6 text-center backdrop-blur-md">
+        <div className="flex flex-col items-center justify-center rounded-[8px] border border-[var(--gh-accent)] bg-[var(--gh-surface)]/80 px-5 py-6 text-center backdrop-blur-md">
           <button
             type="button"
             onClick={() => void navigate('/app/contractor/voice')}
             aria-label={t.simplified.voiceButtonLabel}
-            className="flex h-20 w-20 cursor-pointer items-center justify-center rounded-full border-2 border-[#C6A477] bg-[#C6A477] text-[#101113] transition-transform hover:scale-[1.03]"
+            className="flex h-20 w-20 cursor-pointer items-center justify-center rounded-full border-2 border-[var(--gh-accent)] bg-[var(--gh-accent)] text-[var(--gh-bg)] transition-transform hover:scale-[1.03]"
           >
             <Mic className="h-9 w-9" aria-hidden="true" />
           </button>
-          <p className="mt-3 text-xl font-bold text-[#F1EDE6]">{t.simplified.voiceButtonLabel}</p>
-          <p className="mt-1 max-w-sm text-sm text-[#b9babd]">
+          <p className="mt-3 text-xl font-bold text-[var(--gh-ink)]">{t.simplified.voiceButtonLabel}</p>
+          <p className="mt-1 max-w-sm text-sm text-[var(--gh-ink-soft)]">
             {locale === 'kn'
               ? 'ಕೆಳಗಿನ 4 ಮುಖ್ಯ ವಿಭಾಗಗಳಲ್ಲಿ ಒಂದನ್ನು ಒತ್ತಿ ಅಥವಾ ಮಾತನಾಡಿ ದಾಖಲಿಸಿ.'
               : 'Tap speak or pick one of the four clear categories below.'}
@@ -527,11 +527,11 @@ export function ContractorSimpleGuidedView({
               key={cat.key}
               type="button"
               onClick={() => setActiveCategory(cat.key)}
-              className="flex min-h-[124px] cursor-pointer flex-col items-center justify-center gap-2 rounded-[8px] border border-[rgba(198,164,119,0.36)] bg-[#17181B] p-4 text-center transition-colors hover:border-[#C6A477] hover:bg-[#242528]"
+              className="flex min-h-[124px] cursor-pointer flex-col items-center justify-center gap-2 rounded-[8px] border border-[rgba(198,164,119,0.36)] bg-[var(--gh-surface)] p-4 text-center transition-colors hover:border-[var(--gh-accent)] hover:bg-[var(--gh-bg-soft)]"
             >
               <span>{cat.icon}</span>
-              <span className="text-lg font-bold text-[#F1EDE6] sm:text-xl">{cat.label}</span>
-              <span className="text-xs text-[#929395]">{cat.hint}</span>
+              <span className="text-lg font-bold text-[var(--gh-ink)] sm:text-xl">{cat.label}</span>
+              <span className="text-xs text-[var(--gh-ink-muted)]">{cat.hint}</span>
             </button>
           ))}
         </div>
@@ -548,9 +548,9 @@ export function ContractorSimpleGuidedView({
           <button
             type="button"
             onClick={() => openFlow('sites')}
-            className="flex min-h-[58px] cursor-pointer items-center gap-3 rounded-[8px] border border-[rgba(198,164,119,0.34)] bg-[#101113] px-4 py-3 text-left text-base font-bold text-[#F1EDE6] hover:border-[#C6A477]"
+            className="flex min-h-[58px] cursor-pointer items-center gap-3 rounded-[8px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-bg)] px-4 py-3 text-left text-base font-bold text-[var(--gh-ink)] hover:border-[var(--gh-accent)]"
           >
-            <Building2 className="h-6 w-6 shrink-0 text-[#C6A477]" aria-hidden="true" />
+            <Building2 className="h-6 w-6 shrink-0 text-[var(--gh-accent)]" aria-hidden="true" />
             <span>
               {locale === 'kn' ? 'ನನ್ನ ಸೈಟ್‌ಗಳು ಮತ್ತು ವರದಿ ಪ್ರಕಟಿಸಿ' : 'My Sites & Progress Updates'}
             </span>
@@ -561,17 +561,17 @@ export function ContractorSimpleGuidedView({
               setActiveCategory(null);
               void navigate('/app/contractor/scopelock');
             }}
-            className="flex min-h-[58px] cursor-pointer items-center gap-3 rounded-[8px] border border-[rgba(198,164,119,0.34)] bg-[#101113] px-4 py-3 text-left text-base font-bold text-[#F1EDE6] hover:border-[#C6A477]"
+            className="flex min-h-[58px] cursor-pointer items-center gap-3 rounded-[8px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-bg)] px-4 py-3 text-left text-base font-bold text-[var(--gh-ink)] hover:border-[var(--gh-accent)]"
           >
-            <GitBranch className="h-6 w-6 shrink-0 text-[#C6A477]" aria-hidden="true" />
+            <GitBranch className="h-6 w-6 shrink-0 text-[var(--gh-accent)]" aria-hidden="true" />
             <span>{locale === 'kn' ? 'ಕೆಲಸ ಬದಲಾವಣೆ (ScopeLock)' : 'Work Changes (ScopeLock)'}</span>
           </button>
           <button
             type="button"
             onClick={() => openFlow('warranty')}
-            className="flex min-h-[58px] cursor-pointer items-center gap-3 rounded-[8px] border border-[rgba(198,164,119,0.34)] bg-[#101113] px-4 py-3 text-left text-base font-bold text-[#F1EDE6] hover:border-[#C6A477]"
+            className="flex min-h-[58px] cursor-pointer items-center gap-3 rounded-[8px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-bg)] px-4 py-3 text-left text-base font-bold text-[var(--gh-ink)] hover:border-[var(--gh-accent)]"
           >
-            <Hammer className="h-6 w-6 shrink-0 text-[#C6A477]" aria-hidden="true" />
+            <Hammer className="h-6 w-6 shrink-0 text-[var(--gh-accent)]" aria-hidden="true" />
             <span>
               {locale === 'kn'
                 ? 'ವಾರಂಟಿ / ದೋಷ ದುರಸ್ತಿ ದಾಖಲಿಸಿ (₹0 ಗ್ರಾಹಕ ಶುಲ್ಕ)'
@@ -591,17 +591,17 @@ export function ContractorSimpleGuidedView({
           <button
             type="button"
             onClick={() => openFlow('attendance')}
-            className="flex min-h-[58px] cursor-pointer items-center gap-3 rounded-[8px] border border-[rgba(198,164,119,0.34)] bg-[#101113] px-4 py-3 text-left text-base font-bold text-[#F1EDE6] hover:border-[#C6A477]"
+            className="flex min-h-[58px] cursor-pointer items-center gap-3 rounded-[8px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-bg)] px-4 py-3 text-left text-base font-bold text-[var(--gh-ink)] hover:border-[var(--gh-accent)]"
           >
-            <Hammer className="h-6 w-6 shrink-0 text-[#C6A477]" aria-hidden="true" />
+            <Hammer className="h-6 w-6 shrink-0 text-[var(--gh-accent)]" aria-hidden="true" />
             <span>{locale === 'kn' ? 'ಹಾಜರಾತಿ ದಾಖಲಿಸಿ' : 'Mark Today Attendance'}</span>
           </button>
           <button
             type="button"
             onClick={() => openFlow('wages')}
-            className="flex min-h-[58px] cursor-pointer items-center gap-3 rounded-[8px] border border-[rgba(198,164,119,0.34)] bg-[#101113] px-4 py-3 text-left text-base font-bold text-[#F1EDE6] hover:border-[#C6A477]"
+            className="flex min-h-[58px] cursor-pointer items-center gap-3 rounded-[8px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-bg)] px-4 py-3 text-left text-base font-bold text-[var(--gh-ink)] hover:border-[var(--gh-accent)]"
           >
-            <HardHat className="h-6 w-6 shrink-0 text-[#C6A477]" aria-hidden="true" />
+            <HardHat className="h-6 w-6 shrink-0 text-[var(--gh-accent)]" aria-hidden="true" />
             <span>{locale === 'kn' ? 'ಕೂಲಿ ಪಾವತಿ ಮಾಡಿ' : 'Pay Worker Wages'}</span>
           </button>
           <button
@@ -610,9 +610,9 @@ export function ContractorSimpleGuidedView({
               setActiveCategory(null);
               void navigate('/app/contractor/labour');
             }}
-            className="flex min-h-[58px] cursor-pointer items-center gap-3 rounded-[8px] border border-[rgba(198,164,119,0.34)] bg-[#101113] px-4 py-3 text-left text-base font-bold text-[#F1EDE6] hover:border-[#C6A477]"
+            className="flex min-h-[58px] cursor-pointer items-center gap-3 rounded-[8px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-bg)] px-4 py-3 text-left text-base font-bold text-[var(--gh-ink)] hover:border-[var(--gh-accent)]"
           >
-            <Users className="h-6 w-6 shrink-0 text-[#C6A477]" aria-hidden="true" />
+            <Users className="h-6 w-6 shrink-0 text-[var(--gh-accent)]" aria-hidden="true" />
             <span>{locale === 'kn' ? 'ಕಾರ್ಮಿಕರ ಪಟ್ಟಿ' : 'Workers Directory'}</span>
           </button>
         </div>
@@ -628,25 +628,25 @@ export function ContractorSimpleGuidedView({
           <button
             type="button"
             onClick={() => openFlow('expense')}
-            className="flex min-h-[58px] cursor-pointer items-center gap-3 rounded-[8px] border border-[#C6A477] bg-[#101113] px-4 py-3 text-left text-base font-bold text-[#F1EDE6] hover:bg-[#242528]"
+            className="flex min-h-[58px] cursor-pointer items-center gap-3 rounded-[8px] border border-[var(--gh-accent)] bg-[var(--gh-bg)] px-4 py-3 text-left text-base font-bold text-[var(--gh-ink)] hover:bg-[var(--gh-bg-soft)]"
           >
-            <Wallet className="h-6 w-6 shrink-0 text-[#C6A477]" aria-hidden="true" />
+            <Wallet className="h-6 w-6 shrink-0 text-[var(--gh-accent)]" aria-hidden="true" />
             <span>{t.simplified.actions.expenses.title}</span>
           </button>
           <button
             type="button"
             onClick={() => openFlow('payment')}
-            className="flex min-h-[58px] cursor-pointer items-center gap-3 rounded-[8px] border border-[rgba(198,164,119,0.34)] bg-[#101113] px-4 py-3 text-left text-base font-bold text-[#F1EDE6] hover:border-[#C6A477]"
+            className="flex min-h-[58px] cursor-pointer items-center gap-3 rounded-[8px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-bg)] px-4 py-3 text-left text-base font-bold text-[var(--gh-ink)] hover:border-[var(--gh-accent)]"
           >
-            <IndianRupee className="h-6 w-6 shrink-0 text-[#C6A477]" aria-hidden="true" />
+            <IndianRupee className="h-6 w-6 shrink-0 text-[var(--gh-accent)]" aria-hidden="true" />
             <span>{t.simplified.actions.payments.title}</span>
           </button>
           <button
             type="button"
             onClick={() => openFlow('accounts')}
-            className="flex min-h-[58px] cursor-pointer items-center gap-3 rounded-[8px] border border-[rgba(198,164,119,0.34)] bg-[#101113] px-4 py-3 text-left text-base font-bold text-[#F1EDE6] hover:border-[#C6A477]"
+            className="flex min-h-[58px] cursor-pointer items-center gap-3 rounded-[8px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-bg)] px-4 py-3 text-left text-base font-bold text-[var(--gh-ink)] hover:border-[var(--gh-accent)]"
           >
-            <Volume2 className="h-6 w-6 shrink-0 text-[#C6A477]" aria-hidden="true" />
+            <Volume2 className="h-6 w-6 shrink-0 text-[var(--gh-accent)]" aria-hidden="true" />
             <span>{t.simplified.actions.listenAccounts.title}</span>
           </button>
           <button
@@ -655,9 +655,9 @@ export function ContractorSimpleGuidedView({
               setActiveCategory(null);
               void navigate('/app/contractor/profitguard');
             }}
-            className="flex min-h-[58px] cursor-pointer items-center gap-3 rounded-[8px] border border-[rgba(198,164,119,0.34)] bg-[#101113] px-4 py-3 text-left text-base font-bold text-[#F1EDE6] hover:border-[#C6A477]"
+            className="flex min-h-[58px] cursor-pointer items-center gap-3 rounded-[8px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-bg)] px-4 py-3 text-left text-base font-bold text-[var(--gh-ink)] hover:border-[var(--gh-accent)]"
           >
-            <Layers className="h-6 w-6 shrink-0 text-[#C6A477]" aria-hidden="true" />
+            <Layers className="h-6 w-6 shrink-0 text-[var(--gh-accent)]" aria-hidden="true" />
             <span>{locale === 'kn' ? 'ಲಾಭ-ವೆಚ್ಚ ಎಚ್ಚರಿಕೆ' : 'Profit & Warnings'}</span>
           </button>
         </div>
@@ -676,9 +676,9 @@ export function ContractorSimpleGuidedView({
               setActiveCategory(null);
               void navigate('/app/contractor/customers');
             }}
-            className="flex min-h-[58px] cursor-pointer items-center gap-3 rounded-[8px] border border-[rgba(198,164,119,0.34)] bg-[#101113] px-4 py-3 text-left text-base font-bold text-[#F1EDE6] hover:border-[#C6A477]"
+            className="flex min-h-[58px] cursor-pointer items-center gap-3 rounded-[8px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-bg)] px-4 py-3 text-left text-base font-bold text-[var(--gh-ink)] hover:border-[var(--gh-accent)]"
           >
-            <UserCheck className="h-6 w-6 shrink-0 text-[#C6A477]" aria-hidden="true" />
+            <UserCheck className="h-6 w-6 shrink-0 text-[var(--gh-accent)]" aria-hidden="true" />
             <span>
               {locale === 'kn' ? 'ಗ್ರಾಹಕರ ಪಟ್ಟಿ ಮತ್ತು ಆಹ್ವಾನ' : 'Customers & Invite Homeowner'}
             </span>
@@ -689,9 +689,9 @@ export function ContractorSimpleGuidedView({
               setActiveCategory(null);
               void navigate('/app/contractor/quotes');
             }}
-            className="flex min-h-[58px] cursor-pointer items-center gap-3 rounded-[8px] border border-[rgba(198,164,119,0.34)] bg-[#101113] px-4 py-3 text-left text-base font-bold text-[#F1EDE6] hover:border-[#C6A477]"
+            className="flex min-h-[58px] cursor-pointer items-center gap-3 rounded-[8px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-bg)] px-4 py-3 text-left text-base font-bold text-[var(--gh-ink)] hover:border-[var(--gh-accent)]"
           >
-            <FileSpreadsheet className="h-6 w-6 shrink-0 text-[#C6A477]" aria-hidden="true" />
+            <FileSpreadsheet className="h-6 w-6 shrink-0 text-[var(--gh-accent)]" aria-hidden="true" />
             <span>{locale === 'kn' ? 'ಕೊಟೇಷನ್ ಮತ್ತು ಒಪ್ಪಂದ' : 'Quotations & Agreements'}</span>
           </button>
           <button
@@ -700,9 +700,9 @@ export function ContractorSimpleGuidedView({
               setActiveCategory(null);
               void navigate('/app/contractor/leads');
             }}
-            className="flex min-h-[58px] cursor-pointer items-center gap-3 rounded-[8px] border border-[rgba(198,164,119,0.34)] bg-[#101113] px-4 py-3 text-left text-base font-bold text-[#F1EDE6] hover:border-[#C6A477]"
+            className="flex min-h-[58px] cursor-pointer items-center gap-3 rounded-[8px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-bg)] px-4 py-3 text-left text-base font-bold text-[var(--gh-ink)] hover:border-[var(--gh-accent)]"
           >
-            <Megaphone className="h-6 w-6 shrink-0 text-[#C6A477]" aria-hidden="true" />
+            <Megaphone className="h-6 w-6 shrink-0 text-[var(--gh-accent)]" aria-hidden="true" />
             <span>
               {locale === 'kn' ? 'ಹೊಸ ವಿಚಾರಣೆಗಳು ಮತ್ತು ವ್ಯಾಪಾರ ಪುಟ' : 'Enquiries & Business Page'}
             </span>
@@ -720,20 +720,20 @@ export function ContractorSimpleGuidedView({
         closeLabel={locale === 'kn' ? 'ರದ್ದು' : 'Cancel'}
       >
         {projects.length === 0 ? (
-          <p className="text-sm text-[#F1EDE6]">
+          <p className="text-sm text-[var(--gh-ink)]">
             {locale === 'kn' ? 'ಮೊದಲು ಸೈಟ್ ಸೇರಿಸಿ.' : 'Register a site in Operations first.'}
           </p>
         ) : confirmReady ? (
           <div className="space-y-4">
             <SurfaceCard elevated>
-              <p className="text-base font-semibold text-[#F1EDE6]">
+              <p className="text-base font-semibold text-[var(--gh-ink)]">
                 {projects.find((p) => p.id === effectiveSiteId)?.name}
               </p>
-              <p className="text-sm text-[#C6A477]">
+              <p className="text-sm text-[var(--gh-accent)]">
                 {simpleExpenseQuickCats.find((c) => c.value === selectedExpCat)?.[locale]} ·{' '}
                 {payMethod.toUpperCase()}
               </p>
-              <p className="mt-2 font-editorial text-3xl font-bold text-[#F1EDE6]">
+              <p className="mt-2 font-editorial text-3xl font-bold text-[var(--gh-ink)]">
                 <MoneyAmount paise={parseRupeesToPaise(amountDigits) ?? 0} />
               </p>
             </SurfaceCard>
@@ -769,8 +769,8 @@ export function ContractorSimpleGuidedView({
                   onClick={() => setSelectedSiteId(p.id)}
                   className={`min-h-[48px] cursor-pointer rounded-[6px] border px-3 py-2 text-sm font-semibold ${
                     effectiveSiteId === p.id
-                      ? 'border-[#C6A477] bg-[#C6A477] text-[#101113]'
-                      : 'border-[rgba(241,237,230,0.2)] bg-[#101113] text-[#F1EDE6]'
+                      ? 'border-[var(--gh-accent)] bg-[var(--gh-accent)] text-[var(--gh-bg)]'
+                      : 'border-[var(--gh-hairline)] bg-[var(--gh-bg)] text-[var(--gh-ink)]'
                   }`}
                 >
                   {p.name}
@@ -785,11 +785,11 @@ export function ContractorSimpleGuidedView({
                   onClick={() => setSelectedExpCat(cat.value)}
                   className={`flex min-h-[52px] cursor-pointer items-center justify-center gap-1 rounded-[6px] border px-2 text-sm font-semibold ${
                     selectedExpCat === cat.value
-                      ? 'border-[#C6A477] bg-[#242528] text-[#F1EDE6] ring-1 ring-[#C6A477]'
-                      : 'border-[rgba(241,237,230,0.2)] bg-[#101113] text-[#b9babd]'
+                      ? 'border-[var(--gh-accent)] bg-[var(--gh-surface)] text-[var(--gh-ink)] ring-1 ring-[#C6A477]'
+                      : 'border-[var(--gh-hairline)] bg-[var(--gh-bg)] text-[var(--gh-ink-soft)]'
                   }`}
                 >
-                  <BrickWall className="h-4 w-4 text-[#C6A477]" aria-hidden="true" />
+                  <BrickWall className="h-4 w-4 text-[var(--gh-accent)]" aria-hidden="true" />
                   <span>{cat[locale]}</span>
                 </button>
               ))}
@@ -802,8 +802,8 @@ export function ContractorSimpleGuidedView({
                   onClick={() => setPayMethod(m)}
                   className={`min-h-[48px] cursor-pointer rounded-[6px] border text-sm font-bold ${
                     payMethod === m
-                      ? 'border-[#C6A477] bg-[#C6A477] text-[#101113]'
-                      : 'border-[rgba(241,237,230,0.2)] bg-[#101113] text-[#F1EDE6]'
+                      ? 'border-[var(--gh-accent)] bg-[var(--gh-accent)] text-[var(--gh-bg)]'
+                      : 'border-[var(--gh-hairline)] bg-[var(--gh-bg)] text-[var(--gh-ink)]'
                   }`}
                 >
                   {m === 'cash' ? (locale === 'kn' ? 'ನಗದು' : 'Cash') : 'UPI'}
@@ -837,13 +837,13 @@ export function ContractorSimpleGuidedView({
         closeLabel={locale === 'kn' ? 'ರದ್ದು' : 'Cancel'}
       >
         {projects.length === 0 ? (
-          <p className="text-sm text-[#F1EDE6]">
+          <p className="text-sm text-[var(--gh-ink)]">
             {locale === 'kn' ? 'ಮೊದಲು ಸೈಟ್ ಸೇರಿಸಿ.' : 'Register a site first.'}
           </p>
         ) : confirmReady ? (
           <div className="space-y-4">
             <SurfaceCard elevated>
-              <p className="text-base font-semibold text-[#F1EDE6]">
+              <p className="text-base font-semibold text-[var(--gh-ink)]">
                 {projects.find((p) => p.id === effectiveSiteId)?.name}
               </p>
               <p className="mt-2 font-editorial text-3xl font-bold text-[#63c18c]">
@@ -874,8 +874,8 @@ export function ContractorSimpleGuidedView({
                   onClick={() => setSelectedSiteId(p.id)}
                   className={`min-h-[48px] cursor-pointer rounded-[6px] border px-3 py-2 text-sm font-semibold ${
                     effectiveSiteId === p.id
-                      ? 'border-[#C6A477] bg-[#C6A477] text-[#101113]'
-                      : 'border-[rgba(241,237,230,0.2)] bg-[#101113] text-[#F1EDE6]'
+                      ? 'border-[var(--gh-accent)] bg-[var(--gh-accent)] text-[var(--gh-bg)]'
+                      : 'border-[var(--gh-hairline)] bg-[var(--gh-bg)] text-[var(--gh-ink)]'
                   }`}
                 >
                   {p.name}
@@ -909,7 +909,7 @@ export function ContractorSimpleGuidedView({
         closeLabel={locale === 'kn' ? 'ರದ್ದು' : 'Cancel'}
       >
         {workers.length === 0 || projects.length === 0 ? (
-          <p className="text-sm text-[#F1EDE6]">
+          <p className="text-sm text-[var(--gh-ink)]">
             {locale === 'kn'
               ? 'ಮೊದಲು ಸೈಟ್ ಮತ್ತು ಕಾರ್ಮಿಕರನ್ನು ಸೇರಿಸಿ.'
               : 'Add a site and worker in LabourTrack first.'}
@@ -924,8 +924,8 @@ export function ContractorSimpleGuidedView({
                   onClick={() => setSelectedSiteId(p.id)}
                   className={`min-h-[48px] cursor-pointer rounded-[6px] border px-3 py-2 text-sm font-semibold ${
                     effectiveSiteId === p.id
-                      ? 'border-[#C6A477] bg-[#C6A477] text-[#101113]'
-                      : 'border-[rgba(241,237,230,0.2)] bg-[#101113] text-[#F1EDE6]'
+                      ? 'border-[var(--gh-accent)] bg-[var(--gh-accent)] text-[var(--gh-bg)]'
+                      : 'border-[var(--gh-hairline)] bg-[var(--gh-bg)] text-[var(--gh-ink)]'
                   }`}
                 >
                   {p.name}
@@ -940,8 +940,8 @@ export function ContractorSimpleGuidedView({
                   onClick={() => setSelectedWorkerId(w.id)}
                   className={`min-h-[52px] cursor-pointer rounded-[6px] border px-3 py-2 text-left text-sm font-semibold ${
                     effectiveWorkerId === w.id
-                      ? 'border-[#C6A477] bg-[#242528] text-[#F1EDE6] ring-1 ring-[#C6A477]'
-                      : 'border-[rgba(241,237,230,0.2)] bg-[#101113] text-[#b9babd]'
+                      ? 'border-[var(--gh-accent)] bg-[var(--gh-surface)] text-[var(--gh-ink)] ring-1 ring-[#C6A477]'
+                      : 'border-[var(--gh-hairline)] bg-[var(--gh-bg)] text-[var(--gh-ink-soft)]'
                   }`}
                 >
                   {w.displayName} · <MoneyAmount paise={w.dailyRatePaise} />
@@ -962,8 +962,8 @@ export function ContractorSimpleGuidedView({
                   onClick={() => setAttStatus(opt.id)}
                   className={`min-h-[56px] cursor-pointer rounded-[6px] border text-sm font-bold ${
                     attStatus === opt.id
-                      ? 'border-[#C6A477] bg-[#C6A477] text-[#101113]'
-                      : 'border-[rgba(241,237,230,0.2)] bg-[#101113] text-[#F1EDE6]'
+                      ? 'border-[var(--gh-accent)] bg-[var(--gh-accent)] text-[var(--gh-bg)]'
+                      : 'border-[var(--gh-hairline)] bg-[var(--gh-bg)] text-[var(--gh-ink)]'
                   }`}
                 >
                   {opt[locale]}
@@ -992,7 +992,7 @@ export function ContractorSimpleGuidedView({
         closeLabel={locale === 'kn' ? 'ಮುಚ್ಚಿ' : 'Close'}
       >
         {workers.length === 0 ? (
-          <p className="text-sm text-[#F1EDE6]">
+          <p className="text-sm text-[var(--gh-ink)]">
             {locale === 'kn' ? 'ಇನ್ನೂ ಕಾರ್ಮಿಕರನ್ನು ಸೇರಿಸಿಲ್ಲ.' : 'No workers added yet.'}
           </p>
         ) : (
@@ -1005,8 +1005,8 @@ export function ContractorSimpleGuidedView({
                   onClick={() => setSelectedWorkerId(w.id)}
                   className={`flex min-h-[52px] cursor-pointer items-center justify-between rounded-[6px] border px-3 py-2 text-sm font-semibold ${
                     effectiveWorkerId === w.id
-                      ? 'border-[#C6A477] bg-[#242528] text-[#F1EDE6] ring-1 ring-[#C6A477]'
-                      : 'border-[rgba(241,237,230,0.2)] bg-[#101113] text-[#b9babd]'
+                      ? 'border-[var(--gh-accent)] bg-[var(--gh-surface)] text-[var(--gh-ink)] ring-1 ring-[#C6A477]'
+                      : 'border-[var(--gh-hairline)] bg-[var(--gh-bg)] text-[var(--gh-ink-soft)]'
                   }`}
                 >
                   <span>{w.displayName}</span>
@@ -1045,7 +1045,7 @@ export function ContractorSimpleGuidedView({
         closeLabel={locale === 'kn' ? 'ಮುಚ್ಚಿ' : 'Close'}
       >
         {projects.length === 0 ? (
-          <p className="text-sm text-[#F1EDE6]">
+          <p className="text-sm text-[var(--gh-ink)]">
             {locale === 'kn' ? 'ಇನ್ನೂ ಸಕ್ರಿಯ ಸೈಟ್‌ಗಳಿಲ್ಲ.' : 'No active sites yet.'}
           </p>
         ) : (
@@ -1054,13 +1054,13 @@ export function ContractorSimpleGuidedView({
               <li key={p.id}>
                 <Link
                   to={`/app/contractor/projects/${p.id}`}
-                  className="flex min-h-[56px] items-center justify-between rounded-[6px] border border-[rgba(198,164,119,0.3)] bg-[#101113] px-4 py-3 text-sm font-semibold text-[#F1EDE6] hover:border-[#C6A477]"
+                  className="flex min-h-[56px] items-center justify-between rounded-[6px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-bg)] px-4 py-3 text-sm font-semibold text-[var(--gh-ink)] hover:border-[var(--gh-accent)]"
                 >
                   <span>
                     {p.name} ({p.city})
                   </span>
                   {typeof p.outstandingCustomerBalancePaise === 'number' ? (
-                    <span className="text-[#C6A477]">
+                    <span className="text-[var(--gh-accent)]">
                       <MoneyAmount paise={p.outstandingCustomerBalancePaise} />
                     </span>
                   ) : null}
@@ -1078,8 +1078,8 @@ export function ContractorSimpleGuidedView({
         title={t.simplified.actions.listenAccounts.title}
         closeLabel={locale === 'kn' ? 'ಮುಚ್ಚಿ' : 'Close'}
       >
-        <div className="space-y-3 text-base text-[#F1EDE6]">
-          <p className="text-xs text-[#929395]">
+        <div className="space-y-3 text-base text-[var(--gh-ink)]">
+          <p className="text-xs text-[var(--gh-ink-muted)]">
             {locale === 'kn'
               ? 'ಧ್ವನಿ ಓದುವಿಕೆ ಮುಂದಿನ ನವೀಕರಣದಲ್ಲಿ ಸೇರುತ್ತದೆ; ಈಗ ನಿಖರ ಲೆಕ್ಕವನ್ನು ಇಲ್ಲಿ ನೋಡಿ:'
               : 'Spoken Kannada audio playback arrives in a future update; live account summary:'}
@@ -1098,7 +1098,7 @@ export function ContractorSimpleGuidedView({
           </p>
           <p>
             {locale === 'kn' ? 'ಗ್ರಾಹಕರಿಂದ ಬಾಕಿ: ' : 'Homeowner balance: '}
-            <strong className="text-[#C6A477]">
+            <strong className="text-[var(--gh-accent)]">
               <MoneyAmount paise={summary.outstandingCustomerBalancePaise} />
             </strong>
           </p>
@@ -1127,8 +1127,8 @@ export function ContractorSimpleGuidedView({
                 onClick={() => setSelectedSiteId(p.id)}
                 className={`min-h-[48px] cursor-pointer rounded-[6px] border px-3 py-2 text-left text-sm font-semibold ${
                   effectiveSiteId === p.id
-                    ? 'border-[#C6A477] bg-[#C6A477] text-[#101113]'
-                    : 'border-[rgba(198,164,119,0.3)] bg-[#101113] text-[#F1EDE6]'
+                    ? 'border-[var(--gh-accent)] bg-[var(--gh-accent)] text-[var(--gh-bg)]'
+                    : 'border-[var(--gh-hairline-strong)] bg-[var(--gh-bg)] text-[var(--gh-ink)]'
                 }`}
               >
                 {p.name}
@@ -1140,7 +1140,7 @@ export function ContractorSimpleGuidedView({
             value={warrantyDesc}
             onChange={(e) => setWarrantyDesc(e.target.value)}
             placeholder={locale === 'kn' ? 'ದೋಷದ ವಿವರ (ಐಚ್ಛಿಕ)' : 'Defect description (optional)'}
-            className="min-h-[48px] w-full rounded-[6px] border border-[rgba(198,164,119,0.35)] bg-[#101113] px-3 py-2 text-sm text-[#F1EDE6]"
+            className="min-h-[48px] w-full rounded-[6px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-bg)] px-3 py-2 text-sm text-[var(--gh-ink)]"
           />
           <BigNumericKeypad
             value={amountDigits}
@@ -1148,7 +1148,7 @@ export function ContractorSimpleGuidedView({
             label={locale === 'kn' ? 'ದುರಸ್ತಿ ವೆಚ್ಚ (₹)' : 'Rectification Cost (₹)'}
             backspaceLabel={locale === 'kn' ? 'ಅಳಿಸಿ' : 'Backspace'}
           />
-          <p className="text-xs text-[#929395]">
+          <p className="text-xs text-[var(--gh-ink-muted)]">
             {locale === 'kn'
               ? 'ಗ್ರಾಹಕ ಶುಲ್ಕ: ₹0 (ಗುತ್ತಿಗೆದಾರರ ವಾರಂಟಿ/ದೋಷ ಜವಾಬ್ದಾರಿ)'
               : 'Customer charge: ₹0 (contractor warranty/defect responsibility)'}

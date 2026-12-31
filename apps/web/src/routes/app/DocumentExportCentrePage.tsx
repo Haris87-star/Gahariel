@@ -281,13 +281,13 @@ export default function DocumentExportCentrePage() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Link
             to="/app/commercial-privacy"
-            className="inline-flex min-h-[48px] items-center gap-2 rounded-lg border border-[#242528] bg-[#242528]/60 px-4 py-2 text-sm text-[#F1EDE6] hover:border-[#C6A477]"
+            className="inline-flex min-h-[48px] items-center gap-2 rounded-lg border border-[var(--gh-hairline-strong)] bg-[var(--gh-surface)]/60 px-4 py-2 text-sm text-[var(--gh-ink)] hover:border-[var(--gh-accent)]"
           >
-            <ArrowLeft className="h-4 w-4 text-[#C6A477]" />
+            <ArrowLeft className="h-4 w-4 text-[var(--gh-accent)]" />
             <span>{isKn ? 'ಖಾತೆ ಮತ್ತು ಗೌಪ್ಯತೆಗೆ ಹಿಂತಿರುಗಿ' : 'Back to Plan & Privacy'}</span>
           </Link>
           <Button size="md" variant="secondary" className="min-h-[48px]" onClick={speakGuidance}>
-            <Volume2 className="mr-2 h-4 w-4 text-[#C6A477]" />
+            <Volume2 className="mr-2 h-4 w-4 text-[var(--gh-accent)]" />
             <span>{isKn ? 'ಧ್ವನಿ ಮಾರ್ಗದರ್ಶನ ಕೇಳಿ' : 'Listen to Guidance'}</span>
           </Button>
         </div>
@@ -306,7 +306,7 @@ export default function DocumentExportCentrePage() {
         {!isOnline ? (
           <div
             role="status"
-            className="flex items-start gap-3 rounded-[8px] border border-[#C68B3C] bg-[rgba(198,139,60,0.14)] p-3.5 text-sm text-[#F1EDE6]"
+            className="flex items-start gap-3 rounded-[8px] border border-[#C68B3C] bg-[rgba(198,139,60,0.14)] p-3.5 text-sm text-[var(--gh-ink)]"
           >
             <WifiOff className="mt-0.5 h-4 w-4 shrink-0 text-[#f0b65a]" aria-hidden="true" />
             <span>
@@ -420,7 +420,7 @@ export default function DocumentExportCentrePage() {
               label={isKn ? 'ಫಿಲ್ಟರ್ ಆಯ್ಕೆಗಳನ್ನು ಲೋಡ್ ಮಾಡಲಾಗುತ್ತಿದೆ...' : 'Loading filter options...'}
             />
           ) : filtersError ? (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-[6px] border border-[#C68B3C] bg-[rgba(198,139,60,0.12)] p-3 text-sm text-[#F1EDE6]">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-[6px] border border-[#C68B3C] bg-[rgba(198,139,60,0.12)] p-3 text-sm text-[var(--gh-ink)]">
               <span>{filtersError}</span>
               <Button
                 type="button"
@@ -551,7 +551,7 @@ export default function DocumentExportCentrePage() {
             </Button>
           </div>
           {batchInfo && (
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#34363C] bg-[#17181B] px-3 py-2 text-xs text-[#F1EDE6]">
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#34363C] bg-[var(--gh-surface)] px-3 py-2 text-xs text-[var(--gh-ink)]">
               <span>
                 {isKn
                   ? `ಬ್ಯಾಚ್: ${batchInfo.returnedCount} ದಾಖಲೆಗಳು (ಒಟ್ಟು ${batchInfo.totalCount})`

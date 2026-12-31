@@ -23,27 +23,27 @@ const STATUS_LABELS: Record<
   draft: {
     en: 'Local Draft',
     kn: 'ಸ್ಥಳೀಯ ಕರಡು',
-    toneClass: 'border-[#929395]/50 text-[#F1EDE6]',
+    toneClass: 'border-[#929395]/50 text-[var(--gh-ink)]',
   },
   awaiting_confirmation: {
     en: 'Awaiting Confirmation',
     kn: 'ದೃಢೀಕರಣಕ್ಕೆ ಕಾಯುತ್ತಿದೆ',
-    toneClass: 'border-[#C6A477]/70 text-[#C6A477]',
+    toneClass: 'border-[var(--gh-accent)]/70 text-[var(--gh-accent)]',
   },
   queued: {
     en: 'Pending Sync',
     kn: 'ಸಿಂಕ್‌ಗೆ ಬಾಕಿ ಇದೆ',
-    toneClass: 'border-[#C6A477] text-[#C6A477]',
+    toneClass: 'border-[var(--gh-accent)] text-[var(--gh-accent)]',
   },
   syncing: {
     en: 'Syncing...',
     kn: 'ಸಿಂಕ್ ಆಗುತ್ತಿದೆ...',
-    toneClass: 'border-[#C6A477] text-[#F1EDE6]',
+    toneClass: 'border-[var(--gh-accent)] text-[var(--gh-ink)]',
   },
   retry: {
     en: 'Pending Retry',
     kn: 'ಮರುಪ್ರಯತ್ನಕ್ಕೆ ಬಾಕಿ ಇದೆ',
-    toneClass: 'border-[#C6A477]/80 text-[#C6A477]',
+    toneClass: 'border-[var(--gh-accent)]/80 text-[var(--gh-accent)]',
   },
   synced: {
     en: 'Synced to Server',
@@ -73,7 +73,7 @@ const STATUS_LABELS: Record<
   cancelled: {
     en: 'Discarded',
     kn: 'ರದ್ದುಗೊಳಿಸಲಾಗಿದೆ',
-    toneClass: 'border-[#929395]/40 text-[#929395]',
+    toneClass: 'border-[#929395]/40 text-[var(--gh-ink-muted)]',
   },
 };
 
@@ -166,12 +166,12 @@ export function OfflineOutboxPanel({ onSynced, refreshTrigger = 0 }: OfflineOutb
       <SurfaceCard className="p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 className="text-base font-semibold text-[#F1EDE6]">
+            <h3 className="text-base font-semibold text-[var(--gh-ink)]">
               {locale === 'kn'
                 ? 'ಆಫ್‌ಲೈನ್ ಡ್ರಾಫ್ಟ್‌ಗಳು ಮತ್ತು ಸಿಂಕ್ ಸ್ಥಿತಿ'
                 : 'Offline Drafts & Synchronization Status'}
             </h3>
-            <p className="text-xs text-[#929395]">
+            <p className="text-xs text-[var(--gh-ink-muted)]">
               {locale === 'kn'
                 ? 'ಬಾಕಿ ಇರುವ ಆಫ್‌ಲೈನ್ ದಾಖಲೆಗಳು ಸರ್ವರ್‌ಗೆ ಸಿಂಕ್ ಆಗುವವರೆಗೆ ಅಧಿಕೃತ ಲೆಕ್ಕದಲ್ಲಿ ಸೇರಿಸುವುದಿಲ್ಲ.'
                 : 'Pending offline entries remain separate from authoritative server totals until synchronized.'}
@@ -194,22 +194,22 @@ export function OfflineOutboxPanel({ onSynced, refreshTrigger = 0 }: OfflineOutb
         </div>
 
         <div className="mt-4 grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
-          <div className="rounded-lg border border-[#34363C] bg-[#17181B] px-3 py-2">
-            <div className="text-[#929395]">{locale === 'kn' ? 'ಸ್ಥಳೀಯ ಕರಡು' : 'Local Drafts'}</div>
-            <div className="font-semibold text-[#F1EDE6]">{counts.drafts}</div>
+          <div className="rounded-lg border border-[#34363C] bg-[var(--gh-surface)] px-3 py-2">
+            <div className="text-[var(--gh-ink-muted)]">{locale === 'kn' ? 'ಸ್ಥಳೀಯ ಕರಡು' : 'Local Drafts'}</div>
+            <div className="font-semibold text-[var(--gh-ink)]">{counts.drafts}</div>
           </div>
-          <div className="rounded-lg border border-[#34363C] bg-[#17181B] px-3 py-2">
-            <div className="text-[#929395]">
+          <div className="rounded-lg border border-[#34363C] bg-[var(--gh-surface)] px-3 py-2">
+            <div className="text-[var(--gh-ink-muted)]">
               {locale === 'kn' ? 'ದೃಢೀಕರಣ ಬಾಕಿ' : 'Awaiting Confirm'}
             </div>
-            <div className="font-semibold text-[#C6A477]">{counts.awaiting}</div>
+            <div className="font-semibold text-[var(--gh-accent)]">{counts.awaiting}</div>
           </div>
-          <div className="rounded-lg border border-[#34363C] bg-[#17181B] px-3 py-2">
-            <div className="text-[#929395]">{locale === 'kn' ? 'ಸಿಂಕ್ ಬಾಕಿ' : 'Pending Sync'}</div>
-            <div className="font-semibold text-[#C6A477]">{counts.pending}</div>
+          <div className="rounded-lg border border-[#34363C] bg-[var(--gh-surface)] px-3 py-2">
+            <div className="text-[var(--gh-ink-muted)]">{locale === 'kn' ? 'ಸಿಂಕ್ ಬಾಕಿ' : 'Pending Sync'}</div>
+            <div className="font-semibold text-[var(--gh-accent)]">{counts.pending}</div>
           </div>
-          <div className="rounded-lg border border-[#34363C] bg-[#17181B] px-3 py-2">
-            <div className="text-[#929395]">{locale === 'kn' ? 'ಸಿಂಕ್ ಪೂರ್ಣ' : 'Synced'}</div>
+          <div className="rounded-lg border border-[#34363C] bg-[var(--gh-surface)] px-3 py-2">
+            <div className="text-[var(--gh-ink-muted)]">{locale === 'kn' ? 'ಸಿಂಕ್ ಪೂರ್ಣ' : 'Synced'}</div>
             <div className="font-semibold text-emerald-300">{counts.synced}</div>
           </div>
         </div>
@@ -243,16 +243,16 @@ export function OfflineOutboxPanel({ onSynced, refreshTrigger = 0 }: OfflineOutb
               return (
                 <li
                   key={item.clientMutationId}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#34363C] bg-[#17181B] px-3 py-2 text-xs"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#34363C] bg-[var(--gh-surface)] px-3 py-2 text-xs"
                 >
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-semibold text-[#F1EDE6]">{item.operation}</span>
+                      <span className="font-semibold text-[var(--gh-ink)]">{item.operation}</span>
                       <span className={`rounded border px-2 py-0.5 ${meta.toneClass}`}>
                         {locale === 'kn' ? meta.kn : meta.en}
                       </span>
                     </div>
-                    <div className="mt-0.5 text-[#929395]">
+                    <div className="mt-0.5 text-[var(--gh-ink-muted)]">
                       {item.businessDate} · {item.clientMutationId}
                       {item.serverId ? ` → ${item.serverId}` : ''}
                     </div>

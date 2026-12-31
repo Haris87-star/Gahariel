@@ -201,7 +201,7 @@ export default function NotificationsPage() {
         {!isOnline ? (
           <div
             role="status"
-            className="flex items-start gap-3 rounded-[8px] border border-[#C68B3C] bg-[rgba(198,139,60,0.14)] p-3.5 text-sm text-[#F1EDE6]"
+            className="flex items-start gap-3 rounded-[8px] border border-[#C68B3C] bg-[rgba(198,139,60,0.14)] p-3.5 text-sm text-[var(--gh-ink)]"
           >
             <WifiOff className="mt-0.5 h-4 w-4 shrink-0 text-[#f0b65a]" aria-hidden="true" />
             <span>
@@ -289,10 +289,10 @@ export default function NotificationsPage() {
                     <div className="min-w-0 flex-1 space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <Bell
-                          className={`h-4 w-4 shrink-0 ${isUnread ? 'text-[#C6A477]' : 'text-[#929395]'}`}
+                          className={`h-4 w-4 shrink-0 ${isUnread ? 'text-[var(--gh-accent)]' : 'text-[var(--gh-ink-muted)]'}`}
                           aria-hidden="true"
                         />
-                        <p className="text-base font-semibold text-[#F1EDE6]">{titleText}</p>
+                        <p className="text-base font-semibold text-[var(--gh-ink)]">{titleText}</p>
                         {isUnread ? (
                           <StatusIndicator
                             tone="bronze"
@@ -300,14 +300,14 @@ export default function NotificationsPage() {
                           />
                         ) : null}
                       </div>
-                      <p className="text-sm text-[#b9babd]">{bodyText}</p>
-                      <p className="text-xs text-[#929395]">{formattedDate}</p>
+                      <p className="text-sm text-[var(--gh-ink-soft)]">{bodyText}</p>
+                      <p className="text-xs text-[var(--gh-ink-muted)]">{formattedDate}</p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
                       {target ? (
                         <Link
                           to={target}
-                          className="inline-flex min-h-[48px] items-center gap-1.5 rounded-[6px] border border-[rgba(198,164,119,0.4)] px-3.5 py-2 text-sm font-semibold text-[#C6A477] hover:bg-[#17181B]"
+                          className="inline-flex min-h-[48px] items-center gap-1.5 rounded-[6px] border border-[var(--gh-hairline-strong)] px-3.5 py-2 text-sm font-semibold text-[var(--gh-accent)] hover:bg-[var(--gh-surface)]"
                         >
                           <span>{locale === 'kn' ? 'ತೆರೆಯಿರಿ' : 'Open'}</span>
                           <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />

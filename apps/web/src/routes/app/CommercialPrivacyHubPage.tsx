@@ -259,22 +259,22 @@ export default function CommercialPrivacyHubPage() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Link
             to={backTarget}
-            className="inline-flex min-h-[48px] items-center gap-2 rounded-lg border border-[#242528] bg-[#242528]/60 px-4 py-2 text-sm text-[#F1EDE6] hover:border-[#C6A477]"
+            className="inline-flex min-h-[48px] items-center gap-2 rounded-lg border border-[var(--gh-hairline-strong)] bg-[var(--gh-surface)]/60 px-4 py-2 text-sm text-[var(--gh-ink)] hover:border-[var(--gh-accent)]"
           >
-            <ArrowLeft className="h-4 w-4 text-[#C6A477]" aria-hidden="true" />
+            <ArrowLeft className="h-4 w-4 text-[var(--gh-accent)]" aria-hidden="true" />
             <span>{locale === 'kn' ? 'ಕಾರ್ಯಸ್ಥಳಕ್ಕೆ ಹಿಂತಿರುಗಿ' : 'Back to Workspace'}</span>
           </Link>
           <div className="flex flex-wrap gap-2">
             <Link
               to="/app/exports"
-              className="inline-flex min-h-[48px] items-center gap-2 rounded-lg border border-[#C6A477]/50 px-4 py-2 text-sm text-[#C6A477] hover:bg-[#17181B]"
+              className="inline-flex min-h-[48px] items-center gap-2 rounded-lg border border-[var(--gh-accent)]/50 px-4 py-2 text-sm text-[var(--gh-accent)] hover:bg-[var(--gh-surface)]"
             >
               <FileText className="h-4 w-4" aria-hidden="true" />
               <span>{locale === 'kn' ? 'ದಾಖಲೆ ಮತ್ತು ರಫ್ತು ಕೇಂದ್ರ' : 'Document & Export Centre'}</span>
             </Link>
             <Link
               to="/install"
-              className="inline-flex min-h-[48px] items-center gap-2 rounded-lg border border-[#C6A477]/50 px-4 py-2 text-sm text-[#C6A477] hover:bg-[#17181B]"
+              className="inline-flex min-h-[48px] items-center gap-2 rounded-lg border border-[var(--gh-accent)]/50 px-4 py-2 text-sm text-[var(--gh-accent)] hover:bg-[var(--gh-surface)]"
             >
               <Download className="h-4 w-4" aria-hidden="true" />
               <span>{locale === 'kn' ? 'ಆ್ಯಪ್ ಸ್ಥಾಪನೆ ಮಾರ್ಗದರ್ಶಿ' : 'PWA Install Guide & QR'}</span>
@@ -285,7 +285,7 @@ export default function CommercialPrivacyHubPage() {
         {!isOnline ? (
           <div
             role="status"
-            className="flex items-start gap-3 rounded-[8px] border border-[#C68B3C] bg-[rgba(198,139,60,0.14)] p-3.5 text-sm text-[#F1EDE6]"
+            className="flex items-start gap-3 rounded-[8px] border border-[#C68B3C] bg-[rgba(198,139,60,0.14)] p-3.5 text-sm text-[var(--gh-ink)]"
           >
             <WifiOff className="mt-0.5 h-4 w-4 shrink-0 text-[#f0b65a]" aria-hidden="true" />
             <span>
@@ -312,13 +312,13 @@ export default function CommercialPrivacyHubPage() {
           <SurfaceCard className="p-5">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
-                <h2 className="flex items-center gap-2 text-lg font-semibold text-[#F1EDE6]">
-                  <ShieldCheck className="h-5 w-5 text-[#C6A477]" aria-hidden="true" />
+                <h2 className="flex items-center gap-2 text-lg font-semibold text-[var(--gh-ink)]">
+                  <ShieldCheck className="h-5 w-5 text-[var(--gh-accent)]" aria-hidden="true" />
                   <span>
                     {locale === 'kn' ? 'ಚಂದಾದಾರಿಕೆ ಮತ್ತು ಯೋಜನೆ ಮಿತಿ' : 'Subscription & Project Allowance'}
                   </span>
                 </h2>
-                <p className="mt-1 text-sm text-[#b9babd]">
+                <p className="mt-1 text-sm text-[var(--gh-ink-soft)]">
                   {locale === 'kn'
                     ? `ಯೋಜನೆ: ${humanizePlanName(entitlement.plan_code, locale)} · ಸಕ್ರಿಯ ಸೈಟ್‌ಗಳು: ${entitlement.active_project_count} / ${entitlement.active_project_limit ?? 'ಅನಿಯಮಿತ'} · ಬಿಲ್ಲಿಂಗ್ ನಿಷ್ಕ್ರಿಯ (₹0 ಪೈಲಟ್)`
                     : `Plan: ${humanizePlanName(entitlement.plan_code, locale)} · Active projects: ${entitlement.active_project_count} / ${entitlement.active_project_limit ?? 'Unlimited'} · Billing disabled (₹0 pilot)`}
@@ -354,8 +354,8 @@ export default function CommercialPrivacyHubPage() {
 
         {/* Data Export & Account Deletion */}
         <SurfaceCard className="space-y-4 p-5">
-          <h2 className="flex items-center gap-2 text-lg font-semibold text-[#F1EDE6]">
-            <FileText className="h-5 w-5 text-[#C6A477]" aria-hidden="true" />
+          <h2 className="flex items-center gap-2 text-lg font-semibold text-[var(--gh-ink)]">
+            <FileText className="h-5 w-5 text-[var(--gh-accent)]" aria-hidden="true" />
             <span>
               {locale === 'kn' ? 'ಡೇಟಾ ರಫ್ತು ಮತ್ತು ಗೌಪ್ಯತೆ ನಿಯಂತ್ರಣಗಳು' : 'Data Access, Export & Deletion'}
             </span>
@@ -410,7 +410,7 @@ export default function CommercialPrivacyHubPage() {
               <pre
                 tabIndex={0}
                 aria-label="Exported personal data JSON"
-                className="max-h-48 overflow-auto rounded-lg border border-[#242528] bg-[#101113] p-3 text-xs text-[#F1EDE6]"
+                className="max-h-48 overflow-auto rounded-lg border border-[var(--gh-hairline-strong)] bg-[var(--gh-bg)] p-3 text-xs text-[var(--gh-ink)]"
               >
                 {exportJson}
               </pre>
@@ -420,7 +420,7 @@ export default function CommercialPrivacyHubPage() {
 
         {/* 12 Bilingual Policies */}
         <SurfaceCard className="space-y-3 p-5">
-          <h2 className="text-lg font-semibold text-[#F1EDE6]">
+          <h2 className="text-lg font-semibold text-[var(--gh-ink)]">
             {locale === 'kn'
               ? 'ನೀತಿಗಳು ಮತ್ತು ಸಮ್ಮತಿ ದಾಖಲೆಗಳು (12 ಕ್ಷೇತ್ರಗಳು)'
               : 'Legal & Privacy Policies (12 Bilingual Areas)'}
@@ -439,11 +439,11 @@ export default function CommercialPrivacyHubPage() {
           ) : (
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
               {policies.map((p) => (
-                <div key={p.key} className="rounded-lg border border-[#242528] bg-[#101113]/60 p-3">
-                  <p className="text-sm font-medium text-[#F1EDE6]">
+                <div key={p.key} className="rounded-lg border border-[var(--gh-hairline-strong)] bg-[var(--gh-glass-bg-strong)] p-3">
+                  <p className="text-sm font-medium text-[var(--gh-ink)]">
                     {locale === 'kn' ? p.titleKn : p.titleEn}
                   </p>
-                  <p className="mt-1 text-xs text-[#b9babd]">
+                  <p className="mt-1 text-xs text-[var(--gh-ink-soft)]">
                     {locale === 'kn' ? p.summaryKn : p.summaryEn}
                   </p>
                 </div>

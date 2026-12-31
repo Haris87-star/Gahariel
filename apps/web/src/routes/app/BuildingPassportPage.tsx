@@ -333,14 +333,14 @@ export default function BuildingPassportPage() {
         <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
           <Link
             to={`/app/contractor/projects/${projectId}/intelligence`}
-            className="inline-flex min-h-[48px] items-center gap-2 rounded-lg border border-[#242528] bg-[#242528]/60 px-4 py-2 text-sm text-[#F1EDE6] hover:border-[#C6A477]"
+            className="inline-flex min-h-[48px] items-center gap-2 rounded-lg border border-[var(--gh-hairline-strong)] bg-[var(--gh-surface)]/60 px-4 py-2 text-sm text-[var(--gh-ink)] hover:border-[var(--gh-accent)]"
           >
-            <ArrowLeft className="h-4 w-4 text-[#C6A477]" />
+            <ArrowLeft className="h-4 w-4 text-[var(--gh-accent)]" />
             <span>{locale === 'kn' ? 'ಸೈಟ್ ಬುದ್ಧಿಮತ್ತೆಗೆ ಹಿಂತಿರುಗಿ' : 'Back to Site Intelligence'}</span>
           </Link>
 
           <Button variant="secondary" className="min-h-[48px] gap-2" onClick={() => window.print()}>
-            <Printer className="h-4 w-4 text-[#C6A477]" />
+            <Printer className="h-4 w-4 text-[var(--gh-accent)]" />
             <span>{locale === 'kn' ? 'ಹಸ್ತಾಂತರ ವರದಿ ಮುದ್ರಿಸಿ' : 'Print Handover Report'}</span>
           </Button>
         </div>
@@ -351,7 +351,7 @@ export default function BuildingPassportPage() {
           />
         ) : !passport ? (
           <SurfaceCard className="max-w-xl p-6">
-            <h2 className="mb-3 text-lg font-semibold text-[#F1EDE6]">
+            <h2 className="mb-3 text-lg font-semibold text-[var(--gh-ink)]">
               {locale === 'kn' ? 'ಕಟ್ಟಡ ಪಾಸ್‌ಪೋರ್ಟ್ ಆರಂಭಿಸಿ' : 'Initialize BuildingLife Passport'}
             </h2>
             <form onSubmit={(e) => void handleCreatePassport(e)} className="space-y-4">
@@ -374,11 +374,11 @@ export default function BuildingPassportPage() {
           </SurfaceCard>
         ) : (
           <>
-            <SurfaceCard className="border-[#C6A477]/40 p-5">
+            <SurfaceCard className="border-[var(--gh-accent)]/40 p-5">
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>
-                  <h2 className="text-xl font-semibold text-[#F1EDE6]">{passport.property_name}</h2>
-                  <p className="text-sm text-[#929395]">{passport.property_address}</p>
+                  <h2 className="text-xl font-semibold text-[var(--gh-ink)]">{passport.property_name}</h2>
+                  <p className="text-sm text-[var(--gh-ink-muted)]">{passport.property_address}</p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <StatusIndicator
@@ -411,8 +411,8 @@ export default function BuildingPassportPage() {
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
               {/* Entries */}
               <SurfaceCard className="p-5">
-                <h3 className="mb-3 flex items-center gap-2 text-base font-semibold text-[#F1EDE6]">
-                  <ShieldCheck className="h-4 w-4 text-[#C6A477]" />
+                <h3 className="mb-3 flex items-center gap-2 text-base font-semibold text-[var(--gh-ink)]">
+                  <ShieldCheck className="h-4 w-4 text-[var(--gh-accent)]" />
                   <span>{locale === 'kn' ? 'ಪಾಸ್‌ಪೋರ್ಟ್ ದಾಖಲೆಗಳು' : 'Passport Entries'}</span>
                 </h3>
                 <form
@@ -455,9 +455,9 @@ export default function BuildingPassportPage() {
                     />
                   ) : (
                     entries.map((en) => (
-                      <div key={en.id} className="rounded-lg border border-[#242528] p-3">
-                        <p className="text-sm font-medium text-[#F1EDE6]">{en.title}</p>
-                        <p className="text-xs text-[#929395]">{en.description}</p>
+                      <div key={en.id} className="rounded-lg border border-[var(--gh-hairline-strong)] p-3">
+                        <p className="text-sm font-medium text-[var(--gh-ink)]">{en.title}</p>
+                        <p className="text-xs text-[var(--gh-ink-muted)]">{en.description}</p>
                       </div>
                     ))
                   )}
@@ -466,8 +466,8 @@ export default function BuildingPassportPage() {
 
               {/* Warranties */}
               <SurfaceCard className="p-5">
-                <h3 className="mb-3 flex items-center gap-2 text-base font-semibold text-[#F1EDE6]">
-                  <Award className="h-4 w-4 text-[#C6A477]" />
+                <h3 className="mb-3 flex items-center gap-2 text-base font-semibold text-[var(--gh-ink)]">
+                  <Award className="h-4 w-4 text-[var(--gh-accent)]" />
                   <span>{locale === 'kn' ? 'ವಾರಂಟಿ ಮತ್ತು ಸೇವಾ ದಾಖಲೆ' : 'Warranties & Care'}</span>
                 </h3>
                 <form
@@ -510,11 +510,11 @@ export default function BuildingPassportPage() {
                 </form>
                 <div className="space-y-2">
                   {warranties.map((w) => (
-                    <div key={w.id} className="rounded-lg border border-[#242528] p-3">
-                      <p className="text-sm font-medium text-[#F1EDE6]">
+                    <div key={w.id} className="rounded-lg border border-[var(--gh-hairline-strong)] p-3">
+                      <p className="text-sm font-medium text-[var(--gh-ink)]">
                         {w.product_name} {w.brand ? `(${w.brand})` : ''}
                       </p>
-                      <p className="text-xs text-[#929395]">
+                      <p className="text-xs text-[var(--gh-ink-muted)]">
                         Source: {w.warranty_source}{' '}
                         {w.warranty_end_date ? `· Expires ${w.warranty_end_date}` : ''}
                       </p>
@@ -526,8 +526,8 @@ export default function BuildingPassportPage() {
 
             {/* Auth-Gated Access Grants + Local SVG QR */}
             <SurfaceCard className="p-5 print:hidden">
-              <h3 className="mb-3 flex items-center gap-2 text-base font-semibold text-[#F1EDE6]">
-                <KeyRound className="h-4 w-4 text-[#C6A477]" />
+              <h3 className="mb-3 flex items-center gap-2 text-base font-semibold text-[var(--gh-ink)]">
+                <KeyRound className="h-4 w-4 text-[var(--gh-accent)]" />
                 <span>{locale === 'kn' ? 'ಸಮಯ-ಸೀಮಿತ ಪ್ರವೇಶ ಅನುಮತಿ' : 'Time-Boxed Access Grants'}</span>
               </h3>
               <form
@@ -560,7 +560,7 @@ export default function BuildingPassportPage() {
               </form>
 
               {qr && latestGrantPath && (
-                <div className="mb-4 flex flex-wrap items-center gap-4 rounded-lg border border-[#C6A477]/40 bg-[#101113] p-4">
+                <div className="mb-4 flex flex-wrap items-center gap-4 rounded-lg border border-[var(--gh-accent)]/40 bg-[var(--gh-bg)] p-4">
                   <svg
                     width={144}
                     height={144}
@@ -579,20 +579,20 @@ export default function BuildingPassportPage() {
                             y={r + quiet}
                             width={1}
                             height={1}
-                            fill="#101113"
+                            fill="#1C1917"
                           />
                         ) : null,
                       ),
                     )}
                   </svg>
                   <div>
-                    <p className="text-sm font-medium text-[#F1EDE6]">
+                    <p className="text-sm font-medium text-[var(--gh-ink)]">
                       {locale === 'kn'
                         ? 'ಲಾಗಿನ್-ರಕ್ಷಿತ ಪಾಸ್‌ಪೋರ್ಟ್ ಲಿಂಕ್'
                         : 'Authenticated Passport Grant Path'}
                     </p>
-                    <p className="mt-1 break-all text-xs text-[#C6A477]">{latestGrantPath}</p>
-                    <p className="mt-1 text-xs text-[#929395]">
+                    <p className="mt-1 break-all text-xs text-[var(--gh-accent)]">{latestGrantPath}</p>
+                    <p className="mt-1 text-xs text-[var(--gh-ink-muted)]">
                       {locale === 'kn'
                         ? 'ಇದು ಸಾರ್ವಜನಿಕ ಲಿಂಕ್ ಅಲ್ಲ; ಲಾಗಿನ್ ಅಗತ್ಯವಿದೆ.'
                         : 'Requires authenticated session; contractor financials & worker phones are excluded.'}
@@ -605,13 +605,13 @@ export default function BuildingPassportPage() {
                 {grants.map((g) => (
                   <div
                     key={g.id}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#242528] p-3"
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--gh-hairline-strong)] p-3"
                   >
                     <div>
-                      <p className="text-sm text-[#F1EDE6]">
+                      <p className="text-sm text-[var(--gh-ink)]">
                         {g.grantee_email ?? 'Authorized Holder'} · {g.scope}
                       </p>
-                      <p className="text-xs text-[#929395]">
+                      <p className="text-xs text-[var(--gh-ink-muted)]">
                         {g.revoked_at
                           ? `Revoked ${g.revoked_at}`
                           : `Expires ${g.expires_at ?? 'Never'}`}

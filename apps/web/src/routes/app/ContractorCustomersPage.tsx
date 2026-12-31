@@ -294,7 +294,7 @@ export default function ContractorCustomersPage() {
               <div className="flex flex-wrap items-center gap-2.5">
                 <Link
                   to="/app/contractor/customers"
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] border border-[rgba(198,164,119,0.34)] bg-[#101113]/85 px-3 py-1.5 text-sm text-[#C6A477] hover:border-[#C6A477]"
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-glass-bg-strong)] px-3 py-1.5 text-sm text-[var(--gh-accent)] hover:border-[var(--gh-accent)]"
                 >
                   <ArrowLeft className="h-4 w-4" aria-hidden="true" />
                   <span>{locale === 'kn' ? 'ಗ್ರಾಹಕರ ಪಟ್ಟಿ' : 'All Customers'}</span>
@@ -318,43 +318,43 @@ export default function ContractorCustomersPage() {
             />
           ) : (
             <>
-              <div className="grid grid-cols-2 divide-x divide-[rgba(198,164,119,0.18)] border-y border-[rgba(198,164,119,0.18)] sm:grid-cols-4">
+              <div className="grid grid-cols-2 divide-x divide-[rgba(198,164,119,0.18)] border-y border-[var(--gh-hairline)] sm:grid-cols-4">
                 <div className="px-4 py-4">
-                  <p className="text-xs font-semibold tracking-wider text-[#C6A477] uppercase">
+                  <p className="text-xs font-semibold tracking-wider text-[var(--gh-accent)] uppercase">
                     {locale === 'kn' ? 'ಒಪ್ಪಂದದ ಮೊತ್ತ' : 'Agreed Value'}
                   </p>
-                  <p className="mt-1 font-editorial text-2xl font-semibold text-[#F1EDE6]">
+                  <p className="mt-1 font-editorial text-2xl font-semibold text-[var(--gh-ink)]">
                     <MoneyAmount paise={detail.paymentSummary.agreedTotalPaise} />
                   </p>
                 </div>
                 <div className="px-4 py-4">
-                  <p className="text-xs font-semibold tracking-wider text-[#C6A477] uppercase">
+                  <p className="text-xs font-semibold tracking-wider text-[var(--gh-accent)] uppercase">
                     {locale === 'kn' ? 'ಬಂದ ಹಣ' : 'Received'}
                   </p>
-                  <p className="mt-1 font-editorial text-2xl font-semibold text-[#F1EDE6]">
+                  <p className="mt-1 font-editorial text-2xl font-semibold text-[var(--gh-ink)]">
                     <MoneyAmount paise={detail.paymentSummary.confirmedReceivedPaise} />
                   </p>
                 </div>
-                <div className="border-t border-[rgba(198,164,119,0.18)] px-4 py-4 sm:border-t-0">
-                  <p className="text-xs font-semibold tracking-wider text-[#C6A477] uppercase">
+                <div className="border-t border-[var(--gh-hairline)] px-4 py-4 sm:border-t-0">
+                  <p className="text-xs font-semibold tracking-wider text-[var(--gh-accent)] uppercase">
                     {locale === 'kn' ? 'ಬಾಕಿ ಬರಬೇಕಾದ ಹಣ' : 'Outstanding'}
                   </p>
-                  <p className="mt-1 font-editorial text-2xl font-semibold text-[#F1EDE6]">
+                  <p className="mt-1 font-editorial text-2xl font-semibold text-[var(--gh-ink)]">
                     <MoneyAmount paise={detail.paymentSummary.outstandingBalancePaise} />
                   </p>
                 </div>
-                <div className="border-t border-[rgba(198,164,119,0.18)] px-4 py-4 sm:border-t-0">
-                  <p className="text-xs font-semibold tracking-wider text-[#C6A477] uppercase">
+                <div className="border-t border-[var(--gh-hairline)] px-4 py-4 sm:border-t-0">
+                  <p className="text-xs font-semibold tracking-wider text-[var(--gh-accent)] uppercase">
                     {locale === 'kn' ? 'ಪ್ರಾಜೆಕ್ಟ್‌ಗಳು' : 'Sites'}
                   </p>
-                  <p className="mt-1 font-editorial text-2xl font-semibold tabular-nums text-[#F1EDE6]">
+                  <p className="mt-1 font-editorial text-2xl font-semibold tabular-nums text-[var(--gh-ink)]">
                     {detail.projects.length}
                   </p>
                 </div>
               </div>
 
               <SurfaceCard>
-                <p className="text-xs font-semibold tracking-wider text-[#C6A477] uppercase">
+                <p className="text-xs font-semibold tracking-wider text-[var(--gh-accent)] uppercase">
                   {locale === 'kn' ? 'ದಾಖಲೆ ಮಾಹಿತಿ' : 'Directory Profile (No Login Required)'}
                 </p>
                 <form
@@ -414,7 +414,7 @@ export default function ContractorCustomersPage() {
               </SurfaceCard>
 
               <div className="space-y-3">
-                <h2 className="font-editorial text-2xl font-semibold text-[#F1EDE6]">
+                <h2 className="font-editorial text-2xl font-semibold text-[var(--gh-ink)]">
                   {locale === 'kn' ? 'ಸಂಬಂಧಿತ ಸೈಟ್‌ಗಳು' : 'Linked Construction Sites'}
                 </h2>
                 {detail.projects.length === 0 ? (
@@ -444,7 +444,7 @@ export default function ContractorCustomersPage() {
                         render: (r) => (
                           <Link
                             to={`/app/contractor/projects/${r.id}`}
-                            className="font-semibold text-[#C6A477] underline-offset-4 hover:underline"
+                            className="font-semibold text-[var(--gh-accent)] underline-offset-4 hover:underline"
                           >
                             {r.name}
                           </Link>
@@ -557,7 +557,7 @@ export default function ContractorCustomersPage() {
                 render: (r) => (
                   <Link
                     to={`/app/contractor/customers/${r.id}`}
-                    className="font-semibold text-[#C6A477] underline-offset-4 hover:underline"
+                    className="font-semibold text-[var(--gh-accent)] underline-offset-4 hover:underline"
                   >
                     {r.displayName}
                   </Link>
@@ -569,7 +569,7 @@ export default function ContractorCustomersPage() {
                 render: (r) =>
                   r.phone ? (
                     <span className="inline-flex items-center gap-1.5 font-mono text-sm">
-                      <Phone className="h-3.5 w-3.5 text-[#929395]" aria-hidden="true" />
+                      <Phone className="h-3.5 w-3.5 text-[var(--gh-ink-muted)]" aria-hidden="true" />
                       {r.phone}
                     </span>
                   ) : (
@@ -596,7 +596,7 @@ export default function ContractorCustomersPage() {
         )}
 
         <SurfaceCard elevated>
-          <h2 className="font-editorial text-xl font-semibold text-[#F1EDE6]">
+          <h2 className="font-editorial text-xl font-semibold text-[var(--gh-ink)]">
             {locale === 'kn' ? 'ಹೊಸ ಗ್ರಾಹಕರನ್ನು ಸೇರಿಸಿ' : 'Add Customer Record'}
           </h2>
           <form
