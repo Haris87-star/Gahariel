@@ -1,6 +1,5 @@
 import { expect, test, type CDPSession, type Page } from '@playwright/test';
 
-const TESTER_ACCESS_CODE = 'e2e-tester-code-2026';
 
 async function attachVirtualAuthenticator(page: Page): Promise<{
   cdp: CDPSession;
@@ -143,10 +142,10 @@ test.describe('Phase 10 Slow-3G Laboratory Performance & Multi-Workflow Offline 
     await attachVirtualAuthenticator(page);
     await page.goto('/register');
     await page.getByRole('button', { name: 'EN', exact: true }).click();
+    await page.getByRole('tab', { name: /Passkey/i }).click();
     await page.getByLabel(/Full name/i).fill(`P10 Contractor ${suffix}`);
     await page.getByLabel(/Email address/i).fill(contractorEmail);
     await page.getByLabel(/Business name/i).fill(`P10 Builders ${suffix}`);
-    await page.getByLabel(/Private staging access code/i).fill(TESTER_ACCESS_CODE);
     await page.getByRole('button', { name: /Create Account & Enroll Passkey/i }).click();
     await expect(page.getByRole('heading', { name: /Save Your Recovery Codes/i })).toBeVisible({
       timeout: 25_000,
@@ -267,18 +266,24 @@ test.describe('Phase 10 Slow-3G Laboratory Performance & Multi-Workflow Offline 
     await expect(page3.getByTestId('offline-outbox-panel')).toBeVisible({ timeout: 15_000 });
     await ctx.setOffline(true);
 
+    await page3.getByRole('button', { name: '+ Record Purchase', exact: true }).click();
+    await expect(page3.getByPlaceholder('Total amount (₹)')).toBeVisible();
     await page3.getByPlaceholder('Total amount (₹)').fill('10000');
     await page3.getByPlaceholder('Paid now (₹, 0 for credit)').fill('0');
     await page3
       .getByPlaceholder('Description (e.g., 70 bags cement)')
       .fill(`Offline Cement ${suffix}`);
-    await page3.getByRole('button', { name: /Save Material Purchase/i }).click();
+    await page3.getByRole('dialog').getByRole('button', { name: /Save Material Purchase/i }).click();
+    await expect(page3.getByRole('dialog')).toHaveCount(0);
     await expect(
       page3.getByTestId('offline-outbox-panel').getByText('supplier_purchase_create'),
     ).toBeVisible({ timeout: 10_000 });
 
+    await page3.getByRole('button', { name: '+ Pay Supplier', exact: true }).click();
+    await expect(page3.getByPlaceholder('Payment amount (₹)')).toBeVisible();
     await page3.getByPlaceholder('Payment amount (₹)').fill('4000');
-    await page3.getByRole('button', { name: /Pay Supplier/i }).click();
+    await page3.getByRole('dialog').getByRole('button', { name: /^Pay Supplier$/i }).click();
+    await expect(page3.getByRole('dialog')).toHaveCount(0);
     await expect(
       page3.getByTestId('offline-outbox-panel').getByText('supplier_payment_create'),
     ).toBeVisible({ timeout: 10_000 });

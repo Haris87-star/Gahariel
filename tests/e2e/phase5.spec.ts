@@ -6,7 +6,6 @@ import { expect, test, type CDPSession, type Page } from '@playwright/test';
 const SCREENSHOT_DIR = path.resolve('qa-artifacts/phase-5');
 fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
 
-const TESTER_ACCESS_CODE = 'e2e-tester-code-2026';
 
 async function attachVirtualAuthenticator(page: Page): Promise<{
   cdp: CDPSession;
@@ -91,10 +90,10 @@ test.describe('Phase 5 ClientConnect, LeadConnect, Simplicity-First UX & Vision 
     await contractorPage.goto('/register');
     await contractorPage.evaluate(() => document.fonts.ready);
     await contractorPage.getByRole('button', { name: 'EN', exact: true }).click();
+    await contractorPage.getByRole('tab', { name: /Passkey/i }).click();
     await contractorPage.getByLabel(/Full name/i).fill('Basavaraj Gowda');
     await contractorPage.getByLabel(/Email address/i).fill(contractorEmail);
     await contractorPage.getByLabel(/Business name/i).fill('Kaveri Builders & Civil');
-    await contractorPage.getByLabel(/Private staging access code/i).fill(TESTER_ACCESS_CODE);
     await contractorPage.getByRole('button', { name: /Create Account & Enroll Passkey/i }).click();
 
     await expect(
@@ -367,9 +366,12 @@ test.describe('Phase 5 ClientConnect, LeadConnect, Simplicity-First UX & Vision 
 
     await custPage.goto('/app/customer/payments');
     await expect(custPage.getByText('PR-2026-001', { exact: true })).toBeVisible();
+    await custPage.getByRole('button', { name: /\+ Report Payment/i }).click();
+    await expect(custPage.getByLabel(/Amount Paid \(₹\)/i)).toBeVisible();
     await custPage.getByLabel(/Amount Paid \(₹\)/i).fill('25000');
     await custPage.getByLabel(/UTR \/ Reference Number/i).fill('UTR-E2E-25000');
-    await custPage.getByRole('button', { name: /Report External Payment/i }).click();
+    await custPage.getByRole('dialog').getByRole('button', { name: /Report External Payment/i }).click();
+    await expect(custPage.getByRole('dialog')).toHaveCount(0);
     await expect(custPage.getByText('UTR-E2E-25000')).toBeVisible();
 
     const custPaymentsAxe = await new AxeBuilder({ page: custPage })

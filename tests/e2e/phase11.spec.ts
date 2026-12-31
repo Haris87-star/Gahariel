@@ -1,6 +1,5 @@
 import { expect, test, type CDPSession, type Page } from '@playwright/test';
 
-const TESTER_ACCESS_CODE = 'e2e-tester-code-2026';
 
 async function attachVirtualAuthenticator(page: Page): Promise<{
   cdp: CDPSession;
@@ -37,10 +36,10 @@ test.describe('Phase 11 Lifecycle Safeguards, BuildingLife, Warranty & Worker Tr
     // 1. Register Contractor
     await page.goto('/register');
     await page.getByRole('button', { name: 'EN', exact: true }).click();
+    await page.getByRole('tab', { name: /Passkey/i }).click();
     await page.getByLabel(/Full name/i).fill(`P11 Contractor ${suffix}`);
     await page.getByLabel(/Email address/i).fill(`p11-e2e-${suffix}@gahariel.test`);
     await page.getByLabel(/Business name/i).fill(`P11 Builders ${suffix}`);
-    await page.getByLabel(/Private staging access code/i).fill(TESTER_ACCESS_CODE);
     await page.getByRole('button', { name: /Create Account & Enroll Passkey/i }).click();
     await expect(page.getByRole('heading', { name: /Save Your Recovery Codes/i })).toBeVisible({
       timeout: 25_000,
@@ -156,9 +155,9 @@ test.describe('Phase 11 Lifecycle Safeguards, BuildingLife, Warranty & Worker Tr
 
     await custPage.goto('/register');
     await custPage.getByRole('button', { name: 'EN', exact: true }).click();
+    await custPage.getByRole('tab', { name: /Passkey/i }).click();
     await custPage.getByLabel(/Full name/i).fill(`Homeowner ${suffix}`);
     await custPage.getByLabel(/Email address/i).fill(`p11-cust-${suffix}@gahariel.test`);
-    await custPage.getByLabel(/Private staging access code/i).fill(TESTER_ACCESS_CODE);
     await custPage.getByRole('button', { name: /Create Account & Enroll Passkey/i }).click();
     await expect(custPage.getByRole('heading', { name: /Save Your Recovery Codes/i })).toBeVisible({
       timeout: 25_000,

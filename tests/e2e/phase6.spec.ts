@@ -6,7 +6,6 @@ import { expect, test, type CDPSession, type Page } from '@playwright/test';
 const SCREENSHOT_DIR = path.resolve('qa-artifacts/phase-6');
 fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
 
-const TESTER_ACCESS_CODE = 'e2e-tester-code-2026';
 
 async function attachVirtualAuthenticator(page: Page): Promise<{
   cdp: CDPSession;
@@ -59,10 +58,10 @@ test.describe('Phase 6 Workforce Scheduling, Saturday Settlements, MaterialPulse
     await cPage.goto('/register');
     await cPage.evaluate(() => document.fonts.ready);
     await cPage.getByRole('button', { name: 'EN', exact: true }).click();
+    await cPage.getByRole('tab', { name: /Passkey/i }).click();
     await cPage.getByLabel(/Full name/i).fill('Nagaraj Gowda');
     await cPage.getByLabel(/Email address/i).fill(contractorEmail);
     await cPage.getByLabel(/Business name/i).fill('Sahyadri Civil Works');
-    await cPage.getByLabel(/Private staging access code/i).fill(TESTER_ACCESS_CODE);
     await cPage.getByRole('button', { name: /Create Account & Enroll Passkey/i }).click();
     await expect(cPage.getByRole('heading', { name: /Save Your Recovery Codes/i })).toBeVisible({
       timeout: 25_000,

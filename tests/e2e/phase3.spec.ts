@@ -6,7 +6,6 @@ import { expect, test, type CDPSession, type Page } from '@playwright/test';
 const SCREENSHOT_DIR = path.resolve('qa-artifacts/phase-3');
 fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
 
-const TESTER_ACCESS_CODE = 'e2e-tester-code-2026';
 
 async function attachVirtualAuthenticator(page: Page): Promise<{
   cdp: CDPSession;
@@ -64,10 +63,10 @@ test.describe('Nirmaan Nexus Phase 3 — Contractor Business Core E2E, Visual & 
     await pageA.goto('/register');
     await pageA.evaluate(() => document.fonts.ready);
     await pageA.getByRole('button', { name: 'EN', exact: true }).click();
+    await pageA.getByRole('tab', { name: /Passkey/i }).click();
     await pageA.getByLabel(/Full name/i).fill('Vinay Kulkarni');
     await pageA.getByLabel(/Email address/i).fill('vinay@sahayadribuilders.example');
     await pageA.getByLabel(/Business name/i).fill('Sahyadri Civil Works');
-    await pageA.getByLabel(/Private staging access code/i).fill(TESTER_ACCESS_CODE);
     await pageA.getByRole('button', { name: /Create Account & Enroll Passkey/i }).click();
 
     await expect(pageA.getByRole('heading', { name: /Save Your Recovery Codes/i })).toBeVisible();
@@ -305,10 +304,10 @@ test.describe('Nirmaan Nexus Phase 3 — Contractor Business Core E2E, Visual & 
 
     await pageB.goto('/register');
     await pageB.getByRole('button', { name: 'EN', exact: true }).click();
+    await pageB.getByRole('tab', { name: /Passkey/i }).click();
     await pageB.getByLabel(/Full name/i).fill('Arun Deshpande');
     await pageB.getByLabel(/Email address/i).fill('arun@deccaninfra.example');
     await pageB.getByLabel(/Business name/i).fill('Deccan Masonry Hub');
-    await pageB.getByLabel(/Private staging access code/i).fill(TESTER_ACCESS_CODE);
     await pageB.getByRole('button', { name: /Create Account & Enroll Passkey/i }).click();
     await pageB.getByRole('checkbox').check();
     await pageB.getByRole('button', { name: /Open Workspace/i }).click();
