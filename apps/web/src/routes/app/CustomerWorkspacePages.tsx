@@ -17,6 +17,7 @@ import {
 import {
   Button,
   DataTable,
+  Drawer,
   EmptyState,
   InputField,
   LoadingState,
@@ -447,7 +448,7 @@ export function CustomerHomePage() {
             ) ? (
               <section
                 aria-label={locale === 'kn' ? 'ನಿಮ್ಮ ಗಮನಕ್ಕೆ' : 'Awaiting your review'}
-                className="flex flex-wrap items-center gap-3 rounded-[8px] border border-[var(--gh-hairline-strong)] bg-[#141518] px-4 py-3"
+                className="gh-glass-strong flex flex-wrap items-center gap-3 rounded-[8px] border border-[var(--gh-hairline-strong)] px-4 py-3"
               >
                 <span className="text-xs font-semibold tracking-[0.16em] text-[var(--gh-accent)] uppercase">
                   {locale === 'kn' ? 'ನಿಮ್ಮ ಪರಿಶೀಲನೆಗೆ:' : 'Awaiting your review:'}
@@ -455,7 +456,7 @@ export function CustomerHomePage() {
                 {overview.pendingQuotations.length > 0 ? (
                   <Link
                     to={`/app/customer/projects/${overview.pendingQuotations[0]!.project_id}`}
-                    className="inline-flex min-h-[38px] items-center rounded-[4px] border border-[var(--gh-hairline-strong)] bg-[#1C1D20] px-3 py-1 text-xs font-semibold text-[var(--gh-ink)] hover:border-[var(--gh-accent)]"
+                    className="inline-flex min-h-[38px] items-center rounded-[4px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-surface)] px-3 py-1 text-xs font-semibold text-[var(--gh-ink)] hover:border-[var(--gh-accent)]"
                   >
                     {overview.pendingQuotations.length}{' '}
                     {locale === 'kn' ? 'ಕೊಟೇಷನ್ ಬಾಕಿ' : 'quotation to review'}
@@ -466,7 +467,7 @@ export function CustomerHomePage() {
                 ).length > 0 ? (
                   <a
                     href="#customer-home-scopelock"
-                    className="inline-flex min-h-[38px] items-center rounded-[4px] border border-[rgba(198,139,60,0.45)] bg-[#1C1D20] px-3 py-1 text-xs font-semibold text-[var(--gh-ink)] hover:border-[var(--gh-accent)]"
+                    className="inline-flex min-h-[38px] items-center rounded-[4px] border border-[var(--gh-accent)] bg-[var(--gh-surface)] px-3 py-1 text-xs font-semibold text-[var(--gh-ink)] hover:border-[var(--gh-accent)]"
                   >
                     {
                       customerCrs.filter(
@@ -481,7 +482,7 @@ export function CustomerHomePage() {
                 {overview.issuedPaymentRequests.length > 0 ? (
                   <Link
                     to="/app/customer/payments"
-                    className="inline-flex min-h-[38px] items-center rounded-[4px] border border-[var(--gh-hairline-strong)] bg-[#1C1D20] px-3 py-1 text-xs font-semibold text-[var(--gh-ink)] hover:border-[var(--gh-accent)]"
+                    className="inline-flex min-h-[38px] items-center rounded-[4px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-surface)] px-3 py-1 text-xs font-semibold text-[var(--gh-ink)] hover:border-[var(--gh-accent)]"
                   >
                     {overview.issuedPaymentRequests.length}{' '}
                     {locale === 'kn' ? 'ಹಂತದ ಪಾವತಿ ವಿನಂತಿ' : 'stage payment request'}
@@ -560,7 +561,7 @@ export function CustomerHomePage() {
                         <div className="flex flex-wrap gap-2 pt-2">
                           <Link
                             to={`/app/customer/projects/${project.id}`}
-                            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[6px] bg-[var(--gh-accent)] px-4 py-2 text-sm font-bold text-[var(--gh-ink)] hover:bg-[#d3b68d]"
+                            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[6px] bg-[#C2573A] px-4 py-2 text-sm font-bold text-[#FAF7F2] hover:bg-[#A6462C]"
                           >
                             {locale === 'kn' ? 'ಸಂಪೂರ್ಣ ವಿವರ ತೆರೆಯಿರಿ' : 'Open Project Dossier'}
                           </Link>
@@ -797,6 +798,7 @@ export function CustomerProjectDetailPage() {
   );
   const [crDesc, setCrDesc] = useState('');
   const [crAmountRupees, setCrAmountRupees] = useState('');
+  const [crDrawerOpen, setCrDrawerOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   async function loadProject(targetId?: string) {
@@ -985,6 +987,7 @@ export function CustomerProjectDetailPage() {
         tone: 'verified',
       });
       await loadProject(dossier.project.id);
+      setCrDrawerOpen(false);
     } catch (err) {
       pushToast({
         ...localizeApiErrorToast(
@@ -1370,65 +1373,87 @@ export function CustomerProjectDetailPage() {
 
             {/* Customer Request for Scope Change */}
             {dossier.contracts.some((ct) => ct.currentVersionId) ? (
-              <details className="no-print rounded-[8px] border border-[var(--gh-hairline)] bg-[#141518] p-4">
-                <summary className="inline-flex cursor-pointer items-center gap-2 font-editorial text-xl font-semibold text-[var(--gh-ink)]">
-                  <GitBranch className="h-5 w-5 text-[var(--gh-accent)]" aria-hidden="true" />
-                  <span>
-                    {locale === 'kn'
+              <>
+                <div className="no-print flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-[var(--gh-hairline)] bg-[var(--gh-surface)] p-4">
+                  <div className="flex items-center gap-2.5">
+                    <GitBranch className="h-5 w-5 text-[var(--gh-accent)]" aria-hidden="true" />
+                    <span className="font-editorial text-xl font-semibold text-[var(--gh-ink)]">
+                      {locale === 'kn'
+                        ? 'ಹೊಸ ಕೆಲಸ ಬದಲಾವಣೆ ವಿನಂತಿಸಿ (ScopeLock)'
+                        : 'Request a Work Change (ScopeLock)'}
+                    </span>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="primary"
+                    onClick={() => setCrDrawerOpen(true)}
+                  >
+                    {locale === 'kn' ? '+ ಕೆಲಸ ಬದಲಾವಣೆ ವಿನಂತಿಸಿ' : '+ Request Work Change'}
+                  </Button>
+                </div>
+
+                <Drawer
+                  open={crDrawerOpen}
+                  onClose={() => setCrDrawerOpen(false)}
+                  title={
+                    locale === 'kn'
                       ? 'ಹೊಸ ಕೆಲಸ ಬದಲಾವಣೆ ವಿನಂತಿಸಿ (ScopeLock)'
-                      : 'Request a Work Change (ScopeLock)'}
-                  </span>
-                </summary>
-                <form
-                  onSubmit={(e) => void handleCustomerRequestChange(e)}
-                  className="mt-4 space-y-4"
+                      : 'Request a Work Change (ScopeLock)'
+                  }
+                  closeLabel={locale === 'kn' ? 'ಮುಚ್ಚಿ' : 'Close'}
+                  size="lg"
                 >
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <SelectField
-                      label={locale === 'kn' ? 'ಬದಲಾವಣೆ ಪ್ರಕಾರ' : 'Change Type'}
-                      value={crType}
-                      onChange={(e) =>
-                        setCrType(
-                          e.target.value as 'add_work' | 'modify_spec' | 'modify_dimensions',
-                        )
-                      }
-                      options={[
-                        { value: 'add_work', label: locale === 'kn' ? 'ಹೊಸ ಕೆಲಸ' : 'Add Work' },
-                        {
-                          value: 'modify_spec',
-                          label: locale === 'kn' ? 'ವಿನ್ಯಾಸ ಬದಲಾವಣೆ' : 'Modify Spec',
-                        },
-                        {
-                          value: 'modify_dimensions',
-                          label: locale === 'kn' ? 'ಅಳತೆ ಬದಲಾವಣೆ' : 'Modify Dimensions',
-                        },
-                      ]}
+                  <form
+                    onSubmit={(e) => void handleCustomerRequestChange(e)}
+                    className="space-y-4"
+                  >
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                      <SelectField
+                        label={locale === 'kn' ? 'ಬದಲಾವಣೆ ಪ್ರಕಾರ' : 'Change Type'}
+                        value={crType}
+                        onChange={(e) =>
+                          setCrType(
+                            e.target.value as 'add_work' | 'modify_spec' | 'modify_dimensions',
+                          )
+                        }
+                        options={[
+                          { value: 'add_work', label: locale === 'kn' ? 'ಹೊಸ ಕೆಲಸ' : 'Add Work' },
+                          {
+                            value: 'modify_spec',
+                            label: locale === 'kn' ? 'ವಿನ್ಯಾಸ ಬದಲಾವಣೆ' : 'Modify Spec',
+                          },
+                          {
+                            value: 'modify_dimensions',
+                            label: locale === 'kn' ? 'ಅಳತೆ ಬದಲಾವಣೆ' : 'Modify Dimensions',
+                          },
+                        ]}
+                      />
+                      <InputField
+                        label={
+                          locale === 'kn' ? 'ಅಂದಾಜು ಮೊತ್ತ (₹ ಐಚ್ಛಿಕ)' : 'Estimated Value (₹ optional)'
+                        }
+                        value={crAmountRupees}
+                        onChange={(e) => setCrAmountRupees(e.target.value)}
+                      />
+                    </div>
+                    <InputField
+                      label={locale === 'kn' ? 'ಶೀರ್ಷಿಕೆ' : 'Change Request Title'}
+                      value={crTitle}
+                      onChange={(e) => setCrTitle(e.target.value)}
+                      required
                     />
                     <InputField
-                      label={
-                        locale === 'kn' ? 'ಅಂದಾಜು ಮೊತ್ತ (₹ ಐಚ್ಛಿಕ)' : 'Estimated Value (₹ optional)'
-                      }
-                      value={crAmountRupees}
-                      onChange={(e) => setCrAmountRupees(e.target.value)}
+                      label={locale === 'kn' ? 'ವಿವರ' : 'Description'}
+                      value={crDesc}
+                      onChange={(e) => setCrDesc(e.target.value)}
+                      required
                     />
-                  </div>
-                  <InputField
-                    label={locale === 'kn' ? 'ಶೀರ್ಷಿಕೆ' : 'Change Request Title'}
-                    value={crTitle}
-                    onChange={(e) => setCrTitle(e.target.value)}
-                    required
-                  />
-                  <InputField
-                    label={locale === 'kn' ? 'ವಿವರ' : 'Description'}
-                    value={crDesc}
-                    onChange={(e) => setCrDesc(e.target.value)}
-                    required
-                  />
-                  <Button type="submit" disabled={!isOnline || submitting}>
-                    {locale === 'kn' ? 'ವಿನಂತಿ ಸಲ್ಲಿಸಿ' : 'Submit Request'}
-                  </Button>
-                </form>
-              </details>
+                    <Button type="submit" disabled={!isOnline || submitting}>
+                      {locale === 'kn' ? 'ವಿನಂತಿ ಸಲ್ಲಿಸಿ' : 'Submit Request'}
+                    </Button>
+                  </form>
+                </Drawer>
+              </>
             ) : null}
 
             {/* Clarifications Thread */}
@@ -1495,6 +1520,7 @@ export function CustomerPaymentsPage() {
   const [method, setMethod] = useState<'upi' | 'bank_transfer' | 'cheque' | 'cash'>('upi');
   const [referenceNo, setReferenceNo] = useState('');
   const [receivedAt, setReceivedAt] = useState(todayIsoIst());
+  const [paymentDrawerOpen, setPaymentDrawerOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   async function refreshPayments(targetId?: string) {
@@ -1571,6 +1597,7 @@ export function CustomerPaymentsPage() {
         tone: 'attention',
       });
       await refreshPayments(dossier.project.id);
+      setPaymentDrawerOpen(false);
     } catch (err) {
       pushToast({
         ...localizeApiErrorToast(
@@ -1603,6 +1630,16 @@ export function CustomerPaymentsPage() {
                 }}
                 options={projectsList.map((p) => ({ value: p.id, label: p.name }))}
               />
+            ) : null}
+            {dossier ? (
+              <Button
+                type="button"
+                variant="primary"
+                size="md"
+                onClick={() => setPaymentDrawerOpen(true)}
+              >
+                {locale === 'kn' ? '+ ಪಾವತಿ ವರದಿ ಮಾಡಿ' : '+ Report Payment'}
+              </Button>
             ) : null}
             <Button
               type="button"
@@ -1686,14 +1723,20 @@ export function CustomerPaymentsPage() {
             </div>
 
             {dossier.financialSummary.proposedScopeLockCreditsPaise > 0 ? (
-              <StatusIndicator
-                tone="bronze"
-                label={
-                  locale === 'kn'
-                    ? `ಪ್ರಸ್ತಾವಿತ ScopeLock ಜಮಾ (ಇನ್ನೂ ಮರುಪಾವತಿಯಾಗಿಲ್ಲ): ₹${(dossier.financialSummary.proposedScopeLockCreditsPaise / 100).toLocaleString('en-IN')}`
-                    : `Proposed ScopeLock credit (separate from refunds paid): ₹${(dossier.financialSummary.proposedScopeLockCreditsPaise / 100).toLocaleString('en-IN')}`
-                }
-              />
+              <div className="inline-flex flex-wrap items-center gap-2 rounded-[6px] border border-[var(--gh-accent)] bg-[var(--gh-surface)] px-3.5 py-2 text-sm text-[var(--gh-ink)]">
+                <StatusIndicator
+                  tone="bronze"
+                  label={
+                    locale === 'kn'
+                      ? 'ಪ್ರಸ್ತಾವಿತ ScopeLock ಜಮಾ (ಇನ್ನೂ ಮರುಪಾವತಿಯಾಗಿಲ್ಲ):'
+                      : 'Proposed ScopeLock credit (separate from refunds paid):'
+                  }
+                />
+                <MoneyAmount
+                  paise={dossier.financialSummary.proposedScopeLockCreditsPaise}
+                  className="font-mono font-semibold tabular-nums"
+                />
+              </div>
             ) : null}
 
             {/* Stage Payment Requests */}
@@ -1754,19 +1797,24 @@ export function CustomerPaymentsPage() {
               )}
             </section>
 
-            {/* Report External Payment (Pending Verification) */}
-            <SurfaceCard elevated className="no-print">
-              <h2 className="font-editorial text-xl font-semibold text-[var(--gh-ink)]">
-                {locale === 'kn'
+            {/* Report External Payment (Pending Verification) Drawer */}
+            <Drawer
+              open={paymentDrawerOpen}
+              onClose={() => setPaymentDrawerOpen(false)}
+              title={
+                locale === 'kn'
                   ? 'ನೀವು ಮಾಡಿದ ಪಾವತಿಯನ್ನು ವರದಿ ಮಾಡಿ'
-                  : 'Report Completed Payment (UPI / Bank / Cheque)'}
-              </h2>
-              <p className="mt-1 text-sm text-[var(--gh-ink-soft)]">
-                {locale === 'kn'
+                  : 'Report Completed Payment (UPI / Bank / Cheque)'
+              }
+              subtitle={
+                locale === 'kn'
                   ? 'ವರದಿ ಮಾಡಿದ ಪಾವತಿಯನ್ನು ಗುತ್ತಿಗೆದಾರರು ಪರಿಶೀಲಿಸಿ ದೃಢೀಕರಿಸುವವರೆಗೆ ದೃಢೀಕೃತ ಹಣಕ್ಕೆ ಸೇರಿಸಲಾಗುವುದಿಲ್ಲ.'
-                  : 'Reported payments remain Pending Verification until your contractor confirms receipt.'}
-              </p>
-              <form onSubmit={(e) => void handleReportPayment(e)} className="mt-4 space-y-4">
+                  : 'Reported payments remain Pending Verification until your contractor confirms receipt.'
+              }
+              closeLabel={locale === 'kn' ? 'ಮುಚ್ಚಿ' : 'Close'}
+              size="lg"
+            >
+              <form onSubmit={(e) => void handleReportPayment(e)} className="space-y-4">
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                   <InputField
                     label={locale === 'kn' ? 'ಪಾವತಿಸಿದ ಮೊತ್ತ (₹)' : 'Amount Paid (₹)'}
@@ -1825,7 +1873,7 @@ export function CustomerPaymentsPage() {
                   {locale === 'kn' ? 'ಪಾವತಿ ವರದಿ ಕಳುಹಿಸಿ' : 'Report External Payment'}
                 </Button>
               </form>
-            </SurfaceCard>
+            </Drawer>
 
             {/* Payment Ledger */}
             <section className="space-y-3">

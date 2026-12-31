@@ -408,7 +408,7 @@ export default function DocumentExportCentrePage() {
               {dateError ? (
                 <div
                   role="alert"
-                  className="rounded-[6px] border border-[#B54B4B] bg-[rgba(181,75,75,0.16)] p-3 text-sm font-medium text-[#ff9393]"
+                  className="rounded-[6px] border border-[var(--gh-danger)] bg-[var(--gh-surface)] p-3 text-sm font-semibold text-[var(--gh-danger)]"
                 >
                   {dateError}
                 </div>
