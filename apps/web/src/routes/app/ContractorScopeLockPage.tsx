@@ -23,6 +23,7 @@ import {
   StatusIndicator,
   SurfaceCard,
   useToast,
+  Drawer,
 } from '@gahariel/ui';
 import { z } from 'zod';
 import { formatIndiaDate } from '@gahariel/domain';
@@ -277,6 +278,9 @@ export default function ContractorScopeLockPage() {
 
   const initialProjId = routeProjectId ?? searchParams.get('projectId') ?? '';
   const [loading, setLoading] = useState(true);
+  const [crSheetOpen, setCrSheetOpen] = useState(false);
+  const [boqSheetOpen, setBoqSheetOpen] = useState(false);
+  const [recoverySheetOpen, setRecoverySheetOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [projects, setProjects] = useState<z.infer<typeof projectsMiniSchema>['projects']>([]);
   const [crList, setCrList] = useState<z.infer<typeof crSummarySchema>[]>([]);
@@ -421,6 +425,7 @@ export default function ContractorScopeLockPage() {
         titleKn: 'ಪ್ರಸ್ತುತ ಒಪ್ಪಂದ ಆವೃತ್ತಿಗೆ BOQ ಐಟಂಗಳನ್ನು ಉಳಿಸಲಾಗಿದೆ.',
         tone: 'verified',
       });
+      setBoqSheetOpen(false);
       await loadBoq(detail.contract.id);
     } catch (err) {
       pushToast({
@@ -568,6 +573,7 @@ export default function ContractorScopeLockPage() {
         titleKn: `ಬದಲಾವಣೆ ಕರಡು ${res.data.changeRequest.crNumber} ಸಿದ್ಧವಾಗಿದೆ`,
         tone: 'verified',
       });
+      setCrSheetOpen(false);
       await loadList(activePid);
     } catch (err) {
       pushToast({
@@ -706,6 +712,7 @@ export default function ContractorScopeLockPage() {
         titleKn: 'ಸಾಮಗ್ರಿ ಮರುಪಡೆಯುವಿಕೆ ಸೇರಿಸಲಾಗಿದೆ',
         tone: 'verified',
       });
+      setRecoverySheetOpen(false);
       await loadDetail(detail.changeRequest.id);
     } catch (err) {
       pushToast({
@@ -1041,6 +1048,19 @@ export default function ContractorScopeLockPage() {
                 )}
 
                 {isContractorManager && detail.changeRequest.state !== 'implemented' ? (
+                  <>
+                    <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[var(--gh-hairline)] pt-4">
+                      <button type="button" onClick={() => setRecoverySheetOpen(true)} className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] bg-[#C2573A] px-4 py-2 text-sm font-semibold whitespace-nowrap text-[#FAF7F2] hover:bg-[#A84429]" >
+                        <span>{locale === 'kn' ? 'ಸಾಮಗ್ರಿ ಮರುಪಡೆಯುವಿಕೆ ಸೇರಿಸಿ' : '+ Material Recovery'}</span>
+                      </button>
+                    </div>
+                    <Drawer
+                      open={recoverySheetOpen}
+                      onClose={() => setRecoverySheetOpen(false)}
+                      title={locale === 'kn' ? 'ಸಾಮಗ್ರಿ ಮರುಪಡೆಯುವಿಕೆ ಸೇರಿಸಿ' : 'Add Material Recovery'}
+                      closeLabel={locale === 'kn' ? 'ಮುಚ್ಚಿ' : 'Close'}
+                      size="lg"
+                    >
                   <form
                     onSubmit={(e) => void handleAddRecovery(e)}
                     className="mt-4 grid grid-cols-1 gap-3 border-t border-[var(--gh-hairline)] pt-4 sm:grid-cols-3"
@@ -1094,6 +1114,8 @@ export default function ContractorScopeLockPage() {
                       </Button>
                     </div>
                   </form>
+                    </Drawer>
+                  </>
                 ) : null}
               </SurfaceCard>
 
@@ -1211,10 +1233,25 @@ export default function ContractorScopeLockPage() {
                     )}
 
                     {isContractorManager && boqData.items.length === 0 ? (
-                      <form onSubmit={(e) => void handleSaveBoq(e)} className="space-y-3 border-t border-[var(--gh-hairline)] pt-4">
-                        <p className="text-sm font-semibold text-[var(--gh-ink)]">
-                          {locale === 'kn' ? 'BOQ ಸೆಟಪ್' : 'BOQ Setup — current version only'}
-                        </p>
+                      <>
+                        <div className="flex flex-wrap items-center gap-2 border-t border-[var(--gh-hairline)] pt-4">
+                          <button type="button" onClick={() => setBoqSheetOpen(true)} className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] bg-[#C2573A] px-4 py-2 text-sm font-semibold whitespace-nowrap text-[#FAF7F2] hover:bg-[#A84429]" >
+                            <span>{locale === 'kn' ? 'BOQ ಸೇರಿಸಿ' : '+ Add BOQ Items'}</span>
+                          </button>
+                        </div>
+                        <Drawer
+                          open={boqSheetOpen}
+                          onClose={() => setBoqSheetOpen(false)}
+                          title={locale === 'kn' ? 'BOQ ಸೆಟಪ್' : 'BOQ Setup — current version only'}
+                          subtitle={
+                            locale === 'kn'
+                              ? 'ಪ್ರಸ್ತುತ ಒಪ್ಪಂದ ಆವೃತ್ತಿಗೆ ಐಟಂಗಳನ್ನು ಸೇರಿಸಿ.'
+                              : 'Add itemized BOQ rows to the current contract version.'
+                          }
+                          closeLabel={locale === 'kn' ? 'ಮುಚ್ಚಿ' : 'Close'}
+                          size="xl"
+                        >
+                      <form onSubmit={(e) => void handleSaveBoq(e)} className="space-y-3">
                         {boqRows.map((row, index) => (
                           <div key={index} className="grid grid-cols-1 gap-3 sm:grid-cols-6">
                             <InputField
@@ -1313,6 +1350,8 @@ export default function ContractorScopeLockPage() {
                           </Button>
                         </div>
                       </form>
+                        </Drawer>
+                      </>
                     ) : null}
 
                     {boqDiff && boqDiff.baseVersionId ? (
@@ -1367,15 +1406,19 @@ export default function ContractorScopeLockPage() {
                 <section className="hidden print:block" aria-hidden="true">
                   <h2>BOQ & ScopeLock Summary — {boqData.contractNumber} v{boqData.versionNumber}</h2>
                   <p>
-                    SHA-256: {boqData.contentSha256} · Grand Total: ₹
-                    {(boqData.totals.grandTotalPaise / 100).toLocaleString('en-IN')}
+                    SHA-256: {boqData.contentSha256} · Grand Total:{' '}
+                    <span className="font-mono tabular-nums">
+                      ₹{(boqData.totals.grandTotalPaise / 100).toLocaleString('en-IN')}
+                    </span>
                   </p>
                   <ul>
                     {boqData.items.map((item) => (
                       <li key={`${item.sortOrder}-${item.description}`}>
-                        {item.description} — {item.quantityMilli / 1000} {item.unit} × ₹
-                        {(item.unitRatePaise / 100).toLocaleString('en-IN')} = ₹
-                        {(item.lineTotalPaise / 100).toLocaleString('en-IN')}
+                        {item.description} — {item.quantityMilli / 1000} {item.unit} ×{' '}
+                        <span className="font-mono tabular-nums">
+                          ₹{(item.unitRatePaise / 100).toLocaleString('en-IN')} = ₹
+                          {(item.lineTotalPaise / 100).toLocaleString('en-IN')}
+                        </span>
                       </li>
                     ))}
                   </ul>
@@ -1548,11 +1591,19 @@ export default function ContractorScopeLockPage() {
           </>
         )}
 
-        <SurfaceCard elevated>
-          <h2 className="font-editorial text-xl font-semibold text-[var(--gh-ink)]">
-            {locale === 'kn' ? 'ಹೊಸ ಕೆಲಸ ಬದಲಾವಣೆ ಕರಡು ರಚಿಸಿ' : 'Draft ScopeLock Change Request'}
-          </h2>
-          <form onSubmit={(e) => void handleCreateCr(e)} className="mt-4 space-y-4" noValidate>
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" onClick={() => setCrSheetOpen(true)} className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] bg-[#C2573A] px-4 py-2 text-sm font-semibold whitespace-nowrap text-[#FAF7F2] hover:bg-[#A84429]" >
+            <span>{locale === 'kn' ? 'ಹೊಸ ಬದಲಾವಣೆ ಕರಡು ಸೇರಿಸಿ' : '+ New ScopeLock CR'}</span>
+          </button>
+        </div>
+        <Drawer
+          open={crSheetOpen}
+          onClose={() => setCrSheetOpen(false)}
+          title={locale === 'kn' ? 'ಹೊಸ ಕೆಲಸ ಬದಲಾವಣೆ ಕರಡು ರಚಿಸಿ' : 'Draft ScopeLock Change Request'}
+          closeLabel={locale === 'kn' ? 'ಮುಚ್ಚಿ' : 'Close'}
+          size="xl"
+        >
+          <form onSubmit={(e) => void handleCreateCr(e)} className="space-y-4" noValidate>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <SelectField
                 label={locale === 'kn' ? 'ನಿರ್ಮಾಣ ಸೈಟ್' : 'Construction Site'}
@@ -1791,7 +1842,7 @@ export default function ContractorScopeLockPage() {
               {locale === 'kn' ? 'ಬದಲಾವಣೆ ಕರಡು ಉಳಿಸಿ' : 'Save ScopeLock Draft'}
             </Button>
           </form>
-        </SurfaceCard>
+        </Drawer>
       </div>
     </AuthenticatedShell>
   );

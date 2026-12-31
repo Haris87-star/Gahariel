@@ -20,6 +20,7 @@ import {
   StatusIndicator,
   SurfaceCard,
   useToast,
+  Drawer,
 } from '@gahariel/ui';
 import { z } from 'zod';
 import { formatIndiaDate } from '@gahariel/domain';
@@ -175,6 +176,8 @@ export function ContractorStudioBidsPanel({
   const [statusFilter, setStatusFilter] = useState('');
   const [busy, setBusy] = useState(false);
   const [bidsOpen, setBidsOpen] = useState(false);
+  const [bidSheetOpen, setBidSheetOpen] = useState(false);
+  const [templateSheetOpen, setTemplateSheetOpen] = useState(false);
   const [studioOpen, setStudioOpen] = useState(false);
 
   // Template creator state
@@ -289,6 +292,7 @@ export function ContractorStudioBidsPanel({
         titleKn: 'ದಾಖಲೆ ಸ್ಟುಡಿಯೋ ಟೆಂಪ್ಲೇಟ್ ಉಳಿಸಲಾಗಿದೆ',
         tone: 'verified',
       });
+      setTemplateSheetOpen(false);
     } catch (err) {
       pushToast({
         ...localizeApiErrorToast(err, 'Unable to save template.', 'ಟೆಂಪ್ಲೇಟ್ ಉಳಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.'),
@@ -370,6 +374,7 @@ export function ContractorStudioBidsPanel({
           : `${q.bidNumber} ಬಿಡ್ ಕರಡು ರಚಿಸಲಾಗಿದೆ`,
         tone: q.isBelowCost ? 'attention' : 'verified',
       });
+      setBidSheetOpen(false);
       await refreshBids();
       await openBidDetail(q.id);
     } catch (err) {
@@ -507,6 +512,11 @@ export function ContractorStudioBidsPanel({
 
         {bidsOpen ? (
           <div className="mt-5 space-y-5">
+            <div className="flex flex-wrap items-center gap-2">
+              <button type="button" onClick={() => setBidSheetOpen(true)} className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] bg-[#C2573A] px-4 py-2 text-sm font-semibold whitespace-nowrap text-[#FAF7F2] hover:bg-[#A84429]" >
+                <span>{locale === 'kn' ? 'ಹೊಸ ಬಿಡ್ ಸೇರಿಸಿ' : '+ New Standalone Bid'}</span>
+              </button>
+            </div>
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div className="w-full sm:w-64">
                 <SelectField
@@ -871,7 +881,8 @@ export function ContractorStudioBidsPanel({
                     <p className="mt-3 text-sm text-[var(--gh-ink)]">
                       {selectedBid.competitiveQuote.workDescription}
                     </p>
-                    <table className="mt-4 w-full border-collapse text-left text-xs">
+                    <div className="mt-4 overflow-x-auto">
+                    <table className="w-full border-collapse text-left text-xs">
                       <thead>
                         <tr className="border-b border-[var(--gh-hairline-strong)] uppercase">
                           <th className="py-1.5">{locale === 'kn' ? 'ಕೆಲಸ' : 'Item'}</th>
@@ -900,6 +911,7 @@ export function ContractorStudioBidsPanel({
                         ))}
                       </tbody>
                     </table>
+                    </div>
                     <div className="mt-3 flex justify-end border-t border-[var(--gh-hairline-strong)] pt-2 text-base font-bold">
                       <span>
                         {locale === 'kn' ? 'ಉಲ್ಲೇಖಿತ ಒಟ್ಟು:' : 'Total Bid:'}{' '}
@@ -923,6 +935,13 @@ export function ContractorStudioBidsPanel({
               </SurfaceCard>
             ) : null}
 
+            <Drawer
+              open={bidSheetOpen}
+              onClose={() => setBidSheetOpen(false)}
+              title={locale === 'kn' ? 'ಸ್ವತಂತ್ರ ಬಿಡ್ ಕರಡು ರಚಿಸಿ' : 'New Standalone Bid'}
+              closeLabel={locale === 'kn' ? 'ಮುಚ್ಚಿ' : 'Close'}
+              size="lg"
+            >
             <form
               onSubmit={(e) => void handleCreateBid(e)}
               className="space-y-3 rounded-[8px] border border-[var(--gh-hairline)] bg-[var(--gh-bg)] p-4"
@@ -1049,6 +1068,7 @@ export function ContractorStudioBidsPanel({
                 {locale === 'kn' ? 'ಸ್ವತಂತ್ರ ಬಿಡ್ ಕರಡು ರಚಿಸಿ' : 'Save Standalone Bid Draft'}
               </Button>
             </form>
+            </Drawer>
           </div>
         ) : null}
       </details>
@@ -1077,6 +1097,11 @@ export function ContractorStudioBidsPanel({
 
         {studioOpen ? (
           <div className="mt-5 space-y-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <button type="button" onClick={() => setTemplateSheetOpen(true)} className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] bg-[#C2573A] px-4 py-2 text-sm font-semibold whitespace-nowrap text-[#FAF7F2] hover:bg-[#A84429]" >
+                <span>{locale === 'kn' ? 'ಹೊಸ ಟೆಂಪ್ಲೇಟ್ ಸೇರಿಸಿ' : '+ New Template'}</span>
+              </button>
+            </div>
             {templates.length > 0 ? (
               <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
                 {templates.map((tpl) => (
@@ -1102,6 +1127,13 @@ export function ContractorStudioBidsPanel({
               </ul>
             ) : null}
 
+            <Drawer
+              open={templateSheetOpen}
+              onClose={() => setTemplateSheetOpen(false)}
+              title={locale === 'kn' ? 'ಟೆಂಪ್ಲೇಟ್ ಉಳಿಸಿ' : 'New Document Template'}
+              closeLabel={locale === 'kn' ? 'ಮುಚ್ಚಿ' : 'Close'}
+              size="lg"
+            >
             <form
               onSubmit={(e) => void handleCreateTemplate(e)}
               className="space-y-3 rounded-[8px] border border-[var(--gh-hairline)] bg-[var(--gh-bg)] p-4"
@@ -1212,6 +1244,7 @@ export function ContractorStudioBidsPanel({
                 {locale === 'kn' ? 'ಟೆಂಪ್ಲೇಟ್ ಉಳಿಸಿ' : 'Save Document Template'}
               </Button>
             </form>
+            </Drawer>
           </div>
         ) : null}
       </details>

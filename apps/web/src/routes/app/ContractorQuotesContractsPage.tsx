@@ -22,6 +22,7 @@ import {
   StatusIndicator,
   SurfaceCard,
   useToast,
+  Drawer,
 } from '@gahariel/ui';
 import { z } from 'zod';
 import { formatIndiaDate } from '@gahariel/domain';
@@ -247,6 +248,7 @@ export function ContractorQuotesPage() {
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [quoteSheetOpen, setQuoteSheetOpen] = useState(false);
   const [quotes, setQuotes] = useState<z.infer<typeof quoteSummaryRowSchema>[]>([]);
   const [projects, setProjects] = useState<z.infer<typeof projectsMiniSchema>['projects']>([]);
   const [customers, setCustomers] = useState<z.infer<typeof customersMiniSchema>['customers']>([]);
@@ -428,6 +430,7 @@ export function ContractorQuotesPage() {
         titleKn: `ಕೊಟೇಷನ್ ${res.data.quotation.quoteNumber} ರಚಿಸಲಾಗಿದೆ`,
         tone: 'verified',
       });
+      setQuoteSheetOpen(false);
       void navigate(`/app/contractor/quotes/${res.data.quotation.id}`);
     } catch (err) {
       pushToast({
@@ -866,11 +869,19 @@ export function ContractorQuotesPage() {
           />
         )}
 
-        <SurfaceCard elevated>
-          <h2 className="font-editorial text-xl font-semibold text-[var(--gh-ink)]">
-            {locale === 'kn' ? 'ಹೊಸ ಕೊಟೇಷನ್ ರಚಿಸಿ' : 'Create Itemized Quotation'}
-          </h2>
-          <form onSubmit={(e) => void handleCreateQuote(e)} className="mt-4 space-y-4" noValidate>
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" onClick={() => setQuoteSheetOpen(true)} className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] bg-[#C2573A] px-4 py-2 text-sm font-semibold whitespace-nowrap text-[#FAF7F2] hover:bg-[#A84429]" >
+            <span>{locale === 'kn' ? 'ಹೊಸ ಕೊಟೇಷನ್ ಸೇರಿಸಿ' : '+ New Quotation'}</span>
+          </button>
+        </div>
+        <Drawer
+          open={quoteSheetOpen}
+          onClose={() => setQuoteSheetOpen(false)}
+          title={locale === 'kn' ? 'ಹೊಸ ಕೊಟೇಷನ್ ರಚಿಸಿ' : 'Create Itemized Quotation'}
+          closeLabel={locale === 'kn' ? 'ಮುಚ್ಚಿ' : 'Close'}
+          size="xl"
+        >
+          <form onSubmit={(e) => void handleCreateQuote(e)} className="space-y-4" noValidate>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <SelectField
                 label={locale === 'kn' ? 'ನಿರ್ಮಾಣ ಸೈಟ್' : 'Construction Site'}
@@ -1101,7 +1112,7 @@ export function ContractorQuotesPage() {
               {locale === 'kn' ? 'ಲೆಕ್ಕ ಹಾಕಿ ಕೊಟೇಷನ್ ಕರಡು ಉಳಿಸಿ' : 'Calculate & Save Quotation Draft'}
             </Button>
           </form>
-        </SurfaceCard>
+        </Drawer>
 
         <ContractorStudioBidsPanel
           locale={locale}
@@ -1125,6 +1136,7 @@ export function ContractorContractsPage() {
   const navItems = useContractorNavItems(locale);
 
   const [loading, setLoading] = useState(true);
+  const [agreementSheetOpen, setAgreementSheetOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [contracts, setContracts] = useState<z.infer<typeof contractSummarySchema>[]>([]);
   const [projects, setProjects] = useState<z.infer<typeof projectsMiniSchema>['projects']>([]);
@@ -1270,6 +1282,7 @@ export function ContractorContractsPage() {
         titleKn: `ಒಪ್ಪಂದದ ಕರಡು ${res.data.contract.contractNumber} ಸಿದ್ಧವಾಗಿದೆ`,
         tone: 'verified',
       });
+      setAgreementSheetOpen(false);
       void navigate(`/app/contractor/contracts/${res.data.contract.id}`);
     } catch (err) {
       pushToast({
@@ -1657,10 +1670,18 @@ export function ContractorContractsPage() {
           />
         )}
 
-        <SurfaceCard elevated>
-          <h2 className="font-editorial text-xl font-semibold text-[var(--gh-ink)]">
-            {locale === 'kn' ? 'ಹೊಸ ಒಪ್ಪಂದ v1 ಕರಡು' : 'Draft SmartContract v1'}
-          </h2>
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" onClick={() => setAgreementSheetOpen(true)} className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] bg-[#C2573A] px-4 py-2 text-sm font-semibold whitespace-nowrap text-[#FAF7F2] hover:bg-[#A84429]" >
+            <span>{locale === 'kn' ? 'ಹೊಸ ಒಪ್ಪಂದ ಸೇರಿಸಿ' : '+ New Agreement'}</span>
+          </button>
+        </div>
+        <Drawer
+          open={agreementSheetOpen}
+          onClose={() => setAgreementSheetOpen(false)}
+          title={locale === 'kn' ? 'ಹೊಸ ಒಪ್ಪಂದ v1 ಕರಡು' : 'Draft SmartContract v1'}
+          closeLabel={locale === 'kn' ? 'ಮುಚ್ಚಿ' : 'Close'}
+          size="xl"
+        >
           <form
             onSubmit={(e) => void handleCreateContract(e)}
             className="mt-4 space-y-4"
@@ -1753,7 +1774,7 @@ export function ContractorContractsPage() {
               {locale === 'kn' ? 'ಒಪ್ಪಂದ ಕರಡು ರಚಿಸಿ' : 'Create Agreement Draft'}
             </Button>
           </form>
-        </SurfaceCard>
+        </Drawer>
       </div>
     </AuthenticatedShell>
   );
