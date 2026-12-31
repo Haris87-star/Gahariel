@@ -89,7 +89,7 @@ export default function InstallGuidePage() {
               <span className="font-semibold text-[var(--gh-ink)]">
                 com.gahariel.app · v0.13.0-mobile-beta (Build 1213)
               </span>
-              <span className="rounded bg-[var(--gh-accent)] px-2.5 py-0.5 text-xs font-bold text-[var(--gh-ink)]">
+              <span className="rounded bg-[var(--gh-accent)] px-2.5 py-0.5 text-xs font-bold text-[var(--gh-bg)]">
                 {locale === 'kn' ? 'ಖಾಸಗಿ ಬೀಟಾ' : 'Private Beta'}
               </span>
             </div>
@@ -202,15 +202,17 @@ export default function InstallGuidePage() {
                   {locale === 'kn' ? 'ಲಿಂಕ್ ನಕಲಿಸಿ' : 'Copy Install Link'}
                 </Button>
                 {installPrompt ? (
-                  <Button
-                    type="button"
-                    size="md"
-                    className="min-h-[48px]"
-                    onClick={() => void handleInstallPwa()}
-                    leftIcon={<Download className="h-4 w-4" aria-hidden="true" />}
-                  >
-                    {locale === 'kn' ? 'ಬ್ರೌಸರ್ ಆ್ಯಪ್ ಸ್ಥಾಪಿಸಿ' : 'Install Web App'}
-                  </Button>
+                  <span className="[&>button]:border-[#C2573A] [&>button]:bg-[#C2573A] [&>button]:text-[#FAF7F2] [&>button:hover]:bg-[#A84429]">
+                    <Button
+                      type="button"
+                      size="md"
+                      className="min-h-[48px]"
+                      onClick={() => void handleInstallPwa()}
+                      leftIcon={<Download className="h-4 w-4" aria-hidden="true" />}
+                    >
+                      {locale === 'kn' ? 'ಬ್ರೌಸರ್ ಆ್ಯಪ್ ಸ್ಥಾಪಿಸಿ' : 'Install Web App'}
+                    </Button>
+                  </span>
                 ) : null}
               </div>
             </div>

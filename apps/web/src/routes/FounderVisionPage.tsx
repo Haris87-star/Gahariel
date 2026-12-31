@@ -134,7 +134,7 @@ export default function FounderVisionPage() {
             </Link>
             <Link
               to="/#ecosystem"
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[var(--gh-accent)] px-5 py-2 text-sm font-bold text-[var(--gh-ink)] transition-colors hover:bg-[#d3b68d]"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[var(--gh-accent)] px-5 py-2 text-sm font-bold text-[var(--gh-bg)] transition-colors hover:bg-[#A84429]"
             >
               <span>{locale === 'kn' ? 'ಪರಿಸರ ವ್ಯವಸ್ಥೆ ನೋಡಿ' : 'Explore Ecosystem'}</span>
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -253,7 +253,7 @@ export default function FounderVisionPage() {
 
             {/* Architectural Engineering Tenets */}
             <section aria-label={locale === 'kn' ? 'ತಾಂತ್ರಿಕ ತತ್ವಗಳು' : 'Engineering tenets'}>
-              <div className="grid grid-cols-1 divide-y divide-[rgba(198,164,119,0.2)] rounded-xl border border-[rgba(198,164,119,0.24)] bg-[#141518] md:grid-cols-3 md:divide-x md:divide-y-0">
+              <div className="gh-glass-strong grid grid-cols-1 divide-y divide-[var(--gh-hairline)] rounded-xl md:grid-cols-3 md:divide-x md:divide-y-0">
                 {architecturalTenets.map((tenet) => (
                   <div key={tenet.code} className="space-y-2 p-6">
                     <p className="font-mono text-xs font-semibold text-[var(--gh-accent)]">{tenet.code}</p>

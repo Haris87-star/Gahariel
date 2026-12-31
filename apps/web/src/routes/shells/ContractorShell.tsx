@@ -83,9 +83,11 @@ export default function ContractorShell() {
             >
               {t.shells.simplifiedSwitch}
             </Link>
-            <Button onClick={() => setDrawerOpen(true)}>
-              {locale === 'kn' ? 'ಫಾರ್ಮ್ ಪೂರ್ವವೀಕ್ಷಣೆ' : 'Preview Draft Drawer'}
-            </Button>
+            <span className="[&>button]:border-[#C2573A] [&>button]:bg-[#C2573A] [&>button]:text-[#FAF7F2] [&>button:hover]:bg-[#A84429]">
+              <Button onClick={() => setDrawerOpen(true)}>
+                {locale === 'kn' ? 'ಫಾರ್ಮ್ ಪೂರ್ವವೀಕ್ಷಣೆ' : 'Preview Draft Drawer'}
+              </Button>
+            </span>
           </div>
         </div>
 

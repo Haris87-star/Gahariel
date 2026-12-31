@@ -7,7 +7,6 @@ import {
   GaharielWordmark,
   LanguageSelector,
 } from '@gahariel/ui';
-import { CinematicBackdrop, type CinematicScene } from '../../components/CinematicBackdrop.js';
 import { usePreferences } from '../../state/PreferencesContext.js';
 
 export type AuthShellPurpose = 'login' | 'register' | 'recover' | 'utility';
@@ -37,11 +36,7 @@ export function AuthPageShell({
   const resolvedPurpose: AuthShellPurpose =
     purpose ?? (variant === 'cinematic' ? 'login' : 'utility');
 
-  const scene: CinematicScene =
-    resolvedPurpose === 'login' ? 'login' : resolvedPurpose === 'register' ? 'register' : 'recover';
-
-  const cardClasses =
-    'rounded-[12px] border border-[var(--gh-hairline)] bg-[#141518]/88 p-6 shadow-[0_24px_60px_rgba(0,0,0,0.65)] backdrop-blur-md sm:p-9';
+  const cardClasses = 'gh-glass-strong rounded-[12px] p-6 sm:p-9';
 
   return (
     <div className="flex min-h-screen flex-col bg-[var(--gh-bg)] text-[var(--gh-ink)]">
@@ -71,7 +66,7 @@ export function AuthPageShell({
         {!isOnline && (
           <div
             role="status"
-            className="border-t border-[#C68B3C] bg-[var(--gh-surface)] px-4 py-2 text-center text-sm text-[#f0b65a]"
+            className="border-t border-[#C68B3C] bg-[var(--gh-surface)] px-4 py-2 text-center text-sm text-[var(--gh-ink)]"
           >
             <span className="inline-flex items-center gap-2">
               <WifiOff className="h-4 w-4" aria-hidden="true" />
@@ -87,7 +82,21 @@ export function AuthPageShell({
         id="main-content"
         className="relative flex flex-1 items-center overflow-hidden bg-[var(--gh-bg)]"
       >
-        <CinematicBackdrop scene={scene} />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,var(--gh-bg)_0%,var(--gh-bg-soft)_55%,var(--gh-bg)_100%)]"
+        >
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_60%_45%_at_78%_18%,rgba(194,87,58,0.14)_0%,transparent_60%)]" />
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_50%_40%_at_12%_85%,rgba(47,93,70,0.10)_0%,transparent_60%)]" />
+          <div
+            className="absolute inset-0 opacity-60"
+            style={{
+              backgroundImage:
+                'linear-gradient(to right, var(--gh-hairline) 1px, transparent 1px), linear-gradient(to bottom, var(--gh-hairline) 1px, transparent 1px)',
+              backgroundSize: '56px 56px',
+            }}
+          />
+        </div>
 
         {resolvedPurpose === 'login' ? (
           <div className="relative z-10 mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-10 px-4 py-10 sm:px-6 lg:grid-cols-12 lg:gap-12 lg:py-16">

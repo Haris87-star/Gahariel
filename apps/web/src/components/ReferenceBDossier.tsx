@@ -47,15 +47,15 @@ export function ProgressRing({ percent, hasMilestones, locale, size = 88 }: Prog
             className="transition-[stroke-dashoffset] duration-300"
           />
         </svg>
-        <span className="absolute font-editorial text-xl font-semibold text-[#F1EDE6]">
+        <span className="absolute font-editorial text-xl font-semibold text-[var(--gh-ink)]">
           {clamped}%
         </span>
       </div>
       <div className="space-y-0.5">
-        <p className="text-xs font-semibold tracking-wider text-[#C6A477] uppercase">
+        <p className="text-xs font-semibold tracking-wider text-[var(--gh-accent)] uppercase">
           {locale === 'kn' ? 'ಒಟ್ಟು ಪ್ರಗತಿ' : 'Overall Progress'}
         </p>
-        <p className="text-xs text-[#929395]">
+        <p className="text-xs text-[var(--gh-ink-muted)]">
           {hasMilestones
             ? locale === 'kn'
               ? 'ದೃಢೀಕೃತ ಹಂತಗಳ ಆಧಾರಿತ'
@@ -90,7 +90,7 @@ export function DossierTabBar({
     <div
       role="tablist"
       aria-label={ariaLabel}
-      className="flex gap-1 overflow-x-auto border-b border-[rgba(198,164,119,0.2)] pb-px"
+      className="flex gap-1 overflow-x-auto border-b border-[var(--gh-hairline)] pb-px"
     >
       {tabs.map((tab) => {
         const active = tab.id === activeTab;
@@ -103,8 +103,8 @@ export function DossierTabBar({
             onClick={() => onChange(tab.id)}
             className={`inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-2 border-b-2 px-4 py-2 text-sm font-semibold transition-colors ${
               active
-                ? 'border-[#C6A477] text-[#F1EDE6]'
-                : 'border-transparent text-[#929395] hover:text-[#F1EDE6]'
+                ? 'border-[var(--gh-accent)] text-[var(--gh-ink)]'
+                : 'border-transparent text-[var(--gh-ink-muted)] hover:text-[var(--gh-ink)]'
             }`}
           >
             <span>{tab.label}</span>
@@ -112,8 +112,8 @@ export function DossierTabBar({
               <span
                 className={`rounded-full px-2 py-0.5 font-mono text-[11px] ${
                   active
-                    ? 'bg-[rgba(198,164,119,0.2)] text-[#C6A477]'
-                    : 'bg-[#1C1D20] text-[#929395]'
+                    ? 'bg-[var(--gh-accent-soft)] text-[var(--gh-accent)]'
+                    : 'bg-[var(--gh-bg-soft)] text-[var(--gh-ink-muted)]'
                 }`}
               >
                 {tab.count}
@@ -141,7 +141,7 @@ export function ConstructionStageTimeline({
   emptyLabel: string;
 }) {
   if (stages.length === 0) {
-    return <p className="text-sm text-[#929395]">{emptyLabel}</p>;
+    return <p className="text-sm text-[var(--gh-ink-muted)]">{emptyLabel}</p>;
   }
 
   return (
@@ -153,27 +153,27 @@ export function ConstructionStageTimeline({
             {!isLast ? (
               <span
                 aria-hidden="true"
-                className="absolute top-6 left-[9px] h-[calc(100%+4px)] w-px bg-[rgba(198,164,119,0.22)]"
+                className="absolute top-6 left-[9px] h-[calc(100%+4px)] w-px bg-[var(--gh-hairline-strong)]"
               />
             ) : null}
-            <span className="relative z-10 mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#101113]">
+            <span className="relative z-10 mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--gh-ink)]">
               {stage.status === 'completed' ? (
                 <CheckCircle2 className="h-4 w-4 text-[#63c18c]" aria-hidden="true" />
               ) : stage.status === 'in_progress' ? (
-                <Clock className="h-4 w-4 text-[#C6A477]" aria-hidden="true" />
+                <Clock className="h-4 w-4 text-[var(--gh-accent)]" aria-hidden="true" />
               ) : (
-                <Circle className="h-4 w-4 text-[#929395]" aria-hidden="true" />
+                <Circle className="h-4 w-4 text-[var(--gh-ink-muted)]" aria-hidden="true" />
               )}
             </span>
             <div className="min-w-0 flex-1">
               <p
                 className={`text-sm font-medium ${
-                  stage.status === 'pending' ? 'text-[#929395]' : 'text-[#F1EDE6]'
+                  stage.status === 'pending' ? 'text-[var(--gh-ink-muted)]' : 'text-[var(--gh-ink)]'
                 }`}
               >
                 {stage.label}
               </p>
-              {stage.meta ? <p className="text-xs text-[#929395]">{stage.meta}</p> : null}
+              {stage.meta ? <p className="text-xs text-[var(--gh-ink-muted)]">{stage.meta}</p> : null}
             </div>
           </li>
         );
@@ -201,10 +201,10 @@ export function RoleWorkspaceBanner({
     <section
       className={`relative overflow-hidden rounded-[10px] border p-5 sm:p-6 ${
         variant === 'ledger'
-          ? 'border-[rgba(198,164,119,0.34)] bg-[linear-gradient(110deg,#141518_0%,#191B20_58%,rgba(198,164,119,0.08)_100%)]'
+          ? 'border-[var(--gh-hairline-strong)] bg-[linear-gradient(110deg,var(--gh-bg-soft)_0%,var(--gh-surface)_58%,rgba(194,87,58,0.10)_100%)]'
           : variant === 'restrained'
-            ? 'border-[rgba(198,164,119,0.24)] bg-[linear-gradient(110deg,#141518_0%,#17181B_72%,rgba(36,37,40,0.75)_100%)]'
-            : 'border-[rgba(198,164,119,0.28)] bg-[#141518]'
+            ? 'border-[var(--gh-hairline)] bg-[linear-gradient(110deg,var(--gh-bg-soft)_0%,var(--gh-surface)_72%,rgba(47,93,70,0.08)_100%)]'
+            : 'gh-glass-strong border-[var(--gh-hairline-strong)]'
       }`}
     >
       {variant === 'photo' && imageSrc ? (
@@ -217,18 +217,18 @@ export function RoleWorkspaceBanner({
             alt=""
             className="h-full w-full object-cover object-center opacity-45 sm:opacity-75 [data-contrast=high]:opacity-20"
           />
-          <div className="absolute inset-0 bg-[linear-gradient(90deg,#141518_0%,rgba(20,21,24,0.84)_28%,rgba(20,21,24,0.34)_70%,rgba(20,21,24,0.45)_100%)]" />
+          <div className="absolute inset-0 bg-[linear-gradient(90deg,var(--gh-surface)_0%,rgba(255,255,255,0.35)_45%,transparent_75%)]" />
         </div>
       ) : null}
       <div className="relative z-10 flex flex-wrap items-center justify-between gap-4">
         <div className="max-w-xl space-y-1.5">
-          <p className="text-xs font-semibold tracking-[0.18em] text-[#C6A477] uppercase">
+          <p className="text-xs font-semibold tracking-[0.18em] text-[var(--gh-accent)] uppercase">
             {eyebrow}
           </p>
-          <h1 className="font-editorial text-2xl font-semibold text-[#F1EDE6] sm:text-3xl">
+          <h1 className="font-editorial text-2xl font-semibold text-[var(--gh-ink)] sm:text-3xl">
             {title}
           </h1>
-          <p className="text-sm leading-relaxed text-[#d4d2cc]">{subtitle}</p>
+          <p className="text-sm leading-relaxed text-[var(--gh-ink-soft)]">{subtitle}</p>
         </div>
         {actions ? <div className="flex flex-wrap items-center gap-2.5">{actions}</div> : null}
       </div>
@@ -248,14 +248,14 @@ export function ArchitecturalSectionHeader({
   action?: ReactNode;
 }) {
   return (
-    <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[rgba(198,164,119,0.2)] pb-3">
+    <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--gh-hairline)] pb-3">
       <div>
         {eyebrow ? (
-          <p className="text-[11px] font-semibold tracking-[0.18em] text-[#C6A477] uppercase">
+          <p className="text-[11px] font-semibold tracking-[0.18em] text-[var(--gh-accent)] uppercase">
             {eyebrow}
           </p>
         ) : null}
-        <h2 className="font-editorial text-2xl font-semibold text-[#F1EDE6]">{title}</h2>
+        <h2 className="font-editorial text-2xl font-semibold text-[var(--gh-ink)]">{title}</h2>
       </div>
       {action ? <div>{action}</div> : null}
     </div>

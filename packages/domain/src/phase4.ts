@@ -1277,3 +1277,205 @@ export function calculatePortfolioProfitGuard(
     criticalWarningsCount,
   };
 }
+
+// ---------------------------------------------------------------------------
+// Sprint 5 — BOQ line items & base-vs-revised diffs (exact integer paise)
+// ---------------------------------------------------------------------------
+
+export interface BoqItemInput {
+  category: string;
+  description: string;
+  descriptionKn?: string | null | undefined;
+  unit: string;
+  quantityMilli: number;
+  unitRatePaise: number;
+  taxBps: number;
+}
+
+export interface BoqComputedItem extends BoqItemInput {
+  sortOrder: number;
+  lineSubtotalPaise: number;
+  lineTaxPaise: number;
+  lineTotalPaise: number;
+}
+
+export interface BoqTotals {
+  itemCount: number;
+  subtotalPaise: number;
+  taxPaise: number;
+  grandTotalPaise: number;
+}
+
+function assertBoqNonNegativeInteger(value: number, field: string): number {
+  if (!Number.isSafeInteger(value) || value < 0) {
+    throw new DomainRuleError(
+      'INVALID_BOQ_ITEM',
+      `BOQ field ${field} must be a non-negative integer.`,
+    );
+  }
+  return value;
+}
+
+/** Computes one BOQ line's subtotal/tax/total in integer paise (half-up). */
+export function computeBoqItemAmounts(item: BoqItemInput, sortOrder = 0): BoqComputedItem {
+  const quantityMilli = assertBoqNonNegativeInteger(item.quantityMilli, 'quantityMilli');
+  const unitRatePaise = assertSafePaise(item.unitRatePaise, 'unitRatePaise');
+  const taxBps = assertBoqNonNegativeInteger(item.taxBps, 'taxBps');
+  if (taxBps > 10000) {
+    throw new DomainRuleError('INVALID_BOQ_ITEM', 'BOQ taxBps cannot exceed 10000 (100%).');
+  }
+  const lineSubtotalPaise = mulDivHalfUp(quantityMilli, unitRatePaise, 1000);
+  const lineTaxPaise = mulDivHalfUp(lineSubtotalPaise, taxBps, 10000);
+  return {
+    category: item.category,
+    description: item.description,
+    descriptionKn: item.descriptionKn ?? null,
+    unit: item.unit,
+    quantityMilli,
+    unitRatePaise,
+    taxBps,
+    sortOrder,
+    lineSubtotalPaise,
+    lineTaxPaise,
+    lineTotalPaise: assertSafePaise(lineSubtotalPaise + lineTaxPaise, 'line_total_paise'),
+  };
+}
+
+export function computeBoqTotals(items: readonly BoqComputedItem[]): BoqTotals {
+  let subtotalPaise = 0;
+  let taxPaise = 0;
+  for (const item of items) {
+    subtotalPaise = assertSafePaise(subtotalPaise + item.lineSubtotalPaise, 'boq_subtotal_paise');
+    taxPaise = assertSafePaise(taxPaise + item.lineTaxPaise, 'boq_tax_paise');
+  }
+  return {
+    itemCount: items.length,
+    subtotalPaise,
+    taxPaise,
+    grandTotalPaise: assertSafePaise(subtotalPaise + taxPaise, 'boq_grand_total_paise'),
+  };
+}
+
+export type BoqDiffChange = 'added' | 'removed' | 'modified' | 'unchanged';
+
+export interface BoqDiffEntry {
+  key: string;
+  category: string;
+  description: string;
+  unit: string;
+  change: BoqDiffChange;
+  baseQuantityMilli: number | null;
+  revisedQuantityMilli: number | null;
+  baseTotalPaise: number | null;
+  revisedTotalPaise: number | null;
+  deltaQuantityMilli: number;
+  deltaTotalPaise: number;
+}
+
+export interface BoqDiffResult {
+  entries: BoqDiffEntry[];
+  baseTotals: BoqTotals;
+  revisedTotals: BoqTotals;
+  deltaSubtotalPaise: number;
+  deltaTaxPaise: number;
+  deltaGrandTotalPaise: number;
+}
+
+function boqItemKey(item: BoqComputedItem): string {
+  return `${item.category.trim().toLowerCase()}|${item.description.trim().toLowerCase()}|${item.unit.trim().toLowerCase()}`;
+}
+
+/**
+ * Diffs two BOQ revisions item-by-item (matched by category|description|unit,
+ * first occurrence wins for duplicates). All money stays integer paise.
+ */
+export function computeBoqDiff(
+  base: readonly BoqComputedItem[],
+  revised: readonly BoqComputedItem[],
+): BoqDiffResult {
+  const baseTotals = computeBoqTotals(base);
+  const revisedTotals = computeBoqTotals(revised);
+  const baseQueues = new Map<string, BoqComputedItem[]>();
+  for (const item of base) {
+    const key = boqItemKey(item);
+    const queue = baseQueues.get(key) ?? [];
+    queue.push(item);
+    baseQueues.set(key, queue);
+  }
+
+  const entries: BoqDiffEntry[] = [];
+  const matchedBase = new Set<BoqComputedItem>();
+  for (const rev of revised) {
+    const key = boqItemKey(rev);
+    const queue = baseQueues.get(key) ?? [];
+    const baseItem = queue.shift();
+    if (!baseItem) {
+      entries.push({
+        key,
+        category: rev.category,
+        description: rev.description,
+        unit: rev.unit,
+        change: 'added',
+        baseQuantityMilli: null,
+        revisedQuantityMilli: rev.quantityMilli,
+        baseTotalPaise: null,
+        revisedTotalPaise: rev.lineTotalPaise,
+        deltaQuantityMilli: rev.quantityMilli,
+        deltaTotalPaise: rev.lineTotalPaise,
+      });
+      continue;
+    }
+    matchedBase.add(baseItem);
+    const unchanged =
+      baseItem.quantityMilli === rev.quantityMilli &&
+      baseItem.unitRatePaise === rev.unitRatePaise &&
+      baseItem.taxBps === rev.taxBps;
+    entries.push({
+      key,
+      category: rev.category,
+      description: rev.description,
+      unit: rev.unit,
+      change: unchanged ? 'unchanged' : 'modified',
+      baseQuantityMilli: baseItem.quantityMilli,
+      revisedQuantityMilli: rev.quantityMilli,
+      baseTotalPaise: baseItem.lineTotalPaise,
+      revisedTotalPaise: rev.lineTotalPaise,
+      deltaQuantityMilli: rev.quantityMilli - baseItem.quantityMilli,
+      deltaTotalPaise: rev.lineTotalPaise - baseItem.lineTotalPaise,
+    });
+  }
+  for (const item of base) {
+    if (matchedBase.has(item)) continue;
+    entries.push({
+      key: boqItemKey(item),
+      category: item.category,
+      description: item.description,
+      unit: item.unit,
+      change: 'removed',
+      baseQuantityMilli: item.quantityMilli,
+      revisedQuantityMilli: null,
+      baseTotalPaise: item.lineTotalPaise,
+      revisedTotalPaise: null,
+      deltaQuantityMilli: -item.quantityMilli,
+      deltaTotalPaise: -item.lineTotalPaise,
+    });
+  }
+
+  return {
+    entries,
+    baseTotals,
+    revisedTotals,
+    deltaSubtotalPaise: assertSafePaise(
+      revisedTotals.subtotalPaise - baseTotals.subtotalPaise,
+      'boq_delta_subtotal_paise',
+    ),
+    deltaTaxPaise: assertSafePaise(
+      revisedTotals.taxPaise - baseTotals.taxPaise,
+      'boq_delta_tax_paise',
+    ),
+    deltaGrandTotalPaise: assertSafePaise(
+      revisedTotals.grandTotalPaise - baseTotals.grandTotalPaise,
+      'boq_delta_grand_total_paise',
+    ),
+  };
+}

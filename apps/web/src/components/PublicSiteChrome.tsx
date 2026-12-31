@@ -205,7 +205,7 @@ export function PublicFooter({ showMissionBand = true }: { showMissionBand?: boo
           />
           <div
             aria-hidden="true"
-            className="absolute inset-0 bg-[linear-gradient(90deg,rgba(16,17,19,0.38)_0%,rgba(16,17,19,0.88)_45%,var(--gh-bg)_100%)]"
+            className="absolute inset-0 bg-[linear-gradient(90deg,rgba(246,243,238,0.25)_0%,var(--gh-bg-soft)_45%,var(--gh-bg)_100%)]"
           />
           <div className="relative mx-auto flex max-w-7xl flex-col items-start justify-between gap-8 px-4 py-16 sm:px-6 lg:flex-row lg:items-center lg:py-24">
             <div className="space-y-3 lg:ml-auto lg:max-w-lg">

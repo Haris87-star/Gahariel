@@ -315,6 +315,36 @@
 .gh-landing-root .nav-entry-compact {
   display: none;
 }
+.gh-landing-root .cursor-torch {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 350ms ease;
+  background: radial-gradient(
+    circle 125px at var(--torch-x, 50%) var(--torch-y, -10%),
+    rgba(250, 247, 242, 0.3) 0%,
+    rgba(250, 247, 242, 0.1) 45%,
+    transparent 70%
+  );
+}
+.gh-landing-root .cursor-torch.on {
+  opacity: 1;
+}
+.gh-landing-root[data-theme='dusk'] .cursor-torch {
+  background: radial-gradient(
+    circle 125px at var(--torch-x, 50%) var(--torch-y, -10%),
+    rgba(255, 240, 220, 0.16) 0%,
+    rgba(255, 240, 220, 0.05) 45%,
+    transparent 70%
+  );
+}
+@media (pointer: coarse) {
+  .gh-landing-root .cursor-torch {
+    display: none;
+  }
+}
 .gh-landing-root .btn-primary:hover {
   transform: translateY(-1px);
   opacity: 0.92;
@@ -1793,6 +1823,34 @@
     font-size: 12px;
     padding: 0 44px;
   }
+  .gh-landing-root .section-band {
+    padding: 56px 16px;
+  }
+  .gh-landing-root .role-rail {
+    flex-wrap: nowrap;
+    scrollbar-width: none;
+  }
+  .gh-landing-root .role-rail::-webkit-scrollbar {
+    display: none;
+  }
+  .gh-landing-root .role-pill {
+    flex-shrink: 0;
+  }
+  .gh-landing-root .role-showcase {
+    gap: 18px;
+  }
+  .gh-landing-root .role-name {
+    font-size: 28px;
+  }
+  .gh-landing-root .role-desc {
+    margin-bottom: 12px;
+  }
+  .gh-landing-root .role-flow-box {
+    padding: 12px 14px;
+  }
+  .gh-landing-root .device-frame {
+    padding: 16px;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .gh-landing-root *,
@@ -1808,5 +1866,8 @@
   }
   .gh-landing-root .hero-rig {
     transition: none;
+  }
+  .gh-landing-root .cursor-torch {
+    display: none;
   }
 }

@@ -5,6 +5,7 @@ import {
   Download,
   FileSpreadsheet,
   FileText,
+  Printer,
   Share2,
   Volume2,
   WifiOff,
@@ -580,6 +581,26 @@ export default function DocumentExportCentrePage() {
               </div>
             </div>
           )}
+        </SurfaceCard>
+
+        <SurfaceCard className="flex flex-wrap items-center justify-between gap-3 p-5">
+          <div>
+            <h2 className="font-editorial text-xl font-semibold text-[var(--gh-ink)]">
+              {isKn ? 'BOQ ಮತ್ತು ಸ್ಕೋಪ್‌ಲಾಕ್ ಸಾರಾಂಶ' : 'BOQ & ScopeLock Print Summary'}
+            </h2>
+            <p className="mt-1 text-sm text-[var(--gh-ink-soft)]">
+              {isKn
+                ? 'ಒಪ್ಪಂದ ಆವೃತ್ತಿಯ BOQ ಸಾಲುಗಳು, ಮೂಲ-ಪರಿಷ್ಕೃತ ವ್ಯತ್ಯಾಸ ಮತ್ತು ವೇಳಾಪಟ್ಟಿ ಪರಿಣಾಮವನ್ನು ಮುದ್ರಿಸಬಹುದಾದ ಹಾಳೆಯಲ್ಲಿ ನೋಡಿ.'
+                : 'Open a ScopeLock change to print its BOQ lines, base-vs-revised diff, and schedule impact as a clean sheet.'}
+            </p>
+          </div>
+          <Link
+            to="/app/contractor/scopelock"
+            className="gh-glass inline-flex min-h-[48px] items-center gap-2 rounded-[6px] px-4 py-2 text-sm font-semibold text-[var(--gh-ink)] hover:bg-[var(--gh-bg-soft)]"
+          >
+            <Printer className="h-4 w-4 text-[var(--gh-accent)]" aria-hidden="true" />
+            <span>{isKn ? 'ಸ್ಕೋಪ್‌ಲಾಕ್ ತೆರೆಯಿರಿ' : 'Open ScopeLock'}</span>
+          </Link>
         </SurfaceCard>
       </div>
     </AuthenticatedShell>

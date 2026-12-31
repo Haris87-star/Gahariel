@@ -343,7 +343,7 @@ export default function LoginPage() {
             }`}
           >
             <KeyRound className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>{isKn ? 'ಪಾಸ್‌ಕೀ' : 'Passkey'}</span>
+            <span>{isKn ? 'ಪಾಸ್‌ಕೀ (ಐಚ್ಛಿಕ)' : 'Passkey (optional)'}</span>
           </button>
         </div>
       ) : null}
@@ -405,22 +405,24 @@ export default function LoginPage() {
           {errorMessage ? (
             <div
               role="alert"
-              className="rounded-[6px] border border-[#B54B4B] bg-[rgba(181,75,75,0.16)] p-3.5 text-sm font-medium text-[#ff9393]"
+              className="rounded-[6px] border border-[#B54B4B] bg-[rgba(181,75,75,0.16)] p-3.5 text-sm font-medium text-[var(--nn-status-critical)]"
             >
               {errorMessage}
             </div>
           ) : null}
 
-          <Button
-            type="submit"
-            size="lg"
-            className="w-full"
-            loading={submitting}
-            disabled={!isOnline}
-            leftIcon={<Lock className="h-4 w-4" aria-hidden="true" />}
-          >
-            {isKn ? 'ಸೈನ್ ಇನ್ ಮಾಡಿ' : 'Sign in'}
-          </Button>
+          <span className="block w-full [&>button]:border-[#C2573A] [&>button]:bg-[#C2573A] [&>button]:text-[#FAF7F2] [&>button:hover]:bg-[#A84429]">
+            <Button
+              type="submit"
+              size="lg"
+              className="w-full"
+              loading={submitting}
+              disabled={!isOnline}
+              leftIcon={<Lock className="h-4 w-4" aria-hidden="true" />}
+            >
+              {isKn ? 'ಸೈನ್ ಇನ್ ಮಾಡಿ' : 'Sign in'}
+            </Button>
+          </span>
         </form>
       ) : mode === 'passkey' ? (
         <form onSubmit={(e) => void handlePasskeySignIn(e)} className="space-y-5" noValidate>
@@ -445,22 +447,24 @@ export default function LoginPage() {
           {errorMessage ? (
             <div
               role="alert"
-              className="rounded-[6px] border border-[#B54B4B] bg-[rgba(181,75,75,0.16)] p-3.5 text-sm font-medium text-[#ff9393]"
+              className="rounded-[6px] border border-[#B54B4B] bg-[rgba(181,75,75,0.16)] p-3.5 text-sm font-medium text-[var(--nn-status-critical)]"
             >
               {errorMessage}
             </div>
           ) : null}
 
-          <Button
-            type="submit"
-            size="lg"
-            className="w-full"
-            loading={submitting}
-            disabled={!isOnline}
-            leftIcon={<KeyRound className="h-5 w-5" aria-hidden="true" />}
-          >
-            {isKn ? 'ಪಾಸ್‌ಕೀ ಮೂಲಕ ಸೈನ್ ಇನ್ ಮಾಡಿ' : 'Sign in with Passkey'}
-          </Button>
+          <span className="block w-full [&>button]:border-[#C2573A] [&>button]:bg-[#C2573A] [&>button]:text-[#FAF7F2] [&>button:hover]:bg-[#A84429]">
+            <Button
+              type="submit"
+              size="lg"
+              className="w-full"
+              loading={submitting}
+              disabled={!isOnline}
+              leftIcon={<KeyRound className="h-5 w-5" aria-hidden="true" />}
+            >
+              {isKn ? 'ಪಾಸ್‌ಕೀ ಮೂಲಕ ಸೈನ್ ಇನ್ ಮಾಡಿ' : 'Sign in with Passkey'}
+            </Button>
+          </span>
         </form>
       ) : (
         <form
@@ -562,29 +566,31 @@ export default function LoginPage() {
           {errorMessage ? (
             <div
               role="alert"
-              className="rounded-[6px] border border-[#B54B4B] bg-[rgba(181,75,75,0.16)] p-3.5 text-sm font-medium text-[#ff9393]"
+              className="rounded-[6px] border border-[#B54B4B] bg-[rgba(181,75,75,0.16)] p-3.5 text-sm font-medium text-[var(--nn-status-critical)]"
             >
               {errorMessage}
             </div>
           ) : null}
 
-          <Button
-            type="submit"
-            size="lg"
-            className="w-full"
-            loading={submitting}
-            disabled={
-              !isOnline || !recoveryAvailable || (Boolean(challengeId) && otpCode.length !== 6)
-            }
-          >
-            {challengeId
-              ? isKn
-                ? 'ಪಾಸ್‌ವರ್ಡ್ ಉಳಿಸಿ ಮತ್ತು ಸೈನ್ ಇನ್ ಮಾಡಿ'
-                : 'Save password & sign in'
-              : isKn
-                ? 'ಪರಿಶೀಲನಾ ಕೋಡ್ ಕಳುಹಿಸಿ'
-                : 'Send verification code'}
-          </Button>
+          <span className="block w-full [&>button]:border-[#C2573A] [&>button]:bg-[#C2573A] [&>button]:text-[#FAF7F2] [&>button:hover]:bg-[#A84429]">
+            <Button
+              type="submit"
+              size="lg"
+              className="w-full"
+              loading={submitting}
+              disabled={
+                !isOnline || !recoveryAvailable || (Boolean(challengeId) && otpCode.length !== 6)
+              }
+            >
+              {challengeId
+                ? isKn
+                  ? 'ಪಾಸ್‌ವರ್ಡ್ ಉಳಿಸಿ ಮತ್ತು ಸೈನ್ ಇನ್ ಮಾಡಿ'
+                  : 'Save password & sign in'
+                : isKn
+                  ? 'ಪರಿಶೀಲನಾ ಕೋಡ್ ಕಳುಹಿಸಿ'
+                  : 'Send verification code'}
+            </Button>
+          </span>
 
           <div className="flex items-center justify-between text-xs text-[var(--gh-ink-soft)]">
             <button

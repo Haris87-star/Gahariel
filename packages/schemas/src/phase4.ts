@@ -188,3 +188,21 @@ export const updateCommitmentSchema = z.object({
   notes: z.string().trim().max(600).nullable().optional(),
 });
 export type UpdateCommitmentInput = z.infer<typeof updateCommitmentSchema>;
+
+// --- Sprint 5: BOQ line items (integer paise / milli quantities / bps tax) ---
+export const boqItemInputSchema = z.object({
+  category: z.string().trim().min(1).max(80),
+  description: z.string().trim().min(1).max(400),
+  descriptionKn: z.string().trim().max(400).nullable().optional(),
+  unit: z.string().trim().min(1).max(32),
+  quantityMilli: z.number().int().min(0).max(10_000_000_000),
+  unitRatePaise: nonNegativePaiseSchema,
+  taxBps: z.number().int().min(0).max(10000).default(0),
+});
+export type BoqItemInput = z.infer<typeof boqItemInputSchema>;
+
+export const createContractBoqItemsSchema = z.object({
+  contractVersionId: z.string().trim().min(8).max(120).optional(),
+  items: z.array(boqItemInputSchema).min(1).max(200),
+});
+export type CreateContractBoqItemsInput = z.infer<typeof createContractBoqItemsSchema>;

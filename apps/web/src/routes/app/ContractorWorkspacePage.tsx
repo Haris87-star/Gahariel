@@ -592,7 +592,7 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
                 dashboard.todayAttendance.present + dashboard.todayAttendance.halfDay === 0)) ? (
               <section
                 aria-label={locale === 'kn' ? 'ಗಮನಿಸಬೇಕಾದ ಕಾರ್ಯಗಳು' : 'Requires attention'}
-                className="flex flex-wrap items-center gap-2.5 rounded-[8px] border border-[var(--gh-hairline)] bg-[#141518] px-4 py-3"
+                className="gh-glass flex flex-wrap items-center gap-2.5 rounded-[8px] px-4 py-3"
               >
                 <span className="text-xs font-semibold tracking-[0.16em] text-[var(--gh-accent)] uppercase">
                   {locale === 'kn' ? 'ಇಂದಿನ ಗಮನ:' : 'Attention:'}
@@ -976,7 +976,7 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
                   ) : (
                     <>
                       {/* Mobile stacked site rows — zero horizontal clipping at 390px */}
-                      <div className="space-y-3 md:hidden">
+                      <div className="space-y-3 lg:hidden">
                         {filteredProjects.map((r) => {
                           const meta = siteMetaMap.get(r.id);
                           const s = humanizeStatus(r.status, locale);
@@ -990,15 +990,15 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
                                   <p className="font-mono text-xs text-[var(--gh-accent)]">{r.code}</p>
                                   <Link
                                     to={`/app/contractor/projects/${r.id}`}
-                                    className="mt-0.5 block font-semibold text-[var(--gh-ink)] underline-offset-4 hover:text-[var(--gh-accent)] hover:underline"
+                                    className="mt-0.5 block font-semibold break-words text-[var(--gh-ink)] underline-offset-4 hover:text-[var(--gh-accent)] hover:underline"
                                   >
                                     {r.name}
                                   </Link>
-                                  <p className="mt-0.5 text-xs text-[var(--gh-ink-soft)]">
+                                  <p className="mt-0.5 text-xs break-words text-[var(--gh-ink-soft)]">
                                     {r.siteAddress}, {r.city}
                                   </p>
                                 </div>
-                                <StatusIndicator tone={s.tone} label={s.label} />
+                                <StatusIndicator tone={s.tone} label={s.label} className="shrink-0" />
                               </div>
                               <div className="mt-3 flex items-center justify-between border-t border-[var(--gh-hairline)] pt-2.5 text-xs">
                                 <span className="text-[var(--gh-ink-soft)]">
@@ -1022,7 +1022,7 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
                           );
                         })}
                       </div>
-                      <div className="hidden md:block">
+                      <div className="hidden lg:block">
                         <DataTable
                           caption={locale === 'kn' ? 'ನೋಂದಾಯಿತ ಸೈಟ್‌ಗಳು' : 'Registered Tenant Sites'}
                           rows={filteredProjects}

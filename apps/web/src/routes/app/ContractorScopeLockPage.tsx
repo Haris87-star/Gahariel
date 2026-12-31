@@ -7,6 +7,7 @@ import {
   GitBranch,
   Layers,
   Plus,
+  Printer,
   RefreshCw,
   ShieldCheck,
   Trash2,
@@ -142,6 +143,86 @@ const crDetailSchema = z.object({
   ),
 });
 
+const boqItemSchema = z.object({
+  category: z.string(),
+  description: z.string(),
+  descriptionKn: z.string().nullable(),
+  unit: z.string(),
+  quantityMilli: z.number(),
+  unitRatePaise: z.number(),
+  taxBps: z.number(),
+  sortOrder: z.number(),
+  lineSubtotalPaise: z.number(),
+  lineTaxPaise: z.number(),
+  lineTotalPaise: z.number(),
+});
+
+const boqTotalsSchema = z.object({
+  itemCount: z.number(),
+  subtotalPaise: z.number(),
+  taxPaise: z.number(),
+  grandTotalPaise: z.number(),
+});
+
+const boqResponseSchema = z.object({
+  contractId: z.string(),
+  contractNumber: z.string(),
+  contractVersionId: z.string(),
+  versionNumber: z.number(),
+  parentVersionId: z.string().nullable(),
+  contentSha256: z.string(),
+  source: z.string(),
+  items: z.array(boqItemSchema),
+  totals: boqTotalsSchema,
+});
+
+const boqDiffSchema = z.object({
+  contractId: z.string(),
+  baseVersionId: z.string().nullable(),
+  baseVersionNumber: z.number().nullable(),
+  revisedVersionId: z.string(),
+  revisedVersionNumber: z.number(),
+  scheduleImpactDays: z.number(),
+  changeRequest: z.object({ crNumber: z.string(), state: z.string() }).nullable(),
+  entries: z.array(
+    z.object({
+      key: z.string(),
+      category: z.string(),
+      description: z.string(),
+      unit: z.string(),
+      change: z.string(),
+      baseQuantityMilli: z.number().nullable(),
+      revisedQuantityMilli: z.number().nullable(),
+      baseTotalPaise: z.number().nullable(),
+      revisedTotalPaise: z.number().nullable(),
+      deltaQuantityMilli: z.number(),
+      deltaTotalPaise: z.number(),
+    }),
+  ),
+  baseTotals: boqTotalsSchema,
+  revisedTotals: boqTotalsSchema,
+  deltaSubtotalPaise: z.number(),
+  deltaTaxPaise: z.number(),
+  deltaGrandTotalPaise: z.number(),
+});
+
+const boqSaveResponseSchema = z.object({
+  contractId: z.string(),
+  contractVersionId: z.string(),
+  versionNumber: z.number(),
+  items: z.array(boqItemSchema),
+  totals: boqTotalsSchema,
+});
+
+interface BoqDraftRow {
+  category: string;
+  description: string;
+  unit: string;
+  quantity: string;
+  rateRupees: string;
+  taxPercent: string;
+}
+
 export const CHANGE_TYPES = [
   { value: 'add_work', en: 'Add Extra Work', kn: 'ಹೆಚ್ಚುವರಿ ಕೆಲಸ ಸೇರ್ಪಡೆ' },
   { value: 'modify_spec', en: 'Modify Material / Spec', kn: 'ಸಾಮಗ್ರಿ / ವಿನ್ಯಾಸ ಬದಲಾವಣೆ' },
@@ -232,6 +313,16 @@ export default function ContractorScopeLockPage() {
   const [mrecRestockRupees, setMrecRestockRupees] = useState('0');
   const [saving, setSaving] = useState(false);
 
+  // Sprint 5 — BOQ setup, totals & base-vs-revised diff
+  const [boqData, setBoqData] = useState<z.infer<typeof boqResponseSchema> | null>(null);
+  const [boqDiff, setBoqDiff] = useState<z.infer<typeof boqDiffSchema> | null>(null);
+  const [boqLoading, setBoqLoading] = useState(false);
+  const [boqError, setBoqError] = useState<string | null>(null);
+  const [boqSaving, setBoqSaving] = useState(false);
+  const [boqRows, setBoqRows] = useState<BoqDraftRow[]>([
+    { category: 'Civil', description: '', unit: 'sq.ft', quantity: '1', rateRupees: '0', taxPercent: '18' },
+  ]);
+
   const isContractorManager =
     activeMembership?.roleCode === 'contractor_owner' ||
     activeMembership?.roleCode === 'contractor_manager';
@@ -266,11 +357,89 @@ export default function ContractorScopeLockPage() {
     }
   }
 
+  async function loadBoq(contractId: string) {
+    setBoqLoading(true);
+    try {
+      const [boqRes, diffRes] = await Promise.all([
+        apiRequest(`/api/v1/contracts/${contractId}/boq`, boqResponseSchema),
+        apiRequest(`/api/v1/contracts/${contractId}/boq/diff`, boqDiffSchema),
+      ]);
+      setBoqData(boqRes.data);
+      setBoqDiff(diffRes.data);
+      setBoqError(null);
+    } catch (err) {
+      setBoqData(null);
+      setBoqDiff(null);
+      setBoqError(
+        localizeApiError(err, locale, 'BOQ details are unavailable.', 'BOQ ವಿವರಗಳು ಲಭ್ಯವಿಲ್ಲ.'),
+      );
+    } finally {
+      setBoqLoading(false);
+    }
+  }
+
+  async function handleSaveBoq(event: FormEvent) {
+    event.preventDefault();
+    if (!detail) return;
+    const parsed = [];
+    for (const row of boqRows) {
+      const quantityMilli = parseDecimalToMilli(row.quantity);
+      const unitRatePaise = parseRupeesToPaise(row.rateRupees);
+      const taxBps = parsePercentToBps(row.taxPercent);
+      if (
+        quantityMilli === null ||
+        unitRatePaise === null ||
+        taxBps === null ||
+        !row.description.trim() ||
+        !row.category.trim()
+      ) {
+        pushToast({
+          title: 'Check BOQ quantity, rate, and tax %.',
+          titleKn: 'BOQ ಪ್ರಮಾಣ ಮತ್ತು ದರವನ್ನು ಪರಿಶೀಲಿಸಿ.',
+          tone: 'critical',
+        });
+        return;
+      }
+      parsed.push({
+        category: row.category.trim(),
+        description: row.description.trim(),
+        unit: row.unit,
+        quantityMilli,
+        unitRatePaise,
+        taxBps,
+      });
+    }
+    setBoqSaving(true);
+    try {
+      await apiRequest(`/api/v1/contracts/${detail.contract.id}/boq-items`, boqSaveResponseSchema, {
+        method: 'POST',
+        csrfToken,
+        body: { items: parsed },
+      });
+      pushToast({
+        title: 'BOQ items saved for the current contract version.',
+        titleKn: 'ಪ್ರಸ್ತುತ ಒಪ್ಪಂದ ಆವೃತ್ತಿಗೆ BOQ ಐಟಂಗಳನ್ನು ಉಳಿಸಲಾಗಿದೆ.',
+        tone: 'verified',
+      });
+      await loadBoq(detail.contract.id);
+    } catch (err) {
+      pushToast({
+        title: 'Unable to save BOQ items.',
+        titleKn: 'BOQ ಐಟಂಗಳನ್ನು ಉಳಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.',
+        tone: 'critical',
+      });
+      void err;
+    } finally {
+      setBoqSaving(false);
+    }
+  }
+
   async function loadDetail(id: string) {
     try {
       const res = await apiRequest(`/api/v1/change-requests/${id}`, crDetailSchema);
       setError(null);
       setDetail(res.data);
+      void loadBoq(res.data.contract.id);
     } catch (err) {
       setError(
         localizeApiError(
@@ -960,6 +1129,264 @@ export default function ContractorScopeLockPage() {
                   ))}
                 </ul>
               </SurfaceCard>
+
+              {/* Sprint 5 — BOQ setup, live diff & print summary */}
+              <SurfaceCard>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <h2 className="font-editorial text-xl font-semibold text-[var(--gh-ink)]">
+                    {locale === 'kn' ? 'BOQ ಮತ್ತು ಒಪ್ಪಂದ ಆವೃತ್ತಿಗಳು' : 'BOQ & Contract Versions'}
+                  </h2>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="md"
+                    leftIcon={<Printer className="h-4 w-4" aria-hidden="true" />}
+                    onClick={() => window.print()}
+                  >
+                    {locale === 'kn' ? 'BOQ ಸಾರಾಂಶ ಮುದ್ರಿಸಿ' : 'Print BOQ Summary'}
+                  </Button>
+                </div>
+
+                {boqLoading ? (
+                  <div className="mt-4">
+                    <LoadingState label={t.statusPage.loadingLabel} />
+                  </div>
+                ) : boqError ? (
+                  <p role="alert" className="mt-3 text-sm font-medium text-[var(--nn-status-critical)]">
+                    {boqError}
+                  </p>
+                ) : boqData ? (
+                  <div className="mt-4 space-y-4">
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--gh-ink-soft)]">
+                      <StatusIndicator tone="bronze" label={`${boqData.contractNumber} · v${boqData.versionNumber}`} />
+                      {boqData.parentVersionId ? (
+                        <span>
+                          {locale === 'kn' ? 'ಮೂಲ:' : 'Parent:'} {boqData.parentVersionId.slice(0, 12)}…
+                        </span>
+                      ) : null}
+                      <span className="font-mono">
+                        SHA-256: {boqData.contentSha256.slice(0, 12)}…
+                      </span>
+                      <span>{boqData.source === 'table' ? 'BOQ items' : 'Quotation snapshot'}</span>
+                    </div>
+
+                    {boqData.items.length === 0 ? (
+                      <p className="text-sm text-[var(--gh-ink-soft)]">
+                        {locale === 'kn'
+                          ? 'ಈ ಆವೃತ್ತಿಗೆ BOQ ಐಟಂಗಳಿಲ್ಲ. ಕೆಳಗೆ ಮೊದಲ ಬಿಲ್ ಆಫ್ ಕ್ವಾಂಟಿಟೀಸ್ ಸೆಟ್ ಮಾಡಿ.'
+                          : 'No BOQ items for this version yet. Set up the first bill of quantities below.'}
+                      </p>
+                    ) : (
+                      <div className="space-y-1">
+                        {boqData.items.map((item) => (
+                          <div
+                            key={`${item.sortOrder}-${item.description}`}
+                            className="flex items-baseline justify-between gap-3 border-b border-[var(--gh-hairline)] py-2 text-sm last:border-b-0"
+                          >
+                            <div className="min-w-0">
+                              <p className="font-medium break-words text-[var(--gh-ink)]">{item.description}</p>
+                              <p className="text-xs text-[var(--gh-ink-muted)]">
+                                {item.category} · {item.quantityMilli / 1000} {item.unit} ×{' '}
+                                <MoneyAmount paise={item.unitRatePaise} />
+                                {item.taxBps > 0 ? ` · GST ${item.taxBps / 100}%` : ''}
+                              </p>
+                            </div>
+                            <MoneyAmount paise={item.lineTotalPaise} className="shrink-0 font-semibold" />
+                          </div>
+                        ))}
+                        <div className="flex flex-wrap justify-end gap-x-5 gap-y-1 pt-2 text-sm">
+                          <span className="text-[var(--gh-ink-soft)]">
+                            {locale === 'kn' ? 'ಉಪಮೊತ್ತ:' : 'Subtotal:'}{' '}
+                            <MoneyAmount paise={boqData.totals.subtotalPaise} className="font-semibold text-[var(--gh-ink)]" />
+                          </span>
+                          <span className="text-[var(--gh-ink-soft)]">
+                            GST: <MoneyAmount paise={boqData.totals.taxPaise} className="font-semibold text-[var(--gh-ink)]" />
+                          </span>
+                          <span className="text-[var(--gh-ink-soft)]">
+                            {locale === 'kn' ? 'ಒಟ್ಟು:' : 'Grand Total:'}{' '}
+                            <MoneyAmount paise={boqData.totals.grandTotalPaise} className="font-bold text-[var(--gh-ink)]" />
+                          </span>
+                        </div>
+                      </div>
+                    )}
+
+                    {isContractorManager && boqData.items.length === 0 ? (
+                      <form onSubmit={(e) => void handleSaveBoq(e)} className="space-y-3 border-t border-[var(--gh-hairline)] pt-4">
+                        <p className="text-sm font-semibold text-[var(--gh-ink)]">
+                          {locale === 'kn' ? 'BOQ ಸೆಟಪ್' : 'BOQ Setup — current version only'}
+                        </p>
+                        {boqRows.map((row, index) => (
+                          <div key={index} className="grid grid-cols-1 gap-3 sm:grid-cols-6">
+                            <InputField
+                              label={locale === 'kn' ? 'ವರ್ಗ' : 'Category'}
+                              value={row.category}
+                              onChange={(e) =>
+                                setBoqRows((prev) =>
+                                  prev.map((r, i) => (i === index ? { ...r, category: e.target.value } : r)),
+                                )
+                              }
+                              required
+                            />
+                            <div className="sm:col-span-2">
+                              <InputField
+                                label={locale === 'kn' ? 'ವಿವರಣೆ' : 'Description'}
+                                value={row.description}
+                                onChange={(e) =>
+                                  setBoqRows((prev) =>
+                                    prev.map((r, i) => (i === index ? { ...r, description: e.target.value } : r)),
+                                  )
+                                }
+                                required
+                              />
+                            </div>
+                            <SelectField
+                              label={locale === 'kn' ? 'ಘಟಕ' : 'Unit'}
+                              value={row.unit}
+                              onChange={(e) =>
+                                setBoqRows((prev) =>
+                                  prev.map((r, i) => (i === index ? { ...r, unit: e.target.value } : r)),
+                                )
+                              }
+                              options={MEASUREMENT_UNITS.map((u) => ({ value: u.value, label: u[locale] }))}
+                            />
+                            <InputField
+                              label={locale === 'kn' ? 'ಪ್ರಮಾಣ' : 'Quantity'}
+                              inputMode="decimal"
+                              value={row.quantity}
+                              onChange={(e) =>
+                                setBoqRows((prev) =>
+                                  prev.map((r, i) => (i === index ? { ...r, quantity: e.target.value } : r)),
+                                )
+                              }
+                              required
+                            />
+                            <InputField
+                              label={locale === 'kn' ? 'ದರ (₹)' : 'Rate (₹)'}
+                              inputMode="decimal"
+                              value={row.rateRupees}
+                              onChange={(e) =>
+                                setBoqRows((prev) =>
+                                  prev.map((r, i) => (i === index ? { ...r, rateRupees: e.target.value } : r)),
+                                )
+                              }
+                              required
+                            />
+                            <div className="flex items-end gap-2">
+                              <InputField
+                                label="GST %"
+                                inputMode="decimal"
+                                value={row.taxPercent}
+                                onChange={(e) =>
+                                  setBoqRows((prev) =>
+                                    prev.map((r, i) => (i === index ? { ...r, taxPercent: e.target.value } : r)),
+                                  )
+                                }
+                              />
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="md"
+                                aria-label={locale === 'kn' ? 'ಸಾಲು ತೆಗೆಯಿರಿ' : 'Remove line'}
+                                onClick={() => setBoqRows((prev) => prev.filter((_, i) => i !== index))}
+                              >
+                                <Trash2 className="h-4 w-4" aria-hidden="true" />
+                              </Button>
+                            </div>
+                          </div>
+                        ))}
+                        <div className="flex flex-wrap gap-2">
+                          <Button
+                            type="button"
+                            variant="secondary"
+                            leftIcon={<Plus className="h-4 w-4" aria-hidden="true" />}
+                            onClick={() =>
+                              setBoqRows((prev) => [
+                                ...prev,
+                                { category: 'Civil', description: '', unit: 'sq.ft', quantity: '1', rateRupees: '0', taxPercent: '18' },
+                              ])
+                            }
+                          >
+                            {locale === 'kn' ? 'ಸಾಲು ಸೇರಿಸಿ' : 'Add Line'}
+                          </Button>
+                          <Button type="submit" loading={boqSaving}>
+                            {locale === 'kn' ? 'BOQ ಉಳಿಸಿ' : 'Save BOQ Items'}
+                          </Button>
+                        </div>
+                      </form>
+                    ) : null}
+
+                    {boqDiff && boqDiff.baseVersionId ? (
+                      <div className="space-y-2 border-t border-[var(--gh-hairline)] pt-4">
+                        <div className="flex flex-wrap gap-2">
+                          <StatusIndicator
+                            tone="neutral"
+                            label={`v${boqDiff.baseVersionNumber} · ₹${(boqDiff.baseTotals.grandTotalPaise / 100).toLocaleString('en-IN')}`}
+                          />
+                          <StatusIndicator
+                            tone="bronze"
+                            label={`v${boqDiff.revisedVersionNumber} · ₹${(boqDiff.revisedTotals.grandTotalPaise / 100).toLocaleString('en-IN')}`}
+                          />
+                          <StatusIndicator
+                            tone={boqDiff.deltaGrandTotalPaise >= 0 ? 'verified' : 'attention'}
+                            label={`${boqDiff.deltaGrandTotalPaise >= 0 ? '+' : ''}₹${(boqDiff.deltaGrandTotalPaise / 100).toLocaleString('en-IN')}`}
+                          />
+                          {boqDiff.scheduleImpactDays !== 0 ? (
+                            <StatusIndicator
+                              tone="attention"
+                              label={`${boqDiff.scheduleImpactDays > 0 ? '+' : ''}${boqDiff.scheduleImpactDays} ${locale === 'kn' ? 'ದಿನಗಳು' : 'days'}`}
+                            />
+                          ) : null}
+                        </div>
+                        <ul className="space-y-1 text-xs text-[var(--gh-ink-soft)]">
+                          {boqDiff.entries
+                            .filter((entry) => entry.change !== 'unchanged')
+                            .slice(0, 8)
+                            .map((entry) => (
+                              <li key={entry.key} className="flex flex-wrap items-baseline justify-between gap-2">
+                                <span className="break-words">
+                                  <span className="font-semibold text-[var(--gh-ink)]">{entry.description}</span> ·{' '}
+                                  {entry.change}
+                                </span>
+                                <MoneyAmount paise={entry.deltaTotalPaise} showSign className="font-semibold" />
+                              </li>
+                            ))}
+                        </ul>
+                      </div>
+                    ) : null}
+                  </div>
+                ) : (
+                  <p className="mt-3 text-sm text-[var(--gh-ink-soft)]">
+                    {locale === 'kn'
+                      ? 'ಒಪ್ಪಂದದ BOQ ಲೋಡ್ ಮಾಡಲು ಬದಲಾವಣೆ ವಿನಂತಿಯನ್ನು ಆಯ್ಕೆಮಾಡಿ.'
+                      : 'Select a change request to load its contract BOQ.'}
+                  </p>
+                )}
+              </SurfaceCard>
+
+              {boqData ? (
+                <section className="hidden print:block" aria-hidden="true">
+                  <h2>BOQ & ScopeLock Summary — {boqData.contractNumber} v{boqData.versionNumber}</h2>
+                  <p>
+                    SHA-256: {boqData.contentSha256} · Grand Total: ₹
+                    {(boqData.totals.grandTotalPaise / 100).toLocaleString('en-IN')}
+                  </p>
+                  <ul>
+                    {boqData.items.map((item) => (
+                      <li key={`${item.sortOrder}-${item.description}`}>
+                        {item.description} — {item.quantityMilli / 1000} {item.unit} × ₹
+                        {(item.unitRatePaise / 100).toLocaleString('en-IN')} = ₹
+                        {(item.lineTotalPaise / 100).toLocaleString('en-IN')}
+                      </li>
+                    ))}
+                  </ul>
+                  {detail ? (
+                    <p>
+                      Change Request: {detail.changeRequest.crNumber} · {detail.changeRequest.state} · Schedule
+                      impact: {boqDiff?.scheduleImpactDays ?? detail.changeRequest.scheduleImpactDays} days
+                    </p>
+                  ) : null}
+                </section>
+              ) : null}
             </>
           )}
         </div>

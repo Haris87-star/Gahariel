@@ -13,6 +13,7 @@ import { createPhase3LedgerLabourRoutes } from './routes/phase3-ledger-labour.js
 import { createPhase3QuotesContractsRoutes } from './routes/phase3-quotes-contracts.js';
 import { createPhase4ProfitGuardRoutes } from './routes/phase4-profitguard.js';
 import { createPhase4ScopeLockRoutes } from './routes/phase4-scopelock.js';
+import { createSprint5BoqRoutes } from './routes/sprint5-boq.js';
 import { createPhase5ClientConnectRoutes } from './routes/phase5-clientconnect.js';
 import { createPhase5LeadConnectRoutes } from './routes/phase5-leadconnect.js';
 import { createPhase5StudioBidsRoutes } from './routes/phase5-studio-bids.js';
@@ -208,6 +209,7 @@ export function createApp(): Hono<AppEnv> {
   app.route('/api/v1', createPhase3QuotesContractsRoutes());
   app.route('/api/v1', createPhase3LedgerLabourRoutes());
   app.route('/api/v1', createPhase4ScopeLockRoutes());
+  app.route('/api/v1', createSprint5BoqRoutes());
   app.route('/api/v1', createPhase4ProfitGuardRoutes());
   app.route('/api/v1', createPhase5ClientConnectRoutes());
   app.route('/api/v1', createPhase5LeadConnectRoutes());

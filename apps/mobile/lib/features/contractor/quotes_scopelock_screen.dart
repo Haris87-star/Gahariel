@@ -24,6 +24,8 @@ class _QuotesScopeLockScreenState extends ConsumerState<QuotesScopeLockScreen> {
   List<Map<String, dynamic>> _quotations = const [];
   List<Map<String, dynamic>> _bids = const [];
   List<Map<String, dynamic>> _contracts = const [];
+  List<Map<String, dynamic>> _changeRequests = const [];
+  Map<String, dynamic>? _boqDiff;
 
   @override
   void initState() {
@@ -40,6 +42,22 @@ class _QuotesScopeLockScreenState extends ConsumerState<QuotesScopeLockScreen> {
       final qt = await api.get('/api/v1/quotations');
       final bd = await api.get('/api/v1/competitive-quotes');
       final ct = await api.get('/api/v1/contracts');
+      final crs = await api.get('/api/v1/change-requests');
+      Map<String, dynamic>? boqDiff;
+      final contractList = ((ct['contracts'] as List<dynamic>?) ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .toList();
+      try {
+        for (final contract in contractList) {
+          final contractId = contract['id'] as String?;
+          if (contractId != null && contract['currentVersionId'] != null) {
+            boqDiff = await api.get('/api/v1/contracts/$contractId/boq/diff');
+            break;
+          }
+        }
+      } catch (_) {
+        boqDiff = null;
+      }
       var projects = _projects;
       if (projects.isEmpty) {
         final pr = await api.get('/api/v1/projects');
@@ -60,9 +78,12 @@ class _QuotesScopeLockScreenState extends ConsumerState<QuotesScopeLockScreen> {
                       const [])
                   .whereType<Map<String, dynamic>>()
                   .toList();
-          _contracts = ((ct['contracts'] as List<dynamic>?) ?? const [])
-              .whereType<Map<String, dynamic>>()
-              .toList();
+          _contracts = contractList;
+          _changeRequests =
+              ((crs['changeRequests'] as List<dynamic>?) ?? const [])
+                  .whereType<Map<String, dynamic>>()
+                  .toList();
+          _boqDiff = boqDiff;
           _loading = false;
         });
       }
@@ -459,6 +480,61 @@ class _QuotesScopeLockScreenState extends ConsumerState<QuotesScopeLockScreen> {
                                 child: Text(isKn ? 'ನೀಡಿ' : 'Issue'),
                               )
                             : null,
+                      ),
+                    );
+                  }),
+                  const SizedBox(height: 12),
+                  Text(
+                    '${isKn ? 'ScopeLock ಪರಿಷ್ಕರಣೆಗಳು' : 'ScopeLock Revisions'} (${_changeRequests.length})',
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 6),
+                  if (_boqDiff != null) ...[
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              isKn ? 'BOQ ವ್ಯತ್ಯಾಸ' : 'BOQ Diff',
+                              style: TextStyle(
+                                color: context.gTokens.accent,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              '${isKn ? 'ಮೂಲ ಆವೃತ್ತಿ' : 'Base'} v${_boqDiff!['baseVersionNumber'] ?? '—'} · '
+                              '${isKn ? 'ಪರಿಷ್ಕೃತ:' : 'Revised:'} v${_boqDiff!['revisedVersionNumber'] ?? '—'}',
+                            ),
+                            Text(
+                              '${isKn ? 'ವ್ಯತ್ಯಾಸ:' : 'Delta:'} ${formatOptionalInrFromPaise((_boqDiff!['deltaGrandTotalPaise'] as num?)?.toInt())}'
+                              ' · +${_boqDiff!['scheduleImpactDays'] ?? 0} ${isKn ? 'ದಿನಗಳು' : 'days'}',
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                  ],
+                  ..._changeRequests.map((cr) {
+                    final state = cr['state'] as String? ?? 'draft';
+                    final delta =
+                        (cr['netCustomerDeltaPaise'] as num?)?.toInt() ?? 0;
+                    return Card(
+                      child: ListTile(
+                        title: Text(
+                          '${cr['crNumber'] as String? ?? 'CR'} · ${cr['title'] as String? ?? ''}',
+                        ),
+                        subtitle: Text(
+                          '${humanizeStatus(state, locale)} · '
+                          '${delta >= 0 ? '+' : ''}${formatOptionalInrFromPaise(delta)} · '
+                          '+${cr['scheduleImpactDays'] ?? 0} ${isKn ? 'ದಿನಗಳು' : 'days'}',
+                        ),
+                        trailing: Chip(
+                          label: Text(humanizeStatus(state, locale)),
+                        ),
                       ),
                     );
                   }),
