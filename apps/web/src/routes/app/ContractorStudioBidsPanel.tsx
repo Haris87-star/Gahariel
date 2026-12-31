@@ -489,34 +489,39 @@ export function ContractorStudioBidsPanel({
   return (
     <div className="space-y-4">
       {/* 1. Standalone Competitive Quotes & Tenders */}
-      <details
-        open={bidsOpen}
-        onToggle={(e) => setBidsOpen(e.currentTarget.open)}
-        className="gh-glass-strong rounded-[8px] p-5"
-      >
-        <summary className="flex cursor-pointer flex-wrap items-center justify-between gap-2 font-editorial text-xl font-semibold text-[var(--gh-ink)]">
-          <span className="inline-flex items-center gap-2">
+      <section className="gh-glass-strong rounded-[8px] p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={() => setBidsOpen((prev) => !prev)}
+            aria-expanded={bidsOpen}
+            className="flex min-h-[44px] cursor-pointer flex-wrap items-center gap-2 text-left font-editorial text-xl font-semibold text-[var(--gh-ink)]"
+          >
             <FileText className="h-5 w-5 text-[var(--gh-accent)]" aria-hidden="true" />
             <span>
               {locale === 'kn'
                 ? `ಸ್ಪರ್ಧಾತ್ಮಕ ಬಿಡ್‌ಗಳು ಮತ್ತು ಟೆಂಡರ್‌ಗಳು (${bids.length})`
                 : `Competitive Quotes & Standalone Tenders (${bids.length})`}
             </span>
-          </span>
-          <span className="text-xs font-normal text-[var(--gh-ink-muted)]">
-            {locale === 'kn'
-              ? 'ಯಾವುದೇ ಸಕ್ರಿಯ ಸೈಟ್ ಇಲ್ಲದೆಯೇ ಟೆಂಡರ್ ತಯಾರಿಸಿ'
-              : 'Draft & submit bids before winning a project'}
-          </span>
-        </summary>
+          </button>
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="text-xs text-[var(--gh-ink-muted)]">
+              {locale === 'kn'
+                ? 'ಯಾವುದೇ ಸಕ್ರಿಯ ಸೈಟ್ ಇಲ್ಲದೆಯೇ ಟೆಂಡರ್ ತಯಾರಿಸಿ'
+                : 'Draft & submit bids before winning a project'}
+            </span>
+            <Button
+              type="button"
+              variant="primary"
+              onClick={() => setBidSheetOpen(true)}
+            >
+              {locale === 'kn' ? 'ಹೊಸ ಬಿಡ್ ಸೇರಿಸಿ' : '+ New Standalone Bid'}
+            </Button>
+          </div>
+        </div>
 
         {bidsOpen ? (
           <div className="mt-5 space-y-5">
-            <div className="flex flex-wrap items-center gap-2">
-              <button type="button" onClick={() => setBidSheetOpen(true)} className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] bg-[#C2573A] px-4 py-2 text-sm font-semibold whitespace-nowrap text-[#FAF7F2] hover:bg-[#A84429]" >
-                <span>{locale === 'kn' ? 'ಹೊಸ ಬಿಡ್ ಸೇರಿಸಿ' : '+ New Standalone Bid'}</span>
-              </button>
-            </div>
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div className="w-full sm:w-64">
                 <SelectField
@@ -940,15 +945,12 @@ export function ContractorStudioBidsPanel({
               onClose={() => setBidSheetOpen(false)}
               title={locale === 'kn' ? 'ಸ್ವತಂತ್ರ ಬಿಡ್ ಕರಡು ರಚಿಸಿ' : 'New Standalone Bid'}
               closeLabel={locale === 'kn' ? 'ಮುಚ್ಚಿ' : 'Close'}
-              size="lg"
+              size="xl"
             >
             <form
               onSubmit={(e) => void handleCreateBid(e)}
-              className="space-y-3 rounded-[8px] border border-[var(--gh-hairline)] bg-[var(--gh-bg)] p-4"
+              className="space-y-4"
             >
-              <h3 className="font-editorial text-lg font-semibold text-[var(--gh-ink)]">
-                {locale === 'kn' ? 'ಹೊಸ ಸ್ವತಂತ್ರ ಬಿಡ್ / ಟೆಂಡರ್ ರಚಿಸಿ' : 'Draft Standalone Quote or Bid'}
-              </h3>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <SelectField
                   label={locale === 'kn' ? 'ಬಿಡ್ ಪ್ರಕಾರ' : 'Bid Type'}
@@ -1028,18 +1030,38 @@ export function ContractorStudioBidsPanel({
                   value={itemQty}
                   onChange={(e) => setItemQty(e.target.value)}
                 />
-                <InputField
-                  label={locale === 'kn' ? 'ಬಿಡ್ ದರ (₹)' : 'Bid Unit Rate (₹)'}
-                  inputMode="decimal"
-                  value={itemRate}
-                  onChange={(e) => setItemRate(e.target.value)}
-                />
-                <InputField
-                  label={locale === 'kn' ? 'ಖಾಸಗಿ ವೆಚ್ಚ (₹)' : 'Est. Cost (₹)'}
-                  inputMode="decimal"
-                  value={itemEstCost}
-                  onChange={(e) => setItemEstCost(e.target.value)}
-                />
+                <div className="flex flex-col gap-1.5">
+                  <label
+                    htmlFor="bid-unit-rate"
+                    className="text-[15px] font-medium text-[var(--gh-ink)]"
+                  >
+                    {locale === 'kn' ? 'ಬಿಡ್ ದರ (' : 'Bid Unit Rate ('}
+                    <span className="font-mono tabular-nums">₹</span>)
+                  </label>
+                  <input
+                    id="bid-unit-rate"
+                    inputMode="decimal"
+                    value={itemRate}
+                    onChange={(e) => setItemRate(e.target.value)}
+                    className="min-h-[48px] w-full rounded-[6px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-surface)] px-3.5 py-2.5 text-base text-[var(--gh-ink)] placeholder:text-[var(--gh-ink-muted)] transition-colors focus:border-[var(--gh-accent)]"
+                  />
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <label
+                    htmlFor="bid-est-cost"
+                    className="text-[15px] font-medium text-[var(--gh-ink)]"
+                  >
+                    {locale === 'kn' ? 'ಖಾಸಗಿ ವೆಚ್ಚ (' : 'Est. Cost ('}
+                    <span className="font-mono tabular-nums">₹</span>)
+                  </label>
+                  <input
+                    id="bid-est-cost"
+                    inputMode="decimal"
+                    value={itemEstCost}
+                    onChange={(e) => setItemEstCost(e.target.value)}
+                    className="min-h-[48px] w-full rounded-[6px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-surface)] px-3.5 py-2.5 text-base text-[var(--gh-ink)] placeholder:text-[var(--gh-ink-muted)] transition-colors focus:border-[var(--gh-accent)]"
+                  />
+                </div>
               </div>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <InputField
@@ -1071,37 +1093,42 @@ export function ContractorStudioBidsPanel({
             </Drawer>
           </div>
         ) : null}
-      </details>
+      </section>
 
       {/* 2. Document Studio & Reusable Business Templates */}
-      <details
-        open={studioOpen}
-        onToggle={(e) => setStudioOpen(e.currentTarget.open)}
-        className="gh-glass-strong rounded-[8px] p-5"
-      >
-        <summary className="flex cursor-pointer flex-wrap items-center justify-between gap-2 font-editorial text-xl font-semibold text-[var(--gh-ink)]">
-          <span className="inline-flex items-center gap-2">
+      <section className="gh-glass-strong rounded-[8px] p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={() => setStudioOpen((prev) => !prev)}
+            aria-expanded={studioOpen}
+            className="flex min-h-[44px] cursor-pointer flex-wrap items-center gap-2 text-left font-editorial text-xl font-semibold text-[var(--gh-ink)]"
+          >
             <Palette className="h-5 w-5 text-[var(--gh-accent)]" aria-hidden="true" />
             <span>
               {locale === 'kn'
                 ? `ದಾಖಲೆ ಸ್ಟುಡಿಯೋ ಟೆಂಪ್ಲೇಟ್‌ಗಳು (${templates.length})`
                 : `Document Studio Reusable Templates (${templates.length})`}
             </span>
-          </span>
-          <span className="text-xs font-normal text-[var(--gh-ink-muted)]">
-            {locale === 'kn'
-              ? 'ಲೆಟರ್‌ಹೆಡ್, GSTIN ಮತ್ತು ಪಾವತಿ ಷರತ್ತುಗಳು — ಹಳೆಯ ದಾಖಲೆಗಳು ಬದಲಾಗುವುದಿಲ್ಲ'
-              : 'Letterhead, GSTIN & terms — historical documents remain snapshot-frozen'}
-          </span>
-        </summary>
+          </button>
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="text-xs text-[var(--gh-ink-muted)]">
+              {locale === 'kn'
+                ? 'ಲೆಟರ್‌ಹೆಡ್, GSTIN ಮತ್ತು ಪಾವತಿ ಷರತ್ತುಗಳು — ಹಳೆಯ ದಾಖಲೆಗಳು ಬದಲಾಗುವುದಿಲ್ಲ'
+                : 'Letterhead, GSTIN & terms — historical documents remain snapshot-frozen'}
+            </span>
+            <Button
+              type="button"
+              variant="primary"
+              onClick={() => setTemplateSheetOpen(true)}
+            >
+              {locale === 'kn' ? 'ಹೊಸ ಟೆಂಪ್ಲೇಟ್ ಸೇರಿಸಿ' : '+ New Template'}
+            </Button>
+          </div>
+        </div>
 
         {studioOpen ? (
           <div className="mt-5 space-y-4">
-            <div className="flex flex-wrap items-center gap-2">
-              <button type="button" onClick={() => setTemplateSheetOpen(true)} className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] bg-[#C2573A] px-4 py-2 text-sm font-semibold whitespace-nowrap text-[#FAF7F2] hover:bg-[#A84429]" >
-                <span>{locale === 'kn' ? 'ಹೊಸ ಟೆಂಪ್ಲೇಟ್ ಸೇರಿಸಿ' : '+ New Template'}</span>
-              </button>
-            </div>
             {templates.length > 0 ? (
               <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
                 {templates.map((tpl) => (
@@ -1136,7 +1163,7 @@ export function ContractorStudioBidsPanel({
             >
             <form
               onSubmit={(e) => void handleCreateTemplate(e)}
-              className="space-y-3 rounded-[8px] border border-[var(--gh-hairline)] bg-[var(--gh-bg)] p-4"
+              className="space-y-4"
             >
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <InputField
@@ -1247,7 +1274,7 @@ export function ContractorStudioBidsPanel({
             </Drawer>
           </div>
         ) : null}
-      </details>
+      </section>
     </div>
   );
 }

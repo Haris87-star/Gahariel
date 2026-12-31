@@ -12,6 +12,7 @@ import {
   StatusIndicator,
   SurfaceCard,
   useToast,
+  Drawer,
 } from '@gahariel/ui';
 import { z } from 'zod';
 import { localizeApiError, localizeApiErrorToast } from '../../i18n/errorMessages.js';
@@ -117,6 +118,8 @@ export default function ContractorCustomersPage() {
   const navItems = useContractorNavItems(locale);
 
   const [loading, setLoading] = useState(true);
+  const [customerSheetOpen, setCustomerSheetOpen] = useState(false);
+  const [editSheetOpen, setEditSheetOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [customers, setCustomers] = useState<z.infer<typeof customerListRowSchema>[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
@@ -225,6 +228,7 @@ export default function ContractorCustomersPage() {
         titleKn: 'ಗ್ರಾಹಕರನ್ನು ಸೇರಿಸಲಾಗಿದೆ',
         tone: 'verified',
       });
+      setCustomerSheetOpen(false);
       await loadList();
     } catch (err) {
       pushToast({
@@ -258,6 +262,7 @@ export default function ContractorCustomersPage() {
         titleKn: archiveToggle === 'archived' ? 'ಗ್ರಾಹಕರನ್ನು ಸಂಗ್ರಹಿಸಲಾಗಿದೆ' : 'ಮಾಹಿತಿ ನವೀಕರಿಸಲಾಗಿದೆ',
         tone: 'verified',
       });
+      if (!archiveToggle) setEditSheetOpen(false);
       await loadDetail(detail.customer.id);
     } catch (err) {
       pushToast({
@@ -354,9 +359,19 @@ export default function ContractorCustomersPage() {
               </div>
 
               <SurfaceCard>
-                <p className="text-xs font-semibold tracking-wider text-[var(--gh-accent)] uppercase">
-                  {locale === 'kn' ? 'ದಾಖಲೆ ಮಾಹಿತಿ' : 'Directory Profile (No Login Required)'}
-                </p>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-xs font-semibold tracking-wider text-[var(--gh-accent)] uppercase">
+                    {locale === 'kn' ? 'ದಾಖಲೆ ಮಾಹಿತಿ' : 'Directory Profile (No Login Required)'}
+                  </p>
+                  <button type="button" onClick={() => setEditSheetOpen(true)} className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] bg-[#C2573A] px-4 py-2 text-sm font-semibold whitespace-nowrap text-[#FAF7F2] hover:bg-[#A84429]"><span>{locale === 'kn' ? 'ಗ್ರಾಹಕರನ್ನು ಸಂಪಾದಿಸಿ' : 'Edit Customer'}</span></button>
+                </div>
+                <Drawer
+                  open={editSheetOpen}
+                  onClose={() => setEditSheetOpen(false)}
+                  title={locale === 'kn' ? 'ದಾಖಲೆ ಮಾಹಿತಿ' : 'Edit Customer'}
+                  closeLabel={locale === 'kn' ? 'ಮುಚ್ಚಿ' : 'Close'}
+                  size="md"
+                >
                 <form
                   onSubmit={(e) => void handleUpdateCustomer(e)}
                   className="mt-4 space-y-4"
@@ -411,6 +426,7 @@ export default function ContractorCustomersPage() {
                     </Button>
                   </div>
                 </form>
+                </Drawer>
               </SurfaceCard>
 
               <div className="space-y-3">
@@ -493,6 +509,9 @@ export default function ContractorCustomersPage() {
               : 'Track client details, construction notes, sites, and payment summaries without requiring every homeowner to register an app login.'
           }
           imageSrc="/images/sunlit/courtyard-living.png"
+          actions={
+            <button type="button" onClick={() => setCustomerSheetOpen(true)} className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] bg-[#C2573A] px-4 py-2 text-sm font-semibold whitespace-nowrap text-[#FAF7F2] hover:bg-[#A84429]"><span>{locale === 'kn' ? 'ಹೊಸ ಗ್ರಾಹಕರನ್ನು ಸೇರಿಸಿ' : '+ New Customer'}</span></button>
+          }
         />
 
         {/* Search & Filter */}
@@ -536,6 +555,7 @@ export default function ContractorCustomersPage() {
         ) : error ? (
           <StatusIndicator tone="critical" label={error} />
         ) : customers.length === 0 ? (
+          <>
           <EmptyState
             title={locale === 'kn' ? 'ಯಾವುದೇ ಗ್ರಾಹಕರು ಕಂಡುಬಂದಿಲ್ಲ' : 'No customers recorded yet'}
             description={
@@ -544,6 +564,10 @@ export default function ContractorCustomersPage() {
                 : 'Add your first homeowner or commercial client below.'
             }
           />
+          <div className="mt-4 flex justify-center">
+            <button type="button" onClick={() => setCustomerSheetOpen(true)} className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] bg-[#C2573A] px-4 py-2 text-sm font-semibold whitespace-nowrap text-[#FAF7F2] hover:bg-[#A84429]"><span>{locale === 'kn' ? 'ಹೊಸ ಗ್ರಾಹಕರನ್ನು ಸೇರಿಸಿ' : '+ New Customer'}</span></button>
+          </div>
+          </>
         ) : (
           <DataTable
             caption={locale === 'kn' ? 'ಗ್ರಾಹಕರ ಪಟ್ಟಿ' : 'Customer Directory'}
@@ -595,10 +619,13 @@ export default function ContractorCustomersPage() {
           />
         )}
 
-        <SurfaceCard elevated>
-          <h2 className="font-editorial text-xl font-semibold text-[var(--gh-ink)]">
-            {locale === 'kn' ? 'ಹೊಸ ಗ್ರಾಹಕರನ್ನು ಸೇರಿಸಿ' : 'Add Customer Record'}
-          </h2>
+        <Drawer
+          open={customerSheetOpen}
+          onClose={() => setCustomerSheetOpen(false)}
+          title={locale === 'kn' ? 'ಹೊಸ ಗ್ರಾಹಕರನ್ನು ಸೇರಿಸಿ' : 'Add Customer Record'}
+          closeLabel={locale === 'kn' ? 'ಮುಚ್ಚಿ' : 'Close'}
+          size="lg"
+        >
           <form
             onSubmit={(e) => void handleCreateCustomer(e)}
             className="mt-4 space-y-4"
@@ -666,7 +693,7 @@ export default function ContractorCustomersPage() {
               {locale === 'kn' ? 'ಗ್ರಾಹಕರನ್ನು ಉಳಿಸಿ' : 'Save Customer'}
             </Button>
           </form>
-        </SurfaceCard>
+        </Drawer>
       </div>
     </AuthenticatedShell>
   );

@@ -12,6 +12,7 @@ import {
   StatusIndicator,
   SurfaceCard,
   useToast,
+  Drawer,
 } from '@gahariel/ui';
 import { z } from 'zod';
 import { formatIndiaDate } from '@gahariel/domain';
@@ -106,6 +107,9 @@ export default function ContractorLabourPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [projects, setProjects] = useState<z.infer<typeof projectsMiniSchema>['projects']>([]);
+  const [attendanceSheetOpen, setAttendanceSheetOpen] = useState(false);
+  const [wageSheetOpen, setWageSheetOpen] = useState(false);
+  const [workerSheetOpen, setWorkerSheetOpen] = useState(false);
   const [workers, setWorkers] = useState<z.infer<typeof workersResponseSchema>['workers']>([]);
   const [attendance, setAttendance] = useState<
     z.infer<typeof attendanceResponseSchema>['attendance']
@@ -220,6 +224,7 @@ export default function ContractorLabourPage() {
         titleKn: 'ಕಾರ್ಮಿಕರನ್ನು ಸೇರಿಸಲಾಗಿದೆ',
         tone: 'verified',
       });
+      setWorkerSheetOpen(false);
       await loadLabour();
     } catch (err) {
       pushToast({
@@ -262,6 +267,7 @@ export default function ContractorLabourPage() {
         titleKn: 'ಹಾಜರಾತಿ ಮತ್ತು ದಿನಗೂಲಿ ದಾಖಲಾಗಿದೆ',
         tone: 'verified',
       });
+      setAttendanceSheetOpen(false);
       await loadLabour();
     } catch (err) {
       if (user?.id && activeMembership?.tenantId && isOfflineNetworkError(err)) {
@@ -286,6 +292,7 @@ export default function ContractorLabourPage() {
           titleKn: 'ಹಾಜರಾತಿ ಆಫ್‌ಲೈನ್‌ನಲ್ಲಿ ಉಳಿಸಲಾಗಿದೆ — ಸಿಂಕ್ ಬಾಕಿ ಇದೆ',
           tone: 'verified',
         });
+        setAttendanceSheetOpen(false);
         return;
       }
       pushToast({
@@ -365,6 +372,7 @@ export default function ContractorLabourPage() {
         titleKn: payType === 'advance' ? 'ಕಾರ್ಮಿಕರ ಮುಂಗಡ ದಾಖಲಾಗಿದೆ' : 'ಕೂಲಿ ಪಾವತಿ ದಾಖಲಾಗಿದೆ',
         tone: 'verified',
       });
+      setWageSheetOpen(false);
       await loadLabour();
     } catch (err) {
       const targetProjectId = attProjectId || projects[0]?.id || '';
@@ -399,6 +407,7 @@ export default function ContractorLabourPage() {
           titleKn: 'ಮುಂಗಡ ಆಫ್‌ಲೈನ್‌ನಲ್ಲಿ ಉಳಿಸಲಾಗಿದೆ — ಸಿಂಕ್ ಬಾಕಿ ಇದೆ',
           tone: 'verified',
         });
+        setWageSheetOpen(false);
         return;
       }
       pushToast({
@@ -501,6 +510,10 @@ export default function ContractorLabourPage() {
               >
                 {locale === 'kn' ? 'ಶನಿವಾರ ವಾರದ ತೀರ್ಮಾನ' : 'Saturday Settlement'}
               </Button>
+              <div className="ml-auto flex flex-wrap gap-2">
+                <button type="button" onClick={() => setAttendanceSheetOpen(true)} className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] bg-[#C2573A] px-4 py-2 text-sm font-semibold whitespace-nowrap text-[#FAF7F2] hover:bg-[#A84429]"><span>{locale === 'kn' ? 'ಹಾಜರಾತಿ ದಾಖಲಿಸಿ' : '+ Record Attendance'}</span></button>
+                <button type="button" onClick={() => setWageSheetOpen(true)} className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] bg-[#C2573A] px-4 py-2 text-sm font-semibold whitespace-nowrap text-[#FAF7F2] hover:bg-[#A84429]"><span>{locale === 'kn' ? 'ಕೂಲಿ ಪಾವತಿ ದಾಖಲಿಸಿ' : '+ Record Wage Entry'}</span></button>
+              </div>
             </div>
 
             {activeTab !== 'attendance' ? (
@@ -516,13 +529,16 @@ export default function ContractorLabourPage() {
               <>
                 <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
                   {/* Attendance Card */}
-                  <SurfaceCard elevated>
-                    <h2 className="font-editorial text-xl font-semibold text-[var(--gh-ink)]">
-                      {locale === 'kn' ? 'ದೈನಂದಿನ ಹಾಜರಾತಿ ಗುರುತಿಸಿ' : 'Mark Site Attendance'}
-                    </h2>
+                  <Drawer
+                    open={attendanceSheetOpen}
+                    onClose={() => setAttendanceSheetOpen(false)}
+                    title={locale === 'kn' ? 'ದೈನಂದಿನ ಹಾಜರಾತಿ ಗುರುತಿಸಿ' : 'Mark Site Attendance'}
+                    closeLabel={locale === 'kn' ? 'ಮುಚ್ಚಿ' : 'Close'}
+                    size="md"
+                  >
                     <form
                       onSubmit={(e) => void handleMarkAttendance(e)}
-                      className="mt-4 space-y-3"
+                      className="space-y-3"
                       noValidate
                     >
                       <SelectField
@@ -574,16 +590,19 @@ export default function ContractorLabourPage() {
                         {locale === 'kn' ? 'ಹಾಜರಾತಿ ದಾಖಲಿಸಿ' : 'Record Attendance'}
                       </Button>
                     </form>
-                  </SurfaceCard>
+                  </Drawer>
 
                   {/* Wage Payout / Advance Card */}
-                  <SurfaceCard elevated>
-                    <h2 className="font-editorial text-xl font-semibold text-[var(--gh-ink)]">
-                      {locale === 'kn' ? 'ಕೂಲಿ ಪಾವತಿ / ಮುಂಗಡ' : 'Record Wage Payout or Advance'}
-                    </h2>
+                  <Drawer
+                    open={wageSheetOpen}
+                    onClose={() => setWageSheetOpen(false)}
+                    title={locale === 'kn' ? 'ಕೂಲಿ ಪಾವತಿ / ಮುಂಗಡ' : 'Record Wage Payout or Advance'}
+                    closeLabel={locale === 'kn' ? 'ಮುಚ್ಚಿ' : 'Close'}
+                    size="md"
+                  >
                     <form
                       onSubmit={(e) => void handleWagePayment(e)}
-                      className="mt-4 space-y-3"
+                      className="space-y-3"
                       noValidate
                     >
                       <SelectField
@@ -625,7 +644,7 @@ export default function ContractorLabourPage() {
                       </div>
                       <div className="grid grid-cols-2 gap-3">
                         <InputField
-                          label={locale === 'kn' ? 'ಮೊತ್ತ (₹)' : 'Amount (₹)'}
+                          label={locale === 'kn' ? 'ಮೊತ್ತ (₹)' : 'Amount (₹)'} className="font-mono tabular-nums"
                           inputMode="decimal"
                           placeholder="1800"
                           value={payRupees}
@@ -653,16 +672,19 @@ export default function ContractorLabourPage() {
                         {locale === 'kn' ? 'ಕೂಲಿ ಪಾವತಿ ಉಳಿಸಿ' : 'Record Wage Entry'}
                       </Button>
                     </form>
-                  </SurfaceCard>
+                  </Drawer>
                 </div>
 
                 {/* Worker Directory Table & Create Form */}
                 <section className="space-y-4">
-                  <h2 className="font-editorial text-2xl font-semibold text-[var(--gh-ink)]">
-                    {locale === 'kn'
-                      ? `ಕಾರ್ಮಿಕರ ಪಟ್ಟಿ (${workers.length})`
-                      : `Worker Roster (${workers.length})`}
-                  </h2>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="font-editorial text-2xl font-semibold text-[var(--gh-ink)]">
+                      {locale === 'kn'
+                        ? `ಕಾರ್ಮಿಕರ ಪಟ್ಟಿ (${workers.length})`
+                        : `Worker Roster (${workers.length})`}
+                    </h2>
+                    <button type="button" onClick={() => setWorkerSheetOpen(true)} className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] bg-[#C2573A] px-4 py-2 text-sm font-semibold whitespace-nowrap text-[#FAF7F2] hover:bg-[#A84429]"><span>{locale === 'kn' ? 'ಕಾರ್ಮಿಕರನ್ನು ಸೇರಿಸಿ' : '+ Add Worker'}</span></button>
+                  </div>
                   {workers.length === 0 ? (
                     <EmptyState
                       title={locale === 'kn' ? 'ಪಟ್ಟಿಯಲ್ಲಿ ಕಾರ್ಮಿಕರಿಲ್ಲ' : 'No workers in directory'}
@@ -730,10 +752,13 @@ export default function ContractorLabourPage() {
                     />
                   )}
 
-                  <SurfaceCard>
-                    <h3 className="font-editorial text-xl font-semibold text-[var(--gh-ink)]">
-                      {locale === 'kn' ? 'ಹೊಸ ಕಾರ್ಮಿಕರನ್ನು ಸೇರಿಸಿ' : 'Add Worker to Directory'}
-                    </h3>
+                  <Drawer
+                    open={workerSheetOpen}
+                    onClose={() => setWorkerSheetOpen(false)}
+                    title={locale === 'kn' ? 'ಹೊಸ ಕಾರ್ಮಿಕರನ್ನು ಸೇರಿಸಿ' : 'Add Worker to Directory'}
+                    closeLabel={locale === 'kn' ? 'ಮುಚ್ಚಿ' : 'Close'}
+                    size="lg"
+                  >
                     <form
                       onSubmit={(e) => void handleAddWorker(e)}
                       className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-4"
@@ -756,7 +781,7 @@ export default function ContractorLabourPage() {
                         }))}
                       />
                       <InputField
-                        label={locale === 'kn' ? 'ದಿನದ ಕೂಲಿ (₹)' : 'Daily Wage (₹)'}
+                        label={locale === 'kn' ? 'ದಿನದ ಕೂಲಿ (₹)' : 'Daily Wage (₹)'} className="font-mono tabular-nums"
                         inputMode="decimal"
                         value={wDailyRupees}
                         onChange={(e) => setWDailyRupees(e.target.value)}
@@ -839,7 +864,7 @@ export default function ContractorLabourPage() {
                         </Button>
                       </div>
                     </form>
-                  </SurfaceCard>
+                  </Drawer>
                 </section>
 
                 {/* Recent Attendance Logs with Corrections */}

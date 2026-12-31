@@ -812,6 +812,15 @@ export function ContractorQuotesPage() {
               : 'Prepare itemized BOQ estimates, revisions, and client-ready quotation previews.'
           }
           imageSrc="/images/sunlit/blueprint-desk.png"
+          actions={
+            <Button
+              type="button"
+              variant="primary"
+              onClick={() => setQuoteSheetOpen(true)}
+            >
+              {locale === 'kn' ? 'ಹೊಸ ಕೊಟೇಷನ್ ಸೇರಿಸಿ' : '+ New Quotation'}
+            </Button>
+          }
         />
 
         {loading ? (
@@ -819,14 +828,23 @@ export function ContractorQuotesPage() {
         ) : error ? (
           <StatusIndicator tone="critical" label={error} />
         ) : quotes.length === 0 ? (
-          <EmptyState
-            title={locale === 'kn' ? 'ಇನ್ನೂ ಕೊಟೇಷನ್ ಇಲ್ಲ' : 'No quotations drafted yet'}
-            description={
-              locale === 'kn'
-                ? 'ಮೊದಲ ಐಟಂವಾರು ಕೊಟೇಷನ್ ಅನ್ನು ಕೆಳಗೆ ರಚಿಸಿ.'
-                : 'Build an itemized estimate below with manual construction rates.'
-            }
-          />
+          <div className="space-y-3">
+            <EmptyState
+              title={locale === 'kn' ? 'ಇನ್ನೂ ಕೊಟೇಷನ್ ಇಲ್ಲ' : 'No quotations drafted yet'}
+              description={
+                locale === 'kn'
+                  ? 'ಮೊದಲ ಐಟಂವಾರು ಕೊಟೇಷನ್ ಅನ್ನು ರಚಿಸಿ.'
+                  : 'Build an itemized estimate with manual construction rates.'
+              }
+            />
+            <Button
+              type="button"
+              variant="primary"
+              onClick={() => setQuoteSheetOpen(true)}
+            >
+              {locale === 'kn' ? 'ಹೊಸ ಕೊಟೇಷನ್ ಸೇರಿಸಿ' : '+ New Quotation'}
+            </Button>
+          </div>
         ) : (
           <DataTable
             caption={locale === 'kn' ? 'ಕೊಟೇಷನ್ ಪಟ್ಟಿ' : 'Quotations'}
@@ -869,11 +887,6 @@ export function ContractorQuotesPage() {
           />
         )}
 
-        <div className="flex flex-wrap items-center gap-2">
-          <button type="button" onClick={() => setQuoteSheetOpen(true)} className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] bg-[#C2573A] px-4 py-2 text-sm font-semibold whitespace-nowrap text-[#FAF7F2] hover:bg-[#A84429]" >
-            <span>{locale === 'kn' ? 'ಹೊಸ ಕೊಟೇಷನ್ ಸೇರಿಸಿ' : '+ New Quotation'}</span>
-          </button>
-        </div>
         <Drawer
           open={quoteSheetOpen}
           onClose={() => setQuoteSheetOpen(false)}
@@ -990,31 +1003,51 @@ export function ContractorQuotesPage() {
                       )
                     }
                   />
-                  <InputField
-                    label={locale === 'kn' ? 'ದರ (₹)' : 'Quote Rate (₹)'}
-                    inputMode="decimal"
-                    value={line.rateRupees}
-                    onChange={(e) =>
-                      setLines((prev) =>
-                        prev.map((l, i) =>
-                          i === index ? { ...l, rateRupees: e.target.value } : l,
-                        ),
-                      )
-                    }
-                  />
-                  <div className="flex items-end gap-2">
-                    <InputField
-                      label={locale === 'kn' ? 'ಆಂತರಿಕ ವೆಚ್ಚ (₹)' : 'Internal Cost (₹)'}
+                  <div className="flex flex-col gap-1.5">
+                    <label
+                      htmlFor={`quote-rate-${index}`}
+                      className="text-[15px] font-medium text-[var(--gh-ink)]"
+                    >
+                      {locale === 'kn' ? 'ದರ (' : 'Quote Rate ('}
+                      <span className="font-mono tabular-nums">₹</span>)
+                    </label>
+                    <input
+                      id={`quote-rate-${index}`}
                       inputMode="decimal"
-                      value={line.costRateRupees}
+                      value={line.rateRupees}
                       onChange={(e) =>
                         setLines((prev) =>
                           prev.map((l, i) =>
-                            i === index ? { ...l, costRateRupees: e.target.value } : l,
+                            i === index ? { ...l, rateRupees: e.target.value } : l,
                           ),
                         )
                       }
+                      className="min-h-[48px] w-full rounded-[6px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-surface)] px-3.5 py-2.5 text-base text-[var(--gh-ink)] placeholder:text-[var(--gh-ink-muted)] transition-colors focus:border-[var(--gh-accent)]"
                     />
+                  </div>
+                  <div className="flex items-end gap-2">
+                    <div className="flex flex-1 flex-col gap-1.5">
+                      <label
+                        htmlFor={`quote-cost-${index}`}
+                        className="text-[15px] font-medium text-[var(--gh-ink)]"
+                      >
+                        {locale === 'kn' ? 'ಆಂತರಿಕ ವೆಚ್ಚ (' : 'Internal Cost ('}
+                        <span className="font-mono tabular-nums">₹</span>)
+                      </label>
+                      <input
+                        id={`quote-cost-${index}`}
+                        inputMode="decimal"
+                        value={line.costRateRupees}
+                        onChange={(e) =>
+                          setLines((prev) =>
+                            prev.map((l, i) =>
+                              i === index ? { ...l, costRateRupees: e.target.value } : l,
+                            ),
+                          )
+                        }
+                        className="min-h-[48px] w-full rounded-[6px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-surface)] px-3.5 py-2.5 text-base text-[var(--gh-ink)] placeholder:text-[var(--gh-ink-muted)] transition-colors focus:border-[var(--gh-accent)]"
+                      />
+                    </div>
                     {lines.length > 1 ? (
                       <Button
                         type="button"
@@ -1033,30 +1066,70 @@ export function ContractorQuotesPage() {
             </div>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-5">
-              <InputField
-                label={locale === 'kn' ? 'ಕಾರ್ಮಿಕ ವೆಚ್ಚ (₹)' : 'Labour Charges (₹)'}
-                inputMode="decimal"
-                value={labourRupees}
-                onChange={(e) => setLabourRupees(e.target.value)}
-              />
-              <InputField
-                label={locale === 'kn' ? 'ಸಾಮಗ್ರಿ ವೆಚ್ಚ (₹)' : 'Material Charges (₹)'}
-                inputMode="decimal"
-                value={materialRupees}
-                onChange={(e) => setMaterialRupees(e.target.value)}
-              />
-              <InputField
-                label={locale === 'kn' ? 'ಉಪ-ಗುತ್ತಿಗೆ (₹)' : 'Subcontract (₹)'}
-                inputMode="decimal"
-                value={subcontractRupees}
-                onChange={(e) => setSubcontractRupees(e.target.value)}
-              />
-              <InputField
-                label={locale === 'kn' ? 'ರಿಯಾಯಿತಿ (₹)' : 'Discount (₹)'}
-                inputMode="decimal"
-                value={discountRupees}
-                onChange={(e) => setDiscountRupees(e.target.value)}
-              />
+              <div className="flex flex-col gap-1.5">
+                <label
+                  htmlFor="quote-labour-charges"
+                  className="text-[15px] font-medium text-[var(--gh-ink)]"
+                >
+                  {locale === 'kn' ? 'ಕಾರ್ಮಿಕ ವೆಚ್ಚ (' : 'Labour Charges ('}
+                  <span className="font-mono tabular-nums">₹</span>)
+                </label>
+                <input
+                  id="quote-labour-charges"
+                  inputMode="decimal"
+                  value={labourRupees}
+                  onChange={(e) => setLabourRupees(e.target.value)}
+                  className="min-h-[48px] w-full rounded-[6px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-surface)] px-3.5 py-2.5 text-base text-[var(--gh-ink)] placeholder:text-[var(--gh-ink-muted)] transition-colors focus:border-[var(--gh-accent)]"
+                />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <label
+                  htmlFor="quote-material-charges"
+                  className="text-[15px] font-medium text-[var(--gh-ink)]"
+                >
+                  {locale === 'kn' ? 'ಸಾಮಗ್ರಿ ವೆಚ್ಚ (' : 'Material Charges ('}
+                  <span className="font-mono tabular-nums">₹</span>)
+                </label>
+                <input
+                  id="quote-material-charges"
+                  inputMode="decimal"
+                  value={materialRupees}
+                  onChange={(e) => setMaterialRupees(e.target.value)}
+                  className="min-h-[48px] w-full rounded-[6px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-surface)] px-3.5 py-2.5 text-base text-[var(--gh-ink)] placeholder:text-[var(--gh-ink-muted)] transition-colors focus:border-[var(--gh-accent)]"
+                />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <label
+                  htmlFor="quote-subcontract-charges"
+                  className="text-[15px] font-medium text-[var(--gh-ink)]"
+                >
+                  {locale === 'kn' ? 'ಉಪ-ಗುತ್ತಿಗೆ (' : 'Subcontract ('}
+                  <span className="font-mono tabular-nums">₹</span>)
+                </label>
+                <input
+                  id="quote-subcontract-charges"
+                  inputMode="decimal"
+                  value={subcontractRupees}
+                  onChange={(e) => setSubcontractRupees(e.target.value)}
+                  className="min-h-[48px] w-full rounded-[6px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-surface)] px-3.5 py-2.5 text-base text-[var(--gh-ink)] placeholder:text-[var(--gh-ink-muted)] transition-colors focus:border-[var(--gh-accent)]"
+                />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <label
+                  htmlFor="quote-discount-charges"
+                  className="text-[15px] font-medium text-[var(--gh-ink)]"
+                >
+                  {locale === 'kn' ? 'ರಿಯಾಯಿತಿ (' : 'Discount ('}
+                  <span className="font-mono tabular-nums">₹</span>)
+                </label>
+                <input
+                  id="quote-discount-charges"
+                  inputMode="decimal"
+                  value={discountRupees}
+                  onChange={(e) => setDiscountRupees(e.target.value)}
+                  className="min-h-[48px] w-full rounded-[6px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-surface)] px-3.5 py-2.5 text-base text-[var(--gh-ink)] placeholder:text-[var(--gh-ink-muted)] transition-colors focus:border-[var(--gh-accent)]"
+                />
+              </div>
               <SelectField
                 label={locale === 'kn' ? 'ತೆರಿಗೆ ವಿಧಾನ' : 'Tax Mode'}
                 value={taxMode}
@@ -1613,6 +1686,15 @@ export function ContractorContractsPage() {
               : 'Immutable agreement versions, scope boundaries, and client acceptance records.'
           }
           imageSrc="/images/sunlit/blueprint-desk.png"
+          actions={
+            <Button
+              type="button"
+              variant="primary"
+              onClick={() => setAgreementSheetOpen(true)}
+            >
+              {locale === 'kn' ? 'ಹೊಸ ಒಪ್ಪಂದ ಸೇರಿಸಿ' : '+ New Agreement'}
+            </Button>
+          }
         />
 
         {loading ? (
@@ -1620,14 +1702,23 @@ export function ContractorContractsPage() {
         ) : error ? (
           <StatusIndicator tone="critical" label={error} />
         ) : contracts.length === 0 ? (
-          <EmptyState
-            title={locale === 'kn' ? 'ಇನ್ನೂ ನಿರ್ಮಾಣ ಒಪ್ಪಂದಗಳಿಲ್ಲ' : 'No construction agreements yet'}
-            description={
-              locale === 'kn'
-                ? 'ಕೊಟೇಷನ್‌ನಿಂದ ಒಪ್ಪಂದ ಕರಡು ರಚಿಸಿ ಅಥವಾ ಕೆಳಗೆ ನೇರವಾಗಿ ಸಿದ್ಧಪಡಿಸಿ.'
-                : 'Generate an agreement draft from an eligible quotation or prepare one directly below.'
-            }
-          />
+          <div className="space-y-3">
+            <EmptyState
+              title={locale === 'kn' ? 'ಇನ್ನೂ ನಿರ್ಮಾಣ ಒಪ್ಪಂದಗಳಿಲ್ಲ' : 'No construction agreements yet'}
+              description={
+                locale === 'kn'
+                  ? 'ಕೊಟೇಷನ್‌ನಿಂದ ಒಪ್ಪಂದ ಕರಡು ರಚಿಸಿ ಅಥವಾ ನೇರವಾಗಿ ಸಿದ್ಧಪಡಿಸಿ.'
+                  : 'Generate an agreement draft from an eligible quotation or prepare one directly.'
+              }
+            />
+            <Button
+              type="button"
+              variant="primary"
+              onClick={() => setAgreementSheetOpen(true)}
+            >
+              {locale === 'kn' ? 'ಹೊಸ ಒಪ್ಪಂದ ಸೇರಿಸಿ' : '+ New Agreement'}
+            </Button>
+          </div>
         ) : (
           <DataTable
             caption={locale === 'kn' ? 'ಒಪ್ಪಂದಗಳು' : 'Agreements'}
@@ -1670,17 +1761,12 @@ export function ContractorContractsPage() {
           />
         )}
 
-        <div className="flex flex-wrap items-center gap-2">
-          <button type="button" onClick={() => setAgreementSheetOpen(true)} className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] bg-[#C2573A] px-4 py-2 text-sm font-semibold whitespace-nowrap text-[#FAF7F2] hover:bg-[#A84429]" >
-            <span>{locale === 'kn' ? 'ಹೊಸ ಒಪ್ಪಂದ ಸೇರಿಸಿ' : '+ New Agreement'}</span>
-          </button>
-        </div>
         <Drawer
           open={agreementSheetOpen}
           onClose={() => setAgreementSheetOpen(false)}
           title={locale === 'kn' ? 'ಹೊಸ ಒಪ್ಪಂದ v1 ಕರಡು' : 'Draft SmartContract v1'}
           closeLabel={locale === 'kn' ? 'ಮುಚ್ಚಿ' : 'Close'}
-          size="xl"
+          size="lg"
         >
           <form
             onSubmit={(e) => void handleCreateContract(e)}
@@ -1713,16 +1799,31 @@ export function ContractorContractsPage() {
                     })),
                 ]}
               />
-              <InputField
-                label={
-                  locale === 'kn'
-                    ? 'ಒಪ್ಪಿತ ಮೊತ್ತ (₹, ಕೊಟೇಷನ್ ಇದ್ದರೆ ಐಚ್ಛಿಕ)'
-                    : 'Agreed Amount (₹, optional if quote linked)'
-                }
-                inputMode="decimal"
-                value={agreedRupees}
-                onChange={(e) => setAgreedRupees(e.target.value)}
-              />
+              <div className="flex flex-col gap-1.5">
+                <label
+                  htmlFor="agreement-agreed-amount"
+                  className="text-[15px] font-medium text-[var(--gh-ink)]"
+                >
+                  {locale === 'kn' ? (
+                    <>
+                      ಒಪ್ಪಿತ ಮೊತ್ತ (<span className="font-mono tabular-nums">₹</span>, ಕೊಟೇಷನ್ ಇದ್ದರೆ
+                      ಐಚ್ಛಿಕ)
+                    </>
+                  ) : (
+                    <>
+                      Agreed Amount (<span className="font-mono tabular-nums">₹</span>, optional if
+                      quote linked)
+                    </>
+                  )}
+                </label>
+                <input
+                  id="agreement-agreed-amount"
+                  inputMode="decimal"
+                  value={agreedRupees}
+                  onChange={(e) => setAgreedRupees(e.target.value)}
+                  className="min-h-[48px] w-full rounded-[6px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-surface)] px-3.5 py-2.5 text-base text-[var(--gh-ink)] placeholder:text-[var(--gh-ink-muted)] transition-colors focus:border-[var(--gh-accent)]"
+                />
+              </div>
             </div>
             <InputField
               label={locale === 'kn' ? 'ಒಪ್ಪಂದದ ಶೀರ್ಷಿಕೆ' : 'Agreement Title'}
