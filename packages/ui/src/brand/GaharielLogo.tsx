@@ -99,8 +99,10 @@ export function GaharielWordmark({
       />
       <span className="flex flex-col leading-none">
         <span
-          className={`shrink-0 font-editorial font-semibold tracking-[0.16em] whitespace-nowrap uppercase ${
-            compact ? 'text-base' : 'text-lg sm:text-xl'
+          className={`shrink-0 font-editorial font-semibold whitespace-nowrap uppercase ${
+            compact
+              ? 'text-[13px] tracking-[0.14em] min-[400px]:text-base min-[400px]:tracking-[0.16em]'
+              : 'text-lg tracking-[0.16em] sm:text-xl'
           } ${titleColor}`}
         >
           {BRAND_CONFIG.uppercaseName}

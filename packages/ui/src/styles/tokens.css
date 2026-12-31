@@ -322,6 +322,15 @@ html[data-theme='dusk'][data-contrast='high'] body {
   font-variant-numeric: tabular-nums;
 }
 
+/* Terracotta primary actions always carry alabaster text — never dark ink. */
+a[class*='bg-[#C2573A]'],
+button[class*='bg-[#C2573A]'],
+a[class*='bg-[var(--gh-accent)]'],
+button[class*='bg-[var(--gh-accent)]'],
+.gh-btn-primary {
+  color: #faf7f2 !important;
+}
+
 /* Machined figures: every mono/ledger figure uses tabular numerals. */
 .font-mono,
 code,

@@ -195,9 +195,9 @@ className="pointer-events-none fixed inset-0 z-0 bg-[radial-gradient(ellipse_90%
       </div>
       <div className="relative z-10 flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 border-b border-[var(--gh-hairline)] bg-[var(--gh-glass-bg-strong)] backdrop-blur-[18px] pt-[env(safe-area-inset-top)]">
-          <div className="grid h-14 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] flex-nowrap items-center gap-2 px-3 sm:px-6">
+          <div className="flex h-14 w-full flex-nowrap items-center justify-between gap-2 px-3 sm:px-6 lg:grid lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
             {/* Zone 1 (left): wordmark on mobile; workspace switcher + role on desktop */}
-            <div className="flex min-w-0 items-center gap-3">
+            <div className="flex items-center gap-3 whitespace-nowrap max-lg:shrink-0 max-lg:overflow-visible lg:min-w-0">
               <NavLink to="/" className="shrink-0 rounded-[4px] lg:hidden">
                 <GaharielWordmark compact />
               </NavLink>
@@ -227,7 +227,7 @@ className="pointer-events-none fixed inset-0 z-0 bg-[radial-gradient(ellipse_90%
             )}
 
             {/* Zone 3 (right): language pill, alerts, profile popover / icons */}
-            <div className="flex shrink-0 items-center justify-end gap-1.5">
+            <div className="ml-auto flex shrink-0 items-center justify-end gap-1.5">
               {persistentActions}
 
               {onToggleSunlitTheme ? (
@@ -236,7 +236,7 @@ className="pointer-events-none fixed inset-0 z-0 bg-[radial-gradient(ellipse_90%
                   onClick={onToggleSunlitTheme}
                   aria-label={sunlitTheme === 'dusk' ? 'Day' : 'Warm Dusk'}
                   aria-pressed={sunlitTheme === 'dusk'}
-                  className="inline-flex min-h-[48px] min-w-[48px] shrink-0 cursor-pointer items-center justify-center rounded-[6px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-glass-bg)] text-[var(--gh-ink)] backdrop-blur-md hover:border-[var(--gh-accent)] lg:hidden"
+                  className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-[6px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-glass-bg)] text-[var(--gh-ink)] backdrop-blur-md hover:border-[var(--gh-accent)] lg:hidden"
                 >
                   {sunlitTheme === 'dusk' ? (
                     <Sun className="h-5 w-5 shrink-0" aria-hidden="true" />
@@ -346,7 +346,7 @@ className="pointer-events-none fixed inset-0 z-0 bg-[radial-gradient(ellipse_90%
                 aria-expanded={mobileMenuOpen}
                 aria-label={menuToggleLabel}
                 onClick={() => setMobileMenuOpen((prev) => !prev)}
-                className="inline-flex min-h-[48px] min-w-[48px] shrink-0 cursor-pointer items-center justify-center rounded-full border border-[var(--gh-hairline-strong)] bg-[var(--gh-glass-bg)] text-[var(--gh-ink)] backdrop-blur-md hover:border-[var(--gh-accent)] lg:hidden"
+                className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[var(--gh-hairline-strong)] bg-[var(--gh-glass-bg)] text-[var(--gh-ink)] backdrop-blur-md hover:border-[var(--gh-accent)] lg:hidden"
               >
                 {mobileMenuOpen ? (
                   <X className="h-5 w-5 text-[var(--gh-accent)]" aria-hidden="true" />

@@ -26,6 +26,20 @@ html[data-contrast='high']:not([data-theme='dusk']) section[class*='rounded-[10p
   background: linear-gradient(95deg, rgba(255, 255, 255, 0.97) 0%, rgba(255, 255, 255, 0.88) 46%, rgba(255, 255, 255, 0.45) 100%) !important;
 }
 
+/* 390px top bar: tighten the EN | ಕನ್ನಡ pill so the wordmark never clips. */
+@media (max-width: 767px) {
+  header [role='group'] {
+    min-height: 36px !important;
+    padding: 2px !important;
+  }
+  header [role='group'] button {
+    min-height: 32px !important;
+    padding: 2px 8px !important;
+    font-size: 12px !important;
+    line-height: 1.2;
+  }
+}
+
 /* Machined numerals across /app/*: KPI, paise, and ledger figures in JetBrains Mono. */
 main .font-mono,
 main .tabular-nums {
