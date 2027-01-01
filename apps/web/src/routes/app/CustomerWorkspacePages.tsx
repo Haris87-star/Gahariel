@@ -505,7 +505,7 @@ export function CustomerHomePage() {
                 <p className="text-xs font-semibold text-[var(--gh-accent)] uppercase">
                   {locale === 'kn' ? 'ದೃಢೀಕೃತ ಪಾವತಿ' : 'Confirmed Paid'}
                 </p>
-                <p className="mt-1 font-editorial text-2xl font-bold text-[#63c18c]">
+                <p className="mt-1 font-editorial text-2xl font-bold text-[#1E6B47]">
                   <MoneyAmount paise={overview.totals.confirmedPaymentsPaise} />
                 </p>
               </div>
@@ -513,7 +513,7 @@ export function CustomerHomePage() {
                 <p className="text-xs font-semibold text-[var(--gh-accent)] uppercase">
                   {locale === 'kn' ? 'ಪರಿಶೀಲನೆಯಲ್ಲಿ' : 'Pending Verification'}
                 </p>
-                <p className="mt-1 font-editorial text-2xl font-bold text-[#C68B3C]">
+                <p className="mt-1 font-editorial text-2xl font-bold text-[#8C5610]">
                   <MoneyAmount paise={overview.totals.pendingReportedPaymentsPaise} />
                 </p>
               </div>
@@ -660,7 +660,7 @@ export function CustomerHomePage() {
                               <p className="text-xs text-[var(--gh-ink-muted)]">
                                 {locale === 'kn' ? 'ಮರುಪಡೆಯುವ ಜಮಾ' : 'Material Credit'}
                               </p>
-                              <p className="font-semibold text-[#63c18c]">
+                              <p className="font-semibold text-[#1E6B47]">
                                 <MoneyAmount paise={cr.recoverableMaterialCreditPaise} />
                               </p>
                             </div>
@@ -1700,7 +1700,7 @@ export function CustomerPaymentsPage() {
                 <p className="text-xs font-semibold text-[var(--gh-accent)] uppercase">
                   {locale === 'kn' ? 'ದೃಢೀಕೃತ ಪಾವತಿ' : 'Confirmed Paid'}
                 </p>
-                <p className="mt-1 font-editorial text-xl font-bold text-[#63c18c]">
+                <p className="mt-1 font-editorial text-xl font-bold text-[#1E6B47]">
                   <MoneyAmount paise={dossier.financialSummary.confirmedPaymentsPaise} />
                 </p>
               </div>
@@ -1708,7 +1708,7 @@ export function CustomerPaymentsPage() {
                 <p className="text-xs font-semibold text-[var(--gh-accent)] uppercase">
                   {locale === 'kn' ? 'ಪರಿಶೀಲನೆಯಲ್ಲಿರುವ ಪಾವತಿ' : 'Reported (Pending)'}
                 </p>
-                <p className="mt-1 font-editorial text-xl font-bold text-[#C68B3C]">
+                <p className="mt-1 font-editorial text-xl font-bold text-[#8C5610]">
                   <MoneyAmount paise={dossier.financialSummary.pendingReportedPaymentsPaise} />
                 </p>
               </div>

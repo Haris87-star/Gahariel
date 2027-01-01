@@ -111,7 +111,7 @@ export default function ContractorShell() {
             <p className="text-sm text-[var(--gh-ink-muted)]">
               {locale === 'kn' ? 'ಸ್ವೀಕರಿಸಿದ ಹಣ (ಕಾಲ್ಪನಿಕ)' : 'Cash Received (Sample)'}
             </p>
-            <p className="mt-2 text-2xl text-[#63c18c]">
+            <p className="mt-2 text-2xl text-[#1E6B47]">
               <MoneyAmount paise={primarySite.cashReceivedPaise} />
             </p>
           </SurfaceCard>

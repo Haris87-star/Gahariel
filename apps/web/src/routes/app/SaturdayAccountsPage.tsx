@@ -838,7 +838,7 @@ export function SaturdayAccountsPage() {
                 </p>
               )}
               {duplicateWarning && (
-                <div className="rounded-md border border-[var(--gh-warning,#C68B3C)] bg-[var(--gh-surface)] p-3 text-xs text-[var(--gh-ink)] sm:col-span-2">
+                <div className="rounded-md border border-[var(--gh-warning,#8C5610)] bg-[var(--gh-surface)] p-3 text-xs text-[var(--gh-ink)] sm:col-span-2">
                   <p>{duplicateWarning}</p>
                   <Button
                     size="md"

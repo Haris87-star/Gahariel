@@ -366,8 +366,8 @@ export default function PublicBusinessProfilePage() {
                 </p>
 
                 {submitted ? (
-                  <div className="mt-6 space-y-3 rounded-[8px] border border-[#63c18c] bg-[var(--gh-bg)] p-5">
-                    <div className="flex items-center gap-2 text-[#63c18c]">
+                  <div className="mt-6 space-y-3 rounded-[8px] border border-[#1E6B47] bg-[var(--gh-bg)] p-5">
+                    <div className="flex items-center gap-2 text-[#1E6B47]">
                       <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
                       <p className="font-semibold">
                         {locale === 'kn'

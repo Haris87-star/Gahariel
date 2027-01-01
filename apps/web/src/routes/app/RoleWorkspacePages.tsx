@@ -729,7 +729,7 @@ export function AccountantWorkspacePage() {
                   </p>
                   <MoneyAmount
                     paise={ledger.summary.paymentsReceivedPaise}
-                    className="mt-1 font-editorial text-xl font-bold text-[#63c18c]"
+                    className="mt-1 font-editorial text-xl font-bold text-[#1E6B47]"
                   />
                 </div>
                 <div className="bg-[var(--gh-bg)] px-3.5 py-4">
@@ -760,7 +760,7 @@ export function AccountantWorkspacePage() {
                   </p>
                   <MoneyAmount
                     paise={ledger.summary.outstandingWagesPaise}
-                    className="mt-1 font-editorial text-xl font-bold text-[#C68B3C]"
+                    className="mt-1 font-editorial text-xl font-bold text-[#8C5610]"
                   />
                 </div>
                 <div className="bg-[var(--gh-bg)] px-3.5 py-4">

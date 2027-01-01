@@ -675,7 +675,7 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
                     <p className="text-xs font-semibold tracking-wider text-[var(--gh-accent)] uppercase">
                       {locale === 'kn' ? 'ಬಾಕಿ / ಸಮಸ್ಯೆಗಳು' : 'Missing / Issues'}
                     </p>
-                    <p className="mt-1 font-editorial text-3xl font-semibold tabular-nums text-[#C68B3C]">
+                    <p className="mt-1 font-editorial text-3xl font-semibold tabular-nums text-[#8C5610]">
                       {dailyMonitoring
                         ? dailyMonitoring.missingReportsCount + dailyMonitoring.sitesWithIssuesCount
                         : 0}
@@ -745,7 +745,7 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
                       <p className="text-xs font-semibold tracking-wider text-[var(--gh-accent)] uppercase">
                         {locale === 'kn' ? 'ಬಾಕಿ ಕೂಲಿ' : 'Wages Payable'}
                       </p>
-                      <p className="mt-1 font-editorial text-3xl font-semibold text-[#C68B3C]">
+                      <p className="mt-1 font-editorial text-3xl font-semibold text-[#8C5610]">
                         <MoneyAmount paise={dashboard.summary.outstandingWagesPaise} />
                       </p>
                       <p className="text-xs text-[var(--gh-ink-muted)]">
@@ -1291,7 +1291,7 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
                           </div>
                         ) : null}
                         {site.hasMaterialShortage || site.hasEquipmentIssue ? (
-                          <p className="mt-1 text-xs font-semibold text-[#C68B3C]">
+                          <p className="mt-1 text-xs font-semibold text-[#8C5610]">
                             {site.hasMaterialShortage
                               ? locale === 'kn'
                                 ? 'ಸಾಮಗ್ರಿ ಕೊರತೆ ವರದಿಯಾಗಿದೆ · '
@@ -1453,7 +1453,7 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
                       }}
                       leftIcon={
                         copiedInvite ? (
-                          <Check className="h-4 w-4 text-[#63c18c]" aria-hidden="true" />
+                          <Check className="h-4 w-4 text-[#1E6B47]" aria-hidden="true" />
                         ) : (
                           <Copy className="h-4 w-4" aria-hidden="true" />
                         )

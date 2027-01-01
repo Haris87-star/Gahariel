@@ -39,7 +39,7 @@ export function PublicHeader() {
       {!isOnline ? (
         <div
           role="status"
-          className="border-b border-[#C68B3C] bg-[var(--gh-surface)] px-4 py-2 text-center text-sm font-medium text-[var(--gh-ink)]"
+          className="border-b border-[#8C5610] bg-[var(--gh-surface)] px-4 py-2 text-center text-sm font-medium text-[var(--gh-ink)]"
         >
           {t.meta.offlineHonestBanner}
         </div>
@@ -136,7 +136,7 @@ export function PublicHeader() {
         </div>
 
         {mobileMenuOpen ? (
-          <div className="border-t border-[var(--gh-hairline)] bg-[#141518] px-4 py-4 lg:hidden">
+          <div className="border-t border-[var(--gh-hairline-strong)] bg-[var(--gh-surface)] px-4 py-4 text-[var(--gh-ink)] lg:hidden">
             <div className="flex flex-col gap-2">
               {navLinks.map((item) =>
                 item.isAnchor ? (

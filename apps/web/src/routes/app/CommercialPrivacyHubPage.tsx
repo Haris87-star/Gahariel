@@ -285,9 +285,9 @@ export default function CommercialPrivacyHubPage() {
         {!isOnline ? (
           <div
             role="status"
-            className="flex items-start gap-3 rounded-[8px] border border-[#C68B3C] bg-[rgba(198,139,60,0.14)] p-3.5 text-sm text-[var(--gh-ink)]"
+            className="flex items-start gap-3 rounded-[8px] border border-[#8C5610] bg-[rgba(198,139,60,0.14)] p-3.5 text-sm text-[var(--gh-ink)]"
           >
-            <WifiOff className="mt-0.5 h-4 w-4 shrink-0 text-[#f0b65a]" aria-hidden="true" />
+            <WifiOff className="mt-0.5 h-4 w-4 shrink-0 text-[#8C5610]" aria-hidden="true" />
             <span>
               {locale === 'kn'
                 ? 'ನೀವು ಆಫ್‌ಲೈನ್‌ನಲ್ಲಿದ್ದೀರಿ. ಬಾಕಿ ಆಫ್‌ಲೈನ್ ಕರಡುಗಳನ್ನು ಕೆಳಗೆ ನೋಡಬಹುದು; ಆದರೆ ಡೇಟಾ ರಫ್ತು, ಪ್ರಾಯೋಗಿಕ ಅವಧಿ ಮತ್ತು ಖಾತೆ ಅಳಿಸುವಿಕೆ ವಿನಂತಿಗಳಿಗೆ ಇಂಟರ್ನೆಟ್ ಸಂಪರ್ಕ ಬೇಕಾಗುತ್ತದೆ.'

@@ -117,7 +117,7 @@ function BigNumericKeypad({
           type="button"
           aria-label={backspaceLabel}
           onClick={() => onChange(value.slice(0, -1))}
-          className="flex min-h-[56px] cursor-pointer items-center justify-center rounded-[6px] border border-[rgba(181,75,75,0.5)] bg-[var(--gh-surface)] text-[#ff9393] hover:bg-[var(--gh-bg-soft)]"
+          className="flex min-h-[56px] cursor-pointer items-center justify-center rounded-[6px] border border-[rgba(181,75,75,0.5)] bg-[var(--gh-surface)] text-[var(--gh-danger)] hover:bg-[var(--gh-bg-soft)]"
         >
           <Delete className="h-6 w-6" aria-hidden="true" />
         </button>
@@ -474,7 +474,7 @@ export function ContractorSimpleGuidedView({
           <div className="flex flex-wrap gap-5 text-sm">
             <div>
               <p className="text-xs text-[var(--gh-ink-muted)]">{locale === 'kn' ? 'ಬಂದ ಹಣ' : 'Received'}</p>
-              <p className="font-editorial text-xl font-bold text-[#63c18c]">
+              <p className="font-editorial text-xl font-bold text-[#1E6B47]">
                 <MoneyAmount paise={summary.paymentsReceivedPaise} />
               </p>
             </div>
@@ -486,7 +486,7 @@ export function ContractorSimpleGuidedView({
             </div>
             <div>
               <p className="text-xs text-[var(--gh-ink-muted)]">{locale === 'kn' ? 'ಬಾಕಿ ಕೂಲಿ' : 'Wages Due'}</p>
-              <p className="font-editorial text-xl font-bold text-[#C68B3C]">
+              <p className="font-editorial text-xl font-bold text-[#8C5610]">
                 <MoneyAmount paise={summary.outstandingWagesPaise} />
               </p>
             </div>
@@ -846,7 +846,7 @@ export function ContractorSimpleGuidedView({
               <p className="text-base font-semibold text-[var(--gh-ink)]">
                 {projects.find((p) => p.id === effectiveSiteId)?.name}
               </p>
-              <p className="mt-2 font-editorial text-3xl font-bold text-[#63c18c]">
+              <p className="mt-2 font-editorial text-3xl font-bold text-[#1E6B47]">
                 <MoneyAmount paise={parseRupeesToPaise(amountDigits) ?? 0} />
               </p>
             </SurfaceCard>
@@ -1010,7 +1010,7 @@ export function ContractorSimpleGuidedView({
                   }`}
                 >
                   <span>{w.displayName}</span>
-                  <span className="text-[#C68B3C]">
+                  <span className="text-[#8C5610]">
                     {locale === 'kn' ? 'ಬಾಕಿ: ' : 'Due: '}
                     <MoneyAmount paise={w.wageSummary.outstandingWagesPaise} />
                   </span>
@@ -1086,7 +1086,7 @@ export function ContractorSimpleGuidedView({
           </p>
           <p>
             {locale === 'kn' ? 'ಒಟ್ಟು ಬಂದ ಹಣ: ' : 'Money received: '}
-            <strong className="text-[#63c18c]">
+            <strong className="text-[#1E6B47]">
               <MoneyAmount paise={summary.paymentsReceivedPaise} />
             </strong>
           </p>
@@ -1104,7 +1104,7 @@ export function ContractorSimpleGuidedView({
           </p>
           <p>
             {locale === 'kn' ? 'ಕಾರ್ಮಿಕರ ಬಾಕಿ ಕೂಲಿ: ' : 'Worker wages due: '}
-            <strong className="text-[#C68B3C]">
+            <strong className="text-[#8C5610]">
               <MoneyAmount paise={summary.outstandingWagesPaise} />
             </strong>
           </p>

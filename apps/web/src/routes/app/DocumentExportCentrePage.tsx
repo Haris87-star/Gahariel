@@ -307,9 +307,9 @@ export default function DocumentExportCentrePage() {
         {!isOnline ? (
           <div
             role="status"
-            className="flex items-start gap-3 rounded-[8px] border border-[#C68B3C] bg-[rgba(198,139,60,0.14)] p-3.5 text-sm text-[var(--gh-ink)]"
+            className="flex items-start gap-3 rounded-[8px] border border-[#8C5610] bg-[rgba(198,139,60,0.14)] p-3.5 text-sm text-[var(--gh-ink)]"
           >
-            <WifiOff className="mt-0.5 h-4 w-4 shrink-0 text-[#f0b65a]" aria-hidden="true" />
+            <WifiOff className="mt-0.5 h-4 w-4 shrink-0 text-[#8C5610]" aria-hidden="true" />
             <span>
               {isKn
                 ? 'ನೀವು ಆಫ್‌ಲೈನ್‌ನಲ್ಲಿದ್ದೀರಿ. ಅಧಿಕೃತ ದಾಖಲೆಗಳನ್ನು ರಫ್ತು ಮಾಡಲು ಮತ್ತು ಹಂಚಿಕೊಳ್ಳಲು ಇಂಟರ್ನೆಟ್ ಸಂಪರ್ಕ ಅಗತ್ಯವಿದೆ.'
@@ -421,7 +421,7 @@ export default function DocumentExportCentrePage() {
               label={isKn ? 'ಫಿಲ್ಟರ್ ಆಯ್ಕೆಗಳನ್ನು ಲೋಡ್ ಮಾಡಲಾಗುತ್ತಿದೆ...' : 'Loading filter options...'}
             />
           ) : filtersError ? (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-[6px] border border-[#C68B3C] bg-[rgba(198,139,60,0.12)] p-3 text-sm text-[var(--gh-ink)]">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-[6px] border border-[#8C5610] bg-[rgba(198,139,60,0.12)] p-3 text-sm text-[var(--gh-ink)]">
               <span>{filtersError}</span>
               <Button
                 type="button"

@@ -66,7 +66,7 @@ export function AuthPageShell({
         {!isOnline && (
           <div
             role="status"
-            className="border-t border-[#C68B3C] bg-[var(--gh-surface)] px-4 py-2 text-center text-sm text-[var(--gh-ink)]"
+            className="border-t border-[#8C5610] bg-[var(--gh-surface)] px-4 py-2 text-center text-sm text-[var(--gh-ink)]"
           >
             <span className="inline-flex items-center gap-2">
               <WifiOff className="h-4 w-4" aria-hidden="true" />

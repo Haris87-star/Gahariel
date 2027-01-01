@@ -123,7 +123,7 @@ export function TrialOnboardingCard({ onActivated }: { onActivated?: () => void 
         role="status"
         className="flex items-center gap-3 rounded-[8px] border border-[rgba(99,193,140,0.45)] bg-[rgba(99,193,140,0.1)] p-4 text-sm text-[var(--gh-ink)]"
       >
-        <CheckCircle2 className="h-5 w-5 shrink-0 text-[#63c18c]" aria-hidden="true" />
+        <CheckCircle2 className="h-5 w-5 shrink-0 text-[#1E6B47]" aria-hidden="true" />
         <span>
           {isKn
             ? 'ನಿಮ್ಮ 30-ದಿನಗಳ ಉಚಿತ ಪ್ರಯೋಗ ಸಕ್ರಿಯವಾಗಿದೆ (5 ಸಕ್ರಿಯ ಸೈಟ್‌ಗಳವರೆಗೆ, ಕಾರ್ಡ್ ಅಗತ್ಯವಿಲ್ಲ).'

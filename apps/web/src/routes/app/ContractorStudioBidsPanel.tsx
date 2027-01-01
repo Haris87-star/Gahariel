@@ -584,7 +584,7 @@ export function ContractorStudioBidsPanel({
                     align: 'right',
                     render: (r) => (
                       <span
-                        className={r.isBelowCost ? 'font-bold text-[#D96B6B]' : 'text-[#63c18c]'}
+                        className={r.isBelowCost ? 'font-bold text-[var(--gh-danger)]' : 'text-[#1E6B47]'}
                       >
                         {(r.estimatedMarginBps / 100).toFixed(1)}%{r.isBelowCost ? ' !' : ''}
                       </span>
@@ -708,14 +708,14 @@ export function ContractorStudioBidsPanel({
                     <div
                       className={`no-print rounded-[8px] border p-4 ${
                         selectedBid.competitiveQuote.isBelowCost
-                          ? 'border-[#D96B6B] bg-[#1D1214]'
+                          ? 'border-[var(--gh-danger)] bg-[var(--gh-surface)] text-[var(--gh-ink)]'
                           : 'border-[var(--gh-hairline)] bg-[var(--gh-bg)]'
                       }`}
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--gh-accent)] uppercase">
                           {selectedBid.competitiveQuote.isBelowCost ? (
-                            <AlertTriangle className="h-4 w-4 text-[#D96B6B]" aria-hidden="true" />
+                            <AlertTriangle className="h-4 w-4 text-[var(--gh-danger)]" aria-hidden="true" />
                           ) : (
                             <ShieldAlert className="h-4 w-4 text-[var(--gh-accent)]" aria-hidden="true" />
                           )}
@@ -770,8 +770,8 @@ export function ContractorStudioBidsPanel({
                           <strong
                             className={
                               (selectedBid.competitiveQuote.estimatedMarginPaise ?? 0) < 0
-                                ? 'text-[#D96B6B]'
-                                : 'text-[#63c18c]'
+                                ? 'text-[var(--gh-danger)]'
+                                : 'text-[#1E6B47]'
                             }
                           >
                             <MoneyAmount
@@ -787,7 +787,7 @@ export function ContractorStudioBidsPanel({
                   {/* Explicit Atomic Win -> Site Conversion */}
                   {selectedBid.competitiveQuote.lifecycleStatus === 'won' &&
                   !selectedBid.competitiveQuote.wonConvertedProjectId ? (
-                    <div className="no-print flex flex-wrap items-end gap-3 rounded-[8px] border border-[#63c18c] bg-[var(--gh-bg)] p-4">
+                    <div className="no-print flex flex-wrap items-end gap-3 rounded-[8px] border border-[#1E6B47] bg-[var(--gh-bg)] p-4">
                       <div className="min-w-[180px] flex-1">
                         <InputField
                           label={locale === 'kn' ? 'ಹೊಸ ಸೈಟ್ ಕೋಡ್' : 'New Project Code'}
@@ -810,7 +810,7 @@ export function ContractorStudioBidsPanel({
                     <div className="no-print">
                       <Link
                         to={`/app/contractor/projects/${selectedBid.competitiveQuote.wonConvertedProjectId}`}
-                        className="inline-flex min-h-[44px] items-center gap-2 text-sm font-semibold text-[#63c18c] hover:underline"
+                        className="inline-flex min-h-[44px] items-center gap-2 text-sm font-semibold text-[#1E6B47] hover:underline"
                       >
                         <ArrowRightCircle className="h-4 w-4" aria-hidden="true" />
                         <span>

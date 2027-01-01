@@ -21,11 +21,11 @@ const STATUS_MAP: Record<StatusTone, { classes: string; icon: ReactNode }> = {
   },
   verified: {
     classes: 'border-[#3D7A5A] bg-[rgba(61,122,90,0.18)] text-[var(--gh-ink)]',
-    icon: <CheckCircle2 className="h-4 w-4 shrink-0 text-[#63c18c]" aria-hidden="true" />,
+    icon: <CheckCircle2 className="h-4 w-4 shrink-0 text-[#1E6B47]" aria-hidden="true" />,
   },
   attention: {
-    classes: 'border-[#C68B3C] bg-[rgba(198,139,60,0.18)] text-[var(--gh-ink)]',
-    icon: <AlertCircle className="h-4 w-4 shrink-0 text-[#f0b65a]" aria-hidden="true" />,
+    classes: 'border-[#8C5610] bg-[rgba(198,139,60,0.18)] text-[var(--gh-ink)]',
+    icon: <AlertCircle className="h-4 w-4 shrink-0 text-[#8C5610]" aria-hidden="true" />,
   },
   critical: {
     classes: 'border-[var(--gh-danger)] bg-[rgba(181,75,75,0.2)] text-[var(--gh-ink)]',

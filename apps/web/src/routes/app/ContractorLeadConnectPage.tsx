@@ -549,7 +549,7 @@ export default function ContractorLeadConnectPage() {
                   <p className="text-xs font-semibold text-[var(--gh-accent)] uppercase">
                     {locale === 'kn' ? 'ಪರಿವರ್ತಿತ' : 'Converted'}
                   </p>
-                  <p className="mt-1 font-editorial text-2xl font-bold text-[#63c18c]">
+                  <p className="mt-1 font-editorial text-2xl font-bold text-[#1E6B47]">
                     {leadsData.metrics.convertedCount}
                   </p>
                 </div>
@@ -648,7 +648,7 @@ export default function ContractorLeadConnectPage() {
                             {lead.convertedProjectId ? (
                               <Link
                                 to={`/app/contractor/projects/${lead.convertedProjectId}`}
-                                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[6px] border border-[#63c18c] px-3 py-1.5 text-sm font-semibold text-[#63c18c]"
+                                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[6px] border border-[#1E6B47] px-3 py-1.5 text-sm font-semibold text-[#1E6B47]"
                               >
                                 <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                                 <span>{locale === 'kn' ? 'ಸೈಟ್ ತೆರೆಯಿರಿ' : 'Open Site'}</span>
@@ -904,7 +904,7 @@ export default function ContractorLeadConnectPage() {
                               }
                               aria-label="Remove portfolio item"
                             >
-                              <Trash2 className="h-4 w-4 text-[#C68B3C]" aria-hidden="true" />
+                              <Trash2 className="h-4 w-4 text-[#8C5610]" aria-hidden="true" />
                             </Button>
                           </div>
                         </li>
@@ -1060,7 +1060,7 @@ export default function ContractorLeadConnectPage() {
                         }
                         aria-label="Remove testimonial"
                       >
-                        <Trash2 className="h-4 w-4 text-[#C68B3C]" aria-hidden="true" />
+                        <Trash2 className="h-4 w-4 text-[#8C5610]" aria-hidden="true" />
                       </Button>
                     </div>
                   ))}

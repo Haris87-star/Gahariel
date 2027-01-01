@@ -393,7 +393,7 @@ export function ContractorExpensesPage() {
               <p className="text-xs font-semibold text-[var(--gh-accent)] uppercase">
                 {locale === 'kn' ? 'ಬಾಕಿ ಹೊಣೆಗಾರಿಕೆ' : 'Unpaid Liabilities'}
               </p>
-              <p className="mt-1 font-editorial text-2xl font-semibold text-[#C68B3C]">
+              <p className="mt-1 font-editorial text-2xl font-semibold text-[#8C5610]">
                 <MoneyAmount paise={data.totals.filteredUnpaidPaise} />
               </p>
             </div>
@@ -953,7 +953,7 @@ export function ContractorPaymentsPage() {
               <p className="text-xs font-semibold text-[var(--gh-accent)] uppercase">
                 {locale === 'kn' ? 'ಕ್ಲಿಯರೆನ್ಸ್ ಬಾಕಿ' : 'Pending Clearance'}
               </p>
-              <p className="mt-1 font-editorial text-xl font-semibold text-[#C68B3C]">
+              <p className="mt-1 font-editorial text-xl font-semibold text-[#8C5610]">
                 <MoneyAmount paise={data.summary.pendingPaymentsPaise} />
               </p>
             </div>
@@ -969,7 +969,7 @@ export function ContractorPaymentsPage() {
               <p className="text-xs font-semibold text-[var(--gh-accent)] uppercase">
                 {locale === 'kn' ? 'ಹೆಚ್ಚುವರಿ / ಜಮಾ' : 'Excess / Unallocated'}
               </p>
-              <p className="mt-1 font-editorial text-xl font-semibold text-[#63c18c]">
+              <p className="mt-1 font-editorial text-xl font-semibold text-[#1E6B47]">
                 <MoneyAmount paise={data.summary.customerOverpaymentCreditPaise} />
               </p>
             </div>

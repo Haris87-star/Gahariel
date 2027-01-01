@@ -626,7 +626,7 @@ export default function ContractorProjectDetailPage() {
                   alt=""
                   className="h-full w-full object-cover object-center opacity-40 sm:opacity-65 [data-contrast=high]:opacity-15"
                 />
-                <div className="absolute inset-0 bg-[linear-gradient(90deg,#17181B_0%,rgba(23,24,27,0.85)_30%,rgba(23,24,27,0.32)_75%,rgba(23,24,27,0.5)_100%)]" />
+                <div className="absolute inset-0 bg-[linear-gradient(95deg,rgba(250,247,242,0.94)_0%,rgba(250,247,242,0.78)_46%,rgba(250,247,242,0.12)_100%)] [[data-theme=dusk]_&]:bg-[linear-gradient(95deg,rgba(28,23,20,0.94)_0%,rgba(28,23,20,0.78)_46%,rgba(28,23,20,0.18)_100%)]" />
               </div>
               <div className="relative z-10 flex flex-wrap items-start justify-between gap-6">
                 <div className="space-y-2">
@@ -795,7 +795,7 @@ export default function ContractorProjectDetailPage() {
                     <MoneyAmount paise={summaryData.summary.paymentsReceivedPaise} />
                   </p>
                   {summaryData.summary.pendingPaymentsPaise > 0 ? (
-                    <p className="text-xs text-[#C68B3C]">
+                    <p className="text-xs text-[#8C5610]">
                       +<MoneyAmount paise={summaryData.summary.pendingPaymentsPaise} />{' '}
                       {locale === 'kn' ? 'ಬಾಕಿ ಕ್ಲಿಯರೆನ್ಸ್' : 'pending'}
                     </p>
@@ -1155,19 +1155,19 @@ export default function ContractorProjectDetailPage() {
                               </p>
                             ) : null}
                             {u.materialShortageNote ? (
-                              <p className="mt-1 text-xs text-[#C68B3C]">
+                              <p className="mt-1 text-xs text-[#8C5610]">
                                 {locale === 'kn' ? 'ಸಾಮಗ್ರಿ ಕೊರತೆ:' : 'Material shortage:'}{' '}
                                 {u.materialShortageNote}
                               </p>
                             ) : null}
                             {u.equipmentIssueNote ? (
-                              <p className="mt-1 text-xs text-[#C68B3C]">
+                              <p className="mt-1 text-xs text-[#8C5610]">
                                 {locale === 'kn' ? 'ಯಂತ್ರ ಸಮಸ್ಯೆ:' : 'Equipment issue:'}{' '}
                                 {u.equipmentIssueNote}
                               </p>
                             ) : null}
                             {u.internalPrivateNotes ? (
-                              <p className="mt-1 text-xs text-[#C68B3C]">
+                              <p className="mt-1 text-xs text-[#8C5610]">
                                 Internal only: {u.internalPrivateNotes}
                               </p>
                             ) : null}

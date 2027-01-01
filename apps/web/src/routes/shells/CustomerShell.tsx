@@ -83,7 +83,7 @@ export default function CustomerShell() {
             <p className="text-sm text-[var(--gh-ink-muted)]">
               {locale === 'kn' ? 'ಪಾವತಿಸಿದ ಮೊತ್ತ (ಮಾದರಿ)' : 'Payments Made (Sample)'}
             </p>
-            <p className="mt-2 text-2xl text-[#63c18c]">
+            <p className="mt-2 text-2xl text-[#1E6B47]">
               <MoneyAmount paise={sampleSite.cashReceivedPaise} />
             </p>
           </SurfaceCard>

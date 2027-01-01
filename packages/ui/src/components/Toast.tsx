@@ -23,7 +23,7 @@ const ToastContext = createContext<ToastContextValue | null>(null);
 const TONE_STYLES: Record<ToastTone, string> = {
   info: 'border-[var(--gh-accent)] bg-[var(--gh-surface)]',
   verified: 'border-[#3D7A5A] bg-[var(--gh-surface)]',
-  attention: 'border-[#C68B3C] bg-[var(--gh-surface)]',
+  attention: 'border-[#8C5610] bg-[var(--gh-surface)]',
   critical: 'border-[#B54B4B] bg-[var(--gh-surface)]',
 };
 
@@ -69,9 +69,9 @@ export function ToastProvider({
           >
             <span className="mt-0.5 shrink-0" aria-hidden="true">
               {item.tone === 'verified' ? (
-                <CheckCircle2 className="h-5 w-5 text-[#63c18c]" />
+                <CheckCircle2 className="h-5 w-5 text-[#1E6B47]" />
               ) : item.tone === 'critical' || item.tone === 'attention' ? (
-                <AlertTriangle className="h-5 w-5 text-[#f0b65a]" />
+                <AlertTriangle className="h-5 w-5 text-[#8C5610]" />
               ) : (
                 <Info className="h-5 w-5 text-[var(--gh-accent)]" />
               )}

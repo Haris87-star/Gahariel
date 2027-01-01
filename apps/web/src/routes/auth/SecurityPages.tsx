@@ -13,7 +13,7 @@ export function AccessDeniedPage() {
     >
       <div className="space-y-5">
         <div className="flex items-start gap-3 rounded-[6px] border border-[#B54B4B] bg-[rgba(181,75,75,0.16)] p-4">
-          <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-[#ff9393]" aria-hidden="true" />
+          <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-[var(--gh-danger)]" aria-hidden="true" />
           <p className="text-sm leading-relaxed text-[var(--gh-ink)]">{t.auth.accessDeniedBody}</p>
         </div>
         <div className="flex flex-wrap gap-3">
@@ -44,8 +44,8 @@ export function SessionExpiredPage() {
       subtitle={`HTTP 401 · ${t.auth.sessionExpiredSubtitle}`}
     >
       <div className="space-y-5">
-        <div className="flex items-start gap-3 rounded-[6px] border border-[#C68B3C] bg-[rgba(198,139,60,0.16)] p-4">
-          <Clock className="mt-0.5 h-5 w-5 shrink-0 text-[#f0b65a]" aria-hidden="true" />
+        <div className="flex items-start gap-3 rounded-[6px] border border-[#8C5610] bg-[rgba(198,139,60,0.16)] p-4">
+          <Clock className="mt-0.5 h-5 w-5 shrink-0 text-[#8C5610]" aria-hidden="true" />
           <p className="text-sm leading-relaxed text-[var(--gh-ink)]">{t.auth.sessionExpiredBody}</p>
         </div>
         <Link

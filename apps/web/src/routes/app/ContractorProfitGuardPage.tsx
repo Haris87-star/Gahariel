@@ -412,18 +412,18 @@ export default function ContractorProfitGuardPage() {
                         key={w.code}
                         className={`flex items-start gap-3 rounded-[6px] border p-3 ${
                           w.severity === 'critical'
-                            ? 'border-[#B54B4B] bg-[#1E1415]'
+                            ? 'border-[var(--gh-danger)] bg-[var(--gh-surface)] text-[var(--gh-ink)]'
                             : w.severity === 'attention'
-                              ? 'border-[#C68B3C] bg-[#1C1810]'
+                              ? 'border-[#8C5610] bg-[var(--gh-surface)] text-[var(--gh-ink)]'
                               : 'border-[var(--gh-hairline-strong)] bg-[var(--gh-surface)]'
                         }`}
                       >
                         <AlertTriangle
                           className={`mt-0.5 h-5 w-5 shrink-0 ${
                             w.severity === 'critical'
-                              ? 'text-[#ff9393]'
+                              ? 'text-[var(--gh-danger)]'
                               : w.severity === 'attention'
-                                ? 'text-[#f0b65a]'
+                                ? 'text-[#8C5610]'
                                 : 'text-[var(--gh-accent)]'
                           }`}
                           aria-hidden="true"
@@ -477,7 +477,7 @@ export default function ContractorProfitGuardPage() {
                       <MoneyAmount paise={m.forecastTotalCostPaise} />
                     </p>
                   ) : (
-                    <p className="mt-1 text-base font-semibold text-[#f0b65a]">
+                    <p className="mt-1 text-base font-semibold text-[#8C5610]">
                       {locale === 'kn'
                         ? 'ಅಂದಾಜು ಅಪೂರ್ಣ — ವೆಚ್ಚದ ಬಜೆಟ್ ನಮೂದಿಸಿ'
                         : 'Incomplete Forecast — Add Cost Estimate'}
@@ -501,7 +501,7 @@ export default function ContractorProfitGuardPage() {
                       </strong>
                     </li>
                     {m.unadjustedWorkerAdvancesPaise > 0 ? (
-                      <li className="text-[#f0b65a]">
+                      <li className="text-[#8C5610]">
                         {locale === 'kn'
                           ? 'ಕಾರ್ಮಿಕರ ಹಂಚಿಕೆಯಾಗದ ಮುಂಗಡ (ವೆಚ್ಚವಲ್ಲ):'
                           : 'Unadjusted Worker Advance (Non-Cost):'}{' '}
@@ -535,7 +535,7 @@ export default function ContractorProfitGuardPage() {
                           : 'Budget Variance (+Under / -Overrun):'}{' '}
                         <strong
                           className={
-                            m.budgetVariancePaise < 0 ? 'text-[#ff9393]' : 'text-[#63c18c]'
+                            m.budgetVariancePaise < 0 ? 'text-[var(--gh-danger)]' : 'text-[#1E6B47]'
                           }
                         >
                           <MoneyAmount paise={m.budgetVariancePaise} showSign />
@@ -552,13 +552,13 @@ export default function ContractorProfitGuardPage() {
                   {m.projectedGrossProfitPaise !== null ? (
                     <p
                       className={`mt-1 font-editorial text-3xl font-bold ${
-                        m.projectedGrossProfitPaise < 0 ? 'text-[#ff9393]' : 'text-[#63c18c]'
+                        m.projectedGrossProfitPaise < 0 ? 'text-[var(--gh-danger)]' : 'text-[#1E6B47]'
                       }`}
                     >
                       <MoneyAmount paise={m.projectedGrossProfitPaise} showSign />
                     </p>
                   ) : (
-                    <p className="mt-1 text-base font-semibold text-[#f0b65a]">
+                    <p className="mt-1 text-base font-semibold text-[#8C5610]">
                       {locale === 'kn'
                         ? 'ಲಾಭ ಲೆಕ್ಕ ತಡೆಹಿಡಿಯಲಾಗಿದೆ — ಬಜೆಟ್ ಅಗತ್ಯ'
                         : 'Withheld — Cost Estimate Required'}
@@ -903,7 +903,7 @@ export default function ContractorProfitGuardPage() {
                     <MoneyAmount paise={portfolioData.portfolio.totalForecastCostPaise} />
                   </p>
                 ) : (
-                  <p className="mt-1 text-sm font-semibold text-[#f0b65a]">
+                  <p className="mt-1 text-sm font-semibold text-[#8C5610]">
                     {locale === 'kn' ? 'ಅಂದಾಜು ಲಭ್ಯವಿಲ್ಲ' : 'Unavailable'}
                   </p>
                 )}
@@ -916,8 +916,8 @@ export default function ContractorProfitGuardPage() {
                   <p
                     className={`mt-1 font-editorial text-2xl font-semibold ${
                       portfolioData.portfolio.totalProjectedGrossProfitPaise < 0
-                        ? 'text-[#ff9393]'
-                        : 'text-[#63c18c]'
+                        ? 'text-[var(--gh-danger)]'
+                        : 'text-[#1E6B47]'
                     }`}
                   >
                     <MoneyAmount
@@ -926,7 +926,7 @@ export default function ContractorProfitGuardPage() {
                     />
                   </p>
                 ) : (
-                  <p className="mt-1 text-sm font-semibold text-[#f0b65a]">
+                  <p className="mt-1 text-sm font-semibold text-[#8C5610]">
                     {locale === 'kn' ? 'ಬಜೆಟ್ ಬಾಕಿ' : 'Awaiting Estimates'}
                   </p>
                 )}
@@ -1053,7 +1053,7 @@ export default function ContractorProfitGuardPage() {
                             <MoneyAmount paise={r.actualCashOutflowPaise} />
                           </div>
                           {r.unadjustedWorkerAdvancesPaise > 0 ? (
-                            <div className="flex justify-between text-[#f0b65a]">
+                            <div className="flex justify-between text-[#8C5610]">
                               <span>{locale === 'kn' ? 'ಕಾರ್ಮಿಕರ ಮುಂಗಡ:' : 'Worker Advances:'}</span>
                               <MoneyAmount paise={r.unadjustedWorkerAdvancesPaise} />
                             </div>
@@ -1112,7 +1112,7 @@ export default function ContractorProfitGuardPage() {
                           r.projectedGrossProfitPaise !== null ? (
                             <MoneyAmount paise={r.projectedGrossProfitPaise} showSign />
                           ) : (
-                            <span className="text-xs text-[#f0b65a]">
+                            <span className="text-xs text-[#8C5610]">
                               {locale === 'kn' ? 'ಅಪೂರ್ಣ' : 'Incomplete'}
                             </span>
                           ),

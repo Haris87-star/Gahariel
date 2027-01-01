@@ -134,6 +134,8 @@ test.describe('Nirmaan Nexus Phase 4 — ScopeLock, Contract Revisions, ProfitGu
       .getByLabel(/Scope & Reason/i)
       .fill('Add boundary compound wall and sliding steel gate');
     await pageA.getByLabel(/Revised Work Value/i).fill('120000');
+    await pageA.getByText(/Detailed Cost, Material & Tax Breakdown/i).click();
+    await expect(pageA.getByLabel(/Contractor Cost Delta/i)).toBeVisible();
     await pageA.getByLabel(/Contractor Cost Delta/i).fill('85000');
     await pageA.getByLabel(/Schedule Impact/i).fill('7');
     await pageA.getByRole('button', { name: /Save ScopeLock Draft/i }).click();
@@ -190,6 +192,8 @@ test.describe('Nirmaan Nexus Phase 4 — ScopeLock, Contract Revisions, ProfitGu
     await pageA.getByLabel(/Change Title/i).fill('Cancel Pergola Canopy');
     await pageA.getByLabel(/Scope & Reason/i).fill('Homeowner cancelled terrace pergola canopy');
     await pageA.getByLabel(/Original Work Value/i).fill('100000');
+    await pageA.getByText(/Detailed Cost, Material & Tax Breakdown/i).click();
+    await expect(pageA.getByLabel(/Material Purchases/i)).toBeVisible();
     await pageA.getByLabel(/Material Purchases/i).fill('40000');
     await pageA.getByLabel(/Recoverable Credit/i).fill('25000');
     await pageA.getByRole('button', { name: /Save ScopeLock Draft/i }).click();

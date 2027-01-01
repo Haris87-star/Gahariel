@@ -184,8 +184,8 @@ export default function RegisterPage() {
         }
       >
         <div className="space-y-5">
-          <div className="flex items-start gap-3 rounded-[6px] border border-[#C68B3C] bg-[rgba(198,139,60,0.14)] p-4">
-            <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-[#f0b65a]" aria-hidden="true" />
+          <div className="flex items-start gap-3 rounded-[6px] border border-[#8C5610] bg-[rgba(198,139,60,0.14)] p-4">
+            <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-[#8C5610]" aria-hidden="true" />
             <p className="text-sm leading-relaxed text-[var(--gh-ink)]">
               {isKn
                 ? 'ಸರ್ವರ್‌ನಲ್ಲಿ ಮೂಲ ಕೋಡ್‌ಗಳನ್ನು ಸಂಗ್ರಹಿಸಲಾಗುವುದಿಲ್ಲ. ಪುಟವನ್ನು ಬಿಡುವ ಮೊದಲು ಇವುಗಳನ್ನು ನಕಲಿಸಿ ಅಥವಾ ಬರೆದಿಟ್ಟುಕೊಳ್ಳಿ.'
@@ -216,7 +216,7 @@ export default function RegisterPage() {
             }}
             leftIcon={
               copiedCodes ? (
-                <Check className="h-4 w-4 text-[#63c18c]" aria-hidden="true" />
+                <Check className="h-4 w-4 text-[#1E6B47]" aria-hidden="true" />
               ) : (
                 <Copy className="h-4 w-4" aria-hidden="true" />
               )

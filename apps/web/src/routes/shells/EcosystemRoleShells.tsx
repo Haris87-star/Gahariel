@@ -54,7 +54,7 @@ export function WorkerShell() {
             <p className="text-sm text-[var(--gh-ink-muted)]">
               {locale === 'kn' ? 'ಈ ವಾರದ ಕೂಲಿ (ಕಾಲ್ಪನಿಕ)' : 'Accrued This Week (Sample)'}
             </p>
-            <p className="mt-2 text-2xl text-[#63c18c]">
+            <p className="mt-2 text-2xl text-[#1E6B47]">
               <MoneyAmount paise={540_000} />
             </p>
           </SurfaceCard>

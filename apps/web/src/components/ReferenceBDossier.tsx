@@ -156,9 +156,9 @@ export function ConstructionStageTimeline({
                 className="absolute top-6 left-[9px] h-[calc(100%+4px)] w-px bg-[var(--gh-hairline-strong)]"
               />
             ) : null}
-            <span className="relative z-10 mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--gh-ink)]">
+            <span className="relative z-10 mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[var(--gh-hairline-strong)] bg-[var(--gh-surface)]">
               {stage.status === 'completed' ? (
-                <CheckCircle2 className="h-4 w-4 text-[#63c18c]" aria-hidden="true" />
+                <CheckCircle2 className="h-4 w-4 text-[#1E6B47]" aria-hidden="true" />
               ) : stage.status === 'in_progress' ? (
                 <Clock className="h-4 w-4 text-[var(--gh-accent)]" aria-hidden="true" />
               ) : (

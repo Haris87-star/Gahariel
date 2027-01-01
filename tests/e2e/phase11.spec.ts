@@ -85,6 +85,7 @@ test.describe('Phase 11 Lifecycle Safeguards, BuildingLife, Warranty & Worker Tr
 
     // 2. Open Contractor Project Detail -> verify legacy status dropdown does NOT expose 'completed'
     await page.goto(`/app/contractor/projects/${projectId}`);
+    await page.getByRole('tab', { name: /Handover & Closure/i }).click();
     await expect(
       page.getByRole('heading', { name: /Construction, Handover & Financial Closure/i }),
     ).toBeVisible({ timeout: 15_000 });

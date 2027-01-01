@@ -146,7 +146,7 @@ export default function RecoverPage() {
           {errorMessage ? (
             <div
               role="alert"
-              className="rounded-[6px] border border-[#B54B4B] bg-[rgba(181,75,75,0.16)] p-3.5 text-sm font-medium text-[#ff9393]"
+              className="rounded-[6px] border border-[#B54B4B] bg-[rgba(181,75,75,0.16)] p-3.5 text-sm font-medium text-[var(--gh-danger)]"
             >
               {errorMessage}
             </div>
@@ -165,7 +165,7 @@ export default function RecoverPage() {
       ) : (
         <div className="space-y-5">
           <div className="flex items-start gap-3 rounded-[6px] border border-[#3D7A5A] bg-[rgba(61,122,90,0.16)] p-4">
-            <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#63c18c]" aria-hidden="true" />
+            <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#1E6B47]" aria-hidden="true" />
             <p className="text-sm text-[var(--gh-ink)]">
               {locale === 'kn'
                 ? 'ಈ ರಿಕವರಿ ಕೋಡ್ ಈಗ ಬಳಸಲ್ಪಟ್ಟಿದೆ ಮತ್ತು ಮರುಬಳಕೆ ಮಾಡಲು ಸಾಧ್ಯವಿಲ್ಲ. ದಯವಿಟ್ಟು ಹೊಸ ಪಾಸ್‌ಕೀ ನೋಂದಾಯಿಸಿ.'
@@ -176,7 +176,7 @@ export default function RecoverPage() {
           {errorMessage ? (
             <div
               role="alert"
-              className="rounded-[6px] border border-[#B54B4B] bg-[rgba(181,75,75,0.16)] p-3.5 text-sm font-medium text-[#ff9393]"
+              className="rounded-[6px] border border-[#B54B4B] bg-[rgba(181,75,75,0.16)] p-3.5 text-sm font-medium text-[var(--gh-danger)]"
             >
               {errorMessage}
             </div>

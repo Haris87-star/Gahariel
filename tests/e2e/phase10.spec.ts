@@ -335,7 +335,8 @@ test.describe('Phase 10 Slow-3G Laboratory Performance & Multi-Workflow Offline 
 
     // Logout clears private IndexedDB stores
     await page4.goto('/app/contractor/labour');
-    await page4.getByRole('button', { name: /Sign Out/i }).click();
+    await page4.getByRole('button', { name: 'Profile', exact: true }).click();
+    await page4.getByRole('menuitem', { name: /Sign Out/i }).click();
     await expect(page4).toHaveURL(/\/login|\/$/, { timeout: 10_000 });
     const remainingPrivateDbs = await page4.evaluate(async () => {
       if (typeof indexedDB.databases !== 'function') return [];

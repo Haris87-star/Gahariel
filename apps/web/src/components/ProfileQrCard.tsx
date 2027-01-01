@@ -18,7 +18,7 @@ export function ProfileQrCard({ url, businessName, locale }: ProfileQrCardProps)
   const viewSize = qr.size + quiet * 2;
 
   return (
-    <div className="inline-flex flex-col items-center gap-2 rounded-[8px] border border-[var(--gh-hairline-strong)] bg-[#141518] p-3">
+    <div className="inline-flex flex-col items-center gap-2 rounded-[8px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-surface)] p-3 text-[var(--gh-ink)]">
       <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--gh-accent)] uppercase">
         <QrCode className="h-3.5 w-3.5" aria-hidden="true" />
         <span>{locale === 'kn' ? 'ಪ್ರೊಫೈಲ್ QR ಕೋಡ್' : 'Profile QR Code'}</span>

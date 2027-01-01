@@ -277,7 +277,7 @@ export default function InviteAcceptPage() {
           {actionError ? (
             <div
               role="alert"
-              className="rounded-[6px] border border-[#B54B4B] bg-[rgba(181,75,75,0.16)] p-3.5 text-sm font-medium text-[#ff9393]"
+              className="rounded-[6px] border border-[#B54B4B] bg-[rgba(181,75,75,0.16)] p-3.5 text-sm font-medium text-[var(--gh-danger)]"
             >
               {actionError}
             </div>

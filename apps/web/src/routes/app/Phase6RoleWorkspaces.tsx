@@ -341,7 +341,7 @@ export function WorkerWorkspaceContent({
           </p>
           <MoneyAmount
             paise={overview.wageSummary.outstandingWagesPaise}
-            className="mt-1 text-2xl font-semibold text-[#63c18c]"
+            className="mt-1 text-2xl font-semibold text-[#1E6B47]"
           />
         </div>
       </div>
@@ -495,7 +495,7 @@ export function WorkerWorkspaceContent({
                 </div>
                 <MoneyAmount
                   paise={stl.payout_paise}
-                  className="text-base font-semibold text-[#63c18c]"
+                  className="text-base font-semibold text-[#1E6B47]"
                 />
               </li>
             ))}
@@ -744,7 +744,7 @@ export function SupervisorWorkspaceContent({
           <p className="text-[11px] font-semibold tracking-wider text-[var(--gh-accent)] uppercase">
             {locale === 'kn' ? 'ಬಾಕಿ ಸ್ವೀಕೃತಿ' : 'Pending Receipts'}
           </p>
-          <p className="mt-1 font-editorial text-2xl font-semibold tabular-nums text-[#C68B3C]">
+          <p className="mt-1 font-editorial text-2xl font-semibold tabular-nums text-[#8C5610]">
             {pendingDeliveries.length}
           </p>
         </div>
@@ -752,7 +752,7 @@ export function SupervisorWorkspaceContent({
           <p className="text-[11px] font-semibold tracking-wider text-[var(--gh-accent)] uppercase">
             {locale === 'kn' ? 'ದೃಢೀಕೃತ' : 'Verified'}
           </p>
-          <p className="mt-1 font-editorial text-2xl font-semibold tabular-nums text-[#63c18c]">
+          <p className="mt-1 font-editorial text-2xl font-semibold tabular-nums text-[#1E6B47]">
             {verifiedDeliveries.length}
           </p>
         </div>
@@ -1031,7 +1031,7 @@ export function SupplierWorkspaceContent({
           <p className="text-xs font-semibold text-[var(--gh-accent)] uppercase">
             {locale === 'kn' ? 'ರವಾನೆಗೆ ಬಾಕಿ' : 'Awaiting Dispatch'}
           </p>
-          <p className="mt-1 font-editorial text-2xl font-semibold tabular-nums text-[#C68B3C]">
+          <p className="mt-1 font-editorial text-2xl font-semibold tabular-nums text-[#8C5610]">
             {awaitingPos.length}
           </p>
         </div>
@@ -1039,7 +1039,7 @@ export function SupplierWorkspaceContent({
           <p className="text-xs font-semibold text-[var(--gh-accent)] uppercase">
             {locale === 'kn' ? 'ವಿತರಿಸಿದ ಆದೇಶ' : 'Delivered'}
           </p>
-          <p className="mt-1 font-editorial text-2xl font-semibold tabular-nums text-[#63c18c]">
+          <p className="mt-1 font-editorial text-2xl font-semibold tabular-nums text-[#1E6B47]">
             {deliveredPos.length}
           </p>
         </div>

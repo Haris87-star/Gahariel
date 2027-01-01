@@ -792,10 +792,10 @@ export default function ContractorScopeLockPage() {
             <>
               {!detail.changeRequest.isBaseVersionCurrent &&
               detail.changeRequest.state !== 'implemented' ? (
-                <SurfaceCard className="border-[#C68B3C] bg-[#1A1610]">
+                <SurfaceCard className="border-[#8C5610] bg-[var(--gh-surface)] text-[var(--gh-ink)]">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-start gap-3">
-                      <AlertTriangle className="mt-0.5 h-5 w-5 text-[#C68B3C]" aria-hidden="true" />
+                      <AlertTriangle className="mt-0.5 h-5 w-5 text-[#8C5610]" aria-hidden="true" />
                       <div>
                         <p className="font-semibold text-[var(--gh-ink)]">
                           {locale === 'kn'

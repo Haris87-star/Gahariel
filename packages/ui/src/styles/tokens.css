@@ -32,7 +32,7 @@
   /* Semantic Architectural Status Colors (No Neon) */
   --nn-status-verified: #3d7a5a;
   --nn-status-verified-bg: rgba(61, 122, 90, 0.16);
-  --nn-status-attention: #c68b3c;
+  --nn-status-attention: #8c5610;
   --nn-status-attention-bg: rgba(198, 139, 60, 0.16);
   --nn-status-critical: #b54b4b;
   --nn-status-critical-bg: rgba(181, 75, 75, 0.18);

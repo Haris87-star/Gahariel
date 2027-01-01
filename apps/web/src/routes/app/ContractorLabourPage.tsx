@@ -464,7 +464,7 @@ export default function ContractorLabourPage() {
               <p className="text-xs font-semibold text-[var(--gh-accent)] uppercase">
                 {locale === 'kn' ? 'ಕೊಡಬೇಕಾದ ಕೂಲಿ' : 'Wages Payable'}
               </p>
-              <p className="mt-1 font-editorial text-2xl font-semibold text-[#C68B3C]">
+              <p className="mt-1 font-editorial text-2xl font-semibold text-[#8C5610]">
                 <MoneyAmount paise={wageTotals.outstandingWagesPaise} />
               </p>
             </div>
@@ -472,7 +472,7 @@ export default function ContractorLabourPage() {
               <p className="text-xs font-semibold text-[var(--gh-accent)] uppercase">
                 {locale === 'kn' ? 'ಮುಂಗಡ ಜಮಾ' : 'Advance Credit'}
               </p>
-              <p className="mt-1 font-editorial text-2xl font-semibold text-[#63c18c]">
+              <p className="mt-1 font-editorial text-2xl font-semibold text-[#1E6B47]">
                 <MoneyAmount paise={wageTotals.advanceCreditBalancePaise} />
               </p>
             </div>
@@ -740,7 +740,7 @@ export default function ContractorLabourPage() {
                             <div className="space-y-0.5 text-right">
                               <MoneyAmount paise={r.wageSummary.outstandingWagesPaise} />
                               {r.wageSummary.advanceCreditBalancePaise > 0 ? (
-                                <p className="text-[11px] text-[#f0b65a]">
+                                <p className="text-[11px] text-[#8C5610]">
                                   {locale === 'kn' ? 'ಮುಂಗಡ ಬಾಕಿ:' : 'Adv:'}{' '}
                                   <MoneyAmount paise={r.wageSummary.advanceCreditBalancePaise} />
                                 </p>
