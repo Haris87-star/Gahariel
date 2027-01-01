@@ -202,7 +202,7 @@ export default function InstallGuidePage() {
                   {locale === 'kn' ? 'ಲಿಂಕ್ ನಕಲಿಸಿ' : 'Copy Install Link'}
                 </Button>
                 {installPrompt ? (
-                  <span className="[&>button]:border-[#C2573A] [&>button]:bg-[#C2573A] [&>button]:text-[#FAF7F2] [&>button:hover]:bg-[#A84429]">
+                  <span className="[&>button]:border-[#B3482C] [&>button]:bg-[#B3482C] [&>button]:text-[#FAF7F2] [&>button:hover]:bg-[#9A3C23]">
                     <Button
                       type="button"
                       size="md"

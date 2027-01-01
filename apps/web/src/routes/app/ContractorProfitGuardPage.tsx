@@ -847,7 +847,7 @@ export default function ContractorProfitGuardPage() {
             <div className="flex flex-wrap gap-2">
               <Link
                 to="/app/contractor/accounts"
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] border border-[#C2573A] bg-[#C2573A] px-4 py-2 text-sm font-semibold text-[#FAF7F2] hover:bg-[#A84429]"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] border border-[#B3482C] bg-[#B3482C] px-4 py-2 text-sm font-semibold text-[#FAF7F2] hover:bg-[#9A3C23]"
               >
                 <span>
                   {locale === 'kn' ? 'ಶನಿವಾರ ಲೆಕ್ಕ ಮತ್ತು ಸಪ್ಲೈಯರ್' : 'Saturday Accounts & Suppliers'}

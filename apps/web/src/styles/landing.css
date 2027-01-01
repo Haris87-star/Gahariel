@@ -341,15 +341,15 @@
 }
 .gh-landing-root .btn-primary.nav-cta,
 .gh-landing-root .btn-primary.nav-entry-compact {
-  background: linear-gradient(135deg, #c96042 0%, #c2573a 45%, #a84429 100%);
+  background: linear-gradient(135deg, #b3482c 0%, #b3482c 50%, #9a3c23 100%);
   color: #faf7f2;
   box-shadow:
-    0 8px 20px rgba(194, 87, 58, 0.35),
+    0 8px 20px rgba(179, 72, 44, 0.35),
     inset 0 1px 0 rgba(250, 247, 242, 0.35);
 }
 .gh-landing-root .btn-primary.nav-cta:hover,
 .gh-landing-root .btn-primary.nav-entry-compact:hover {
-  background: #a84429;
+  background: #9a3c23;
 }
 
 /* Hero */
@@ -404,9 +404,9 @@
   background: rgba(28, 25, 23, 0.05);
 }
 .gh-landing-root .mode-btn.active {
-  background: #c2573a;
+  background: #b3482c;
   color: #faf7f2;
-  box-shadow: 0 6px 16px rgba(194, 87, 58, 0.35);
+  box-shadow: 0 6px 16px rgba(179, 72, 44, 0.35);
 }
 .gh-landing-root .mode-btn.active[data-mode='xray'] {
   background: var(--cobalt);
@@ -477,7 +477,7 @@
   box-shadow: 0 8px 20px rgba(28, 25, 23, 0.28);
 }
 .gh-landing-root .hero-split-handle:focus-visible {
-  outline: 2px solid #c2573a;
+  outline: 2px solid #b3482c;
   outline-offset: 3px;
 }
 .gh-landing-root .hero-rig {
@@ -761,7 +761,7 @@
   position: absolute;
   inset: 0;
   border-radius: 999px;
-  background: #c2573a;
+  background: #b3482c;
 }
 .gh-landing-root .stage-btn-label {
   position: relative;
@@ -1085,7 +1085,7 @@
   position: absolute;
   inset: 0;
   border-radius: 999px;
-  background: #c2573a;
+  background: #b3482c;
 }
 .gh-landing-root .wb-tab-label {
   position: relative;

@@ -134,7 +134,7 @@ export default function FounderVisionPage() {
             </Link>
             <Link
               to="/#ecosystem"
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[var(--gh-accent)] px-5 py-2 text-sm font-bold text-[var(--gh-bg)] transition-colors hover:bg-[#A84429]"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#B3482C] px-5 py-2 text-sm font-bold text-[#FAF7F2] transition-colors hover:bg-[#9A3C23]"
             >
               <span>{locale === 'kn' ? 'ಪರಿಸರ ವ್ಯವಸ್ಥೆ ನೋಡಿ' : 'Explore Ecosystem'}</span>
               <ArrowRight className="h-4 w-4" aria-hidden="true" />

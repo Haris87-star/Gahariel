@@ -455,7 +455,7 @@ export default function ContractorLeadConnectPage() {
                   )}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[6px] bg-[var(--gh-accent)] px-3.5 py-2 text-sm font-bold text-[var(--gh-ink)] hover:bg-[#d3b68d]"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[6px] bg-[#B3482C] px-3.5 py-2 text-sm font-bold text-[#FAF7F2] hover:bg-[#9A3C23]"
                 >
                   <Share2 className="h-4 w-4" aria-hidden="true" />
                   <span>{locale === 'kn' ? 'ವಾಟ್ಸಾಪ್ ಹಂಚಿ' : 'Share on WhatsApp'}</span>

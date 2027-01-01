@@ -37,7 +37,7 @@ function ToggleRow({
         onClick={onToggle}
         className={`relative h-7 w-12 shrink-0 rounded-full border transition-colors ${
           checked
-            ? 'border-[#C2573A] bg-[#C2573A]'
+            ? 'border-[#B3482C] bg-[#B3482C]'
             : 'border-[var(--gh-hairline-strong)] bg-[var(--gh-bg-soft)]'
         }`}
       >
@@ -233,7 +233,7 @@ export default function UserProfileSettingsPage() {
                     onClick={() => handleLocale(value)}
                     className={`min-h-[44px] rounded-[6px] border px-4 py-2 text-sm font-semibold transition-colors ${
                       locale === value
-                        ? 'border-[#C2573A] bg-[#C2573A] text-[#FAF7F2]'
+                        ? 'border-[#B3482C] bg-[#B3482C] text-[#FAF7F2]'
                         : 'border-[var(--gh-hairline-strong)] bg-[var(--gh-surface)] text-[var(--gh-ink)] hover:bg-[var(--gh-bg-soft)]'
                     }`}
                   >
@@ -254,7 +254,7 @@ export default function UserProfileSettingsPage() {
                   onClick={() => sunlitTheme !== 'day' && toggleSunlitTheme()}
                   className={`min-h-[44px] rounded-[6px] border px-4 py-2 text-sm font-semibold transition-colors ${
                     sunlitTheme === 'day'
-                      ? 'border-[#C2573A] bg-[#C2573A] text-[#FAF7F2]'
+                      ? 'border-[#B3482C] bg-[#B3482C] text-[#FAF7F2]'
                       : 'border-[var(--gh-hairline-strong)] bg-[var(--gh-surface)] text-[var(--gh-ink)] hover:bg-[var(--gh-bg-soft)]'
                   }`}
                 >
@@ -266,7 +266,7 @@ export default function UserProfileSettingsPage() {
                   onClick={() => sunlitTheme !== 'dusk' && toggleSunlitTheme()}
                   className={`min-h-[44px] rounded-[6px] border px-4 py-2 text-sm font-semibold transition-colors ${
                     sunlitTheme === 'dusk'
-                      ? 'border-[#C2573A] bg-[#C2573A] text-[#FAF7F2]'
+                      ? 'border-[#B3482C] bg-[#B3482C] text-[#FAF7F2]'
                       : 'border-[var(--gh-hairline-strong)] bg-[var(--gh-surface)] text-[var(--gh-ink)] hover:bg-[var(--gh-bg-soft)]'
                   }`}
                 >

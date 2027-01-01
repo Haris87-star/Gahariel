@@ -97,7 +97,7 @@
   --gh-ink: #1c1917;
   --gh-ink-soft: #57534e;
   --gh-ink-muted: #78716c;
-  --gh-accent: #b85336;
+  --gh-accent: #b3482c;
   --gh-accent-soft: rgba(184, 83, 54, 0.12);
   --gh-copper: #c47b48;
   --gh-sage: #2f5d46;
@@ -323,8 +323,8 @@ html[data-theme='dusk'][data-contrast='high'] body {
 }
 
 /* Terracotta primary actions always carry alabaster text — never dark ink. */
-a[class*='bg-[#C2573A]'],
-button[class*='bg-[#C2573A]'],
+a[class*='bg-[#B3482C]'],
+button[class*='bg-[#B3482C]'],
 a[class*='bg-[var(--gh-accent)]'],
 button[class*='bg-[var(--gh-accent)]'],
 .gh-btn-primary {

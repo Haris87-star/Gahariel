@@ -411,7 +411,7 @@ export default function LoginPage() {
             </div>
           ) : null}
 
-          <span className="block w-full [&>button]:border-[#C2573A] [&>button]:bg-[#C2573A] [&>button]:text-[#FAF7F2] [&>button:hover]:bg-[#A84429]">
+          <span className="block w-full [&>button]:border-[#B3482C] [&>button]:bg-[#B3482C] [&>button]:text-[#FAF7F2] [&>button:hover]:bg-[#9A3C23]">
             <Button
               type="submit"
               size="lg"
@@ -453,7 +453,7 @@ export default function LoginPage() {
             </div>
           ) : null}
 
-          <span className="block w-full [&>button]:border-[#C2573A] [&>button]:bg-[#C2573A] [&>button]:text-[#FAF7F2] [&>button:hover]:bg-[#A84429]">
+          <span className="block w-full [&>button]:border-[#B3482C] [&>button]:bg-[#B3482C] [&>button]:text-[#FAF7F2] [&>button:hover]:bg-[#9A3C23]">
             <Button
               type="submit"
               size="lg"
@@ -572,7 +572,7 @@ export default function LoginPage() {
             </div>
           ) : null}
 
-          <span className="block w-full [&>button]:border-[#C2573A] [&>button]:bg-[#C2573A] [&>button]:text-[#FAF7F2] [&>button:hover]:bg-[#A84429]">
+          <span className="block w-full [&>button]:border-[#B3482C] [&>button]:bg-[#B3482C] [&>button]:text-[#FAF7F2] [&>button:hover]:bg-[#9A3C23]">
             <Button
               type="submit"
               size="lg"

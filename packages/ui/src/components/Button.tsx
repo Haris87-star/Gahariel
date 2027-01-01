@@ -15,7 +15,7 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
-    'bg-[linear-gradient(135deg,#C96042_0%,#C2573A_45%,#A84429_100%)] text-[#FAF7F2] border border-[#C2573A] hover:opacity-90 font-semibold',
+    'bg-[linear-gradient(135deg,#B3482C_0%,#B3482C_50%,#9A3C23_100%)] text-[#FAF7F2] border border-[#B3482C] hover:opacity-90 font-semibold',
   secondary:
     'bg-[var(--gh-surface)] text-[var(--gh-ink)] border border-[var(--gh-hairline-strong)] hover:border-[var(--gh-accent)] hover:bg-[var(--gh-bg-soft)] font-medium',
   ghost:
@@ -87,7 +87,7 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
 
   const variantClass =
     variant === 'primary'
-      ? 'bg-[linear-gradient(135deg,#C96042_0%,#C2573A_45%,#A84429_100%)] text-[#FAF7F2] border border-[#C2573A] hover:opacity-90'
+      ? 'bg-[linear-gradient(135deg,#B3482C_0%,#B3482C_50%,#9A3C23_100%)] text-[#FAF7F2] border border-[#B3482C] hover:opacity-90'
       : variant === 'ghost'
         ? 'bg-transparent text-[var(--gh-ink)] border border-transparent hover:border-[var(--gh-hairline-strong)] hover:bg-[var(--gh-bg-soft)]'
         : 'bg-[var(--gh-surface)] text-[var(--gh-ink)] border border-[var(--gh-hairline-strong)] hover:border-[var(--gh-accent)]';

@@ -511,8 +511,8 @@ export default function ContractorLabourPage() {
                 {locale === 'kn' ? 'ಶನಿವಾರ ವಾರದ ತೀರ್ಮಾನ' : 'Saturday Settlement'}
               </Button>
               <div className="ml-auto flex flex-wrap gap-2">
-                <button type="button" onClick={() => setAttendanceSheetOpen(true)} className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] bg-[#C2573A] px-4 py-2 text-sm font-semibold whitespace-nowrap text-[#FAF7F2] hover:bg-[#A84429]"><span>{locale === 'kn' ? 'ಹಾಜರಾತಿ ದಾಖಲಿಸಿ' : '+ Record Attendance'}</span></button>
-                <button type="button" onClick={() => setWageSheetOpen(true)} className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] bg-[#C2573A] px-4 py-2 text-sm font-semibold whitespace-nowrap text-[#FAF7F2] hover:bg-[#A84429]"><span>{locale === 'kn' ? 'ಕೂಲಿ ಪಾವತಿ ದಾಖಲಿಸಿ' : '+ Record Wage Entry'}</span></button>
+                <button type="button" onClick={() => setAttendanceSheetOpen(true)} className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] bg-[#B3482C] px-4 py-2 text-sm font-semibold whitespace-nowrap text-[#FAF7F2] hover:bg-[#9A3C23]"><span>{locale === 'kn' ? 'ಹಾಜರಾತಿ ದಾಖಲಿಸಿ' : '+ Record Attendance'}</span></button>
+                <button type="button" onClick={() => setWageSheetOpen(true)} className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] bg-[#B3482C] px-4 py-2 text-sm font-semibold whitespace-nowrap text-[#FAF7F2] hover:bg-[#9A3C23]"><span>{locale === 'kn' ? 'ಕೂಲಿ ಪಾವತಿ ದಾಖಲಿಸಿ' : '+ Record Wage Entry'}</span></button>
               </div>
             </div>
 
@@ -683,7 +683,7 @@ export default function ContractorLabourPage() {
                         ? `ಕಾರ್ಮಿಕರ ಪಟ್ಟಿ (${workers.length})`
                         : `Worker Roster (${workers.length})`}
                     </h2>
-                    <button type="button" onClick={() => setWorkerSheetOpen(true)} className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] bg-[#C2573A] px-4 py-2 text-sm font-semibold whitespace-nowrap text-[#FAF7F2] hover:bg-[#A84429]"><span>{locale === 'kn' ? 'ಕಾರ್ಮಿಕರನ್ನು ಸೇರಿಸಿ' : '+ Add Worker'}</span></button>
+                    <button type="button" onClick={() => setWorkerSheetOpen(true)} className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] bg-[#B3482C] px-4 py-2 text-sm font-semibold whitespace-nowrap text-[#FAF7F2] hover:bg-[#9A3C23]"><span>{locale === 'kn' ? 'ಕಾರ್ಮಿಕರನ್ನು ಸೇರಿಸಿ' : '+ Add Worker'}</span></button>
                   </div>
                   {workers.length === 0 ? (
                     <EmptyState

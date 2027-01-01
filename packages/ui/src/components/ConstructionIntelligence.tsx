@@ -45,7 +45,7 @@ export function FinancialFlowBar({
       key: 'agreed',
       label: locale === 'kn' ? 'ಒಪ್ಪಂದ ಮೌಲ್ಯ' : 'Agreed Contract',
       paise: agreedContractPaise,
-      color: 'bg-[#C2573A]',
+      color: 'bg-[#B3482C]',
     },
     {
       key: 'received',
@@ -191,7 +191,7 @@ export function LifecycleTimeline({
               whileInView={{ width: `${fillPct}%` }}
               viewport={{ once: true, amount: 0.2 }}
               transition={{ duration: 0.6, ease: ARCHITECTURAL_EASE }}
-              className="h-full bg-gradient-to-r from-[#A84429] to-[#C2573A]"
+              className="h-full bg-gradient-to-r from-[#9A3C23] to-[#B3482C]"
             />
           )}
         </div>

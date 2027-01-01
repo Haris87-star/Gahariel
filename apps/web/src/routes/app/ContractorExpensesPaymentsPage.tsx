@@ -361,7 +361,7 @@ export function ContractorExpensesPage() {
           eyebrow={locale === 'kn' ? 'ದೈನಂದಿನ ಖರ್ಚು ಲೆಕ್ಕ' : 'Daily Expense Ledger'}
           title={locale === 'kn' ? 'ಸೈಟ್ ಮತ್ತು ಕಚೇರಿ ಖರ್ಚುಗಳು' : 'Construction Expenses'}
           actions={
-            <button type="button" onClick={() => setExpenseSheetOpen(true)} className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] bg-[#C2573A] px-4 py-2 text-sm font-semibold whitespace-nowrap text-[#FAF7F2] hover:bg-[#A84429]"><span>{locale === 'kn' ? 'ಹೊಸ ಖರ್ಚು ದಾಖಲಿಸಿ' : '+ Record Expense'}</span></button>
+            <button type="button" onClick={() => setExpenseSheetOpen(true)} className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] bg-[#B3482C] px-4 py-2 text-sm font-semibold whitespace-nowrap text-[#FAF7F2] hover:bg-[#9A3C23]"><span>{locale === 'kn' ? 'ಹೊಸ ಖರ್ಚು ದಾಖಲಿಸಿ' : '+ Record Expense'}</span></button>
           }
           subtitle={
             locale === 'kn'
@@ -628,7 +628,7 @@ export function ContractorExpensesPage() {
             }
           />
           <div className="mt-4 flex justify-center">
-            <button type="button" onClick={() => setExpenseSheetOpen(true)} className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] bg-[#C2573A] px-4 py-2 text-sm font-semibold whitespace-nowrap text-[#FAF7F2] hover:bg-[#A84429]"><span>{locale === 'kn' ? 'ಹೊಸ ಖರ್ಚು ದಾಖಲಿಸಿ' : '+ Record Expense'}</span></button>
+            <button type="button" onClick={() => setExpenseSheetOpen(true)} className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] bg-[#B3482C] px-4 py-2 text-sm font-semibold whitespace-nowrap text-[#FAF7F2] hover:bg-[#9A3C23]"><span>{locale === 'kn' ? 'ಹೊಸ ಖರ್ಚು ದಾಖಲಿಸಿ' : '+ Record Expense'}</span></button>
           </div>
           </>
         ) : (
@@ -921,7 +921,7 @@ export function ContractorPaymentsPage() {
           }
           title={locale === 'kn' ? 'ಗ್ರಾಹಕರಿಂದ ಬಂದ ಪಾವತಿಗಳು' : 'Customer Payments & Acknowledgements'}
           actions={
-            <button type="button" onClick={() => setPaymentSheetOpen(true)} className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] bg-[#C2573A] px-4 py-2 text-sm font-semibold whitespace-nowrap text-[#FAF7F2] hover:bg-[#A84429]"><span>{locale === 'kn' ? 'ಪಾವತಿ ದಾಖಲಿಸಿ' : '+ Record Payment'}</span></button>
+            <button type="button" onClick={() => setPaymentSheetOpen(true)} className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] bg-[#B3482C] px-4 py-2 text-sm font-semibold whitespace-nowrap text-[#FAF7F2] hover:bg-[#9A3C23]"><span>{locale === 'kn' ? 'ಪಾವತಿ ದಾಖಲಿಸಿ' : '+ Record Payment'}</span></button>
           }
           subtitle={
             locale === 'kn'
@@ -1126,7 +1126,7 @@ export function ContractorPaymentsPage() {
             }
           />
           <div className="mt-4 flex justify-center">
-            <button type="button" onClick={() => setPaymentSheetOpen(true)} className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] bg-[#C2573A] px-4 py-2 text-sm font-semibold whitespace-nowrap text-[#FAF7F2] hover:bg-[#A84429]"><span>{locale === 'kn' ? 'ಪಾವತಿ ದಾಖಲಿಸಿ' : '+ Record Payment'}</span></button>
+            <button type="button" onClick={() => setPaymentSheetOpen(true)} className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] bg-[#B3482C] px-4 py-2 text-sm font-semibold whitespace-nowrap text-[#FAF7F2] hover:bg-[#9A3C23]"><span>{locale === 'kn' ? 'ಪಾವತಿ ದಾಖಲಿಸಿ' : '+ Record Payment'}</span></button>
           </div>
           </>
         ) : (

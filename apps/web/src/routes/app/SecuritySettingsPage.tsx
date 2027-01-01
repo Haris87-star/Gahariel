@@ -327,7 +327,7 @@ export default function SecuritySettingsPage() {
           </p>
           <Link
             to="/app/profile"
-            className="mt-4 inline-flex min-h-[48px] items-center rounded-[6px] bg-[#C2573A] px-4 py-2 text-sm font-semibold text-[#FAF7F2] hover:bg-[#A84429]"
+            className="mt-4 inline-flex min-h-[48px] items-center rounded-[6px] bg-[#B3482C] px-4 py-2 text-sm font-semibold text-[#FAF7F2] hover:bg-[#9A3C23]"
           >
             {locale === 'kn' ? 'ಪ್ರೊಫೈಲ್ ಮತ್ತು ಸೆಟ್ಟಿಂಗ್ಸ್ ತೆರೆಯಿರಿ' : 'Open Profile & Settings'}
           </Link>

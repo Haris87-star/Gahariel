@@ -192,7 +192,7 @@ export function CommandPalette({
               <button
                 type="button"
                 onClick={() => go('/app/contractor/voice')}
-                className="inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-[8px] bg-[#C2573A] px-2 text-xs font-semibold whitespace-nowrap text-[#FAF7F2] hover:bg-[#A84429]"
+                className="inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-[8px] bg-[#B3482C] px-2 text-xs font-semibold whitespace-nowrap text-[#FAF7F2] hover:bg-[#9A3C23]"
               >
                 <Mic className="h-4 w-4 shrink-0" aria-hidden="true" />
                 VoiceOS

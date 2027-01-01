@@ -510,7 +510,7 @@ export function VoiceOSPage() {
                 aria-pressed={voiceLocale === 'kn-IN'}
                 className={`min-h-[44px] rounded-md border px-3.5 text-sm font-semibold ${
                   voiceLocale === 'kn-IN'
-                    ? 'border-[#C2573A] bg-[#C2573A] text-[#FAF7F2] hover:bg-[#A6462C]'
+                    ? 'border-[#B3482C] bg-[#B3482C] text-[#FAF7F2] hover:bg-[#9A3C23]'
                     : 'border-[var(--gh-hairline-strong)] bg-[var(--gh-glass-bg-strong)] text-[var(--gh-ink)]'
                 }`}
               >
@@ -522,7 +522,7 @@ export function VoiceOSPage() {
                 aria-pressed={voiceLocale === 'en-IN'}
                 className={`min-h-[44px] rounded-md border px-3.5 text-sm font-semibold ${
                   voiceLocale === 'en-IN'
-                    ? 'border-[#C2573A] bg-[#C2573A] text-[#FAF7F2] hover:bg-[#A6462C]'
+                    ? 'border-[#B3482C] bg-[#B3482C] text-[#FAF7F2] hover:bg-[#9A3C23]'
                     : 'border-[var(--gh-hairline-strong)] bg-[var(--gh-glass-bg-strong)] text-[var(--gh-ink)]'
                 }`}
               >
@@ -544,7 +544,7 @@ export function VoiceOSPage() {
                 : 'Browser speech recognition unavailable — use the large keypad or text box.'}
           </span>
           {!ttsCap.hasKannadaVoice && isKn ? (
-            <span className="rounded bg-[#C2573A] px-2.5 py-1 text-xs font-semibold text-[#FAF7F2]">
+            <span className="rounded bg-[#B3482C] px-2.5 py-1 text-xs font-semibold text-[#FAF7F2]">
               TTS: ಪಠ್ಯ ಸಾರಾಂಶ
             </span>
           ) : (
@@ -586,7 +586,7 @@ export function VoiceOSPage() {
             aria-pressed={listening}
             className={`flex h-20 w-20 items-center justify-center rounded-full border-2 transition ${
               listening
-                ? 'border-[#C2573A] bg-[#C2573A] text-[#FAF7F2] hover:bg-[#A6462C]'
+                ? 'border-[#B3482C] bg-[#B3482C] text-[#FAF7F2] hover:bg-[#9A3C23]'
                 : 'border-[var(--gh-accent)] bg-[var(--gh-bg)] text-[var(--gh-accent)] hover:bg-[var(--gh-bg-soft)]'
             }`}
           >
@@ -765,7 +765,7 @@ export function VoiceOSPage() {
                   size="accessible"
                   disabled={busy}
                   onClick={() => void handleConfirmDraft()}
-                  className="flex-1 bg-[#C2573A] text-[#FAF7F2] hover:bg-[#A6462C]"
+                  className="flex-1 bg-[#B3482C] text-[#FAF7F2] hover:bg-[#9A3C23]"
                 >
                   <Check className="mr-2 h-5 w-5" />
                   {isKn ? 'ಹೌದು — ಖಚಿತಪಡಿಸಿ' : 'Confirm & Save'}
@@ -839,7 +839,7 @@ export function VoiceOSPage() {
               size="accessible"
               disabled={!keypadValue || busy}
               onClick={() => void handleApplyKeypadAmount()}
-              className="flex-1 bg-[#C2573A] text-[#FAF7F2] hover:bg-[#A6462C]"
+              className="flex-1 bg-[#B3482C] text-[#FAF7F2] hover:bg-[#9A3C23]"
             >
               {activeDraft
                 ? isKn

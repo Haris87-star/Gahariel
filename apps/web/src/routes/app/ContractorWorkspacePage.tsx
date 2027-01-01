@@ -916,7 +916,7 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
                             </p>
                             <Link
                               to={`/app/contractor/projects/${featured.id}`}
-                              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full bg-[var(--gh-accent)] px-4 py-1.5 text-xs font-bold text-[var(--gh-ink)] transition-colors hover:bg-[#d3b68d]"
+                              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full bg-[#B3482C] px-4 py-1.5 text-xs font-bold text-[#FAF7F2] transition-colors hover:bg-[#9A3C23]"
                             >
                               {locale === 'kn' ? 'ಯೋಜನಾ ಕಡತ ತೆರೆಯಿರಿ' : 'Open Project Dossier'}
                             </Link>

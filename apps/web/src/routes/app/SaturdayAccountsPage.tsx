@@ -524,7 +524,7 @@ export function SaturdayAccountsPage() {
         <section className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <a
             href="#record-accounts"
-            className="flex min-h-[56px] items-center justify-center gap-2 rounded-lg border border-[#C2573A] bg-[#C2573A] px-4 py-3 text-center text-sm font-bold text-[#FAF7F2] transition-colors hover:bg-[#A6462C]"
+            className="flex min-h-[56px] items-center justify-center gap-2 rounded-lg border border-[#B3482C] bg-[#B3482C] px-4 py-3 text-center text-sm font-bold text-[#FAF7F2] transition-colors hover:bg-[#9A3C23]"
           >
             <Plus className="h-5 w-5" />
             {isKn ? 'ಈ ವಾರದ ಲೆಕ್ಕ ದಾಖಲಿಸಿ' : "Record this week's accounts"}

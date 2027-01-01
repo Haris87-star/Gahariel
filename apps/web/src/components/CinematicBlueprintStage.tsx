@@ -121,7 +121,7 @@ export function CinematicBlueprintStage({
         >
           <defs>
             <linearGradient id="gaharielBronzeFace" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stopColor="#C2573A" stopOpacity="0.20" />
+              <stop offset="0%" stopColor="#B3482C" stopOpacity="0.20" />
               <stop offset="100%" stopColor="#C6A477" stopOpacity="0.10" />
             </linearGradient>
             <linearGradient id="gaharielObsidianFace" x1="0" y1="0" x2="0" y2="1">
@@ -131,7 +131,7 @@ export function CinematicBlueprintStage({
           </defs>
 
           {/* Perspective Architectural Grid */}
-          <g stroke="#C2573A" strokeOpacity="0.18" strokeWidth="1">
+          <g stroke="#B3482C" strokeOpacity="0.18" strokeWidth="1">
             <line x1="40" y1="264" x2="480" y2="264" />
             <line x1="60" y1="210" x2="460" y2="210" strokeDasharray="3 5" />
             <line x1="60" y1="148" x2="460" y2="148" strokeDasharray="3 5" />
@@ -145,7 +145,7 @@ export function CinematicBlueprintStage({
           <polygon
             points="92,248 260,292 436,242 268,200"
             fill="#E9DFCE"
-            stroke="#C2573A"
+            stroke="#B3482C"
             strokeOpacity="0.65"
             strokeWidth="1.5"
           />
@@ -169,7 +169,7 @@ export function CinematicBlueprintStage({
             <polygon
               points="248,276 388,236 388,140 248,176"
               fill={stageIdx === 0 ? 'transparent' : 'url(#gaharielBronzeFace)'}
-              stroke="#C2573A"
+              stroke="#B3482C"
               strokeWidth="1.5"
               strokeDasharray={stageIdx === 0 ? '5 4' : undefined}
             />
@@ -177,7 +177,7 @@ export function CinematicBlueprintStage({
             <polygon
               points="116,144 256,108 388,140 248,176"
               fill={stageIdx === 0 ? '#FAF7F2' : '#EFE7DA'}
-              stroke="#C2573A"
+              stroke="#B3482C"
               strokeOpacity="0.75"
               strokeWidth="1.3"
             />
@@ -204,14 +204,14 @@ export function CinematicBlueprintStage({
             <polygon
               points="258,176 364,146 364,66 258,92"
               fill="url(#gaharielBronzeFace)"
-              stroke="#C2573A"
+              stroke="#B3482C"
               strokeWidth="1.5"
             />
             {/* Roof overhang slab */}
             <polygon
               points="132,64 252,36 378,64 258,94"
               fill="#EFE7DA"
-              stroke="#C2573A"
+              stroke="#B3482C"
               strokeWidth="1.6"
             />
           </motion.g>
@@ -225,32 +225,32 @@ export function CinematicBlueprintStage({
             {/* Warm interior window bays */}
             <polygon
               points="166,134 218,147 218,104 166,92"
-              fill={stageIdx >= 2 ? '#C2573A' : 'transparent'}
+              fill={stageIdx >= 2 ? '#B3482C' : 'transparent'}
               fillOpacity={stageIdx >= 2 ? 0.28 : 0}
-              stroke="#C2573A"
+              stroke="#B3482C"
               strokeWidth="1.2"
             />
             <polygon
               points="280,254 328,240 328,184 280,198"
-              fill={stageIdx >= 2 ? '#C2573A' : 'transparent'}
+              fill={stageIdx >= 2 ? '#B3482C' : 'transparent'}
               fillOpacity={stageIdx >= 2 ? 0.24 : 0}
-              stroke="#C2573A"
+              stroke="#B3482C"
               strokeWidth="1.2"
             />
           </motion.g>
 
           {/* Elevation Datum Callout */}
-          <line x1="428" y1="54" x2="428" y2="254" stroke="#C2573A" strokeOpacity="0.45" />
+          <line x1="428" y1="54" x2="428" y2="254" stroke="#B3482C" strokeOpacity="0.45" />
           <circle
             cx="428"
             cy={stageIdx === 0 ? 176 : stageIdx === 1 ? 94 : 54}
             r="4"
-            fill="#C2573A"
+            fill="#B3482C"
           />
           <text
             x="24"
             y="28"
-            fill="#A84429"
+            fill="#9A3C23"
             fontSize="10.5"
             fontFamily="Manrope, sans-serif"
             letterSpacing="1.8"

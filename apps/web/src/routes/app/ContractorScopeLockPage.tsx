@@ -1050,7 +1050,7 @@ export default function ContractorScopeLockPage() {
                 {isContractorManager && detail.changeRequest.state !== 'implemented' ? (
                   <>
                     <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[var(--gh-hairline)] pt-4">
-                      <button type="button" onClick={() => setRecoverySheetOpen(true)} className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] bg-[#C2573A] px-4 py-2 text-sm font-semibold whitespace-nowrap text-[#FAF7F2] hover:bg-[#A84429]" >
+                      <button type="button" onClick={() => setRecoverySheetOpen(true)} className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] bg-[#B3482C] px-4 py-2 text-sm font-semibold whitespace-nowrap text-[#FAF7F2] hover:bg-[#9A3C23]" >
                         <span>{locale === 'kn' ? 'ಸಾಮಗ್ರಿ ಮರುಪಡೆಯುವಿಕೆ ಸೇರಿಸಿ' : '+ Material Recovery'}</span>
                       </button>
                     </div>
@@ -1235,7 +1235,7 @@ export default function ContractorScopeLockPage() {
                     {isContractorManager && boqData.items.length === 0 ? (
                       <>
                         <div className="flex flex-wrap items-center gap-2 border-t border-[var(--gh-hairline)] pt-4">
-                          <button type="button" onClick={() => setBoqSheetOpen(true)} className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] bg-[#C2573A] px-4 py-2 text-sm font-semibold whitespace-nowrap text-[#FAF7F2] hover:bg-[#A84429]" >
+                          <button type="button" onClick={() => setBoqSheetOpen(true)} className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] bg-[#B3482C] px-4 py-2 text-sm font-semibold whitespace-nowrap text-[#FAF7F2] hover:bg-[#9A3C23]" >
                             <span>{locale === 'kn' ? 'BOQ ಸೇರಿಸಿ' : '+ Add BOQ Items'}</span>
                           </button>
                         </div>
@@ -1592,7 +1592,7 @@ export default function ContractorScopeLockPage() {
         )}
 
         <div className="flex flex-wrap items-center gap-2">
-          <button type="button" onClick={() => setCrSheetOpen(true)} className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] bg-[#C2573A] px-4 py-2 text-sm font-semibold whitespace-nowrap text-[#FAF7F2] hover:bg-[#A84429]" >
+          <button type="button" onClick={() => setCrSheetOpen(true)} className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] bg-[#B3482C] px-4 py-2 text-sm font-semibold whitespace-nowrap text-[#FAF7F2] hover:bg-[#9A3C23]" >
             <span>{locale === 'kn' ? 'ಹೊಸ ಬದಲಾವಣೆ ಕರಡು ಸೇರಿಸಿ' : '+ New ScopeLock CR'}</span>
           </button>
         </div>

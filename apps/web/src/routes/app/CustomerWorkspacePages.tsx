@@ -561,7 +561,7 @@ export function CustomerHomePage() {
                         <div className="flex flex-wrap gap-2 pt-2">
                           <Link
                             to={`/app/customer/projects/${project.id}`}
-                            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[6px] bg-[#C2573A] px-4 py-2 text-sm font-bold text-[#FAF7F2] hover:bg-[#A6462C]"
+                            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[6px] bg-[#B3482C] px-4 py-2 text-sm font-bold text-[#FAF7F2] hover:bg-[#9A3C23]"
                           >
                             {locale === 'kn' ? 'ಸಂಪೂರ್ಣ ವಿವರ ತೆರೆಯಿರಿ' : 'Open Project Dossier'}
                           </Link>
