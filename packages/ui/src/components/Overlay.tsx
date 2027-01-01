@@ -27,16 +27,16 @@ export function Dialog({ open, onClose, title, closeLabel, children, footer }: O
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [open, onClose]);
 
-  return (
+  const content = (
     <AnimatePresence>
       {open ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-[80] flex items-center justify-center p-4">
           <m.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.16 }}
-            className="fixed inset-0 bg-[var(--gh-scrim)]"
+            className="fixed inset-0 z-[80] bg-[var(--gh-scrim)]"
             aria-hidden="true"
             onClick={onClose}
           />
@@ -48,7 +48,7 @@ export function Dialog({ open, onClose, title, closeLabel, children, footer }: O
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 8 }}
             transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-            className="relative z-10 w-full max-w-lg rounded-[10px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-surface)] p-6 text-[var(--gh-ink)]"
+            className="relative z-[90] w-full max-w-lg rounded-[10px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-surface)] p-6 text-[var(--gh-ink)]"
           >
             <div className="flex items-start justify-between gap-4 border-b border-[var(--gh-hairline)] pb-4">
               <h2 id={titleId} className="font-editorial text-2xl font-semibold text-[var(--gh-ink)]">
@@ -72,6 +72,11 @@ export function Dialog({ open, onClose, title, closeLabel, children, footer }: O
       ) : null}
     </AnimatePresence>
   );
+
+  if (typeof document === 'undefined') {
+    return content;
+  }
+  return createPortal(content, document.body);
 }
 
 export interface DrawerProps extends OverlayProps {
