@@ -1453,7 +1453,7 @@ export default function ContractorScopeLockPage() {
               ? 'ಹೆಚ್ಚುವರಿ ಕೆಲಸ, ವಿನ್ಯಾಸ ಬದಲಾವಣೆ ಮತ್ತು ದರ ಪರಿಷ್ಕರಣೆಗಳ ಪಾರದರ್ಶಕ ಅನುಮೋದನೆ.'
               : 'Track extra work, specification shifts, and client-approved scope settlements.'
           }
-          imageSrc="/images/sunlit/blueprint-desk.png"
+          imageSrc="/images/sunlit/blueprint-desk.webp"
           actions={
             <Link
               to="/app/contractor/profitguard"

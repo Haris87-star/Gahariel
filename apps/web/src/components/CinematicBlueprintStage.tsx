@@ -102,7 +102,7 @@ export function CinematicBlueprintStage({
       {/* Isometric Architectural Canvas */}
       <div className="relative mt-4 overflow-hidden rounded-[6px] border border-[var(--gh-hairline)] bg-[var(--gh-bg-soft)]">
           <img
-            src="/images/sunlit/blueprint-desk.png"
+            src="/images/sunlit/blueprint-desk.webp"
             alt=""
             aria-hidden="true"
             className="absolute inset-0 h-full w-full object-cover opacity-55"

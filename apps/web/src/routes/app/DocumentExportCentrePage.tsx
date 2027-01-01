@@ -301,7 +301,7 @@ export default function DocumentExportCentrePage() {
               ? 'ನಿಮ್ಮ ವ್ಯವಹಾರದ ಎಲ್ಲಾ ಅಧಿಕೃತ ದಾಖಲೆಗಳನ್ನು ಯಾವುದೇ ಹೆಚ್ಚುವರಿ ಶುಲ್ಕವಿಲ್ಲದೆ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ. ಬಾಕಿ ಆಫ್‌ಲೈನ್ ಕರಡುಗಳು ಪ್ರತ್ಯೇಕವಾಗಿರುತ್ತವೆ.'
               : 'Download your authorized business records at zero extra export fee, even after subscription expiry. Pending offline drafts are excluded from authoritative totals.'
           }
-          imageSrc="/images/sunlit/blueprint-desk.png"
+          imageSrc="/images/sunlit/blueprint-desk.webp"
         />
 
         {!isOnline ? (

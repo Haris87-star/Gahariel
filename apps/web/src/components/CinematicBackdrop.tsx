@@ -13,28 +13,28 @@ interface SceneConfig {
 
 const SCENE_CONFIGS: Record<CinematicScene, SceneConfig> = {
   hero: {
-    imageSrc: '/images/sunlit/site-construction.png',
+    imageSrc: '/images/sunlit/site-construction.webp',
     objectPositionClass: 'object-[68%_center] md:object-[62%_center] lg:object-right',
     imageOpacityClass: 'opacity-90 [data-contrast=high]:opacity-60',
     ambientGlowClass:
       'bg-[radial-gradient(ellipse_at_68%_40%,rgba(194,87,58,0.16)_0%,rgba(194,87,58,0.04)_42%,transparent_62%)]',
   },
   login: {
-    imageSrc: '/images/sunlit/blueprint-desk.png',
+    imageSrc: '/images/sunlit/blueprint-desk.webp',
     objectPositionClass: 'object-[32%_center] lg:object-[22%_center]',
     imageOpacityClass: 'opacity-80 lg:opacity-95 [data-contrast=high]:opacity-50',
     ambientGlowClass:
       'bg-[radial-gradient(ellipse_at_26%_55%,rgba(194,87,58,0.12)_0%,transparent_56%)]',
   },
   register: {
-    imageSrc: '/images/sunlit/blueprint-desk.png',
+    imageSrc: '/images/sunlit/blueprint-desk.webp',
     objectPositionClass: 'object-[35%_center] lg:object-left',
     imageOpacityClass: 'opacity-75 lg:opacity-90 [data-contrast=high]:opacity-50',
     ambientGlowClass:
       'bg-[radial-gradient(ellipse_at_24%_48%,rgba(194,87,58,0.12)_0%,transparent_58%)]',
   },
   recover: {
-    imageSrc: '/images/sunlit/blueprint-desk.png',
+    imageSrc: '/images/sunlit/blueprint-desk.webp',
     objectPositionClass: 'object-center',
     imageOpacityClass: 'opacity-75 [data-contrast=high]:opacity-50',
     ambientGlowClass:

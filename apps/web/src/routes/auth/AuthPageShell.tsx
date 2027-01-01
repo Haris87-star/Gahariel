@@ -87,7 +87,7 @@ export function AuthPageShell({
           className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,var(--gh-bg)_0%,var(--gh-bg-soft)_55%,var(--gh-bg)_100%)]"
         >
           <img
-            src="/images/sunlit/blueprint-desk.png"
+            src="/images/sunlit/blueprint-desk.webp"
             alt=""
             className="absolute inset-0 h-full w-full object-cover opacity-45 [data-contrast=high]:opacity-25"
           />

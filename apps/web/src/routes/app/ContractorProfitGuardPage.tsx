@@ -384,7 +384,7 @@ export default function ContractorProfitGuardPage() {
                     ? 'ಅಂದಾಜು, ಒಪ್ಪಂದ, ಖರ್ಚು ಮತ್ತು ನಗದು ಚಲನೆಯ ಪ್ರತ್ಯೇಕ ವಿಶ್ಲೇಷಣೆ.'
                     : 'Separated tracking of estimates, committed POs, actual expenses, and margin health.'
                 }
-                imageSrc="/images/sunlit/materials-yard.png"
+                imageSrc="/images/sunlit/materials-yard.webp"
               />
 
               {/* Risk Warnings Panel */}
@@ -842,7 +842,7 @@ export default function ContractorProfitGuardPage() {
               ? 'ಪ್ರತಿ ಸೈಟ್‌ನ ಬಜೆಟ್, ವೆಚ್ಚ ಮತ್ತು ನಗದು ಅಪಾಯಗಳ ನೇರ ಮೇಲ್ವಿಚಾರಣೆ.'
               : 'Monitor site-by-site cost separation, margin risks, and cashflow alerts.'
           }
-          imageSrc="/images/sunlit/materials-yard.png"
+          imageSrc="/images/sunlit/materials-yard.webp"
           actions={
             <div className="flex flex-wrap gap-2">
               <Link

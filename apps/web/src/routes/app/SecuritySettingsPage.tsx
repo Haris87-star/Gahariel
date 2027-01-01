@@ -359,7 +359,7 @@ export default function SecuritySettingsPage() {
           eyebrow={locale === 'kn' ? 'ಖಾತೆ ಭದ್ರತೆ' : 'Account Security'}
           title={locale === 'kn' ? 'ಪಾಸ್‌ಕೀ ಮತ್ತು ರಿಕವರಿ ಭದ್ರತೆ' : 'Passkeys & Recovery Security'}
           subtitle={identitySubtitle}
-          imageSrc="/images/sunlit/courtyard-living.png"
+          imageSrc="/images/sunlit/courtyard-living.webp"
         />
 
         {!isOnline ? (

@@ -569,7 +569,7 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
                 : 'Executive oversight across active sites, crew attendance, cash movement, and approvals.'
           }
           imageSrc={
-            isProjectManager ? '/images/sunlit/crew-inspection.png' : '/images/sunlit/site-construction.png'
+            isProjectManager ? '/images/sunlit/crew-inspection.webp' : '/images/sunlit/site-construction.webp'
           }
           actions={
             <Link
@@ -881,7 +881,7 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
                             className="pointer-events-none absolute inset-y-0 right-0 w-full"
                           >
                             <img
-                              src="/images/sunlit/site-construction.png"
+                              src="/images/sunlit/site-construction.webp"
                               alt=""
                               className="h-full w-full object-cover object-center opacity-100 [data-contrast=high]:opacity-55"
                             />

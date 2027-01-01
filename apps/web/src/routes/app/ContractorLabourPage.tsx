@@ -439,7 +439,7 @@ export default function ContractorLabourPage() {
               ? 'ಹಾಜರಾತಿ ದಾಖಲಿಸುವಾಗ ಆ ದಿನದ ದರ ಉಳಿಯುತ್ತದೆ. ಎರಡು ಬಾರಿ ಎಣಿಕೆ ತಪ್ಪಿಸಲು ಕೂಲಿ ಪಾವತಿಯನ್ನು ಸಾಮಗ್ರಿ ಖರ್ಚಿನಿಂದ ಪ್ರತ್ಯೇಕವಾಗಿಡಲಾಗಿದೆ.'
               : 'Historical daily rate snapshots are preserved on every attendance log. Wage payouts are separated from material expenses to prevent double counting.'
           }
-          imageSrc="/images/sunlit/crew-inspection.png"
+          imageSrc="/images/sunlit/crew-inspection.webp"
         />
 
         {wageTotals ? (

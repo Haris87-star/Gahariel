@@ -7,35 +7,35 @@ import { usePreferences } from '../../state/PreferencesContext.js';
 const STAGE_PHOTOS: readonly { candidates: readonly string[]; alt: string }[] = [
   {
     candidates: [
-      '/images/stage-01-groundwork.png',
+      '/images/stage-01-groundwork.webp',
       '/images/stage-01-groundwork.jpg',
       'https://images.unsplash.com/photo-1503387762-592deb58ef4e?auto=format&fit=crop&w=1920&q=85',
-      '/images/sunlit/site-construction.png',
+      '/images/sunlit/site-construction.webp',
     ],
     alt: 'Stage 01 Groundwork and RCC foundation',
   },
   {
     candidates: [
-      '/images/stage-02-rcc-frame.png',
+      '/images/stage-02-rcc-frame.webp',
       '/images/stage-02-rcc-frame.jpg',
       'https://images.unsplash.com/photo-1541888946425-d81bb19240f5?auto=format&fit=crop&w=1920&q=85',
-      '/images/sunlit/site-construction.png',
+      '/images/sunlit/site-construction.webp',
     ],
     alt: 'Stage 02 RCC structural frame',
   },
   {
     candidates: [
-      '/images/stage-03-bricks-roof.png',
+      '/images/stage-03-bricks-roof.webp',
       '/images/stage-03-bricks-roof.jpg',
       'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1920&q=85',
-      '/images/sunlit/blueprint-desk.png',
+      '/images/sunlit/blueprint-desk.webp',
     ],
     alt: 'Stage 03 Brick masonry and terracotta roof',
   },
   {
     // Handover always renders the local villa photo at full native
     // resolution — no stock or thumbnail fallback override.
-    candidates: ['/images/stage-04-handover.png'],
+    candidates: ['/images/stage-04-handover.webp'],
     alt: 'Stage 04 Completed sunlit estate villa with pool and lawn',
   },
 ];

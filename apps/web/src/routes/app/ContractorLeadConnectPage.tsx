@@ -436,7 +436,7 @@ export default function ContractorLeadConnectPage() {
               ? 'ನಿಮ್ಮ ನಿರ್ಮಾಣ ವ್ಯಾಪಾರದ ಸಾರ್ವಜನಿಕ ಪ್ರೊಫೈಲ್, ಕ್ಯೂಆರ್ ಕೋಡ್ ಮತ್ತು ಗ್ರಾಹಕ ವಿಚಾರಣೆಗಳು.'
               : 'Manage your public construction business profile, QR share card, and incoming homeowner leads.'
           }
-          imageSrc="/images/sunlit/courtyard-living.png"
+          imageSrc="/images/sunlit/courtyard-living.webp"
           actions={
             publicUrlPath && profileData?.profile?.isPublished ? (
               <div className="flex flex-wrap gap-2">

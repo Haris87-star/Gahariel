@@ -458,7 +458,7 @@ export function ContractorSimpleGuidedView({
               ? 'ದೈನಂದಿನ ಹಾಜರಾತಿ, ಖರ್ಚು ಮತ್ತು ಪಾವತಿಗಳ ಸರಳ ಮಾರ್ಗದರ್ಶಿ.'
               : 'Calm, guided daily site operations with voice and quick-touch actions.'
           }
-          imageSrc="/images/sunlit/site-construction.png"
+          imageSrc="/images/sunlit/site-construction.webp"
           actions={
             <Link
               to="/app/contractor"

@@ -811,7 +811,7 @@ export function ContractorQuotesPage() {
               ? 'ಐಟಂವಾರು ನಿರ್ಮಾಣ ದರಗಳು, ಪರಿಷ್ಕರಣೆಗಳು ಮತ್ತು ಗ್ರಾಹಕ ಅನುಮೋದನೆಗಳು.'
               : 'Prepare itemized BOQ estimates, revisions, and client-ready quotation previews.'
           }
-          imageSrc="/images/sunlit/blueprint-desk.png"
+          imageSrc="/images/sunlit/blueprint-desk.webp"
           actions={
             <Button
               type="button"
@@ -1685,7 +1685,7 @@ export function ContractorContractsPage() {
               ? 'ಅನುಮೋದಿತ ಒಪ್ಪಂದ ಆವೃತ್ತಿಗಳು, ವ್ಯಾಪ್ತಿ ಮತ್ತು ಪಾವತಿ ನಿಯಮಗಳು.'
               : 'Immutable agreement versions, scope boundaries, and client acceptance records.'
           }
-          imageSrc="/images/sunlit/blueprint-desk.png"
+          imageSrc="/images/sunlit/blueprint-desk.webp"
           actions={
             <Button
               type="button"

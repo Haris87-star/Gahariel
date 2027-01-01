@@ -294,7 +294,7 @@ export default function ContractorCustomersPage() {
                 ? 'ಸೈಟ್‌ಗಳು, ಕೊಟೇಷನ್ ಮತ್ತು ಪಾವತಿ ಇತಿಹಾಸ'
                 : 'Linked sites, quotations, and payment summaries')
             }
-            imageSrc="/images/sunlit/courtyard-living.png"
+            imageSrc="/images/sunlit/courtyard-living.webp"
             actions={
               <div className="flex flex-wrap items-center gap-2.5">
                 <Link
@@ -508,7 +508,7 @@ export default function ContractorCustomersPage() {
               ? 'ಗ್ರಾಹಕರಿಗೆ ಸ್ಮಾರ್ಟ್‌ಫೋನ್ ಲಾಗಿನ್ ಇಲ್ಲದೆಯೂ ಅವರ ವಿವರ ಮತ್ತು ಲೆಕ್ಕ ನಿರ್ವಹಿಸಿ.'
               : 'Track client details, construction notes, sites, and payment summaries without requiring every homeowner to register an app login.'
           }
-          imageSrc="/images/sunlit/courtyard-living.png"
+          imageSrc="/images/sunlit/courtyard-living.webp"
           actions={
             <button type="button" onClick={() => setCustomerSheetOpen(true)} className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] bg-[#B3482C] px-4 py-2 text-sm font-semibold whitespace-nowrap text-[#FAF7F2] hover:bg-[#9A3C23]"><span>{locale === 'kn' ? 'ಹೊಸ ಗ್ರಾಹಕರನ್ನು ಸೇರಿಸಿ' : '+ New Customer'}</span></button>
           }

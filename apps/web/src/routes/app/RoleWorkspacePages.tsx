@@ -456,7 +456,7 @@ export function WorkerWorkspacePage() {
               ? 'ನಿಮ್ಮ ನಿಯೋಜಿತ ಸೈಟ್, ದೈನಂದಿನ ಹಾಜರಾತಿ ಮತ್ತು ಕೂಲಿ ಪಾವತಿ ವಿವರಗಳು.'
               : 'Your assigned site schedule, daily attendance, and verified wage ledger.'
           }
-          imageSrc="/images/sunlit/crew-inspection.png"
+          imageSrc="/images/sunlit/crew-inspection.webp"
         />
 
         <WorkerWorkspaceContent
@@ -495,7 +495,7 @@ export function SupervisorWorkspacePage() {
               ? 'ದೈನಂದಿನ ಪ್ರಗತಿ, ಸಾಮಗ್ರಿ ವಿನಂತಿ ಮತ್ತು ವಿತರಣೆ ದೃಢೀಕರಣ.'
               : 'Daily site reporting, material requisitions, and delivery verification.'
           }
-          imageSrc="/images/sunlit/crew-inspection.png"
+          imageSrc="/images/sunlit/crew-inspection.webp"
         />
 
         {loading ? (
@@ -602,7 +602,7 @@ export function SupplierWorkspacePage() {
               ? 'ಖರೀದಿ ಆದೇಶಗಳು, ಚಲನ್ ರವಾನೆ ಮತ್ತು ವಿತರಣೆ ದಾಖಲೆಗಳು.'
               : 'Track purchase orders, submit delivery challans, and verify site receipts.'
           }
-          imageSrc="/images/sunlit/materials-yard.png"
+          imageSrc="/images/sunlit/materials-yard.webp"
         />
 
         <SupplierWorkspaceContent
@@ -703,7 +703,7 @@ export function AccountantWorkspacePage() {
               ? 'ಎಲ್ಲಾ ಮೊತ್ತಗಳನ್ನು ನಿಖರ ರೂಪಾಯಿ-ಪೈಸೆ ಲೆಕ್ಕದಲ್ಲಿ ಮತ್ತು ಸ್ಪಷ್ಟ ವೆಚ್ಚ-ಪಾವತಿ ದಾಖಲೆಗಳಲ್ಲಿ ಪರಿಶೀಲಿಸಿ.'
               : 'Traceable integer-paise register across project baselines, incurred expenses, wages, and verified receipts.'
           }
-          imageSrc="/images/sunlit/materials-yard.png"
+          imageSrc="/images/sunlit/materials-yard.webp"
         />
 
         {loading ? (
