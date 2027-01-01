@@ -53,6 +53,12 @@ export const founderEntitlementUpdateSchema = z.object({
   clientMutationId: z.string().trim().min(8).max(128).optional(),
 });
 
+export const founderCompUpdateSchema = z.object({
+  action: z.enum(['grant', 'revoke']).optional(),
+  compTier: z.enum(['lifetime_premium']).nullable().optional(),
+  reason: z.string().trim().min(3).max(500),
+});
+
 export const billingWebhookPayloadSchema = z.object({
   providerCode: z.enum(['web_razorpay', 'google_play']),
   providerEventId: z.string().trim().min(4).max(160),
