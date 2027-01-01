@@ -155,6 +155,7 @@ test.describe('Phase 6 Workforce Scheduling, Saturday Settlements, MaterialPulse
 
     // 3. MaterialPulse inside Project Detail
     await cPage.goto(`/app/contractor/projects/${project1Id}`);
+    await cPage.getByRole('tab', { name: /Materials & Stock/i }).click();
     const mpSummary = cPage.locator('summary', { hasText: /Site Materials, POs & Stock/i });
     await mpSummary.click();
     await cPage.getByLabel(/Material Name/i).fill('OPC 53 Cement');

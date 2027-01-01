@@ -271,9 +271,7 @@ test.describe('Nirmaan Nexus Phase 4 — ScopeLock, Contract Revisions, ProfitGu
       .getByRole('button', { name: /ಖಾತೆ ಮತ್ತು ಸೆಟ್ಟಿಂಗ್ ಮೆನು|Account & settings menu/i })
       .click();
     await pageA.getByRole('button', { name: /ಹೆಚ್ಚು ಕಾಂಟ್ರಾಸ್ಟ್|High Contrast/i }).click();
-    await pageA
-      .getByRole('button', { name: /ಖಾತೆ ಮತ್ತು ಸೆಟ್ಟಿಂಗ್ ಮೆನು|Account & settings menu/i })
-      .click();
+    await pageA.getByRole('button', { name: /Close menu/i }).click();
     await runAxeAudit(pageA, '/app/contractor/projects/:id/profitguard (kn high-contrast 390)');
     await pageA.screenshot({
       path: path.join(SCREENSHOT_DIR, '06-profitguard-kn-hc-mobile-390.png'),

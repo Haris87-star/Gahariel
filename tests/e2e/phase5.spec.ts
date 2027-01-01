@@ -255,7 +255,7 @@ test.describe('Phase 5 ClientConnect, LeadConnect, Simplicity-First UX & Vision 
     await contractorPage.getByLabel(/Internal Cost \(₹\)/i).fill('412.34');
     await contractorPage.getByRole('button', { name: /Calculate & Save Quotation Draft/i }).click();
     await contractorPage.waitForURL('**/app/contractor/quotes/qt_*', { timeout: 15_000 });
-    await expect(contractorPage.getByText(/QT-2026-001/i).first()).toBeVisible();
+    await expect(contractorPage.getByText(/QT-\d{4}-001/i).first()).toBeVisible();
     await expect(contractorPage.getByRole('button', { name: /Issue Quotation/i })).toBeVisible();
     await contractorPage.getByRole('button', { name: /Issue Quotation/i }).click();
     await expect(contractorPage.getByRole('button', { name: /Issue Quotation/i })).toHaveCount(0);
@@ -294,7 +294,7 @@ test.describe('Phase 5 ClientConnect, LeadConnect, Simplicity-First UX & Vision 
     // Customer opens project dossier, checks NO internal contractor cost leaks, accepts quote & converts to SmartContract v1
     await custPage.getByRole('link', { name: /Open Project Dossier/i }).click();
     await custPage.waitForURL(`**/app/customer/projects/${projectId}`);
-    await expect(custPage.getByText('QT-2026-001')).toBeVisible();
+    await expect(custPage.getByText(/QT-\d{4}-001/i)).toBeVisible();
     const custDossierText = await custPage.locator('main').innerText();
     expect(custDossierText).not.toMatch(/412\.34|4,12,340|estimatedCost/);
 
@@ -310,7 +310,7 @@ test.describe('Phase 5 ClientConnect, LeadConnect, Simplicity-First UX & Vision 
     // 10. Contractor Countersigns & Activates v1 + Issues Stage Payment Request ₹1,00,000 + Publishes Progress Update (with Private Note)
     await contractorPage.goto('/app/contractor/contracts');
     await contractorPage
-      .getByRole('link', { name: /CT-2026-001/i })
+      .getByRole('link', { name: /CT-\d{4}-001/i })
       .first()
       .click();
     await expect(
@@ -346,9 +346,9 @@ test.describe('Phase 5 ClientConnect, LeadConnect, Simplicity-First UX & Vision 
     await contractorPage.getByLabel(/Stage Title/i).fill('Plinth Milestone Stage');
     await contractorPage.getByLabel(/Amount \(₹\)/i).fill('100000');
     await contractorPage.getByRole('button', { name: /Issue Request/i }).click();
-    await expect(contractorPage.getByText('PR-2026-001')).toBeVisible();
+    await expect(contractorPage.getByText(/^PR-\d{4}-001$/)).toBeVisible();
 
-    // 11. Customer Sees Published Update (NO Private Note), then Views PR-2026-001 & Reports Payment on Payments Page
+    // 11. Customer Sees Published Update (NO Private Note), then Views PR-YYYY-001 & Reports Payment on Payments Page
     await custPage.reload();
     await expect(custPage.getByText('Foundation & Plinth Completed')).toBeVisible();
     expect(await custPage.locator('main').innerText()).not.toContain(
@@ -365,7 +365,7 @@ test.describe('Phase 5 ClientConnect, LeadConnect, Simplicity-First UX & Vision 
     });
 
     await custPage.goto('/app/customer/payments');
-    await expect(custPage.getByText('PR-2026-001', { exact: true })).toBeVisible();
+    await expect(custPage.getByText(/^PR-\d{4}-001$/)).toBeVisible();
     await custPage.getByRole('button', { name: /\+ Report Payment/i }).click();
     await expect(custPage.getByLabel(/Amount Paid \(₹\)/i)).toBeVisible();
     await custPage.getByLabel(/Amount Paid \(₹\)/i).fill('25000');
@@ -394,9 +394,7 @@ test.describe('Phase 5 ClientConnect, LeadConnect, Simplicity-First UX & Vision 
     }
     await knBtn.click();
     if (openedMenu) {
-      await custPage
-        .getByRole('button', { name: /Account & settings menu|ಖಾತೆ ಮತ್ತು ಸೆಟ್ಟಿಂಗ್ ಮೆನು/i })
-        .click();
+      await custPage.getByRole('button', { name: /Close menu/i }).click();
     }
     await expect(custPage.getByRole('heading', { name: /ಸೂಚನೆಗಳು ಮತ್ತು ನವೀಕರಣಗಳು/i })).toBeVisible();
     await custPage.screenshot({
@@ -418,7 +416,7 @@ test.describe('Phase 5 ClientConnect, LeadConnect, Simplicity-First UX & Vision 
     for (const width of [320, 360, 390, 430, 768, 1440]) {
       await custPage.setViewportSize({ width, height: 844 });
       await custPage.goto('/app/customer/payments');
-      await expect(custPage.getByText('PR-2026-001', { exact: true })).toBeVisible();
+      await expect(custPage.getByText(/^PR-\d{4}-001$/)).toBeVisible();
       const hasOverflow = await custPage.evaluate(
         () => document.documentElement.scrollWidth > window.innerWidth,
       );
