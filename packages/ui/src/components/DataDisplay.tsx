@@ -105,7 +105,7 @@ export function SurfaceCard({
 }) {
   return (
     <section
-      className={`rounded-[6px] backdrop-blur-md ${
+      className={`rounded-[6px] ${
         elevated ? 'gh-glass-strong' : 'gh-glass'
       } p-5 sm:p-6 ${className}`}
     >

@@ -48,6 +48,19 @@ export async function executeAtomicBatch(
     const msg = err instanceof Error ? err.message : String(err);
 
     if (
+      msg.includes('projects.tenant_id, projects.code') ||
+      msg.includes('UNIQUE constraint failed: projects.code')
+    ) {
+      throw new ApiHttpError(
+        409,
+        'DUPLICATE_SITE_CODE',
+        'A site with this site code already exists. Leave Site code blank to auto-generate one.',
+        {
+          messageKn: 'ಈ ಸೈಟ್ ಕೋಡ್ ಈಗಾಗಲೇ ಬಳಕೆಯಲ್ಲಿದೆ. ಸ್ವಯಂಚಾಲಿತ ಕೋಡ್‌ಗಾಗಿ ಇದನ್ನು ಖಾಲಿ ಬಿಡಿ.',
+        },
+      );
+    }
+    if (
       msg.includes('OPTIMISTIC_VERSION_CONFLICT') ||
       msg.includes('entity_version_locks') ||
       msg.includes('VOICE_DRAFT_STATE_CONFLICT') ||

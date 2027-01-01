@@ -426,6 +426,7 @@ export function EstateHero() {
             src={stageSrc(3)}
             alt={STAGE_PHOTOS[3]!.alt}
             loading="eager"
+            decoding="async"
             onLoad={handleStageLoad(3)}
             onError={handleStageError(3)}
           />
@@ -434,6 +435,7 @@ export function EstateHero() {
             src={stageSrc(constructionStage)}
             alt={STAGE_PHOTOS[constructionStage]!.alt}
             loading="eager"
+            decoding="async"
             onLoad={handleStageLoad(constructionStage)}
             onError={handleStageError(constructionStage)}
             style={{ clipPath: `inset(0 ${100 - splitPct}% 0 0)` }}

@@ -341,7 +341,18 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
   async function handleCreateProject(event: FormEvent) {
     event.preventDefault();
     setProjError(null);
-    const paise = parseRupeesToPaise(projEstimateRupees);
+    const trimmedName = projName.trim();
+    if (trimmedName.length < 2) {
+      setProjError(
+        locale === 'kn'
+          ? 'ಸೈಟ್ ಹೆಸರು ಕನಿಷ್ಠ 2 ಅಕ್ಷರಗಳಷ್ಟಿರಬೇಕು.'
+          : 'Site name is required (at least 2 characters).',
+      );
+      return;
+    }
+
+    const cleanedRupees = projEstimateRupees.trim().replace(/^(?:₹|rs\.?)\s*/i, '');
+    const paise = parseRupeesToPaise(cleanedRupees);
     if (paise === null) {
       setProjError(
         locale === 'kn'
@@ -351,17 +362,21 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
       return;
     }
 
+    const trimmedCode = projCode.trim();
+    const trimmedAddress = projAddress.trim();
+    const trimmedCity = projCity.trim() || 'Bengaluru';
+
     setCreatingProj(true);
     try {
       await apiRequest('/api/v1/projects', createProjectResponseSchema, {
         method: 'POST',
         body: {
-          code: projCode.trim(),
-          name: projName.trim(),
-          ...(projCustomerId ? { customerId: projCustomerId } : {}),
+          ...(trimmedCode ? { code: trimmedCode } : {}),
+          name: trimmedName,
+          ...(projCustomerId.trim() ? { customerId: projCustomerId.trim() } : {}),
           constructionCategory: projCategory,
-          siteAddress: projAddress.trim(),
-          city: projCity.trim() || 'Bengaluru',
+          ...(trimmedAddress ? { siteAddress: trimmedAddress } : {}),
+          city: trimmedCity,
           estimatedCostPaise: paise,
         },
         csrfToken,
@@ -407,7 +422,6 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
       setCopiedInvite(false);
       setInviteRecipientName('');
       setInviteEmail('');
-      setInviteDrawerOpen(false);
       await refreshWorkspaceData();
       setInviteDrawerOpen(false);
     } catch (err) {
@@ -574,7 +588,7 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
           actions={
             <Link
               to="/app/contractor/simple"
-              className="hidden min-h-[48px] items-center gap-2 rounded-[6px] border border-[var(--gh-accent)] bg-[var(--gh-glass-bg-strong)] px-4 py-2 text-sm font-semibold text-[var(--gh-ink)] backdrop-blur-sm hover:bg-[var(--gh-bg-soft)] sm:inline-flex"
+              className="hidden min-h-[48px] items-center gap-2 rounded-[6px] border border-[var(--gh-accent)] bg-[var(--gh-surface)] px-4 py-2 text-sm font-semibold text-[var(--gh-ink)] hover:bg-[var(--gh-bg-soft)] sm:inline-flex"
             >
               <HardHat className="h-4 w-4 text-[var(--gh-accent)]" aria-hidden="true" />
               <span>{t.shells.simplifiedSwitch}</span>
@@ -883,6 +897,8 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
                             <img
                               src="/images/sunlit/site-construction.webp"
                               alt=""
+                              loading="lazy"
+                              decoding="async"
                               className="h-full w-full object-cover object-center opacity-100 [data-contrast=high]:opacity-55"
                             />
                             <div className="absolute inset-0 bg-[linear-gradient(95deg,rgba(250,247,242,0.94)_0%,rgba(250,247,242,0.78)_46%,rgba(250,247,242,0.12)_100%)] [[data-theme=dusk]_&]:bg-[linear-gradient(95deg,rgba(28,23,20,0.94)_0%,rgba(28,23,20,0.78)_46%,rgba(28,23,20,0.18)_100%)]" />
@@ -974,7 +990,10 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
                       <Button
                         type="button"
                         variant="primary"
-                        onClick={() => setSiteDrawerOpen(true)}
+                        onClick={() => {
+                          setProjError(null);
+                          setSiteDrawerOpen(true);
+                        }}
                         leftIcon={<Plus className="h-4 w-4" aria-hidden="true" />}
                       >
                         {locale === 'kn' ? 'ಹೊಸ ಸೈಟ್' : 'New Site'}
@@ -995,7 +1014,10 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
                       <Button
                         type="button"
                         variant="primary"
-                        onClick={() => setSiteDrawerOpen(true)}
+                        onClick={() => {
+                          setProjError(null);
+                          setSiteDrawerOpen(true);
+                        }}
                         leftIcon={<Plus className="h-4 w-4" aria-hidden="true" />}
                       >
                         {locale === 'kn' ? 'ಹೊಸ ಸೈಟ್' : 'New Site'}
@@ -1132,11 +1154,12 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
                     >
                       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <InputField
-                          label={locale === 'kn' ? 'ಸೈಟ್ ಕೋಡ್' : 'Site code'}
-                          placeholder={locale === 'kn' ? 'ಉದಾ: BLR-VILLA-01' : 'BLR-VILLA-01'}
+                          label={locale === 'kn' ? 'ಸೈಟ್ ಕೋಡ್ (ಐಚ್ಛಿಕ)' : 'Site code (optional)'}
+                          placeholder={
+                            locale === 'kn' ? 'ಖಾಲಿ ಬಿಟ್ಟರೆ ಸ್ವಯಂಚಾಲಿತ' : 'Auto-generated if blank'
+                          }
                           value={projCode}
                           onChange={(e) => setProjCode(e.target.value)}
-                          required
                         />
                         <InputField
                           label={locale === 'kn' ? 'ಸೈಟ್ ಹೆಸರು' : 'Site name'}
@@ -1166,7 +1189,7 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
                         />
                       </div>
                       <InputField
-                        label={locale === 'kn' ? 'ಸೈಟ್ ವಿಳಾಸ' : 'Site address'}
+                        label={locale === 'kn' ? 'ಸೈಟ್ ವಿಳಾಸ (ಐಚ್ಛಿಕ)' : 'Site address (optional)'}
                         placeholder={
                           locale === 'kn'
                             ? '12ನೇ ಮುಖ್ಯ ರಸ್ತೆ, ಎಚ್‌ಎಎಲ್ 2ನೇ ಹಂತ'
@@ -1174,7 +1197,6 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
                         }
                         value={projAddress}
                         onChange={(e) => setProjAddress(e.target.value)}
-                        required
                       />
                       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <InputField

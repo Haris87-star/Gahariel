@@ -462,7 +462,7 @@ export function ContractorSimpleGuidedView({
           actions={
             <Link
               to="/app/contractor"
-              className="inline-flex min-h-[48px] items-center rounded-[6px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-glass-bg-strong)] px-4 py-2 text-sm font-semibold text-[var(--gh-ink)] backdrop-blur-sm hover:border-[var(--gh-accent)]"
+              className="inline-flex min-h-[48px] items-center rounded-[6px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-surface)] px-4 py-2 text-sm font-semibold text-[var(--gh-ink)] hover:border-[var(--gh-accent)]"
             >
               {t.shells.professionalSwitch}
             </Link>
@@ -470,7 +470,7 @@ export function ContractorSimpleGuidedView({
         />
 
         {/* Calm Daily Business Summary Strip + Spoken Read-Back Entry */}
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-[var(--gh-hairline)] bg-[var(--gh-surface)]/80 px-4 py-3.5 backdrop-blur-md">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-[var(--gh-hairline)] bg-[var(--gh-surface)] px-4 py-3.5">
           <div className="flex flex-wrap gap-5 text-sm">
             <div>
               <p className="text-xs text-[var(--gh-ink-muted)]">{locale === 'kn' ? 'ಬಂದ ಹಣ' : 'Received'}</p>
@@ -503,7 +503,7 @@ export function ContractorSimpleGuidedView({
         </div>
 
         {/* Single Prominent Centered VoiceOS Entry Point */}
-        <div className="flex flex-col items-center justify-center rounded-[8px] border border-[var(--gh-accent)] bg-[var(--gh-surface)]/80 px-5 py-6 text-center backdrop-blur-md">
+        <div className="flex flex-col items-center justify-center rounded-[8px] border border-[var(--gh-accent)] bg-[var(--gh-surface)] px-5 py-6 text-center">
           <button
             type="button"
             onClick={() => void navigate('/app/contractor/voice')}

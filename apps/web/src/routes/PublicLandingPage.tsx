@@ -27,9 +27,15 @@ export default function PublicLandingPage() {
       ?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
   }, [reducedMotion]);
 
-  // Smooth scroll (Lenis) on the public landing only; /app/* stays native.
+  // Smooth scroll (Lenis) on public landing desktop pointers only; /app/* and touch stay native.
   useEffect(() => {
-    if (reducedMotion || typeof window === 'undefined') return;
+    if (
+      reducedMotion ||
+      typeof window === 'undefined' ||
+      window.matchMedia('(pointer: coarse)').matches
+    ) {
+      return;
+    }
     let lenis: { raf: (time: number) => void; destroy: () => void } | null = null;
     let raf = 0;
     let cancelled = false;

@@ -255,6 +255,17 @@ export function createApp(): Hono<AppEnv> {
       if (c.env?.APP_ENV !== 'production') {
         cloned.headers.set('X-Robots-Tag', 'noindex, nofollow');
       }
+      const contentType = cloned.headers.get('content-type') ?? '';
+      if (res.ok && !contentType.includes('text/html')) {
+        if (c.req.path.startsWith('/assets/')) {
+          cloned.headers.set('Cache-Control', 'public, max-age=31536000, immutable');
+        } else if (c.req.path.startsWith('/images/') || c.req.path.startsWith('/icons/')) {
+          cloned.headers.set(
+            'Cache-Control',
+            'public, max-age=604800, stale-while-revalidate=86400',
+          );
+        }
+      }
       return cloned;
     }
     return c.json(

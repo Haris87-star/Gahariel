@@ -164,6 +164,8 @@ export default function FounderVisionPage() {
                       <img
                         src={data.approvedPhotoUrl}
                         alt={data.founderName}
+                        loading="lazy"
+                        decoding="async"
                         className="h-40 w-40 rounded-full border border-[var(--gh-accent)] object-cover"
                       />
                     ) : (

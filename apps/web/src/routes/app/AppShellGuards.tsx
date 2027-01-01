@@ -241,7 +241,7 @@ export function AuthenticatedShell({ roleLabel, navItems, children }: Authentica
                 aria-label={locale === 'kn' ? 'ಸಂಸ್ಥೆಯನ್ನು ಬದಲಿಸಿ' : 'Switch workspace'}
                 value={activeMembership?.tenantId ?? ''}
                 onChange={(e) => void handleWorkspaceSwitch(e.target.value)}
-                className="min-h-[44px] rounded-[6px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-glass-bg)] px-3 py-1.5 text-sm text-[var(--gh-ink)] backdrop-blur-md"
+                className="min-h-[44px] rounded-[6px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-surface)] px-3 py-1.5 text-sm text-[var(--gh-ink)]"
               >
                 {memberships.map((m) => (
                   <option key={m.tenantId} value={m.tenantId}>
@@ -255,7 +255,7 @@ export function AuthenticatedShell({ roleLabel, navItems, children }: Authentica
           {user?.isPlatformAdmin ? (
             <Link
               to="/app/admin"
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[6px] border border-[var(--gh-accent)] bg-[var(--gh-glass-bg)] px-3 py-1.5 text-sm font-medium text-[var(--gh-ink)] backdrop-blur-md"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[6px] border border-[var(--gh-accent)] bg-[var(--gh-surface)] px-3 py-1.5 text-sm font-medium text-[var(--gh-ink)]"
             >
               <ShieldCheck className="h-4 w-4 text-[var(--gh-accent)]" aria-hidden="true" />
               <span>{t.shells.roles.admin}</span>

@@ -554,6 +554,68 @@ describe('Phase 3 Contractor Business Core — Multi-Tenant Security, Immutabili
     ).json<{ data: { progress: { progressPercent: number } } }>();
     expect(msList.data.progress.progressPercent).toBe(60);
 
+    // Create minimal-field site with blank optional fields (auto-generated code, default city/address, ₹0 budget)
+    const minimalRes = await api('/api/v1/projects', {
+      method: 'POST',
+      cookie: tenantAContractorCookie,
+      csrfToken: tenantAContractorCsrf,
+      body: {
+        name: 'Koramangala Minimal Annex',
+        code: '',
+        siteAddress: '',
+        city: '',
+        customerId: '',
+        estimatedCostPaise: 0,
+      },
+    });
+    expect(minimalRes.status).toBe(201);
+    const minimalJson = await minimalRes.json<{
+      data: { id: string; code: string; name: string; customerId: string | null };
+    }>();
+    expect(minimalJson.data.name).toBe('Koramangala Minimal Annex');
+    expect(minimalJson.data.code).toMatch(/^KORAMANGAL-[A-Z0-9]{6}$/);
+    expect(minimalJson.data.customerId).toBeNull();
+
+    // Non-ASCII Kannada name only (all optional fields omitted) generates ASCII site code + Bengaluru fallback
+    const knMinRes = await api('/api/v1/projects', {
+      method: 'POST',
+      cookie: tenantAContractorCookie,
+      csrfToken: tenantAContractorCsrf,
+      body: { name: 'ನಮ್ಮ ಹೊಸ ಮನೆ' },
+    });
+    expect(knMinRes.status).toBe(201);
+    const knMinJson = await knMinRes.json<{ data: { id: string; code: string } }>();
+    expect(knMinJson.data.code).toMatch(/^SITE-[A-Z0-9]{6}$/);
+
+    // Invalid short site name still returns structured field-level 400 VALIDATION_ERROR
+    const badNameRes = await api('/api/v1/projects', {
+      method: 'POST',
+      cookie: tenantAContractorCookie,
+      csrfToken: tenantAContractorCsrf,
+      body: { name: 'A' },
+    });
+    expect(badNameRes.status).toBe(400);
+    const badNameJson = await badNameRes.json<{
+      ok: boolean;
+      error: { code: string; details?: { issues?: Array<{ path: string; message: string }> } };
+    }>();
+    expect(badNameJson.ok).toBe(false);
+    expect(badNameJson.error.code).toBe('VALIDATION_ERROR');
+    expect(badNameJson.error.details?.issues?.some((i) => i.path === 'name')).toBe(true);
+
+    // Clean up extra test sites so subsequent test counts stay unchanged
+    for (const extraId of [minimalJson.data.id, knMinJson.data.id]) {
+      expect(
+        (
+          await api(`/api/v1/projects/${extraId}`, {
+            method: 'DELETE',
+            cookie: tenantAContractorCookie,
+            csrfToken: tenantAContractorCsrf,
+          })
+        ).status,
+      ).toBe(200);
+    }
+
     // Create blank Project A3 and safely delete it
     const p3Res = await api('/api/v1/projects', {
       method: 'POST',

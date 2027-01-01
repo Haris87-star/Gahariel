@@ -59,6 +59,7 @@ export function CinematicBackdrop({ scene }: CinematicBackdropProps) {
       <img
         src={cfg.imageSrc}
         alt=""
+        decoding="async"
         className={`nn-cinematic-drift absolute inset-0 h-full w-full object-cover ${cfg.objectPositionClass} ${cfg.imageOpacityClass}`}
       />
       {/* Sunlit frosted-glass scrim (Day: rgba(250,247,242,0.90->0.35) via --gh-bg) */}

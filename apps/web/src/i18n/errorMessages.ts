@@ -31,6 +31,7 @@ const ERROR_CODE_KN: Record<string, string> = {
   OVERPAYMENT_OR_REFUND_EXCEEDS_RECEIPTS: 'ಮರುಪಾವತಿ ಮೊತ್ತವು ಸ್ವೀಕರಿಸಿದ ಹಣಕ್ಕಿಂತ ಹೆಚ್ಚಿರಬಾರದು.',
   SCHEDULE_CONFLICT: 'ಈ ಸಮಯದಲ್ಲಿ ಕಾರ್ಮಿಕರಿಗೆ ಮತ್ತೊಂದು ಶಿಫ್ಟ್ ಅಥವಾ ಅಡ್ಡಿ ಇದೆ.',
   FEATURE_NOT_ENTITLED: 'ಈ ಸೌಲಭ್ಯ ನಿಮ್ಮ ಪ್ರಸ್ತುತ ಯೋಜನೆಯಲ್ಲಿ ಲಭ್ಯವಿಲ್ಲ.',
+  DUPLICATE_SITE_CODE: 'ಈ ಸೈಟ್ ಕೋಡ್ ಈಗಾಗಲೇ ಬಳಕೆಯಲ್ಲಿದೆ. ಸ್ವಯಂಚಾಲಿತ ಕೋಡ್‌ಗಾಗಿ ಇದನ್ನು ಖಾಲಿ ಬಿಡಿ.',
 };
 
 const ERROR_CODE_EN: Record<string, string> = {
@@ -47,7 +48,47 @@ const ERROR_CODE_EN: Record<string, string> = {
   PROJECT_HAS_RECORDS: 'Sites with active agreements, expenses, or wages cannot be deleted.',
   SUPPORT_GRANT_REQUIRED: 'Owner support authorization is required before viewing this summary.',
   RATE_LIMITED: 'Too many requests in a short window. Please wait a moment and try again.',
+  DUPLICATE_SITE_CODE:
+    'A site with this site code already exists. Leave Site code blank to auto-generate one.',
 };
+
+const FIELD_LABELS: Record<string, { en: string; kn: string }> = {
+  code: { en: 'Site code', kn: 'ಸೈಟ್ ಕೋಡ್' },
+  name: { en: 'Name', kn: 'ಹೆಸರು' },
+  siteAddress: { en: 'Site address', kn: 'ಸೈಟ್ ವಿಳಾಸ' },
+  city: { en: 'City', kn: 'ನಗರ' },
+  customerId: { en: 'Customer', kn: 'ಗ್ರಾಹಕರು' },
+  estimatedCostPaise: { en: 'Estimated budget', kn: 'ಅಂದಾಜು ಬಜೆಟ್' },
+  constructionCategory: { en: 'Construction category', kn: 'ನಿರ್ಮಾಣ ವರ್ಗ' },
+  displayName: { en: 'Name', kn: 'ಹೆಸರು' },
+  phone: { en: 'Phone number', kn: 'ಫೋನ್ ಸಂಖ್ಯೆ' },
+  email: { en: 'Email address', kn: 'ಇಮೇಲ್ ವಿಳಾಸ' },
+  title: { en: 'Title', kn: 'ಶೀರ್ಷಿಕೆ' },
+  description: { en: 'Description', kn: 'ವಿವರಣೆ' },
+};
+
+function formatValidationIssues(
+  err: ClientApiError,
+  locale: Locale,
+): string | null {
+  if (err.code !== 'VALIDATION_ERROR') return null;
+  if (err.issues.length === 0) {
+    return locale === 'kn'
+      ? 'ದಯವಿಟ್ಟು ನಮೂದಿಸಿದ ವಿವರಗಳನ್ನು ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.'
+      : 'Please check the highlighted fields and try again.';
+  }
+  const parts = err.issues.slice(0, 3).map((issue) => {
+    const fieldKey = issue.path.split('.')[0] ?? '';
+    const label = FIELD_LABELS[fieldKey]?.[locale];
+    if (locale === 'kn') {
+      return label
+        ? `${label}: ಸರಿಯಾದ ಮಾಹಿತಿಯನ್ನು ನಮೂದಿಸಿ`
+        : 'ಸರಿಯಾದ ಮಾಹಿತಿಯನ್ನು ನಮೂದಿಸಿ';
+    }
+    return label ? `${label}: ${issue.message}` : issue.message;
+  });
+  return parts.join(' · ');
+}
 
 /**
  * Resolves a human-friendly localized error message without leaking raw technical codes in Kannada mode.
@@ -59,6 +100,8 @@ export function localizeApiError(
   fallbackKn: string,
 ): string {
   if (err instanceof ClientApiError) {
+    const validationDetail = formatValidationIssues(err, locale);
+    if (validationDetail) return validationDetail;
     if (locale === 'kn') {
       if (err.messageKn) return err.messageKn;
       return ERROR_CODE_KN[err.code] ?? fallbackKn;

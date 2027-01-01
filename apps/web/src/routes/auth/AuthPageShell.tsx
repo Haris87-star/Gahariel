@@ -44,7 +44,7 @@ export function AuthPageShell({
         {t.meta.skipToContent}
       </a>
 
-      <header className="sticky top-0 z-30 border-b border-[var(--gh-hairline)] bg-[var(--gh-glass-bg-strong)] backdrop-blur-md pt-[env(safe-area-inset-top)]">
+      <header className="sticky top-0 z-30 border-b border-[var(--gh-hairline)] bg-[var(--gh-surface)] pt-[env(safe-area-inset-top)]">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
           <Link to="/" className="rounded-[4px]" aria-label={t.meta.brandName}>
             <GaharielWordmark compact />
@@ -89,6 +89,7 @@ export function AuthPageShell({
           <img
             src="/images/sunlit/blueprint-desk.webp"
             alt=""
+            decoding="async"
             className="absolute inset-0 h-full w-full object-cover opacity-45 [data-contrast=high]:opacity-25"
           />
           <div className="absolute inset-0 bg-[linear-gradient(105deg,color-mix(in_srgb,var(--gh-bg)_90%,transparent)_0%,color-mix(in_srgb,var(--gh-bg)_72%,transparent)_55%,color-mix(in_srgb,var(--gh-bg)_45%,transparent)_100%)]" />

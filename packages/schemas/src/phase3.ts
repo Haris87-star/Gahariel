@@ -58,19 +58,47 @@ export const constructionCategorySchema = z.enum([
   'other',
 ]);
 
+const blankToUndefined = (val: unknown) => {
+  if (val === null || val === undefined) return undefined;
+  if (typeof val === 'string') {
+    const trimmed = val.trim();
+    return trimmed === '' ? undefined : trimmed;
+  }
+  return val;
+};
+
+const blankToZero = (val: unknown) => {
+  if (val === null || val === undefined || val === '') return 0;
+  return val;
+};
+
 export const projectCreateV3Schema = z.object({
-  code: z.string().trim().min(2).max(32),
-  name: z.string().trim().min(2).max(140),
-  nameKn: z.string().trim().min(2).max(140).optional(),
-  customerId: z.string().min(4).max(64).optional(),
-  siteAddress: z.string().trim().min(3).max(240),
-  city: z.string().trim().min(2).max(80).default('Bengaluru'),
-  constructionCategory: constructionCategorySchema.default('residential_new'),
-  scopeSummary: z.string().trim().max(1000).optional(),
-  startDate: isoDateSchema.optional(),
-  targetEndDate: isoDateSchema.optional(),
-  supervisorUserId: z.string().min(4).max(64).optional(),
-  estimatedCostPaise: nonNegPaiseInt.default(0),
+  code: z.preprocess(
+    blankToUndefined,
+    z.string().trim().min(1, 'Site code must be 1–32 characters.').max(32).optional(),
+  ),
+  name: z
+    .string()
+    .trim()
+    .min(2, 'Site name must be at least 2 characters.')
+    .max(140, 'Site name must be 140 characters or fewer.'),
+  nameKn: z.preprocess(blankToUndefined, z.string().trim().min(2).max(140).optional()),
+  customerId: z.preprocess(blankToUndefined, z.string().min(4).max(64).optional()),
+  siteAddress: z.preprocess(
+    blankToUndefined,
+    z.string().trim().min(2, 'Site address must be at least 2 characters.').max(240).optional(),
+  ),
+  city: z
+    .preprocess(blankToUndefined, z.string().trim().min(1).max(80).optional())
+    .transform((v) => v ?? 'Bengaluru'),
+  constructionCategory: z
+    .preprocess(blankToUndefined, constructionCategorySchema.optional())
+    .transform((v) => v ?? 'residential_new'),
+  scopeSummary: z.preprocess(blankToUndefined, z.string().trim().max(1000).optional()),
+  startDate: z.preprocess(blankToUndefined, isoDateSchema.optional()),
+  targetEndDate: z.preprocess(blankToUndefined, isoDateSchema.optional()),
+  supervisorUserId: z.preprocess(blankToUndefined, z.string().min(4).max(64).optional()),
+  estimatedCostPaise: z.preprocess(blankToZero, nonNegPaiseInt).default(0),
 });
 
 export const projectUpdateSchema = z.object({

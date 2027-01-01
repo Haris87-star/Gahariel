@@ -28,6 +28,17 @@ const assignProjectMemberSchema = z.object({
   projectRole: tenantRoleSchema.exclude(['contractor_owner']),
 });
 
+function buildAutoSiteCode(name: string): string {
+  const slug =
+    name
+      .toUpperCase()
+      .replace(/[^A-Z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 10) || 'SITE';
+  const rand = crypto.randomUUID().replace(/-/g, '').slice(0, 6).toUpperCase();
+  return `${slug}-${rand}`;
+}
+
 export function createWorkspaceRoutes(): Hono<AppEnv> {
   const routes = new Hono<AppEnv>();
 
@@ -622,6 +633,9 @@ export function createWorkspaceRoutes(): Hono<AppEnv> {
       const body = await parseValidatedJson(c, projectCreateV3Schema);
       const projectId = `prj_${crypto.randomUUID()}`;
       const nowIso = new Date().toISOString();
+      const resolvedCity = body.city;
+      const resolvedCode = body.code ?? buildAutoSiteCode(body.name);
+      const resolvedAddress = body.siteAddress ?? resolvedCity;
 
       if (body.customerId) {
         await verifyCustomerInTenant(db, active.tenantId, body.customerId);
@@ -647,12 +661,12 @@ export function createWorkspaceRoutes(): Hono<AppEnv> {
           .bind(
             projectId,
             active.tenantId,
-            body.code,
+            resolvedCode,
             body.name,
             body.nameKn ?? null,
             body.customerId ?? null,
-            body.siteAddress,
-            body.city,
+            resolvedAddress,
+            resolvedCity,
             body.constructionCategory,
             body.scopeSummary ?? null,
             body.startDate ?? null,
@@ -680,7 +694,7 @@ export function createWorkspaceRoutes(): Hono<AppEnv> {
           request_id: c.get('requestId'),
           data: {
             id: projectId,
-            code: body.code,
+            code: resolvedCode,
             name: body.name,
             customerId: body.customerId ?? null,
             constructionCategory: body.constructionCategory,

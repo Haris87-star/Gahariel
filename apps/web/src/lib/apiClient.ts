@@ -10,11 +10,18 @@ import {
 } from '@gahariel/schemas';
 import { z } from 'zod';
 
+export interface ApiValidationIssue {
+  path: string;
+  message: string;
+}
+
 export class ClientApiError extends Error {
   readonly status: number;
   readonly code: string;
   readonly messageKn: string | undefined;
   readonly correlationId: string | undefined;
+  readonly details: Record<string, unknown> | undefined;
+  readonly issues: ReadonlyArray<ApiValidationIssue>;
 
   constructor(
     status: number,
@@ -22,6 +29,7 @@ export class ClientApiError extends Error {
     message: string,
     correlationId?: string,
     messageKn?: string,
+    details?: Record<string, unknown>,
   ) {
     super(message);
     this.name = 'ClientApiError';
@@ -29,6 +37,19 @@ export class ClientApiError extends Error {
     this.code = code;
     this.correlationId = correlationId;
     this.messageKn = messageKn;
+    this.details = details;
+    const rawIssues = details && Array.isArray(details.issues) ? details.issues : [];
+    this.issues = rawIssues.flatMap((entry) => {
+      if (!entry || typeof entry !== 'object') return [];
+      const item = entry as { path?: unknown; message?: unknown };
+      if (typeof item.message !== 'string' || !item.message.trim()) return [];
+      return [
+        {
+          path: typeof item.path === 'string' ? item.path : '',
+          message: item.message,
+        },
+      ];
+    });
   }
 }
 
@@ -37,8 +58,12 @@ export function resolveApiUrl(path: string): string {
   return base ? `${base}${path}` : path;
 }
 
-const GET_CACHE_TTL_MS = 15_000;
-const getCache = new Map<string, { expiresAt: number; requestId: string; rawData: unknown }>();
+const GET_FRESH_TTL_MS = 20_000;
+const GET_STALE_TTL_MS = 60_000;
+const getCache = new Map<
+  string,
+  { freshUntil: number; staleUntil: number; requestId: string; rawData: unknown }
+>();
 const inFlightGets = new Map<string, Promise<{ requestId: string; rawData: unknown }>>();
 
 export function clearApiCache(): void {
@@ -59,21 +84,6 @@ export async function apiRequest<TOutput>(
 ): Promise<{ requestId: string; data: TOutput }> {
   const method = options.method ?? 'GET';
   const isCacheableGet = method === 'GET' && !options.skipCache && path !== '/api/v1/auth/me';
-
-  if (isCacheableGet) {
-    const cached = getCache.get(path);
-    if (cached && cached.expiresAt > Date.now()) {
-      return { requestId: cached.requestId, data: schema.parse(cached.rawData) };
-    }
-    const pending = inFlightGets.get(path);
-    if (pending) {
-      const res = await pending;
-      return { requestId: res.requestId, data: schema.parse(res.rawData) };
-    }
-  } else if (method !== 'GET') {
-    // Invalidate scoped in-memory GET cache on any authoritative mutation
-    getCache.clear();
-  }
 
   const executeFetch = async (): Promise<{ requestId: string; rawData: unknown }> => {
     const headers: Record<string, string> = {
@@ -108,6 +118,7 @@ export async function apiRequest<TOutput>(
                   message?: string;
                   message_kn?: string;
                   correlation_id?: string;
+                  details?: Record<string, unknown>;
                 };
               }
             ).error
@@ -118,19 +129,49 @@ export async function apiRequest<TOutput>(
         errObj?.message ?? `Request failed with status ${response.status}.`,
         errObj?.correlation_id,
         errObj?.message_kn,
+        errObj?.details,
       );
     }
 
     const parsed = apiSuccessEnvelopeSchema(schema).parse(json);
     if (isCacheableGet) {
+      const now = Date.now();
       getCache.set(path, {
-        expiresAt: Date.now() + GET_CACHE_TTL_MS,
+        freshUntil: now + GET_FRESH_TTL_MS,
+        staleUntil: now + GET_STALE_TTL_MS,
         requestId: parsed.request_id,
         rawData: parsed.data,
       });
     }
     return { requestId: parsed.request_id, rawData: parsed.data };
   };
+
+  if (isCacheableGet) {
+    const now = Date.now();
+    const cached = getCache.get(path);
+    if (cached && cached.freshUntil > now) {
+      return { requestId: cached.requestId, data: schema.parse(cached.rawData) };
+    }
+    if (cached && cached.staleUntil > now) {
+      if (!inFlightGets.has(path)) {
+        const bg = executeFetch()
+          .catch(() => undefined)
+          .finally(() => {
+            inFlightGets.delete(path);
+          });
+        inFlightGets.set(path, bg as Promise<{ requestId: string; rawData: unknown }>);
+      }
+      return { requestId: cached.requestId, data: schema.parse(cached.rawData) };
+    }
+    const pending = inFlightGets.get(path);
+    if (pending) {
+      const res = await pending;
+      return { requestId: res.requestId, data: schema.parse(res.rawData) };
+    }
+  } else if (method !== 'GET') {
+    // Invalidate scoped in-memory GET cache on any authoritative mutation
+    clearApiCache();
+  }
 
   if (isCacheableGet) {
     const promise = executeFetch().finally(() => {

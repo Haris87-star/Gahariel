@@ -624,6 +624,8 @@ export default function ContractorProjectDetailPage() {
                 <img
                   src="/images/sunlit/site-construction.webp"
                   alt=""
+                  loading="lazy"
+                  decoding="async"
                   className="h-full w-full object-cover object-center opacity-40 sm:opacity-65 [data-contrast=high]:opacity-15"
                 />
                 <div className="absolute inset-0 bg-[linear-gradient(95deg,rgba(250,247,242,0.94)_0%,rgba(250,247,242,0.78)_46%,rgba(250,247,242,0.12)_100%)] [[data-theme=dusk]_&]:bg-[linear-gradient(95deg,rgba(28,23,20,0.94)_0%,rgba(28,23,20,0.78)_46%,rgba(28,23,20,0.18)_100%)]" />
@@ -670,7 +672,7 @@ export default function ContractorProjectDetailPage() {
                   ) : null}
                 </div>
 
-                <div className="rounded-[8px] border border-[var(--gh-hairline)] bg-[var(--gh-glass-bg-strong)] p-4 backdrop-blur-sm">
+                <div className="rounded-[8px] border border-[var(--gh-hairline)] bg-[var(--gh-surface)] p-4">
                   <ProgressRing
                     percent={summaryData.progress.progressPercent}
                     hasMilestones={summaryData.progress.hasMilestones}

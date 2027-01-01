@@ -150,7 +150,7 @@ export function Drawer({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: reducedMotion ? 0.01 : 0.16 }}
-            className="fixed inset-0 z-[60] bg-[var(--gh-scrim)] backdrop-blur-[6px]"
+            className="fixed inset-0 z-[60] bg-[var(--gh-scrim)]"
             aria-hidden="true"
             onClick={onClose}
           />
@@ -164,7 +164,7 @@ export function Drawer({
             transition={transition}
             className={`fixed z-[70] flex flex-col border-[var(--gh-hairline-strong)] bg-[var(--gh-surface)] text-[var(--gh-ink)] ${panelClasses}`}
           >
-            <div className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-[var(--gh-hairline)] bg-[color-mix(in_srgb,var(--gh-surface)_88%,transparent)] px-6 pt-6 pb-4 backdrop-blur-md">
+            <div className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-[var(--gh-hairline)] bg-[var(--gh-surface)] px-6 pt-6 pb-4">
               <div className="min-w-0">
                 <h2 id={titleId} className="font-editorial text-2xl font-semibold text-[var(--gh-ink)]">
                   {title}
@@ -182,7 +182,7 @@ export function Drawer({
             </div>
             <div className="flex-1 overflow-y-auto px-6 pt-5 pb-8">{children}</div>
             {footer ? (
-              <div className="sticky bottom-0 flex flex-wrap justify-end gap-3 border-t border-[var(--gh-hairline)] bg-[color-mix(in_srgb,var(--gh-surface)_88%,transparent)] px-6 pt-4 pb-6 backdrop-blur-md">
+              <div className="sticky bottom-0 flex flex-wrap justify-end gap-3 border-t border-[var(--gh-hairline)] bg-[var(--gh-surface)] px-6 pt-4 pb-6">
                 {footer}
               </div>
             ) : null}

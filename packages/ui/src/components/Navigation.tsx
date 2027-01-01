@@ -25,7 +25,7 @@ export function DesktopSidebar({
   navAriaLabel: string;
 }) {
   return (
-    <aside className="hidden backdrop-blur-md lg:sticky lg:top-0 lg:flex lg:h-dvh lg:w-68 lg:shrink-0 lg:flex-col lg:overflow-hidden lg:border-r lg:border-[var(--gh-hairline)] lg:bg-[var(--gh-glass-bg-strong)]">
+    <aside className="hidden lg:sticky lg:top-0 lg:flex lg:h-dvh lg:w-68 lg:shrink-0 lg:flex-col lg:overflow-hidden lg:border-r lg:border-[var(--gh-hairline)] lg:bg-[var(--gh-surface)]">
       <div className="shrink-0 border-b border-[var(--gh-hairline)] px-6 py-5">
         <NavLink to="/" className="inline-block rounded-[4px]">
           <GaharielWordmark compact />
@@ -86,7 +86,7 @@ export function MobileBottomNav({
     <nav
       aria-label={navAriaLabel}
       data-testid="mobile-bottom-nav"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--gh-hairline-strong)] bg-[var(--gh-glass-bg-strong)] backdrop-blur-md pb-[env(safe-area-inset-bottom)] lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--gh-hairline-strong)] bg-[var(--gh-surface)] pb-[env(safe-area-inset-bottom)] lg:hidden"
     >
       <ul className={`mx-auto grid max-w-lg ${colsClass} gap-1 px-2 py-1.5`}>
         {visibleItems.map((item) => (
@@ -194,7 +194,7 @@ className="pointer-events-none fixed inset-0 z-0 bg-[radial-gradient(ellipse_90%
         />
       </div>
       <div className="relative z-10 flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 border-b border-[var(--gh-hairline)] bg-[var(--gh-glass-bg-strong)] backdrop-blur-[18px] pt-[env(safe-area-inset-top)]">
+        <header className="sticky top-0 z-30 border-b border-[var(--gh-hairline)] bg-[var(--gh-surface)] pt-[env(safe-area-inset-top)]">
           <div className="flex h-14 w-full flex-nowrap items-center justify-between gap-2 px-3 sm:px-6 lg:grid lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
             {/* Zone 1 (left): wordmark on mobile; workspace switcher + role on desktop */}
             <div className="flex items-center gap-3 whitespace-nowrap max-lg:shrink-0 max-lg:overflow-visible lg:min-w-0">
@@ -213,7 +213,7 @@ className="pointer-events-none fixed inset-0 z-0 bg-[radial-gradient(ellipse_90%
                 type="button"
                 onClick={() => setPaletteOpen(true)}
                 aria-label={commandPalette.isKannada ? 'ಕಮಾಂಡ್ ಪ್ಯಾಲೆಟ್ ತೆರೆಯಿರಿ' : 'Open command palette'}
-                className="hidden min-h-[40px] min-w-0 cursor-pointer items-center gap-2 rounded-full border border-[var(--gh-hairline)] bg-[var(--gh-glass-bg)] px-4 text-sm whitespace-nowrap text-[var(--gh-ink-muted)] backdrop-blur-md transition-colors hover:border-[var(--gh-accent)] hover:text-[var(--gh-ink)] lg:inline-flex"
+                className="hidden min-h-[40px] min-w-0 cursor-pointer items-center gap-2 rounded-full border border-[var(--gh-hairline)] bg-[var(--gh-bg)] px-4 text-sm whitespace-nowrap text-[var(--gh-ink-muted)] transition-colors hover:border-[var(--gh-accent)] hover:text-[var(--gh-ink)] lg:inline-flex"
               >
                 <Search className="h-4 w-4 shrink-0 text-[var(--gh-accent)]" aria-hidden="true" />
                 <span className="hidden xl:inline">Speak or search in EN / ಕನ್ನಡ</span>
@@ -236,7 +236,7 @@ className="pointer-events-none fixed inset-0 z-0 bg-[radial-gradient(ellipse_90%
                   onClick={onToggleSunlitTheme}
                   aria-label={sunlitTheme === 'dusk' ? 'Day' : 'Warm Dusk'}
                   aria-pressed={sunlitTheme === 'dusk'}
-                  className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-[6px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-glass-bg)] text-[var(--gh-ink)] backdrop-blur-md hover:border-[var(--gh-accent)] lg:hidden"
+                  className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-[6px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-surface)] text-[var(--gh-ink)] hover:border-[var(--gh-accent)] lg:hidden"
                 >
                   {sunlitTheme === 'dusk' ? (
                     <Sun className="h-5 w-5 shrink-0" aria-hidden="true" />
@@ -249,7 +249,7 @@ className="pointer-events-none fixed inset-0 z-0 bg-[radial-gradient(ellipse_90%
               <NavLink
                 to="/app/notifications"
                 aria-label="Alerts"
-                className="hidden min-h-[48px] min-w-[48px] shrink-0 items-center justify-center rounded-[6px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-glass-bg)] text-[var(--gh-ink)] backdrop-blur-md hover:border-[var(--gh-accent)] lg:inline-flex"
+                className="hidden min-h-[48px] min-w-[48px] shrink-0 items-center justify-center rounded-[6px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-surface)] text-[var(--gh-ink)] hover:border-[var(--gh-accent)] lg:inline-flex"
               >
                 <Bell className="h-5 w-5 shrink-0" aria-hidden="true" />
               </NavLink>
@@ -262,7 +262,7 @@ className="pointer-events-none fixed inset-0 z-0 bg-[radial-gradient(ellipse_90%
                   aria-haspopup="menu"
                   aria-label="Profile"
                   onClick={() => setProfileOpen((prev) => !prev)}
-                  className="inline-flex min-h-[48px] min-w-[48px] shrink-0 cursor-pointer items-center justify-center rounded-full border border-[var(--gh-hairline-strong)] bg-[var(--gh-glass-bg)] text-[var(--gh-ink)] backdrop-blur-md hover:border-[var(--gh-accent)]"
+                  className="inline-flex min-h-[48px] min-w-[48px] shrink-0 cursor-pointer items-center justify-center rounded-full border border-[var(--gh-hairline-strong)] bg-[var(--gh-surface)] text-[var(--gh-ink)] hover:border-[var(--gh-accent)]"
                 >
                   <User className="h-5 w-5 shrink-0" aria-hidden="true" />
                 </button>
@@ -346,7 +346,7 @@ className="pointer-events-none fixed inset-0 z-0 bg-[radial-gradient(ellipse_90%
                 aria-expanded={mobileMenuOpen}
                 aria-label={menuToggleLabel}
                 onClick={() => setMobileMenuOpen((prev) => !prev)}
-                className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[var(--gh-hairline-strong)] bg-[var(--gh-glass-bg)] text-[var(--gh-ink)] backdrop-blur-md hover:border-[var(--gh-accent)] lg:hidden"
+                className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[var(--gh-hairline-strong)] bg-[var(--gh-surface)] text-[var(--gh-ink)] hover:border-[var(--gh-accent)] lg:hidden"
               >
                 {mobileMenuOpen ? (
                   <X className="h-5 w-5 text-[var(--gh-accent)]" aria-hidden="true" />

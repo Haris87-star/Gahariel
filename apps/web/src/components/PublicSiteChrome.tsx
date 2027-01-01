@@ -45,7 +45,7 @@ export function PublicHeader() {
         </div>
       ) : null}
 
-      <header className="sticky top-0 z-40 border-b border-[var(--gh-hairline)] bg-[var(--gh-glass-bg-strong)] backdrop-blur-md pt-[env(safe-area-inset-top)]">
+      <header className="sticky top-0 z-40 border-b border-[var(--gh-hairline)] bg-[var(--gh-surface)] pt-[env(safe-area-inset-top)]">
         <div className="mx-auto flex min-h-[68px] max-w-7xl items-center justify-between gap-3 px-4 py-2 sm:px-6">
           <Link to="/" className="shrink-0 rounded-[4px]">
             <GaharielWordmark compact />
@@ -201,6 +201,8 @@ export function PublicFooter({ showMissionBand = true }: { showMissionBand?: boo
             src="/images/sunlit/courtyard-living.webp"
             alt=""
             aria-hidden="true"
+            loading="lazy"
+            decoding="async"
             className="absolute inset-0 h-full w-full object-cover object-left opacity-80"
           />
           <div
