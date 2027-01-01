@@ -240,7 +240,9 @@ test.describe('Phase 6 Workforce Scheduling, Saturday Settlements, MaterialPulse
     });
     await sPage.getByRole('button', { name: /Open Workspace/i }).click();
     await expect(sPage).toHaveURL(/\/app\/supplier/, { timeout: 25_000 });
-    await expect(sPage.getByRole('heading', { name: /Supplier Delivery Portal/i })).toBeVisible();
+    await expect(
+      sPage.getByRole('heading', { name: /Supplier & Procurement Portal/i }),
+    ).toBeVisible();
     const supplierAxe = await new AxeBuilder({ page: sPage })
       .withTags(['wcag2a', 'wcag2aa', 'wcag22aa'])
       .analyze();

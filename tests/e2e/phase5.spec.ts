@@ -394,7 +394,8 @@ test.describe('Phase 5 ClientConnect, LeadConnect, Simplicity-First UX & Vision 
     }
     await knBtn.click();
     if (openedMenu) {
-      await custPage.getByRole('button', { name: /Close menu/i }).click();
+      await custPage.keyboard.press('Escape');
+      await expect(custPage.getByRole('button', { name: /Close menu/i })).toHaveCount(0);
     }
     await expect(custPage.getByRole('heading', { name: /ಸೂಚನೆಗಳು ಮತ್ತು ನವೀಕರಣಗಳು/i })).toBeVisible();
     await custPage.screenshot({

@@ -366,10 +366,24 @@ className="pointer-events-none fixed inset-0 z-0 bg-[radial-gradient(ellipse_90%
                 className="fixed inset-0 z-40 cursor-default bg-[rgba(28,23,20,0.32)] lg:hidden"
               />
               <div className="gh-glass-strong fixed inset-x-3 top-16 z-50 max-h-[70dvh] overflow-y-auto rounded-[12px] p-4 lg:hidden">
-                {headerActions ? (
-                  <div className="flex flex-wrap items-center gap-2.5">{headerActions}</div>
-                ) : null}
-                <div className="mt-3 flex flex-col gap-2 border-t border-[var(--gh-hairline)] pt-3">
+                <div className="mb-2 flex items-start justify-between gap-2">
+                  {headerActions ? (
+                    <div className="flex flex-wrap items-center gap-2.5">{headerActions}</div>
+                  ) : (
+                    <span className="text-xs font-semibold tracking-wider text-[var(--gh-accent)] uppercase">
+                      {roleLabel}
+                    </span>
+                  )}
+                  <button
+                    type="button"
+                    aria-label="Close mobile menu"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="inline-flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-[6px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-surface)] text-[var(--gh-ink)] hover:border-[var(--gh-accent)]"
+                  >
+                    <X className="h-5 w-5" aria-hidden="true" />
+                  </button>
+                </div>
+                <div className="mt-1 flex flex-col gap-2 border-t border-[var(--gh-hairline)] pt-3">
                   {onToggleSunlitTheme ? (
                     <button
                       type="button"
