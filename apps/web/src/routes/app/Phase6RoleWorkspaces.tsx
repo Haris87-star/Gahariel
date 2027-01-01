@@ -257,7 +257,7 @@ export function WorkerWorkspaceContent({
   return (
     <div className="space-y-6">
       {/* Worker Identity & Daily Rate Strip */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-[rgba(198,164,119,0.24)] bg-[#141518] px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-[var(--gh-hairline)] bg-[var(--gh-surface)] px-4 py-3 text-[var(--gh-ink)]">
         <div>
           <p className="text-sm font-semibold text-[var(--gh-ink)]">
             {overview.linkedProfile.displayName}
@@ -1087,7 +1087,7 @@ export function SupplierWorkspaceContent({
                 className={`min-h-[42px] shrink-0 cursor-pointer rounded-[6px] border px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors ${
                   active
                     ? 'border-[var(--gh-accent)] bg-[var(--gh-surface)] text-[var(--gh-ink)]'
-                    : 'border-[var(--gh-hairline)] bg-[#141518] text-[var(--gh-ink-muted)] hover:text-[var(--gh-ink)]'
+                    : 'border-[var(--gh-hairline)] bg-[var(--gh-bg-soft)] text-[var(--gh-ink-muted)] hover:text-[var(--gh-ink)]'
                 }`}
               >
                 {locale === 'kn' ? tab.kn : tab.en}

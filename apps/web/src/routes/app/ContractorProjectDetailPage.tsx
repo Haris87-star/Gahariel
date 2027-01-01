@@ -1002,7 +1002,7 @@ export default function ContractorProjectDetailPage() {
                 </SurfaceCard>
 
                 {/* ClientConnect: Daily Progress Updates */}
-                <details className="rounded-[8px] border border-[var(--gh-hairline)] bg-[#141518] p-5">
+                <details className="rounded-[8px] border border-[var(--gh-hairline)] bg-[var(--gh-surface)] p-5 text-[var(--gh-ink)]">
                   <summary className="cursor-pointer font-editorial text-xl font-semibold text-[var(--gh-ink)]">
                     {locale === 'kn'
                       ? `ಗ್ರಾಹಕರಿಗಾಗಿ ದೈನಂದಿನ ಪ್ರಗತಿ ವರದಿಗಳು (${updates.length})`
@@ -1194,7 +1194,7 @@ export default function ContractorProjectDetailPage() {
                 </details>
 
                 {/* ClientConnect: Stage Payment Requests & Customer Access */}
-                <details className="rounded-[8px] border border-[var(--gh-hairline)] bg-[#141518] p-5">
+                <details className="rounded-[8px] border border-[var(--gh-hairline)] bg-[var(--gh-surface)] p-5 text-[var(--gh-ink)]">
                   <summary className="cursor-pointer font-editorial text-xl font-semibold text-[var(--gh-ink)]">
                     {locale === 'kn'
                       ? `ಹಂತದ ಪಾವತಿ ವಿನಂತಿಗಳು (${paymentRequests.length}) ಮತ್ತು ಗ್ರಾಹಕರ ಪ್ರವೇಶ`
