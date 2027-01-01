@@ -579,4 +579,134 @@ describe('Phase 9 Commercial Entitlements, Offline Sync, Disabled OTP, Privacy &
     expect(impactJson.data.verified_traction.active_businesses).toBeNull(); // <5 cohort suppressed
     expect(impactJson.data.verified_traction.verified_company_revenue_paise).toBe(0);
   });
+
+  it('authorizes lifetime_premium Founding Partner comp across expired/missing trials with zero payment due and allows founder comp grant/revoke', async () => {
+    const db = proxy.env.DB;
+    const compRegRes = await api('POST', '/api/v1/auth/password/register', {
+      body: {
+        email: 'founding-partner@example.com',
+        password: 'PartnerPassword!2026',
+        displayName: 'Founding Partner Owner',
+        businessName: 'Founding Partner Builders',
+        businessCity: 'Bengaluru',
+        preferredLocale: 'en',
+      },
+    });
+    expect(compRegRes.status).toBe(201);
+    const compCookie = extractSessionCookie(compRegRes);
+    const compRegJson = await compRegRes.json<{
+      data: { userId: string; activeTenantId: string; csrfToken: string };
+    }>();
+    const compTenantId = compRegJson.data.activeTenantId;
+    const compCsrf = compRegJson.data.csrfToken;
+
+    // Simulate a tenant with no entitlement row at all -> blocked by FEATURE_NOT_ENTITLED
+    await db
+      .prepare(`DELETE FROM subscription_entitlements WHERE tenant_id = ?`)
+      .bind(compTenantId)
+      .run();
+    const blockedRes = await api('POST', '/api/v1/projects', {
+      cookie: compCookie,
+      csrf: compCsrf,
+      body: { name: 'Blocked Pre-Comp Site', constructionCategory: 'residential_new' },
+    });
+    expect(blockedRes.status).toBe(403);
+
+    // Non-founder contractor cannot call /founder/tenants/:tenantId/comp
+    const nonFounderRes = await api('POST', `/api/v1/founder/tenants/${compTenantId}/comp`, {
+      cookie: compCookie,
+      csrf: compCsrf,
+      body: { compTier: 'lifetime_premium', reason: 'Unauthorized attempt' },
+    });
+    expect(nonFounderRes.status).toBe(403);
+
+    // Founder grants lifetime_premium (INSERT path)
+    const grantRes = await api('POST', `/api/v1/founder/tenants/${compTenantId}/comp`, {
+      cookie: founderCookie,
+      csrf: founderCsrf,
+      body: { compTier: 'lifetime_premium', reason: 'Founding Partner pilot cohort' },
+    });
+    expect(grantRes.status).toBe(200);
+    const grantJson = await grantRes.json<{
+      data: {
+        effective_state: string;
+        compTier: string | null;
+        compReason: string | null;
+        requiresPayment: boolean;
+        amountDuePaise: number;
+        expiresAt: string | null;
+      };
+    }>();
+    expect(grantJson.data.effective_state).toBe('complimentary');
+    expect(grantJson.data.compTier).toBe('lifetime_premium');
+    expect(grantJson.data.compReason).toBe('Founding Partner pilot cohort');
+    expect(grantJson.data.requiresPayment).toBe(false);
+    expect(grantJson.data.amountDuePaise).toBe(0);
+    expect(grantJson.data.expiresAt).toBeNull();
+
+    // Even if trial_ends_at is in the past and entitlement_state is expired_readonly,
+    // comp_tier = 'lifetime_premium' keeps all features authorized with ₹0 due and no expiry.
+    await db
+      .prepare(
+        `UPDATE subscription_entitlements
+         SET entitlement_state = 'expired_readonly',
+             trial_ends_at = '2020-01-01T00:00:00.000Z',
+             active_project_limit = 5
+         WHERE tenant_id = ?`,
+      )
+      .bind(compTenantId)
+      .run();
+
+    const entRes = await api('GET', '/api/v1/billing/entitlements', { cookie: compCookie });
+    expect(entRes.status).toBe(200);
+    const entJson = await entRes.json<{
+      data: {
+        effective_state: string;
+        can_write_mutations: boolean;
+        can_create_or_reactivate_project: boolean;
+        compTier: string | null;
+        compReason: string | null;
+        requiresPayment: boolean;
+        amountDuePaise: number;
+        expiresAt: string | null;
+      };
+    }>();
+    expect(entJson.data.effective_state).toBe('complimentary');
+    expect(entJson.data.can_write_mutations).toBe(true);
+    expect(entJson.data.can_create_or_reactivate_project).toBe(true);
+    expect(entJson.data.compTier).toBe('lifetime_premium');
+    expect(entJson.data.compReason).toBe('Founding Partner pilot cohort');
+    expect(entJson.data.requiresPayment).toBe(false);
+    expect(entJson.data.amountDuePaise).toBe(0);
+    expect(entJson.data.expiresAt).toBeNull();
+
+    const allowedProjRes = await api('POST', '/api/v1/projects', {
+      cookie: compCookie,
+      csrf: compCsrf,
+      body: { name: 'Founding Partner Whitefield Site', constructionCategory: 'residential_new' },
+    });
+    expect(allowedProjRes.status).toBe(201);
+
+    // Founder revokes lifetime_premium -> falls back to expired_readonly because trial_ends_at is in the past
+    const revokeRes = await api('POST', `/api/v1/founder/tenants/${compTenantId}/comp`, {
+      cookie: founderCookie,
+      csrf: founderCsrf,
+      body: { action: 'revoke', reason: 'Revoke verification test' },
+    });
+    expect(revokeRes.status).toBe(200);
+    const revokeJson = await revokeRes.json<{
+      data: { effective_state: string; compTier: string | null; requiresPayment: boolean };
+    }>();
+    expect(revokeJson.data.compTier).toBeNull();
+    expect(revokeJson.data.effective_state).toBe('expired_readonly');
+    expect(revokeJson.data.requiresPayment).toBe(true);
+
+    const auditCount = await db
+      .prepare(
+        `SELECT COUNT(*) AS cnt FROM audit_logs WHERE tenant_id = ? AND action IN ('FOUNDER_COMP_GRANTED', 'FOUNDER_COMP_REVOKED')`,
+      )
+      .bind(compTenantId)
+      .first<{ cnt: number }>();
+    expect(auditCount?.cnt).toBe(2);
+  });
 });

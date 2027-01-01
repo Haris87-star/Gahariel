@@ -20,6 +20,13 @@ const entitlementStatusSchema = z.object({
   requires_renewal: z.boolean(),
   trial_already_used: z.boolean().optional(),
   trial_ends_at: z.string().nullable().optional(),
+  compTier: z.string().nullable().optional(),
+  compReason: z.string().nullable().optional(),
+  requiresPayment: z.boolean().optional(),
+  amountDuePaise: z.number().optional(),
+  expiresAt: z.string().nullable().optional(),
+  comp_tier: z.string().nullable().optional(),
+  comp_reason: z.string().nullable().optional(),
 });
 
 const trialActivateResponseSchema = z.object({
@@ -116,6 +123,37 @@ export function TrialOnboardingCard({ onActivated }: { onActivated?: () => void 
   }
 
   if (loading || !status) return null;
+
+  const isFoundingPartner =
+    (status.compTier ?? status.comp_tier) === 'lifetime_premium';
+  const compReason = status.compReason ?? status.comp_reason ?? null;
+
+  if (isFoundingPartner) {
+    return (
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-surface)] px-4 py-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <ShieldCheck className="h-4 w-4 shrink-0 text-[var(--gh-accent)]" aria-hidden="true" />
+          <StatusIndicator
+            tone="verified"
+            label={
+              isKn
+                ? 'ಸಂಸ್ಥಾಪಕ ಪಾಲುದಾರ · ಆಜೀವ ಪ್ರವೇಶ (₹0)'
+                : 'Founding Partner · Lifetime Access (₹0)'
+            }
+          />
+          {compReason ? (
+            <span className="text-xs text-[var(--gh-ink-soft)]">{compReason}</span>
+          ) : null}
+        </div>
+        <Link
+          to="/app/billing"
+          className="text-xs font-medium text-[var(--gh-accent)] underline underline-offset-4"
+        >
+          {isKn ? 'ಯೋಜನೆ ಮತ್ತು ಗೌಪ್ಯತೆ' : 'Plan & Privacy'}
+        </Link>
+      </div>
+    );
+  }
 
   if (justActivated) {
     return (

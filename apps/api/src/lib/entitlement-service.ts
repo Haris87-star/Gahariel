@@ -1,10 +1,12 @@
 import {
+  TRIAL_ACTIVE_PROJECT_LIMIT,
+  TRIAL_DURATION_DAYS,
   resolveEffectiveEntitlement,
   type EffectiveEntitlementResult,
   type EntitlementSnapshotInput,
 } from '@gahariel/domain';
 import type { BillingChannel, EntitlementState, PlanCode } from '@gahariel/schemas';
-import { ApiHttpError } from './d1.js';
+import { ApiHttpError, buildAuditInsert } from './d1.js';
 import { recordSecurityEvent } from './security-events.js';
 
 export const ENTITLEMENT_ROUTE_MATRIX = {
@@ -50,6 +52,10 @@ export interface SubscriptionEntitlementRow {
   plan_version: number;
   entitlement_state: EntitlementState;
   is_lifetime_complimentary: number;
+  comp_tier?: string | null;
+  comp_reason?: string | null;
+  comp_granted_by?: string | null;
+  comp_granted_at?: string | null;
   active_project_limit: number | null;
   trial_started_at: string | null;
   trial_ends_at: string | null;
@@ -108,6 +114,7 @@ export async function loadTenantEntitlement(
         planCode: entRow.plan_code,
         entitlementState: entRow.entitlement_state,
         isLifetimeComplimentary: entRow.is_lifetime_complimentary === 1,
+        compTier: entRow.comp_tier ?? null,
         activeProjectLimit: entRow.active_project_limit,
         trialEndsAt: entRow.trial_ends_at,
         currentPeriodEnd: entRow.current_period_end,
@@ -125,6 +132,89 @@ export async function loadTenantEntitlement(
     activeProjectCount,
     trialAlreadyUsed: Boolean(trialHistRow),
   };
+}
+
+export function buildInitialTrialStatements(
+  db: D1Database,
+  params: {
+    tenantId: string;
+    userId: string;
+    nowIso: string;
+    actorRole?: string;
+    reason?: string;
+    correlationId?: string;
+  },
+): D1PreparedStatement[] {
+  const nowMs = Date.parse(params.nowIso) || Date.now();
+  const trialEndsAt = new Date(
+    nowMs + TRIAL_DURATION_DAYS * 24 * 60 * 60 * 1000,
+  ).toISOString();
+  const entId = `ent_${crypto.randomUUID()}`;
+  const evtId = `eev_${crypto.randomUUID()}`;
+  const reason =
+    params.reason ??
+    'Automatic 30-day card-free trial provisioned on contractor registration';
+
+  return [
+    db
+      .prepare(
+        `INSERT OR IGNORE INTO subscription_trial_history (
+          tenant_id, started_at, ends_at, activated_by_user_id, created_at
+        ) VALUES (?, ?, ?, ?, ?)`,
+      )
+      .bind(params.tenantId, params.nowIso, trialEndsAt, params.userId, params.nowIso),
+    db
+      .prepare(
+        `INSERT OR IGNORE INTO subscription_entitlements (
+          id, tenant_id, plan_code, plan_version, entitlement_state,
+          is_lifetime_complimentary, active_project_limit,
+          trial_started_at, trial_ends_at, billing_channel,
+          grant_reason, policy_effective_at, version, created_at, updated_at
+        ) VALUES (?, ?, 'individual_contractor', 1, 'trial', 0, ?, ?, ?, 'none', ?, ?, 1, ?, ?)`,
+      )
+      .bind(
+        entId,
+        params.tenantId,
+        TRIAL_ACTIVE_PROJECT_LIMIT,
+        params.nowIso,
+        trialEndsAt,
+        reason,
+        params.nowIso,
+        params.nowIso,
+        params.nowIso,
+      ),
+    db
+      .prepare(
+        `INSERT INTO subscription_entitlement_events (
+          id, tenant_id, event_type, provider_code, amount_paise, currency,
+          period_start, period_end, actor_user_id, reason, payload_json, created_at
+        ) VALUES (?, ?, 'TRIAL_ACTIVATED', 'internal', 0, 'INR', ?, ?, ?, ?, '{}', ?)`,
+      )
+      .bind(
+        evtId,
+        params.tenantId,
+        params.nowIso,
+        trialEndsAt,
+        params.userId,
+        reason,
+        params.nowIso,
+      ),
+    buildAuditInsert(db, {
+      tenantId: params.tenantId,
+      actorUserId: params.userId,
+      actorRole: params.actorRole ?? 'contractor_owner',
+      action: 'TRIAL_ACTIVATED',
+      entityType: 'subscription_entitlement',
+      entityId: entId,
+      correlationId: params.correlationId ?? `trial_${crypto.randomUUID()}`,
+      details: {
+        trialEndsAt,
+        activeProjectLimit: TRIAL_ACTIVE_PROJECT_LIMIT,
+        source: 'auto_trial_provision',
+      },
+      createdAt: params.nowIso,
+    }),
+  ];
 }
 
 /**

@@ -8,6 +8,7 @@ import {
 import {
   autopayCancelSchema,
   billingWebhookPayloadSchema,
+  founderCompUpdateSchema,
   founderEntitlementUpdateSchema,
   trialActivateSchema,
 } from '@gahariel/schemas';
@@ -87,10 +88,22 @@ export function createPhase9CommercialRoutes(): Hono<AppEnv> {
         can_create_or_reactivate_project: loaded.effective.canCreateOrReactivateProject,
         can_read_and_export: loaded.effective.canReadAndExport,
         requires_renewal: loaded.effective.requiresRenewal,
+        compTier: loaded.effective.compTier,
+        compReason: loaded.row?.comp_reason ?? null,
+        requiresPayment: loaded.effective.requiresPayment,
+        amountDuePaise: loaded.effective.amountDuePaise,
+        expiresAt: loaded.effective.expiresAt,
+        comp_tier: loaded.effective.compTier,
+        comp_reason: loaded.row?.comp_reason ?? null,
+        requires_payment: loaded.effective.requiresPayment,
+        amount_due_paise: loaded.effective.amountDuePaise,
+        expires_at: loaded.effective.expiresAt,
         ...(canViewBillingDetails
           ? {
               trial_already_used: loaded.trialAlreadyUsed,
-              is_lifetime_complimentary: loaded.row?.is_lifetime_complimentary === 1,
+              is_lifetime_complimentary:
+                loaded.effective.compTier === 'lifetime_premium' ||
+                loaded.row?.is_lifetime_complimentary === 1,
               trial_started_at: loaded.row?.trial_started_at ?? null,
               trial_ends_at: loaded.row?.trial_ends_at ?? null,
               current_period_start: loaded.row?.current_period_start ?? null,
@@ -99,7 +112,7 @@ export function createPhase9CommercialRoutes(): Hono<AppEnv> {
               autopay_enabled: loaded.row?.autopay_enabled === 1,
               autopay_cancelled_at: loaded.row?.autopay_cancelled_at ?? null,
               billing_channel: loaded.row?.billing_channel ?? 'none',
-              grant_reason: loaded.row?.grant_reason ?? null,
+              grant_reason: loaded.row?.comp_reason ?? loaded.row?.grant_reason ?? null,
               version: loaded.row?.version ?? 0,
             }
           : {}),
@@ -601,6 +614,234 @@ export function createPhase9CommercialRoutes(): Hono<AppEnv> {
           is_lifetime_complimentary: body.isLifetimeComplimentary,
           active_project_limit: resolvedLimit,
           version: currentVersion + 1,
+        },
+      });
+    },
+  );
+
+  // 8. Founder Founding Partner Lifetime Comp Grant / Revoke (Passkey + Step-up <= 15m + CSRF + Audit)
+  router.post(
+    '/founder/tenants/:tenantId/comp',
+    requireAuth,
+    requirePlatformAdmin,
+    requireRecentAuth,
+    requireCsrf,
+    async (c) => {
+      c.header('Cache-Control', 'no-store, private');
+      const db = requireDb(c.env?.DB);
+      const user = c.get('user')!;
+      const tenantId = c.req.param('tenantId');
+      const body = await parseValidatedJson(c, founderCompUpdateSchema);
+
+      const tenant = await db
+        .prepare(`SELECT id, status FROM tenants WHERE id = ?`)
+        .bind(tenantId)
+        .first<{ id: string; status: string }>();
+      if (!tenant) {
+        throw new ApiHttpError(404, 'TENANT_NOT_FOUND', 'Target tenant workspace not found.');
+      }
+
+      const existing = await db
+        .prepare(
+          `SELECT id, version, trial_ends_at FROM subscription_entitlements WHERE tenant_id = ?`,
+        )
+        .bind(tenantId)
+        .first<{ id: string; version: number; trial_ends_at: string | null }>();
+
+      const nowIso = new Date().toISOString();
+      const isRevoke = body.action === 'revoke' || body.compTier === null;
+      const entId = existing?.id ?? `ent_${crypto.randomUUID()}`;
+      const stmts: D1PreparedStatement[] = [];
+
+      if (!isRevoke) {
+        if (existing) {
+          stmts.push(
+            db
+              .prepare(
+                `INSERT INTO subscription_entitlement_version_locks (tenant_id, version_number, locked_at)
+                 VALUES (?, ?, ?)`,
+              )
+              .bind(tenantId, existing.version, nowIso),
+            db
+              .prepare(
+                `UPDATE subscription_entitlements
+                 SET plan_code = 'complimentary_premium',
+                     entitlement_state = 'complimentary',
+                     is_lifetime_complimentary = 1,
+                     active_project_limit = NULL,
+                     current_period_start = COALESCE(current_period_start, ?),
+                     current_period_end = NULL,
+                     granted_by_user_id = ?,
+                     grant_reason = ?,
+                     comp_tier = 'lifetime_premium',
+                     comp_reason = ?,
+                     comp_granted_by = ?,
+                     comp_granted_at = ?,
+                     version = version + 1,
+                     updated_at = ?
+                 WHERE tenant_id = ? AND version = ?`,
+              )
+              .bind(
+                nowIso,
+                user.id,
+                body.reason,
+                body.reason,
+                user.id,
+                nowIso,
+                nowIso,
+                tenantId,
+                existing.version,
+              ),
+          );
+        } else {
+          stmts.push(
+            db
+              .prepare(
+                `INSERT INTO subscription_entitlements (
+                  id, tenant_id, plan_code, plan_version, entitlement_state,
+                  is_lifetime_complimentary, active_project_limit,
+                  current_period_start, current_period_end,
+                  billing_channel, granted_by_user_id, grant_reason,
+                  comp_tier, comp_reason, comp_granted_by, comp_granted_at,
+                  policy_effective_at, version, created_at, updated_at
+                ) VALUES (?, ?, 'complimentary_premium', 1, 'complimentary', 1, NULL, ?, NULL, 'none', ?, ?, 'lifetime_premium', ?, ?, ?, ?, 1, ?, ?)`,
+              )
+              .bind(
+                entId,
+                tenantId,
+                nowIso,
+                user.id,
+                body.reason,
+                body.reason,
+                user.id,
+                nowIso,
+                nowIso,
+                nowIso,
+                nowIso,
+              ),
+          );
+        }
+
+        stmts.push(
+          db
+            .prepare(
+              `INSERT INTO subscription_entitlement_events (
+                id, tenant_id, event_type, provider_code, amount_paise, currency,
+                period_start, period_end, actor_user_id, reason, payload_json, created_at
+              ) VALUES (?, ?, 'FOUNDER_COMP_GRANTED', 'internal', 0, 'INR', ?, NULL, ?, ?, ?, ?)`,
+            )
+            .bind(
+              `eev_${crypto.randomUUID()}`,
+              tenantId,
+              nowIso,
+              user.id,
+              body.reason,
+              JSON.stringify({ compTier: 'lifetime_premium' }),
+              nowIso,
+            ),
+          buildAuditInsert(db, {
+            tenantId,
+            actorUserId: user.id,
+            actorRole: 'platform_admin',
+            action: 'FOUNDER_COMP_GRANTED',
+            entityType: 'subscription_entitlement',
+            entityId: entId,
+            correlationId: c.get('requestId'),
+            details: { compTier: 'lifetime_premium', reason: body.reason },
+            createdAt: nowIso,
+          }),
+        );
+      } else {
+        const revertedState = existing?.trial_ends_at
+          ? existing.trial_ends_at > nowIso
+            ? 'trial'
+            : 'expired_readonly'
+          : 'unentitled';
+        const revertedLimit = existing?.trial_ends_at ? TRIAL_ACTIVE_PROJECT_LIMIT : 0;
+
+        if (existing) {
+          stmts.push(
+            db
+              .prepare(
+                `INSERT INTO subscription_entitlement_version_locks (tenant_id, version_number, locked_at)
+                 VALUES (?, ?, ?)`,
+              )
+              .bind(tenantId, existing.version, nowIso),
+            db
+              .prepare(
+                `UPDATE subscription_entitlements
+                 SET plan_code = 'individual_contractor',
+                     entitlement_state = ?,
+                     is_lifetime_complimentary = 0,
+                     active_project_limit = ?,
+                     granted_by_user_id = ?,
+                     grant_reason = ?,
+                     comp_tier = NULL,
+                     comp_reason = ?,
+                     comp_granted_by = NULL,
+                     comp_granted_at = NULL,
+                     version = version + 1,
+                     updated_at = ?
+                 WHERE tenant_id = ? AND version = ?`,
+              )
+              .bind(
+                revertedState,
+                revertedLimit,
+                user.id,
+                body.reason,
+                body.reason,
+                nowIso,
+                tenantId,
+                existing.version,
+              ),
+          );
+        }
+
+        stmts.push(
+          db
+            .prepare(
+              `INSERT INTO subscription_entitlement_events (
+                id, tenant_id, event_type, provider_code, amount_paise, currency,
+                period_start, period_end, actor_user_id, reason, payload_json, created_at
+              ) VALUES (?, ?, 'FOUNDER_COMP_REVOKED', 'internal', 0, 'INR', ?, NULL, ?, ?, ?, ?)`,
+            )
+            .bind(
+              `eev_${crypto.randomUUID()}`,
+              tenantId,
+              nowIso,
+              user.id,
+              body.reason,
+              JSON.stringify({ compTier: null, revertedState }),
+              nowIso,
+            ),
+          buildAuditInsert(db, {
+            tenantId,
+            actorUserId: user.id,
+            actorRole: 'platform_admin',
+            action: 'FOUNDER_COMP_REVOKED',
+            entityType: 'subscription_entitlement',
+            entityId: entId,
+            correlationId: c.get('requestId'),
+            details: { compTier: null, revertedState, reason: body.reason },
+            createdAt: nowIso,
+          }),
+        );
+      }
+
+      await executeAtomicBatch(db, stmts);
+      const updated = await loadTenantEntitlement(db, tenantId, nowIso);
+
+      return c.json({
+        ok: true,
+        request_id: c.get('requestId'),
+        data: {
+          tenant_id: tenantId,
+          effective_state: updated.effective.effectiveState,
+          compTier: updated.effective.compTier,
+          compReason: updated.row?.comp_reason ?? null,
+          requiresPayment: updated.effective.requiresPayment,
+          amountDuePaise: updated.effective.amountDuePaise,
+          expiresAt: updated.effective.expiresAt,
         },
       });
     },

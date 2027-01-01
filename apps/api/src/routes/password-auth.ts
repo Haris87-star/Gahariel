@@ -10,6 +10,7 @@ import {
 } from '../lib/crypto.js';
 import { ApiHttpError, buildAuditInsert, executeAtomicBatch, requireDb } from '../lib/d1.js';
 import { isBrevoEmailConfigured, sendBrevoOtpEmail } from '../lib/email-brevo.js';
+import { buildInitialTrialStatements } from '../lib/entitlement-service.js';
 import {
   consumeDummyPasswordVerify,
   hashPassword,
@@ -262,9 +263,29 @@ export function createPasswordAuthRoutes(): Hono<AppEnv> {
     const nowIso = new Date(nowMs).toISOString();
     const sessionId = `ses_${crypto.randomUUID()}`;
     const rawSessionToken = randomTokenBase64Url(32);
-    const [tokenHash, csrfSecretHash] = await Promise.all([
+    const [tokenHash, csrfSecretHash, ownerTenantMissingTrial] = await Promise.all([
       sha256Hex(rawSessionToken),
       sha256Hex(randomTokenBase64Url(32)),
+      activeTenantId
+        ? db
+            .prepare(
+              `SELECT tm.tenant_id
+               FROM tenant_memberships tm
+               JOIN tenants t ON t.id = tm.tenant_id
+               LEFT JOIN subscription_entitlements se ON se.tenant_id = tm.tenant_id
+               LEFT JOIN subscription_trial_history sth ON sth.tenant_id = tm.tenant_id
+               WHERE tm.user_id = ?1
+                 AND tm.tenant_id = ?2
+                 AND tm.role_code = 'contractor_owner'
+                 AND tm.status = 'active'
+                 AND t.status = 'active'
+                 AND se.tenant_id IS NULL
+                 AND sth.tenant_id IS NULL
+               LIMIT 1`,
+            )
+            .bind(userId, activeTenantId)
+            .first<{ tenant_id: string }>()
+        : Promise.resolve(null),
     ]);
 
     const priorSession = c.get('session');
@@ -287,6 +308,17 @@ export function createPasswordAuthRoutes(): Hono<AppEnv> {
           new Date(nowMs + SESSION_ABSOLUTE_TTL_SECONDS * 1000).toISOString(),
         ),
     ];
+    if (ownerTenantMissingTrial) {
+      stmts.push(
+        ...buildInitialTrialStatements(db, {
+          tenantId: ownerTenantMissingTrial.tenant_id,
+          userId,
+          nowIso,
+          correlationId: c.get('requestId'),
+          reason: 'Automatic 30-day card-free trial backfill on password sign-in',
+        }),
+      );
+    }
     if (priorSession) {
       stmts.push(
         db
@@ -444,6 +476,12 @@ export function createPasswordAuthRoutes(): Hono<AppEnv> {
              VALUES (?1, ?2, ?3, 'contractor_owner', 'active', ?4, ?4)`,
           )
           .bind(`tm_${crypto.randomUUID()}`, activeTenantId, userId, nowIso),
+        ...buildInitialTrialStatements(db, {
+          tenantId: activeTenantId,
+          userId,
+          nowIso,
+          correlationId: c.get('requestId'),
+        }),
       );
     }
 

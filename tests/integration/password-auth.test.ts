@@ -608,4 +608,141 @@ describe('Email + Password Authentication & Email OTP Recovery', () => {
     );
     expect(devConfirm.status).toBe(200);
   });
+
+  it('provisions an active 30-day trial on Email + Password registration and heals pre-existing password tenants on login so POST /api/v1/projects succeeds immediately', async () => {
+    const app = createApp();
+    const env = makeEnv({ REGISTRATION_MODE: 'open' });
+
+    const regRes = await app.request(
+      `${ORIGIN}/api/v1/auth/password/register`,
+      {
+        method: 'POST',
+        headers: { Origin: ORIGIN, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: 'fresh-contractor@example.com',
+          password: 'FreshPassword!2026',
+          displayName: 'Fresh Contractor',
+          businessName: 'Auto Trial Constructions',
+          businessCity: 'Bengaluru',
+          preferredLocale: 'en',
+        }),
+      },
+      env,
+    );
+    expect(regRes.status).toBe(201);
+    const regJson = await regRes.json<{
+      data: { userId: string; activeTenantId: string; csrfToken: string };
+    }>();
+    expect(regJson.data.activeTenantId).toBeTruthy();
+    const regCookie = (regRes.headers.get('set-cookie') ?? '').split(';')[0]!;
+
+    const entRes = await app.request(
+      `${ORIGIN}/api/v1/billing/entitlements`,
+      {
+        method: 'GET',
+        headers: { Origin: ORIGIN, Cookie: regCookie },
+      },
+      env,
+    );
+    expect(entRes.status).toBe(200);
+    const entJson = await entRes.json<{
+      data: {
+        effective_state: string;
+        can_write_mutations: boolean;
+        can_create_or_reactivate_project: boolean;
+        requiresPayment: boolean;
+        amountDuePaise: number;
+        compTier: string | null;
+      };
+    }>();
+    expect(entJson.data.effective_state).toBe('trial');
+    expect(entJson.data.can_write_mutations).toBe(true);
+    expect(entJson.data.can_create_or_reactivate_project).toBe(true);
+    expect(entJson.data.requiresPayment).toBe(false);
+    expect(entJson.data.amountDuePaise).toBe(0);
+    expect(entJson.data.compTier).toBeNull();
+
+    const createProjRes = await app.request(
+      `${ORIGIN}/api/v1/projects`,
+      {
+        method: 'POST',
+        headers: {
+          Origin: ORIGIN,
+          Cookie: regCookie,
+          'X-CSRF-Token': regJson.data.csrfToken,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          name: 'Indiranagar New Site',
+          constructionCategory: 'residential_new',
+        }),
+      },
+      env,
+    );
+    expect(createProjRes.status).toBe(201);
+
+    // Pre-existing password tenant missing trial row (before creating any project) heals on password login
+    const stuckRegRes = await app.request(
+      `${ORIGIN}/api/v1/auth/password/register`,
+      {
+        method: 'POST',
+        headers: { Origin: ORIGIN, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: 'stuck-contractor@example.com',
+          password: 'StuckPassword!2026',
+          displayName: 'Stuck Contractor',
+          businessName: 'Legacy Password Builders',
+          businessCity: 'Bengaluru',
+          preferredLocale: 'en',
+        }),
+      },
+      env,
+    );
+    expect(stuckRegRes.status).toBe(201);
+    const stuckRegJson = await stuckRegRes.json<{ data: { activeTenantId: string } }>();
+
+    await db
+      .prepare(`DELETE FROM subscription_entitlements WHERE tenant_id = ?`)
+      .bind(stuckRegJson.data.activeTenantId)
+      .run();
+    await db
+      .prepare(`DELETE FROM subscription_trial_history WHERE tenant_id = ?`)
+      .bind(stuckRegJson.data.activeTenantId)
+      .run();
+
+    const loginRes = await app.request(
+      `${ORIGIN}/api/v1/auth/password/login`,
+      {
+        method: 'POST',
+        headers: { Origin: ORIGIN, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: 'stuck-contractor@example.com',
+          password: 'StuckPassword!2026',
+        }),
+      },
+      env,
+    );
+    expect(loginRes.status).toBe(200);
+    const loginJson = await loginRes.json<{ data: { csrfToken: string } }>();
+    const loginCookie = (loginRes.headers.get('set-cookie') ?? '').split(';')[0]!;
+
+    const secondProjRes = await app.request(
+      `${ORIGIN}/api/v1/projects`,
+      {
+        method: 'POST',
+        headers: {
+          Origin: ORIGIN,
+          Cookie: loginCookie,
+          'X-CSRF-Token': loginJson.data.csrfToken,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          name: 'Koramangala Second Site',
+          constructionCategory: 'residential_new',
+        }),
+      },
+      env,
+    );
+    expect(secondProjRes.status).toBe(201);
+  });
 });

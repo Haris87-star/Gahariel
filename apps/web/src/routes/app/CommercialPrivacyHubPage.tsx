@@ -36,6 +36,13 @@ const entitlementSchema = z.object({
   trial_ends_at: z.string().nullable().optional(),
   autopay_enabled: z.boolean().optional(),
   version: z.number().optional(),
+  compTier: z.string().nullable().optional(),
+  compReason: z.string().nullable().optional(),
+  requiresPayment: z.boolean().optional(),
+  amountDuePaise: z.number().optional(),
+  expiresAt: z.string().nullable().optional(),
+  comp_tier: z.string().nullable().optional(),
+  comp_reason: z.string().nullable().optional(),
 });
 
 const policiesSchema = z.object({
@@ -58,13 +65,17 @@ function humanizeEntitlementState(state: string, locale: Locale): string {
   const isKn = locale === 'kn';
   switch (state) {
     case 'active':
+    case 'paid':
       return isKn ? 'ಸಕ್ರಿಯ ಚಂದಾದಾರಿಕೆ' : 'Active subscription';
+    case 'complimentary':
+      return isKn ? 'ಆಜೀವ ಪಾಲುದಾರ ಪ್ರವೇಶ' : 'Complimentary access';
     case 'trial':
     case 'trialing':
       return isKn ? 'ಪ್ರಾಯೋಗಿಕ ಅವಧಿ ಸಕ್ರಿಯ' : 'Trial active';
     case 'unentitled':
       return isKn ? 'ಪ್ರಾಯೋಗಿಕ ಅವಧಿ ಲಭ್ಯ' : 'Trial available';
     case 'expired':
+    case 'expired_readonly':
       return isKn ? 'ಅವಧಿ ಮುಗಿದಿದೆ' : 'Plan expired';
     case 'suspended':
       return isKn ? 'ಸ್ಥಗಿತಗೊಂಡಿದೆ' : 'Suspended';
@@ -76,6 +87,12 @@ function humanizeEntitlementState(state: string, locale: Locale): string {
 function humanizePlanName(planCode: string, locale: Locale): string {
   const isKn = locale === 'kn';
   switch (planCode) {
+    case 'complimentary_premium':
+      return isKn
+        ? 'ಸಂಸ್ಥಾಪಕ ಪಾಲುದಾರ · ಆಜೀವ ಪ್ರವೇಶ (₹0)'
+        : 'Founding Partner · Lifetime Access (₹0)';
+    case 'individual_contractor':
+      return isKn ? 'ವೈಯಕ್ತಿಕ ಗುತ್ತಿಗೆದಾರ' : 'Individual Contractor';
     case 'pilot_free':
     case 'free_pilot':
       return isKn ? 'ಪೈಲಟ್ ಯೋಜನೆ (₹0)' : 'Pilot Plan (₹0)';
@@ -86,6 +103,7 @@ function humanizePlanName(planCode: string, locale: Locale): string {
       return isKn ? 'ಸ್ಟಾರ್ಟರ್ ಯೋಜನೆ' : 'Starter Plan';
     case 'growth':
     case 'pro':
+    case 'professional_contractor':
       return isKn ? 'ವೃತ್ತಿಪರ ಯೋಜನೆ' : 'Professional Plan';
     default:
       return planCode.replace(/_/g, ' ');
@@ -308,60 +326,78 @@ export default function CommercialPrivacyHubPage() {
         ) : null}
 
         {/* Subscription & Quota Card */}
-        {entitlement && (
-          <SurfaceCard className="p-5">
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <div>
-                <h2 className="flex items-center gap-2 text-lg font-semibold text-[var(--gh-ink)]">
-                  <ShieldCheck className="h-5 w-5 text-[var(--gh-accent)]" aria-hidden="true" />
-                  <span>
-                    {locale === 'kn' ? 'ಚಂದಾದಾರಿಕೆ ಮತ್ತು ಯೋಜನೆ ಮಿತಿ' : 'Subscription & Project Allowance'}
-                  </span>
-                </h2>
-                <p className="mt-1 text-sm text-[var(--gh-ink-soft)]">
-                  {locale === 'kn'
-                    ? `ಯೋಜನೆ: ${humanizePlanName(entitlement.plan_code, locale)} · ಸಕ್ರಿಯ ಸೈಟ್‌ಗಳು: ${entitlement.active_project_count} / ${entitlement.active_project_limit ?? 'ಅನಿಯಮಿತ'} · ಬಿಲ್ಲಿಂಗ್ ನಿಷ್ಕ್ರಿಯ (₹0 ಪೈಲಟ್)`
-                    : `Plan: ${humanizePlanName(entitlement.plan_code, locale)} · Active projects: ${entitlement.active_project_count} / ${entitlement.active_project_limit ?? 'Unlimited'} · Billing disabled (₹0 pilot)`}
-                </p>
-                {entitlement.trial_ends_at ? (
-                  <p className="mt-1 text-xs text-[var(--gh-ink-soft)]">
-                    {locale === 'kn' ? 'ಪ್ರಯೋಗ ಮುಕ್ತಾಯ:' : 'Trial ends:'} {entitlement.trial_ends_at.slice(0, 10)} ·{' '}
-                    {locale === 'kn'
-                      ? 'ಪ್ರಯೋಗಾವಧಿಯಲ್ಲಿ ಪಾವತಿ ವಿಧಾನ ಅಗತ್ಯವಿಲ್ಲ.'
-                      : 'No payment method needed during the trial.'}
+        {entitlement && (() => {
+          const isFoundingPartner =
+            (entitlement.compTier ?? entitlement.comp_tier) === 'lifetime_premium';
+          const compReason = entitlement.compReason ?? entitlement.comp_reason ?? null;
+          return (
+            <SurfaceCard className="p-5">
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <h2 className="flex items-center gap-2 text-lg font-semibold text-[var(--gh-ink)]">
+                    <ShieldCheck className="h-5 w-5 text-[var(--gh-accent)]" aria-hidden="true" />
+                    <span>
+                      {locale === 'kn' ? 'ಚಂದಾದಾರಿಕೆ ಮತ್ತು ಯೋಜನೆ ಮಿತಿ' : 'Subscription & Project Allowance'}
+                    </span>
+                  </h2>
+                  <p className="mt-1 text-sm text-[var(--gh-ink-soft)]">
+                    {isFoundingPartner
+                      ? locale === 'kn'
+                        ? `ಯೋಜನೆ: ಸಂಸ್ಥಾಪಕ ಪಾಲುದಾರ · ಆಜೀವ ಪ್ರವೇಶ (₹0) · ಸಕ್ರಿಯ ಸೈಟ್‌ಗಳು: ${entitlement.active_project_count} / ಅನಿಯಮಿತ`
+                        : `Plan: Founding Partner · Lifetime Access (₹0) · Active projects: ${entitlement.active_project_count} / Unlimited`
+                      : locale === 'kn'
+                        ? `ಯೋಜನೆ: ${humanizePlanName(entitlement.plan_code, locale)} · ಸಕ್ರಿಯ ಸೈಟ್‌ಗಳು: ${entitlement.active_project_count} / ${entitlement.active_project_limit ?? 'ಅನಿಯಮಿತ'} · ಬಿಲ್ಲಿಂಗ್ ನಿಷ್ಕ್ರಿಯ (₹0 ಪೈಲಟ್)`
+                        : `Plan: ${humanizePlanName(entitlement.plan_code, locale)} · Active projects: ${entitlement.active_project_count} / ${entitlement.active_project_limit ?? 'Unlimited'} · Billing disabled (₹0 pilot)`}
                   </p>
-                ) : null}
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <StatusIndicator
-                  label={humanizeEntitlementState(entitlement.effective_state, locale)}
-                  tone={entitlement.can_write_mutations ? 'verified' : 'neutral'}
-                />
-                <Link
-                  to="/app"
-                  className="gh-glass inline-flex min-h-[48px] items-center rounded-[6px] px-4 py-2 text-sm font-semibold text-[var(--gh-ink)] hover:bg-[var(--gh-bg-soft)]"
-                >
-                  {locale === 'kn' ? 'ಕಾರ್ಯಕ್ಷೇತ್ರಕ್ಕೆ ಮುಂದುವರಿಯಿರಿ' : 'Continue to Workspace'}
-                </Link>
-                {entitlement.effective_state === 'unentitled' &&
-                  !entitlement.trial_already_used &&
-                  activeMembership?.roleCode === 'contractor_owner' && (
-                    <Button
-                      size="md"
-                      className="min-h-[48px]"
-                      disabled={busy || !isOnline}
-                      loading={busy}
-                      onClick={() => void handleActivateTrial()}
-                    >
+                  {isFoundingPartner && compReason ? (
+                    <p className="mt-1 text-xs text-[var(--gh-ink-soft)]">{compReason}</p>
+                  ) : !isFoundingPartner && entitlement.trial_ends_at ? (
+                    <p className="mt-1 text-xs text-[var(--gh-ink-soft)]">
+                      {locale === 'kn' ? 'ಪ್ರಯೋಗ ಮುಕ್ತಾಯ:' : 'Trial ends:'} {entitlement.trial_ends_at.slice(0, 10)} ·{' '}
                       {locale === 'kn'
-                        ? '30-ದಿನಗಳ ಉಚಿತ ಪ್ರಾಯೋಗಿಕ ಅವಧಿ ಪ್ರಾರಂಭಿಸಿ'
-                        : 'Activate 30-Day Free Trial'}
-                    </Button>
-                  )}
+                        ? 'ಪ್ರಯೋಗಾವಧಿಯಲ್ಲಿ ಪಾವತಿ ವಿಧಾನ ಅಗತ್ಯವಿಲ್ಲ.'
+                        : 'No payment method needed during the trial.'}
+                    </p>
+                  ) : null}
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <StatusIndicator
+                    label={
+                      isFoundingPartner
+                        ? locale === 'kn'
+                          ? 'ಸಂಸ್ಥಾಪಕ ಪಾಲುದಾರ · ಆಜೀವ ಪ್ರವೇಶ (₹0)'
+                          : 'Founding Partner · Lifetime Access (₹0)'
+                        : humanizeEntitlementState(entitlement.effective_state, locale)
+                    }
+                    tone={isFoundingPartner || entitlement.can_write_mutations ? 'verified' : 'neutral'}
+                  />
+                  <Link
+                    to="/app"
+                    className="gh-glass inline-flex min-h-[48px] items-center rounded-[6px] px-4 py-2 text-sm font-semibold text-[var(--gh-ink)] hover:bg-[var(--gh-bg-soft)]"
+                  >
+                    {locale === 'kn' ? 'ಕಾರ್ಯಕ್ಷೇತ್ರಕ್ಕೆ ಮುಂದುವರಿಯಿರಿ' : 'Continue to Workspace'}
+                  </Link>
+                  {!isFoundingPartner &&
+                    entitlement.effective_state === 'unentitled' &&
+                    !entitlement.trial_already_used &&
+                    activeMembership?.roleCode === 'contractor_owner' && (
+                      <Button
+                        size="md"
+                        className="min-h-[48px]"
+                        disabled={busy || !isOnline}
+                        loading={busy}
+                        onClick={() => void handleActivateTrial()}
+                      >
+                        {locale === 'kn'
+                          ? '30-ದಿನಗಳ ಉಚಿತ ಪ್ರಾಯೋಗಿಕ ಅವಧಿ ಪ್ರಾರಂಭಿಸಿ'
+                          : 'Activate 30-Day Free Trial'}
+                      </Button>
+                    )}
+                </div>
               </div>
-            </div>
-          </SurfaceCard>
-        )}
+            </SurfaceCard>
+          );
+        })()}
 
         {/* Offline Outbox Queue */}
         <OfflineOutboxPanel onSynced={() => void loadData()} />
