@@ -31,6 +31,9 @@ export default function RegisterPage() {
   const navigate = useNavigate();
 
   const isKn = locale === 'kn';
+  const [accountType, setAccountType] = useState<'contractor' | 'site_role'>('contractor');
+  const [inviteInput, setInviteInput] = useState('');
+  const [inviteError, setInviteError] = useState<string | null>(null);
   const [mode, setMode] = useState<RegisterMode>('password');
   const [displayName, setDisplayName] = useState('');
   const [email, setEmail] = useState('');
@@ -293,47 +296,130 @@ export default function RegisterPage() {
           </Link>
         </div>
       ) : (
-        <form onSubmit={(e) => void handleRegister(e)} className="space-y-4" noValidate>
+        <div className="space-y-5">
+          {/* Account Type Guardrail */}
           <div
-            role="tablist"
-            aria-label={isKn ? 'ನೋಂದಣಿ ವಿಧಾನ' : 'Choose sign-up method'}
-            className="grid grid-cols-2 gap-2"
+            role="group"
+            aria-label={isKn ? 'ನಿಮ್ಮ ಪಾತ್ರ ಆಯ್ಕೆಮಾಡಿ' : 'Choose your account role'}
+            className="grid grid-cols-1 gap-2 sm:grid-cols-2"
           >
             <button
               type="button"
-              role="tab"
-              aria-selected={mode === 'password'}
+              aria-pressed={accountType === 'contractor'}
               onClick={() => {
-                setMode('password');
-                setErrorMessage(null);
+                setAccountType('contractor');
+                setInviteError(null);
               }}
-              className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-[6px] border px-2.5 py-2 text-xs font-semibold transition-colors ${
-                mode === 'password'
-                  ? 'border-[var(--gh-accent)] bg-[var(--gh-accent)] text-[var(--gh-bg)]'
-                  : 'border-[var(--gh-hairline)] bg-[var(--gh-surface)] text-[var(--gh-ink)] hover:border-[var(--gh-hairline-strong)]'
+              className={`min-h-[44px] cursor-pointer rounded-[6px] border px-3 py-2 text-xs font-semibold transition-colors ${
+                accountType === 'contractor'
+                  ? 'border-[#B3482C] bg-[#B3482C] text-[#FAF7F2]'
+                  : 'border-[var(--gh-hairline-strong)] bg-[var(--gh-surface)] text-[var(--gh-ink)] hover:border-[var(--gh-accent)]'
               }`}
             >
-              <Mail className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>{isKn ? 'ಇಮೇಲ್ & ಪಾಸ್‌ವರ್ಡ್' : 'Email & Password'}</span>
+              {isKn ? 'ಗುತ್ತಿಗೆದಾರರು (ವ್ಯವಹಾರ)' : 'Contractor (Business)'}
             </button>
             <button
               type="button"
-              role="tab"
-              aria-selected={mode === 'passkey'}
+              aria-pressed={accountType === 'site_role'}
               onClick={() => {
-                setMode('passkey');
+                setAccountType('site_role');
                 setErrorMessage(null);
               }}
-              className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-[6px] border px-2.5 py-2 text-xs font-semibold transition-colors ${
-                mode === 'passkey'
-                  ? 'border-[var(--gh-accent)] bg-[var(--gh-accent)] text-[var(--gh-bg)]'
-                  : 'border-[var(--gh-hairline)] bg-[var(--gh-surface)] text-[var(--gh-ink)] hover:border-[var(--gh-hairline-strong)]'
+              className={`min-h-[44px] cursor-pointer rounded-[6px] border px-3 py-2 text-xs font-semibold transition-colors ${
+                accountType === 'site_role'
+                  ? 'border-[#B3482C] bg-[#B3482C] text-[#FAF7F2]'
+                  : 'border-[var(--gh-hairline-strong)] bg-[var(--gh-surface)] text-[var(--gh-ink)] hover:border-[var(--gh-accent)]'
               }`}
             >
-              <KeyRound className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>{isKn ? 'ಪಾಸ್‌ಕೀ' : 'Passkey'}</span>
+              {isKn
+                ? 'ಮೇಲ್ವಿಚಾರಕ / ಗ್ರಾಹಕ / ಕಾರ್ಮಿಕ / ಪೂರೈಕೆದಾರ'
+                : 'Supervisor / Customer / Worker / Supplier'}
             </button>
           </div>
+
+          {accountType === 'site_role' ? (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                setInviteError(null);
+                const raw = inviteInput.trim();
+                const match = /\/invite\/([^/?#\s]+)/i.exec(raw);
+                const token = match ? match[1] : raw;
+                if (!token || token.length < 4) {
+                  setInviteError(
+                    isKn
+                      ? 'ದಯವಿಟ್ಟು ಮಾನ್ಯ ಆಹ್ವಾನ ಲಿಂಕ್ ಅಥವಾ ಟೋಕನ್ ನಮೂದಿಸಿ.'
+                      : 'Please paste a valid workspace invite link or token.',
+                  );
+                  return;
+                }
+                void navigate(`/invite/${encodeURIComponent(token)}`);
+              }}
+              className="space-y-4 rounded-[8px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-surface)] p-4"
+            >
+              <p className="text-sm leading-relaxed text-[var(--gh-ink-soft)]">
+                {isKn
+                  ? 'ಮೇಲ್ವಿಚಾರಕರು, ಗ್ರಾಹಕರು, ಕಾರ್ಮಿಕರು ಮತ್ತು ಪೂರೈಕೆದಾರರು ತಮ್ಮ ಗುತ್ತಿಗೆದಾರರು ಕಳುಹಿಸಿದ ಆಹ್ವಾನ ಲಿಂಕ್ ಮೂಲಕ ಸೇರುತ್ತಾರೆ.'
+                  : 'Site Supervisors, Customers, Crew Workers, and Material Suppliers join their contractor’s workspace using an invitation link sent by their builder.'}
+              </p>
+              <InputField
+                label={isKn ? 'ಆಹ್ವಾನ ಲಿಂಕ್ ಅಥವಾ ಟೋಕನ್' : 'Invite Link or Token'}
+                placeholder="https://gahariel.../invite/..."
+                value={inviteInput}
+                onChange={(e) => setInviteInput(e.target.value)}
+                required
+              />
+              {inviteError ? (
+                <p role="alert" className="text-xs font-medium text-[var(--gh-danger)]">
+                  {inviteError}
+                </p>
+              ) : null}
+              <Button type="submit" size="lg" variant="primary" className="w-full">
+                {isKn ? 'ಆಹ್ವಾನ ಪುಟ ತೆರೆಯಿರಿ' : 'Continue with Invite'}
+              </Button>
+            </form>
+          ) : (
+            <form onSubmit={(e) => void handleRegister(e)} className="space-y-4" noValidate>
+              <div
+                role="tablist"
+                aria-label={isKn ? 'ನೋಂದಣಿ ವಿಧಾನ' : 'Choose sign-up method'}
+                className="grid grid-cols-2 gap-2"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={mode === 'password'}
+                  onClick={() => {
+                    setMode('password');
+                    setErrorMessage(null);
+                  }}
+                  className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-[6px] border px-2.5 py-2 text-xs font-semibold transition-colors ${
+                    mode === 'password'
+                      ? 'border-[#B3482C] bg-[#B3482C] text-[#FAF7F2]'
+                      : 'border-[var(--gh-hairline)] bg-[var(--gh-surface)] text-[var(--gh-ink)] hover:border-[var(--gh-hairline-strong)]'
+                  }`}
+                >
+                  <Mail className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>{isKn ? 'ಇಮೇಲ್ & ಪಾಸ್‌ವರ್ಡ್' : 'Email & Password'}</span>
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={mode === 'passkey'}
+                  onClick={() => {
+                    setMode('passkey');
+                    setErrorMessage(null);
+                  }}
+                  className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-[6px] border px-2.5 py-2 text-xs font-semibold transition-colors ${
+                    mode === 'passkey'
+                      ? 'border-[#B3482C] bg-[#B3482C] text-[#FAF7F2]'
+                      : 'border-[var(--gh-hairline)] bg-[var(--gh-surface)] text-[var(--gh-ink)] hover:border-[var(--gh-hairline-strong)]'
+                  }`}
+                >
+                  <KeyRound className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>{isKn ? 'ಪಾಸ್‌ಕೀ' : 'Passkey'}</span>
+                </button>
+              </div>
 
           <InputField
             label={isKn ? 'ಪೂರ್ಣ ಹೆಸರು' : 'Full name'}
@@ -445,7 +531,9 @@ export default function RegisterPage() {
                   : 'Create Account & Enroll Passkey'}
             </Button>
           </span>
-        </form>
+            </form>
+          )}
+        </div>
       )}
     </AuthPageShell>
   );

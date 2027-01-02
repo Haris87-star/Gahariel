@@ -17,7 +17,9 @@ import { formatIndiaDate } from '@gahariel/domain';
 import { localizeApiError, localizeApiErrorToast } from '../../i18n/errorMessages.js';
 import { humanizeStatus } from '../../i18n/statusLabels.js';
 import {
+  formatIstCaptureTimestamp,
   SiteCameraCapture,
+  SiteGeoBadge,
   SitePhotoLightbox,
   type SiteLightboxPhoto,
   type UploadedSiteMediaItem,
@@ -631,6 +633,12 @@ const workspaceMediaItemSchema = z.object({
   width: z.number().nullable().optional(),
   height: z.number().nullable().optional(),
   uploadedByName: z.string().nullable().optional(),
+  latitude: z.number().nullable().optional(),
+  longitude: z.number().nullable().optional(),
+  geoAccuracyM: z.number().nullable().optional(),
+  geoLabel: z.string().nullable().optional(),
+  capturedAt: z.string().nullable().optional(),
+  voiceTranscriptLang: z.enum(['en-IN', 'kn-IN']).nullable().optional(),
   createdAt: z.string(),
 });
 
@@ -828,11 +836,11 @@ export function SupervisorWorkspaceContent({
             <Button
               type="button"
               size="accessible"
-              variant="secondary"
-              leftIcon={<Camera className="h-4 w-4 text-[var(--gh-accent)]" aria-hidden="true" />}
+              variant="primary"
+              leftIcon={<Camera className="h-4 w-4" aria-hidden="true" />}
               onClick={() => setSnapOpen((prev) => !prev)}
             >
-              {locale === 'kn' ? 'ಸೈಟ್ ಅಪ್‌ಡೇಟ್ ಫೋಟೋ' : 'Snap Site Update'}
+              {locale === 'kn' ? 'ಸೈಟ್ ಫೋಟೋ ತೆಗೆಯಿರಿ' : 'Take Site Photo'}
             </Button>
           </div>
           {snapOpen ? (
@@ -879,6 +887,12 @@ export function SupervisorWorkspaceContent({
                       width: photo.width,
                       height: photo.height,
                       sizeBytes: photo.sizeBytes,
+                      latitude: photo.latitude,
+                      longitude: photo.longitude,
+                      geoAccuracyM: photo.geoAccuracyM,
+                      geoLabel: photo.geoLabel,
+                      capturedAt: photo.capturedAt,
+                      voiceTranscriptLang: photo.voiceTranscriptLang,
                     })
                   }
                   aria-label={
@@ -893,6 +907,11 @@ export function SupervisorWorkspaceContent({
                     decoding="async"
                     className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.03]"
                   />
+                  {typeof photo.latitude === 'number' && typeof photo.longitude === 'number' ? (
+                    <span className="pointer-events-none absolute right-1 bottom-1 rounded bg-[#101113]/80 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-300">
+                      GPS
+                    </span>
+                  ) : null}
                 </button>
               ))}
             </div>
@@ -1412,7 +1431,7 @@ export function SupplierWorkspaceContent({
                               : 'Challan Attached ✓'
                             : locale === 'kn'
                               ? 'ಚಲನ್ ಫೋಟೋ'
-                              : 'Snap Delivery Challan'}
+                              : 'Snap Challan'}
                         </Button>
                         <Button
                           size="md"
@@ -1447,7 +1466,7 @@ export function SupplierWorkspaceContent({
                     />
                   ) : null}
                   {challanPhotos.filter((m) => m.entityId === po.id).length > 0 ? (
-                    <div className="flex flex-wrap gap-2 pt-1">
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
                       {challanPhotos
                         .filter((m) => m.entityId === po.id)
                         .map((photo) => (
@@ -1463,12 +1482,22 @@ export function SupplierWorkspaceContent({
                                 width: photo.width,
                                 height: photo.height,
                                 sizeBytes: photo.sizeBytes,
+                                latitude: photo.latitude,
+                                longitude: photo.longitude,
+                                geoAccuracyM: photo.geoAccuracyM,
+                                geoLabel: photo.geoLabel,
+                                capturedAt: photo.capturedAt,
+                                voiceTranscriptLang: photo.voiceTranscriptLang,
                               })
                             }
                             aria-label={
                               photo.caption ??
                               (locale === 'kn' ? 'ಚಲನ್ ಫೋಟೋ ನೋಡಿ' : 'View challan photo')
                             }
+                            title={formatIstCaptureTimestamp(
+                              photo.capturedAt ?? photo.createdAt,
+                              locale,
+                            )}
                             className="h-14 w-14 cursor-zoom-in overflow-hidden rounded-[6px] border border-[var(--gh-hairline-strong)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gh-accent)]"
                           >
                             <img
@@ -1480,6 +1509,23 @@ export function SupplierWorkspaceContent({
                             />
                           </button>
                         ))}
+                      {challanPhotos
+                        .filter((m) => m.entityId === po.id)
+                        .some((m) => typeof m.latitude === 'number') ? (
+                        <SiteGeoBadge
+                          latitude={
+                            challanPhotos.find(
+                              (m) => m.entityId === po.id && typeof m.latitude === 'number',
+                            )?.latitude
+                          }
+                          longitude={
+                            challanPhotos.find(
+                              (m) => m.entityId === po.id && typeof m.longitude === 'number',
+                            )?.longitude
+                          }
+                          locale={locale}
+                        />
+                      ) : null}
                     </div>
                   ) : null}
                 </div>
@@ -1562,7 +1608,7 @@ export function SupplierWorkspaceContent({
                             : 'Challan Attached ✓'
                           : locale === 'kn'
                             ? 'ಚಲನ್ ಫೋಟೋ'
-                            : 'Snap Delivery Challan'}
+                            : 'Snap Challan'}
                       </Button>
                       <Button
                         size="md"
@@ -1595,7 +1641,7 @@ export function SupplierWorkspaceContent({
                       />
                     ) : null}
                     {challanPhotos.filter((m) => m.entityId === po.id).length > 0 ? (
-                      <div className="flex flex-wrap gap-2 pt-1">
+                      <div className="flex flex-wrap items-center gap-2 pt-1">
                         {challanPhotos
                           .filter((m) => m.entityId === po.id)
                           .map((photo) => (
@@ -1611,12 +1657,22 @@ export function SupplierWorkspaceContent({
                                   width: photo.width,
                                   height: photo.height,
                                   sizeBytes: photo.sizeBytes,
+                                  latitude: photo.latitude,
+                                  longitude: photo.longitude,
+                                  geoAccuracyM: photo.geoAccuracyM,
+                                  geoLabel: photo.geoLabel,
+                                  capturedAt: photo.capturedAt,
+                                  voiceTranscriptLang: photo.voiceTranscriptLang,
                                 })
                               }
                               aria-label={
                                 photo.caption ??
                                 (locale === 'kn' ? 'ಚಲನ್ ಫೋಟೋ ನೋಡಿ' : 'View challan photo')
                               }
+                              title={formatIstCaptureTimestamp(
+                                photo.capturedAt ?? photo.createdAt,
+                                locale,
+                              )}
                               className="h-12 w-12 cursor-zoom-in overflow-hidden rounded-[6px] border border-[var(--gh-hairline-strong)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gh-accent)]"
                             >
                               <img
@@ -1628,6 +1684,23 @@ export function SupplierWorkspaceContent({
                               />
                             </button>
                           ))}
+                        {challanPhotos
+                          .filter((m) => m.entityId === po.id)
+                          .some((m) => typeof m.latitude === 'number') ? (
+                          <SiteGeoBadge
+                            latitude={
+                              challanPhotos.find(
+                                (m) => m.entityId === po.id && typeof m.latitude === 'number',
+                              )?.latitude
+                            }
+                            longitude={
+                              challanPhotos.find(
+                                (m) => m.entityId === po.id && typeof m.longitude === 'number',
+                              )?.longitude
+                            }
+                            locale={locale}
+                          />
+                        ) : null}
                       </div>
                     ) : null}
                   </div>

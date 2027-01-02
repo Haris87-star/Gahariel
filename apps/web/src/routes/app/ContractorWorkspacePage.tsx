@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
-import { Check, Copy, HardHat, Plus, ShieldAlert, UserPlus } from 'lucide-react';
+import { Camera, Check, Copy, HardHat, Plus, ShieldAlert, UserPlus } from 'lucide-react';
 import {
   Button,
   DataTable,
@@ -18,7 +18,7 @@ import {
 import { z } from 'zod';
 import { formatIndiaDate } from '@gahariel/domain';
 import { localizeApiError, localizeApiErrorToast } from '../../i18n/errorMessages.js';
-import { apiRequest } from '../../lib/apiClient.js';
+import { apiRequest, clearApiCache } from '../../lib/apiClient.js';
 import {
   CONSTRUCTION_CATEGORIES,
   EXPENSE_CATEGORIES,
@@ -36,6 +36,7 @@ import {
   RoleWorkspaceBanner,
   SiteBlueprintBackdrop,
 } from '../../components/ReferenceBDossier.js';
+import { QuickSiteCameraModal } from '../../components/SiteCameraCapture.js';
 import { ContractorSubNav, useContractorNavItems } from './ContractorNav.js';
 import { ContractorSimpleGuidedView } from './ContractorSimpleGuidedFlows.js';
 
@@ -272,6 +273,8 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
   const [siteDrawerOpen, setSiteDrawerOpen] = useState(false);
   const [inviteDrawerOpen, setInviteDrawerOpen] = useState(false);
   const [supportDrawerOpen, setSupportDrawerOpen] = useState(false);
+  const [cameraModalOpen, setCameraModalOpen] = useState(false);
+  const [cameraProjectId, setCameraProjectId] = useState<string | undefined>(undefined);
 
   // Team/Customer Invitation form
   const [inviteRole, setInviteRole] = useState('customer');
@@ -966,12 +969,28 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
                               <MoneyAmount paise={featured.outstandingCustomerBalancePaise} />
                             </strong>
                           </p>
-                          <Link
-                            to={`/app/contractor/projects/${featured.id}`}
-                            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full bg-[#B3482C] px-4 py-1.5 text-xs font-bold text-[#FAF7F2] transition-colors hover:bg-[#9A3C23]"
-                          >
-                            {locale === 'kn' ? 'ಯೋಜನಾ ಕಡತ ತೆರೆಯಿರಿ' : 'Open Project Dossier'}
-                          </Link>
+                          <div className="flex flex-wrap items-center gap-2.5">
+                            <Button
+                              type="button"
+                              size="md"
+                              variant="secondary"
+                              leftIcon={
+                                <Camera className="h-4 w-4 text-[var(--gh-accent)]" aria-hidden="true" />
+                              }
+                              onClick={() => {
+                                setCameraProjectId(featured.id);
+                                setCameraModalOpen(true);
+                              }}
+                            >
+                              {locale === 'kn' ? 'ಸೈಟ್ ಫೋಟೋ ತೆಗೆಯಿರಿ' : 'Snap Site Photo'}
+                            </Button>
+                            <Link
+                              to={`/app/contractor/projects/${featured.id}`}
+                              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full bg-[#B3482C] px-4 py-1.5 text-xs font-bold text-[#FAF7F2] transition-colors hover:bg-[#9A3C23]"
+                            >
+                              {locale === 'kn' ? 'ಯೋಜನಾ ಕಡತ ತೆರೆಯಿರಿ' : 'Open Project Dossier'}
+                            </Link>
+                          </div>
                         </div>
                       </div>
 
@@ -1089,7 +1108,7 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
                                 </div>
                                 <StatusIndicator tone={s.tone} label={s.label} className="shrink-0" />
                               </div>
-                              <div className="mt-3 flex items-center justify-between border-t border-[var(--gh-hairline)] pt-2.5 text-xs">
+                              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--gh-hairline)] pt-2.5 text-xs">
                                 <span className="text-[var(--gh-ink-soft)]">
                                   {locale === 'kn' ? 'ಅಂದಾಜು:' : 'Estimate:'}{' '}
                                   <span className="font-semibold text-[var(--gh-ink)]">
@@ -1106,6 +1125,22 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
                                     {meta?.hasMilestones ? `${meta.progressPercent}%` : '—'}
                                   </span>
                                 </span>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setCameraProjectId(r.id);
+                                    setCameraModalOpen(true);
+                                  }}
+                                  className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-[6px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-bg)] px-2.5 py-1 text-xs font-semibold text-[var(--gh-ink)] hover:border-[var(--gh-accent)]"
+                                >
+                                  <Camera
+                                    className="h-3.5 w-3.5 text-[var(--gh-accent)]"
+                                    aria-hidden="true"
+                                  />
+                                  <span>
+                                    {locale === 'kn' ? 'ಸೈಟ್ ಫೋಟೋ' : 'Snap Site Photo'}
+                                  </span>
+                                </button>
                               </div>
                             </div>
                           );
@@ -1167,6 +1202,32 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
                                 const s = humanizeStatus(r.status, locale);
                                 return <StatusIndicator tone={s.tone} label={s.label} />;
                               },
+                            },
+                            {
+                              key: 'camera',
+                              header: locale === 'kn' ? 'ಕ್ಯಾಮೆರಾ' : 'Camera',
+                              align: 'right',
+                              render: (r) => (
+                                <button
+                                  type="button"
+                                  aria-label={
+                                    locale === 'kn'
+                                      ? `${r.name} ಫೋಟೋ ತೆಗೆಯಿರಿ`
+                                      : `Snap photo for ${r.name}`
+                                  }
+                                  onClick={() => {
+                                    setCameraProjectId(r.id);
+                                    setCameraModalOpen(true);
+                                  }}
+                                  className="inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-[6px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-bg)] px-2.5 py-1 text-xs font-semibold text-[var(--gh-ink)] hover:border-[var(--gh-accent)]"
+                                >
+                                  <Camera
+                                    className="h-3.5 w-3.5 text-[var(--gh-accent)]"
+                                    aria-hidden="true"
+                                  />
+                                  <span>{locale === 'kn' ? 'ಫೋಟೋ' : 'Photo'}</span>
+                                </button>
+                              ),
                             },
                           ]}
                         />
@@ -1815,6 +1876,24 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
           </>
         )}
       </div>
+      <QuickSiteCameraModal
+        open={cameraModalOpen}
+        onClose={() => setCameraModalOpen(false)}
+        projects={projects.map((p) => ({ id: p.id, code: p.code, name: p.name }))}
+        initialProjectId={cameraProjectId}
+        defaultCategory="daily_progress"
+        csrfToken={csrfToken}
+        locale={locale}
+        onUploaded={() => {
+          clearApiCache();
+          pushToast({
+            title: 'Site photo uploaded',
+            titleKn: 'ಸೈಟ್ ಫೋಟೋ ಅಪ್‌ಲೋಡ್ ಆಗಿದೆ',
+            tone: 'verified',
+          });
+          void refreshWorkspaceData();
+        }}
+      />
     </AuthenticatedShell>
   );
 }

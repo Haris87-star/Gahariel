@@ -1,6 +1,7 @@
 import { Hono, type Context } from 'hono';
 import { z } from 'zod';
 import { buildOtpHmacPayload, normalizeEmailContact } from '@gahariel/domain';
+import { loginRoleSchema } from '@gahariel/schemas';
 import { setSessionCookie } from '../lib/cookies.js';
 import {
   constantTimeEqual,
@@ -15,6 +16,10 @@ import {
   buildInvitationRedemptionStatements,
   loadRedeemableInvitation,
 } from '../lib/invitations.js';
+import {
+  loadActiveLoginMemberships,
+  resolveMembershipForLoginRole,
+} from '../lib/login-role.js';
 import {
   consumeDummyPasswordVerify,
   hashPassword,
@@ -40,6 +45,7 @@ const RECOVERY_OTP_MAX_ATTEMPTS = 5;
 const passwordLoginSchema = z.object({
   email: z.string().trim().email().max(200),
   password: z.string().min(1).max(PASSWORD_MAX_LENGTH),
+  selectedRole: loginRoleSchema.optional(),
 });
 
 const passwordRegisterSchema = z.object({
@@ -263,7 +269,20 @@ export function createPasswordAuthRoutes(): Hono<AppEnv> {
       });
     }
 
-    const activeTenantId = await resolveFirstActiveTenantId(db, userId);
+    const [userMeta, memberships] = await Promise.all([
+      db
+        .prepare(`SELECT is_platform_admin FROM users WHERE id = ?1`)
+        .bind(userId)
+        .first<{ is_platform_admin: number }>(),
+      loadActiveLoginMemberships(db, userId),
+    ]);
+
+    const roleResolution = resolveMembershipForLoginRole(
+      { is_platform_admin: userMeta?.is_platform_admin ?? 0 },
+      memberships,
+      body.selectedRole,
+    );
+    const activeTenantId = roleResolution.activeTenantId;
     const nowMs = Date.now();
     const nowIso = new Date(nowMs).toISOString();
     const sessionId = `ses_${crypto.randomUUID()}`;
@@ -344,6 +363,8 @@ export function createPasswordAuthRoutes(): Hono<AppEnv> {
         authenticated: true,
         csrfToken,
         activeTenantId,
+        ...(roleResolution.selectedRole ? { selectedRole: roleResolution.selectedRole } : {}),
+        redirectTo: roleResolution.redirectTo,
         user: loaded?.user ?? null,
         activeMembership: loaded?.activeMembership ?? null,
       },

@@ -30,6 +30,10 @@ import {
   verifyRecoveryCode,
 } from '../lib/crypto.js';
 import { ApiHttpError, buildAuditInsert, executeAtomicBatch, requireDb } from '../lib/d1.js';
+import {
+  loadActiveLoginMemberships,
+  resolveMembershipForLoginRole,
+} from '../lib/login-role.js';
 import { resolveExpectedOrigins, resolveWebAuthnConfig } from '../lib/webauthn.js';
 import {
   checkRateLimit,
@@ -1226,19 +1230,16 @@ export function createAuthRoutes(): Hono<AppEnv> {
       );
     }
 
-    // Default active tenant = first active membership
-    const firstMembership = await db
-      .prepare(
-        `SELECT tenant_id FROM tenant_memberships
-         WHERE user_id = ?1 AND status = 'active'
-         ORDER BY joined_at ASC LIMIT 1`,
-      )
-      .bind(credRow.user_id)
-      .first<{ tenant_id: string }>();
+    const memberships = await loadActiveLoginMemberships(db, credRow.user_id);
+    const roleResolution = resolveMembershipForLoginRole(
+      { is_platform_admin: credRow.is_platform_admin },
+      memberships,
+      body.selectedRole,
+    );
 
     const session = await createSessionArtifacts({
       userId: credRow.user_id,
-      activeTenantId: firstMembership?.tenant_id ?? null,
+      activeTenantId: roleResolution.activeTenantId,
       authMethod: 'passkey',
       nowMs: Date.now(),
     });
@@ -1268,7 +1269,7 @@ export function createAuthRoutes(): Hono<AppEnv> {
           credRow.user_id,
           session.tokenHash,
           session.csrfSecretHash,
-          firstMembership?.tenant_id ?? null,
+          roleResolution.activeTenantId,
           session.nowIso,
           session.idleExpiresAt,
           session.expiresAt,
@@ -1294,6 +1295,8 @@ export function createAuthRoutes(): Hono<AppEnv> {
       data: {
         authenticated: true,
         csrfToken,
+        ...(roleResolution.selectedRole ? { selectedRole: roleResolution.selectedRole } : {}),
+        redirectTo: roleResolution.redirectTo,
         user: loaded?.user ?? null,
         activeMembership: loaded?.activeMembership ?? null,
       },

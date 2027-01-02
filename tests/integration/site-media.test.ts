@@ -170,7 +170,21 @@ describe('Dedicated MEDIA_DB Binary BLOB & Full HD Site Media (0024 + media-0001
       .first<{ name: string }>();
     expect(mainDbMediaTable).toBeNull();
 
-    // 1. Over-limit payload (> 500,000 bytes decoded) -> 413 MEDIA_TOO_LARGE
+    // 1. Rejects out-of-range GPS lat/lng with 400
+    const badGeoRes = await api('POST', `/api/v1/projects/${tenantAProjectId}/media`, {
+      cookie: tenantACookie,
+      csrf: tenantACsrf,
+      body: {
+        category: 'daily_progress',
+        mimeType: 'image/webp',
+        dataBase64: encodeBytesBase64(new Uint8Array([0x52, 0x49, 0x46, 0x46])),
+        latitude: 95.1234,
+        longitude: 185.5678,
+      },
+    });
+    expect(badGeoRes.status).toBe(400);
+
+    // 1b. Over-limit payload (> 500,000 bytes decoded) -> 413 MEDIA_TOO_LARGE
     const oversizedBytes = new Uint8Array(505_000).fill(0xab);
     const oversizedRes = await api('POST', `/api/v1/projects/${tenantAProjectId}/media`, {
       cookie: tenantACookie,
@@ -187,9 +201,10 @@ describe('Dedicated MEDIA_DB Binary BLOB & Full HD Site Media (0024 + media-0001
     const oversizedJson = await oversizedRes.json<{ error: { code: string } }>();
     expect(oversizedJson.error.code).toBe('MEDIA_TOO_LARGE');
 
-    // 2. Valid Full HD compressed WebP site_cover upload (> 95 KB, <= 500 KB) stored as BLOB in MEDIA_DB
+    // 2. Valid Full HD compressed WebP site_cover upload (> 95 KB, <= 500 KB) + GPS geo-tag + voice lang stored as BLOB in MEDIA_DB
     const coverBytes = new Uint8Array(120_000).fill(0x3a);
     coverBytes.set([0x52, 0x49, 0x46, 0x46, 0xd8, 0xd4, 0x01, 0x00, 0x57, 0x45, 0x42, 0x50], 0);
+    const capturedAtIso = '2027-01-02T05:30:00.000Z';
     const coverRes = await api('POST', `/api/v1/projects/${tenantAProjectId}/media`, {
       cookie: tenantACookie,
       csrf: tenantACsrf,
@@ -200,6 +215,12 @@ describe('Dedicated MEDIA_DB Binary BLOB & Full HD Site Media (0024 + media-0001
         dataBase64: encodeBytesBase64(coverBytes),
         width: 1920,
         height: 1080,
+        latitude: 12.9716,
+        longitude: 77.5946,
+        geoAccuracyM: 12.4,
+        geoLabel: '12.9716° N, 77.5946° E',
+        capturedAt: capturedAtIso,
+        voiceTranscriptLang: 'kn-IN',
       },
     });
     expect(coverRes.status).toBe(201);
@@ -211,6 +232,12 @@ describe('Dedicated MEDIA_DB Binary BLOB & Full HD Site Media (0024 + media-0001
         caption: string | null;
         sizeBytes: number;
         uploadedByName: string | null;
+        latitude: number | null;
+        longitude: number | null;
+        geoAccuracyM: number | null;
+        geoLabel: string | null;
+        capturedAt: string | null;
+        voiceTranscriptLang: string | null;
       };
     }>();
     expect(coverJson.data.id).toMatch(/^med_/);
@@ -218,15 +245,38 @@ describe('Dedicated MEDIA_DB Binary BLOB & Full HD Site Media (0024 + media-0001
     expect(coverJson.data.category).toBe('site_cover');
     expect(coverJson.data.sizeBytes).toBe(coverBytes.byteLength);
     expect(coverJson.data.uploadedByName).toBe('Tenant A Builder');
+    expect(coverJson.data.latitude).toBeCloseTo(12.9716, 4);
+    expect(coverJson.data.longitude).toBeCloseTo(77.5946, 4);
+    expect(coverJson.data.geoAccuracyM).toBeCloseTo(12.4, 2);
+    expect(coverJson.data.geoLabel).toBe('12.9716° N, 77.5946° E');
+    expect(coverJson.data.capturedAt).toBe(capturedAtIso);
+    expect(coverJson.data.voiceTranscriptLang).toBe('kn-IN');
 
-    // Verify row lives in dedicated MEDIA_DB
+    // Verify row + geo/voice metadata live in dedicated MEDIA_DB
     const mediaDbRow = await proxy.env.MEDIA_DB
-      .prepare(`SELECT id, size_bytes, uploaded_by_name FROM site_media WHERE id = ?1`)
+      .prepare(
+        `SELECT id, size_bytes, uploaded_by_name, latitude, longitude, geo_accuracy_m, captured_at, voice_transcript_lang
+         FROM site_media WHERE id = ?1`,
+      )
       .bind(coverJson.data.id)
-      .first<{ id: string; size_bytes: number; uploaded_by_name: string | null }>();
+      .first<{
+        id: string;
+        size_bytes: number;
+        uploaded_by_name: string | null;
+        latitude: number | null;
+        longitude: number | null;
+        geo_accuracy_m: number | null;
+        captured_at: string | null;
+        voice_transcript_lang: string | null;
+      }>();
     expect(mediaDbRow?.id).toBe(coverJson.data.id);
     expect(mediaDbRow?.size_bytes).toBe(coverBytes.byteLength);
     expect(mediaDbRow?.uploaded_by_name).toBe('Tenant A Builder');
+    expect(mediaDbRow?.latitude).toBeCloseTo(12.9716, 4);
+    expect(mediaDbRow?.longitude).toBeCloseTo(77.5946, 4);
+    expect(mediaDbRow?.geo_accuracy_m).toBeCloseTo(12.4, 2);
+    expect(mediaDbRow?.captured_at).toBe(capturedAtIso);
+    expect(mediaDbRow?.voice_transcript_lang).toBe('kn-IN');
 
     // 3. projects.cover_photo_url is populated across Contractor, Dashboard & Customer endpoints
     const projGet = await api('GET', `/api/v1/projects/${tenantAProjectId}`, {
@@ -273,19 +323,50 @@ describe('Dedicated MEDIA_DB Binary BLOB & Full HD Site Media (0024 + media-0001
     expect(contractorListText).not.toContain('data_blob');
     expect(contractorListText).not.toContain('data_base64');
     const contractorList = JSON.parse(contractorListText) as {
-      data: { media: Array<{ id: string; category: string; uploadedByName: string | null }> };
+      data: {
+        media: Array<{
+          id: string;
+          category: string;
+          uploadedByName: string | null;
+          latitude: number | null;
+          longitude: number | null;
+          geoAccuracyM: number | null;
+          capturedAt: string | null;
+          voiceTranscriptLang: string | null;
+        }>;
+      };
     };
     expect(contractorList.data.media).toHaveLength(2);
     expect(contractorList.data.media[0]?.uploadedByName).toBe('Tenant A Builder');
+    const coverFromList = contractorList.data.media.find((m) => m.id === coverJson.data.id);
+    expect(coverFromList?.latitude).toBeCloseTo(12.9716, 4);
+    expect(coverFromList?.longitude).toBeCloseTo(77.5946, 4);
+    expect(coverFromList?.geoAccuracyM).toBeCloseTo(12.4, 2);
+    expect(coverFromList?.capturedAt).toBe(capturedAtIso);
+    expect(coverFromList?.voiceTranscriptLang).toBe('kn-IN');
 
     const customerListRes = await api('GET', `/api/v1/projects/${tenantAProjectId}/media`, {
       cookie: customerCookie,
     });
     expect(customerListRes.status).toBe(200);
     const customerList = await customerListRes.json<{
-      data: { media: Array<{ id: string; category: string }> };
+      data: {
+        media: Array<{
+          id: string;
+          category: string;
+          latitude: number | null;
+          longitude: number | null;
+          geoAccuracyM: number | null;
+          capturedAt: string | null;
+          voiceTranscriptLang: string | null;
+        }>;
+      };
     }>();
     expect(customerList.data.media.map((m) => m.category)).toEqual(['site_cover']);
+    expect(customerList.data.media[0]?.latitude).toBeCloseTo(12.9716, 4);
+    expect(customerList.data.media[0]?.longitude).toBeCloseTo(77.5946, 4);
+    expect(customerList.data.media[0]?.capturedAt).toBe(capturedAtIso);
+    expect(customerList.data.media[0]?.voiceTranscriptLang).toBe('kn-IN');
 
     const customerBlockedBillGet = await api('GET', `/api/v1/media/${billId}`, {
       cookie: customerCookie,

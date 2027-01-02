@@ -1,8 +1,17 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Camera, ImagePlus, Upload, X } from 'lucide-react';
+import {
+  Camera,
+  ExternalLink,
+  ImagePlus,
+  MapPin,
+  Mic,
+  MicOff,
+  Upload,
+  X,
+} from 'lucide-react';
 import { formatIndiaDate } from '@gahariel/domain';
-import { Button, InputField } from '@gahariel/ui';
+import { Button, Drawer, SelectField } from '@gahariel/ui';
 import { z } from 'zod';
 import { localizeApiError } from '../i18n/errorMessages.js';
 import { apiRequest } from '../lib/apiClient.js';
@@ -11,6 +20,7 @@ import {
   type CompressedSitePhoto,
   type SiteMediaCategory,
 } from '../lib/imageCompress.js';
+import { getSpeechRecognitionCtor, type SpeechRecognitionLike } from '../voice/speechAdapters.js';
 
 export type { SiteMediaCategory };
 
@@ -27,6 +37,12 @@ const uploadMediaResponseSchema = z.object({
   width: z.number().nullable().optional(),
   height: z.number().nullable().optional(),
   uploadedByName: z.string().nullable().optional(),
+  latitude: z.number().nullable().optional(),
+  longitude: z.number().nullable().optional(),
+  geoAccuracyM: z.number().nullable().optional(),
+  geoLabel: z.string().nullable().optional(),
+  capturedAt: z.string().nullable().optional(),
+  voiceTranscriptLang: z.enum(['en-IN', 'kn-IN']).nullable().optional(),
   createdAt: z.string(),
 });
 
@@ -40,6 +56,71 @@ export interface SiteLightboxPhoto {
   width?: number | null | undefined;
   height?: number | null | undefined;
   sizeBytes?: number | undefined;
+  latitude?: number | null | undefined;
+  longitude?: number | null | undefined;
+  geoAccuracyM?: number | null | undefined;
+  geoLabel?: string | null | undefined;
+  capturedAt?: string | null | undefined;
+  voiceTranscriptLang?: string | null | undefined;
+}
+
+export function formatGeoCoords(
+  latitude: number,
+  longitude: number,
+  accuracyM?: number | null,
+): string {
+  const latStr = `${Math.abs(latitude).toFixed(4)}° ${latitude >= 0 ? 'N' : 'S'}`;
+  const lngStr = `${Math.abs(longitude).toFixed(4)}° ${longitude >= 0 ? 'E' : 'W'}`;
+  const accSuffix =
+    typeof accuracyM === 'number' && Number.isFinite(accuracyM) && accuracyM >= 0
+      ? ` (±${Math.round(accuracyM)}m)`
+      : '';
+  return `${latStr}, ${lngStr}${accSuffix}`;
+}
+
+export function formatIstCaptureTimestamp(iso: string | null | undefined, locale: 'en' | 'kn'): string {
+  if (!iso) return '';
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) {
+    return formatIndiaDate(iso.slice(0, 10), locale);
+  }
+  try {
+    return `${new Intl.DateTimeFormat(locale === 'kn' ? 'kn-IN' : 'en-IN', {
+      timeZone: 'Asia/Kolkata',
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: true,
+    }).format(date)} IST`;
+  } catch {
+    return formatIndiaDate(iso.slice(0, 10), locale);
+  }
+}
+
+export function SiteGeoBadge({
+  latitude,
+  longitude,
+  geoAccuracyM,
+  locale,
+}: {
+  latitude?: number | null | undefined;
+  longitude?: number | null | undefined;
+  geoAccuracyM?: number | null | undefined;
+  locale: 'en' | 'kn';
+}) {
+  if (typeof latitude !== 'number' || typeof longitude !== 'number') return null;
+  const isKn = locale === 'kn';
+  return (
+    <span
+      title={formatGeoCoords(latitude, longitude, geoAccuracyM)}
+      className="inline-flex items-center gap-1 rounded-[4px] border border-[#1E6B47]/30 bg-[#1E6B47]/10 px-2 py-0.5 text-[11px] font-semibold text-[#1E6B47]"
+    >
+      <MapPin className="h-3 w-3 shrink-0" aria-hidden="true" />
+      <span>{isKn ? 'ಸ್ಥಳ ದೃಢೀಕೃತ' : 'Geo-Verified'}</span>
+    </span>
+  );
 }
 
 export function SitePhotoLightbox({
@@ -64,11 +145,11 @@ export function SitePhotoLightbox({
 
   if (!photo || typeof document === 'undefined') return null;
 
-  const formattedDate = photo.createdAt
-    ? formatIndiaDate(photo.createdAt.slice(0, 10), locale)
+  const displayTimestamp = formatIstCaptureTimestamp(photo.capturedAt ?? photo.createdAt, locale);
+  const hasGeo = typeof photo.latitude === 'number' && typeof photo.longitude === 'number';
+  const mapsUrl = hasGeo
+    ? `https://www.google.com/maps?q=${photo.latitude},${photo.longitude}`
     : null;
-  const formattedTime =
-    photo.createdAt && photo.createdAt.length >= 16 ? photo.createdAt.slice(11, 16) : null;
 
   return createPortal(
     <div
@@ -83,9 +164,17 @@ export function SitePhotoLightbox({
         className="relative flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-[10px] border border-[rgba(198,164,119,0.35)] bg-[#1A1B1E] text-[#F1EDE6] shadow-2xl"
       >
         <div className="flex items-center justify-between gap-3 border-b border-[rgba(241,237,230,0.12)] px-4 py-3">
-          <p className="truncate text-sm font-semibold text-[#F1EDE6]">
-            {photo.caption ?? (isKn ? 'ಸೈಟ್ ಫೋಟೋ ವಿವರ' : 'Site Photo Preview')}
-          </p>
+          <div className="flex min-w-0 items-center gap-2">
+            <p className="truncate text-sm font-semibold text-[#F1EDE6]">
+              {photo.caption ?? (isKn ? 'ಸೈಟ್ ಫೋಟೋ ವಿವರ' : 'Site Photo Preview')}
+            </p>
+            {hasGeo ? (
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-[4px] border border-emerald-400/35 bg-emerald-950/60 px-2 py-0.5 text-[11px] font-semibold text-emerald-300">
+                <MapPin className="h-3 w-3" aria-hidden="true" />
+                <span>{isKn ? 'ಸ್ಥಳ ದೃಢೀಕೃತ' : 'Geo-Verified'}</span>
+              </span>
+            ) : null}
+          </div>
           <button
             type="button"
             onClick={onClose}
@@ -101,39 +190,63 @@ export function SitePhotoLightbox({
           <img
             src={photo.url}
             alt={photo.caption ?? (isKn ? 'ಪೂರ್ಣ ಗಾತ್ರದ ಸೈಟ್ ಫೋಟೋ' : 'Full HD site photo')}
-            className="max-h-[72vh] max-w-full rounded-[6px] object-contain"
+            className="max-h-[68vh] max-w-full rounded-[6px] object-contain"
           />
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[rgba(241,237,230,0.12)] px-4 py-3 text-xs text-[#C6A477]">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            {photo.uploadedByName ? (
-              <span className="font-medium text-[#F1EDE6]">
-                {isKn ? 'ಅಪ್‌ಲೋಡ್ ಮಾಡಿದವರು:' : 'Uploaded by'} {photo.uploadedByName}
+        <div className="space-y-2 border-t border-[rgba(241,237,230,0.12)] px-4 py-3 text-xs">
+          {photo.caption ? (
+            <p className="text-sm font-medium text-[#F1EDE6]">{photo.caption}</p>
+          ) : null}
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[#C6A477]">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              {photo.uploadedByName ? (
+                <span className="font-medium text-[#F1EDE6]">
+                  {isKn ? 'ಅಪ್‌ಲೋಡ್ ಮಾಡಿದವರು:' : 'Uploaded by'} {photo.uploadedByName}
+                </span>
+              ) : null}
+              {displayTimestamp ? <span>{displayTimestamp}</span> : null}
+            </div>
+            {photo.width && photo.height ? (
+              <span className="font-mono text-[11px] text-[#929395]">
+                {photo.width}×{photo.height}
+                {photo.sizeBytes ? ` · ${Math.max(1, Math.round(photo.sizeBytes / 1024))} KB` : ''}
               </span>
-            ) : null}
-            {formattedDate ? (
-              <span>
-                {formattedDate}
-                {formattedTime ? ` · ${formattedTime} UTC` : ''}
+            ) : photo.sizeBytes ? (
+              <span className="font-mono text-[11px] text-[#929395]">
+                {Math.max(1, Math.round(photo.sizeBytes / 1024))} KB
               </span>
             ) : null}
           </div>
-          {photo.width && photo.height ? (
-            <span className="font-mono text-[11px] text-[#929395]">
-              {photo.width}×{photo.height}
-              {photo.sizeBytes ? ` · ${Math.max(1, Math.round(photo.sizeBytes / 1024))} KB` : ''}
-            </span>
-          ) : photo.sizeBytes ? (
-            <span className="font-mono text-[11px] text-[#929395]">
-              {Math.max(1, Math.round(photo.sizeBytes / 1024))} KB
-            </span>
+          {hasGeo && mapsUrl ? (
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[rgba(241,237,230,0.08)] pt-2">
+              <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-emerald-300">
+                <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                {formatGeoCoords(photo.latitude!, photo.longitude!, photo.geoAccuracyM)}
+              </span>
+              <a
+                href={mapsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-[#C6A477] underline-offset-4 hover:underline"
+              >
+                <span>{isKn ? 'Google ನಕ್ಷೆಯಲ್ಲಿ ತೆರೆಯಿರಿ' : 'Open in Google Maps'}</span>
+                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+              </a>
+            </div>
           ) : null}
         </div>
       </div>
     </div>,
     document.body,
   );
+}
+
+interface AcquiredGps {
+  latitude: number;
+  longitude: number;
+  geoAccuracyM: number;
+  geoLabel: string;
 }
 
 export function SiteCameraCapture({
@@ -162,19 +275,171 @@ export function SiteCameraCapture({
   const isKn = locale === 'kn';
   const cameraInputId = useId();
   const galleryInputId = useId();
+  const detailsInputId = useId();
   const cameraRef = useRef<HTMLInputElement>(null);
   const galleryRef = useRef<HTMLInputElement>(null);
+  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  const baseCaptionBeforeMicRef = useRef('');
 
   const [compressing, setCompressing] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [compressed, setCompressed] = useState<CompressedSitePhoto | null>(null);
+  const [capturedAtIso, setCapturedAtIso] = useState<string | null>(null);
   const [caption, setCaption] = useState('');
   const [error, setError] = useState<string | null>(null);
+
+  // Auto GPS Geo-Tag state
+  const [gpsStatus, setGpsStatus] = useState<'locating' | 'locked' | 'unavailable'>('locating');
+  const [gpsCoords, setGpsCoords] = useState<AcquiredGps | null>(null);
+
+  // Live Voice Mic state
+  const [voiceLang, setVoiceLang] = useState<'en-IN' | 'kn-IN'>(isKn ? 'kn-IN' : 'en-IN');
+  const [voiceUsedLang, setVoiceUsedLang] = useState<'en-IN' | 'kn-IN' | null>(null);
+  const [isListening, setIsListening] = useState(false);
+  const [voiceHint, setVoiceHint] = useState<string | null>(null);
+
+  const acquireGps = useCallback(() => {
+    if (typeof navigator === 'undefined' || !('geolocation' in navigator)) {
+      setGpsStatus('unavailable');
+      return;
+    }
+    setGpsStatus('locating');
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const latitude = pos.coords.latitude;
+        const longitude = pos.coords.longitude;
+        const geoAccuracyM = pos.coords.accuracy;
+        const geoLabel = formatGeoCoords(latitude, longitude);
+        setGpsCoords({ latitude, longitude, geoAccuracyM, geoLabel });
+        setGpsStatus('locked');
+      },
+      () => {
+        setGpsStatus('unavailable');
+      },
+      {
+        enableHighAccuracy: true,
+        timeout: 10_000,
+        maximumAge: 30_000,
+      },
+    );
+  }, []);
+
+  useEffect(() => {
+    acquireGps();
+    return () => {
+      if (recognitionRef.current) {
+        try {
+          recognitionRef.current.abort();
+        } catch {
+          // Ignore cleanup errors
+        }
+        recognitionRef.current = null;
+      }
+    };
+  }, [acquireGps]);
+
+  useEffect(() => {
+    setVoiceLang(isKn ? 'kn-IN' : 'en-IN');
+  }, [isKn]);
+
+  function stopVoiceListening() {
+    if (recognitionRef.current) {
+      try {
+        recognitionRef.current.stop();
+      } catch {
+        // Ignore stop errors
+      }
+      recognitionRef.current = null;
+    }
+    setIsListening(false);
+  }
+
+  function toggleVoiceMic() {
+    if (isListening) {
+      stopVoiceListening();
+      return;
+    }
+    setVoiceHint(null);
+    const Ctor = getSpeechRecognitionCtor();
+    if (!Ctor) {
+      setVoiceHint(
+        isKn
+          ? 'ಈ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಧ್ವನಿ ಟೈಪಿಂಗ್ ಲಭ್ಯವಿಲ್ಲ. ದಯವಿಟ್ಟು ಕೆಳಗೆ ಟೈಪ್ ಮಾಡಿ.'
+          : 'Live voice dictation is unavailable in this browser. Type details below.',
+      );
+      return;
+    }
+
+    try {
+      const recognition = new Ctor();
+      recognition.lang = voiceLang;
+      recognition.continuous = true;
+      recognition.interimResults = true;
+      recognition.maxAlternatives = 1;
+      baseCaptionBeforeMicRef.current = caption.trim();
+
+      recognition.onresult = (ev) => {
+        let finalText = '';
+        let interimText = '';
+        for (let i = 0; i < ev.results.length; i += 1) {
+          const result = ev.results[i];
+          const alt = result?.[0]?.transcript?.trim() ?? '';
+          if (!alt) continue;
+          if (result?.isFinal) {
+            finalText = finalText ? `${finalText} ${alt}` : alt;
+          } else {
+            interimText = interimText ? `${interimText} ${alt}` : alt;
+          }
+        }
+        const combined = [baseCaptionBeforeMicRef.current, finalText, interimText]
+          .filter(Boolean)
+          .join(' ')
+          .trim();
+        setCaption(combined);
+        if (finalText || interimText) {
+          setVoiceUsedLang(voiceLang);
+        }
+      };
+
+      recognition.onerror = (ev) => {
+        setIsListening(false);
+        recognitionRef.current = null;
+        if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') {
+          setVoiceHint(
+            isKn
+              ? 'ಮೈಕ್ರೊಫೋನ್ ಅನುಮತಿ ನಿರಾಕರಿಸಲಾಗಿದೆ.'
+              : 'Microphone permission was denied. Check browser mic settings.',
+          );
+        }
+      };
+
+      recognition.onend = () => {
+        setIsListening(false);
+        recognitionRef.current = null;
+      };
+
+      recognitionRef.current = recognition;
+      setIsListening(true);
+      recognition.start();
+    } catch {
+      setIsListening(false);
+      recognitionRef.current = null;
+      setVoiceHint(
+        isKn
+          ? 'ಧ್ವನಿ ಗುರುತಿಸುವಿಕೆ ಪ್ರಾರಂಭಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.'
+          : 'Unable to start voice recognition right now.',
+      );
+    }
+  }
 
   async function handleFilePicked(file: File | null | undefined) {
     if (!file) return;
     setError(null);
     setCompressing(true);
+    setCapturedAtIso(new Date().toISOString());
+    if (gpsStatus !== 'locked') {
+      acquireGps();
+    }
     try {
       const next = await compressSitePhoto(file, category);
       if (next.sizeBytes > MAX_CLIENT_UPLOAD_BYTES) {
@@ -203,6 +468,7 @@ export function SiteCameraCapture({
 
   async function handleUpload() {
     if (!compressed || !projectId) return;
+    stopVoiceListening();
     setError(null);
     setUploading(true);
     try {
@@ -220,11 +486,24 @@ export function SiteCameraCapture({
             dataBase64: compressed.dataBase64,
             width: compressed.width,
             height: compressed.height,
+            ...(gpsCoords
+              ? {
+                  latitude: gpsCoords.latitude,
+                  longitude: gpsCoords.longitude,
+                  geoAccuracyM: gpsCoords.geoAccuracyM,
+                  geoLabel: gpsCoords.geoLabel,
+                }
+              : {}),
+            ...(capturedAtIso ? { capturedAt: capturedAtIso } : {}),
+            ...(voiceUsedLang ? { voiceTranscriptLang: voiceUsedLang } : {}),
           },
         },
       );
       setCompressed(null);
+      setCapturedAtIso(null);
       setCaption('');
+      setVoiceUsedLang(null);
+      setVoiceHint(null);
       onUploaded?.(res.data);
     } catch (err) {
       setError(
@@ -244,8 +523,8 @@ export function SiteCameraCapture({
     <div
       className={
         compact
-          ? 'space-y-2.5'
-          : 'space-y-3 rounded-[8px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-surface)] p-4'
+          ? 'space-y-3'
+          : 'space-y-3.5 rounded-[8px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-surface)] p-4'
       }
     >
       <input
@@ -266,13 +545,43 @@ export function SiteCameraCapture({
         onChange={(e) => void handleFilePicked(e.target.files?.[0])}
       />
 
+      {/* Auto GPS Geo-Tag Status Pill */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        {gpsStatus === 'locked' && gpsCoords ? (
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#1E6B47]/35 bg-[#1E6B47]/10 px-3 py-1 text-xs font-semibold text-[#1E6B47]">
+            <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span className="font-mono">
+              {isKn ? 'GPS ಲಗತ್ತಿಸಲಾಗಿದೆ' : 'GPS Tagged'} ·{' '}
+              {formatGeoCoords(gpsCoords.latitude, gpsCoords.longitude, gpsCoords.geoAccuracyM)}
+            </span>
+          </span>
+        ) : gpsStatus === 'locating' ? (
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--gh-hairline-strong)] bg-[var(--gh-bg)] px-3 py-1 text-xs font-medium text-[var(--gh-ink-soft)]">
+            <MapPin className="h-3.5 w-3.5 shrink-0 text-[var(--gh-accent)]" aria-hidden="true" />
+            <span>{isKn ? 'GPS ಸ್ಥಳ ಹುಡುಕುತ್ತಿದೆ...' : 'Locating GPS...'}</span>
+          </span>
+        ) : (
+          <button
+            type="button"
+            onClick={acquireGps}
+            className="inline-flex min-h-[32px] cursor-pointer items-center gap-1.5 rounded-full border border-[var(--gh-hairline-strong)] bg-[var(--gh-bg)] px-3 py-1 text-xs font-medium text-[var(--gh-ink-soft)] hover:border-[var(--gh-accent)] hover:text-[var(--gh-ink)]"
+          >
+            <MapPin className="h-3.5 w-3.5 shrink-0 text-[#8C5610]" aria-hidden="true" />
+            <span>
+              {isKn ? 'ಸ್ಥಳ ಆಫ್ ಆಗಿದೆ — GPS ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ' : 'Location off — Tap to retry GPS'}
+            </span>
+          </button>
+        )}
+      </div>
+
+      {/* Camera + Gallery Buttons */}
       <div className="flex flex-wrap items-center gap-2">
         <Button
           type="button"
           size={compact ? 'md' : 'accessible'}
-          variant="secondary"
+          variant="primary"
           disabled={compressing || uploading}
-          leftIcon={<Camera className="h-4 w-4 text-[var(--gh-accent)]" aria-hidden="true" />}
+          leftIcon={<Camera className="h-4 w-4" aria-hidden="true" />}
           onClick={() => cameraRef.current?.click()}
         >
           {takePhotoLabel ?? (isKn ? 'ಫೋಟೋ ತೆಗೆಯಿರಿ' : 'Take Photo')}
@@ -280,7 +589,7 @@ export function SiteCameraCapture({
         <Button
           type="button"
           size={compact ? 'md' : 'accessible'}
-          variant="ghost"
+          variant="secondary"
           disabled={compressing || uploading}
           leftIcon={<ImagePlus className="h-4 w-4" aria-hidden="true" />}
           onClick={() => galleryRef.current?.click()}
@@ -289,45 +598,122 @@ export function SiteCameraCapture({
         </Button>
         {compressing ? (
           <span className="text-xs text-[var(--gh-ink-muted)]">
-            {isKn ? 'ಸಂಕುಚಿತಗೊಳ್ಳುತ್ತಿದೆ...' : 'Compressing HD photo...'}
+            {isKn ? 'HD ಫೋಟೋ ಸಂಕುಚಿತಗೊಳ್ಳುತ್ತಿದೆ...' : 'Compressing HD photo...'}
           </span>
         ) : null}
       </div>
 
+      {/* Preview + Live Voice Mic + Details Box */}
       {compressed ? (
-        <div className="space-y-3 rounded-[8px] border border-[var(--gh-hairline)] bg-[var(--gh-bg)] p-3">
-          <div className="flex items-start gap-3">
+        <div className="space-y-3 rounded-[8px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-bg)] p-3.5">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
             <img
               src={compressed.previewUrl}
               alt={isKn ? 'ಪೂರ್ವವೀಕ್ಷಣೆ ಫೋಟೋ' : 'Compressed site preview'}
-              className="h-20 w-24 shrink-0 rounded-[6px] border border-[var(--gh-hairline-strong)] object-cover"
+              className="h-28 w-full shrink-0 rounded-[6px] border border-[var(--gh-hairline-strong)] object-cover sm:h-24 sm:w-32"
             />
-            <div className="min-w-0 flex-1 space-y-1">
-              <p className="font-mono text-xs font-semibold text-[#1E6B47]">
-                {Math.max(1, Math.round(compressed.sizeBytes / 1024))} KB · {compressed.width}×
-                {compressed.height}
-              </p>
-              <InputField
-                label={isKn ? 'ಟಿಪ್ಪಣಿ (ಐಚ್ಛಿಕ)' : 'Caption (optional)'}
-                placeholder={
-                  captionPlaceholder ??
-                  (isKn ? 'ಉದಾ: ಸ್ಲ್ಯಾಬ್ ಕಾಂಕ್ರೀಟ್ ಕೆಲಸ ಪೂರ್ಣ' : 'e.g., Slab curing completed')
-                }
-                value={caption}
-                onChange={(e) => setCaption(e.target.value)}
-              />
+            <div className="min-w-0 flex-1 space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="font-mono text-xs font-semibold text-[#1E6B47]">
+                  {Math.max(1, Math.round(compressed.sizeBytes / 1024))} KB · {compressed.width}×
+                  {compressed.height}
+                </p>
+                {/* Voice Recognition Language Switcher */}
+                <div
+                  role="group"
+                  aria-label={isKn ? 'ಧ್ವನಿ ಭಾಷೆ ಆಯ್ಕೆ' : 'Voice dictation language'}
+                  className="inline-flex rounded-[6px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-surface)] p-0.5"
+                >
+                  {(
+                    [
+                      { code: 'en-IN', label: 'EN' },
+                      { code: 'kn-IN', label: 'ಕನ್ನಡ' },
+                    ] as const
+                  ).map((item) => {
+                    const selected = voiceLang === item.code;
+                    return (
+                      <button
+                        key={item.code}
+                        type="button"
+                        onClick={() => {
+                          if (isListening) stopVoiceListening();
+                          setVoiceLang(item.code);
+                        }}
+                        className={`min-h-[30px] cursor-pointer rounded-[4px] px-2.5 py-0.5 text-xs font-semibold transition-colors ${
+                          selected
+                            ? 'bg-[#B3482C] text-[#FAF7F2]'
+                            : 'text-[var(--gh-ink-soft)] hover:text-[var(--gh-ink)]'
+                        }`}
+                      >
+                        {item.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor={detailsInputId}
+                  className="block text-xs font-semibold text-[var(--gh-ink)]"
+                >
+                  {isKn ? 'ವಿವರಗಳು / ಟಿಪ್ಪಣಿ (ಐಚ್ಛಿಕ)' : 'Update details / caption (optional)'}
+                </label>
+                <textarea
+                  id={detailsInputId}
+                  rows={2}
+                  value={caption}
+                  onChange={(e) => setCaption(e.target.value)}
+                  placeholder={
+                    captionPlaceholder ??
+                    (isKn
+                      ? 'ಉದಾ: ಸ್ಲ್ಯಾಬ್ ಕಾಂಕ್ರೀಟ್ ಕೆಲಸ ಪೂರ್ಣ, ಅಥವಾ ಮೈಕ್ ಒತ್ತಿ ಮಾತನಾಡಿ'
+                      : 'e.g., First floor slab concrete pouring completed, or tap Mic to speak')
+                  }
+                  className="w-full rounded-[6px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-surface)] px-3 py-2 text-sm text-[var(--gh-ink)] placeholder:text-[var(--gh-ink-muted)] focus:border-[var(--gh-accent)] focus:outline-none"
+                />
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  type="button"
+                  size="md"
+                  variant={isListening ? 'danger' : 'secondary'}
+                  disabled={uploading}
+                  leftIcon={
+                    isListening ? (
+                      <MicOff className="h-4 w-4 motion-safe:animate-pulse" aria-hidden="true" />
+                    ) : (
+                      <Mic className="h-4 w-4 text-[var(--gh-accent)]" aria-hidden="true" />
+                    )
+                  }
+                  onClick={toggleVoiceMic}
+                >
+                  {isListening
+                    ? isKn
+                      ? 'ಕೇಳುತ್ತಿದ್ದೇನೆ... ನಿಲ್ಲಿಸಲು ಟ್ಯಾಪ್ ಮಾಡಿ'
+                      : 'Listening... tap to stop'
+                    : isKn
+                      ? 'ವಿವರಗಳನ್ನು ಮಾತನಾಡಿ'
+                      : 'Speak update details'}
+                </Button>
+                {voiceHint ? (
+                  <span className="text-xs text-[var(--gh-ink-muted)]">{voiceHint}</span>
+                ) : null}
+              </div>
             </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+
+          <div className="flex flex-wrap items-center gap-2 border-t border-[var(--gh-hairline)] pt-2.5">
             <Button
               type="button"
-              size="md"
+              size="accessible"
               variant="primary"
               loading={uploading}
               leftIcon={<Upload className="h-4 w-4" aria-hidden="true" />}
               onClick={() => void handleUpload()}
             >
-              {isKn ? 'ಅಪ್‌ಲೋಡ್ ಮಾಡಿ' : 'Upload Photo'}
+              {isKn ? 'ಫೋಟೋ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ' : 'Upload Photo'}
             </Button>
             <Button
               type="button"
@@ -336,8 +722,12 @@ export function SiteCameraCapture({
               disabled={uploading}
               leftIcon={<X className="h-4 w-4" aria-hidden="true" />}
               onClick={() => {
+                stopVoiceListening();
                 setCompressed(null);
+                setCapturedAtIso(null);
                 setCaption('');
+                setVoiceUsedLang(null);
+                setVoiceHint(null);
                 setError(null);
               }}
             >
@@ -353,5 +743,138 @@ export function SiteCameraCapture({
         </p>
       ) : null}
     </div>
+  );
+}
+
+const DEFAULT_MODAL_CATEGORIES: readonly SiteMediaCategory[] = [
+  'daily_progress',
+  'site_cover',
+  'expense_bill',
+];
+
+function categoryLabel(cat: SiteMediaCategory, locale: 'en' | 'kn'): string {
+  const isKn = locale === 'kn';
+  switch (cat) {
+    case 'daily_progress':
+      return isKn ? 'ದೈನಂದಿನ ಪ್ರಗತಿ' : 'Daily Progress';
+    case 'site_cover':
+      return isKn ? 'ಸೈಟ್ ಮುಖಪುಟ' : 'Site Cover';
+    case 'expense_bill':
+      return isKn ? 'ವೆಚ್ಚ ಬಿಲ್' : 'Expense Bill';
+    case 'delivery_challan':
+      return isKn ? 'ವಿತರಣಾ ಚಲನ್' : 'Delivery Challan';
+  }
+}
+
+export function QuickSiteCameraModal({
+  open,
+  onClose,
+  projects,
+  initialProjectId,
+  defaultCategory = 'daily_progress',
+  allowedCategories = DEFAULT_MODAL_CATEGORIES,
+  entityId,
+  csrfToken,
+  locale,
+  onUploaded,
+}: {
+  open: boolean;
+  onClose: () => void;
+  projects: readonly { id: string; code: string; name: string }[];
+  initialProjectId?: string | undefined;
+  defaultCategory?: SiteMediaCategory;
+  allowedCategories?: readonly SiteMediaCategory[];
+  entityId?: string | undefined;
+  csrfToken: string | null;
+  locale: 'en' | 'kn';
+  onUploaded?: (item: UploadedSiteMediaItem, projectId: string) => void;
+}) {
+  const isKn = locale === 'kn';
+  const [selectedProjectId, setSelectedProjectId] = useState(
+    initialProjectId || projects[0]?.id || '',
+  );
+  const [selectedCategory, setSelectedCategory] = useState<SiteMediaCategory>(defaultCategory);
+
+  useEffect(() => {
+    if (open) {
+      setSelectedProjectId(initialProjectId || projects[0]?.id || '');
+      setSelectedCategory(defaultCategory);
+    }
+  }, [open, initialProjectId, projects, defaultCategory]);
+
+  const activeProjectId = selectedProjectId || projects[0]?.id || '';
+  const activeProject = projects.find((p) => p.id === activeProjectId);
+
+  return (
+    <Drawer
+      open={open}
+      onClose={onClose}
+      size="lg"
+      responsive
+      title={isKn ? 'ಸೈಟ್ ಕ್ಯಾಮೆರಾ ಮತ್ತು ಧ್ವನಿ ವಿವರ' : 'Quick Site Camera'}
+      subtitle={
+        isKn
+          ? 'ತಕ್ಷಣದ ಸೈಟ್ ಫೋಟೋ, ಸ್ವಯಂಚಾಲಿತ GPS ಸ್ಥಳ ಮತ್ತು ಕನ್ನಡ / English ಧ್ವನಿ ವಿವರ.'
+          : 'Snap an HD photo with automatic GPS tag and spoken site details.'
+      }
+      closeLabel={isKn ? 'ಮುಚ್ಚಿ' : 'Close camera'}
+    >
+      <div className="space-y-4">
+        {projects.length > 1 ? (
+          <SelectField
+            label={isKn ? 'ಸೈಟ್ ಆಯ್ಕೆಮಾಡಿ' : 'Construction Site'}
+            value={activeProjectId}
+            onChange={(e) => setSelectedProjectId(e.target.value)}
+            options={projects.map((p) => ({ value: p.id, label: `${p.code} · ${p.name}` }))}
+          />
+        ) : activeProject ? (
+          <div className="rounded-[6px] border border-[var(--gh-hairline)] bg-[var(--gh-bg)] px-3.5 py-2.5 text-sm">
+            <span className="font-mono text-xs text-[var(--gh-accent)]">{activeProject.code}</span>{' '}
+            <span className="font-semibold text-[var(--gh-ink)]">· {activeProject.name}</span>
+          </div>
+        ) : null}
+
+        {allowedCategories.length > 1 ? (
+          <div className="space-y-1.5">
+            <p className="text-xs font-semibold text-[var(--gh-ink-soft)]">
+              {isKn ? 'ಫೋಟೋ ವಿಧ' : 'Photo Purpose'}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {allowedCategories.map((cat) => {
+                const active = selectedCategory === cat;
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setSelectedCategory(cat)}
+                    className={`min-h-[38px] cursor-pointer rounded-[6px] border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                      active
+                        ? 'border-[#B3482C] bg-[#B3482C] text-[#FAF7F2]'
+                        : 'border-[var(--gh-hairline-strong)] bg-[var(--gh-bg)] text-[var(--gh-ink)] hover:border-[var(--gh-accent)]'
+                    }`}
+                  >
+                    {categoryLabel(cat, locale)}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ) : null}
+
+        {activeProjectId ? (
+          <SiteCameraCapture
+            projectId={activeProjectId}
+            category={selectedCategory}
+            entityId={entityId}
+            csrfToken={csrfToken}
+            locale={locale}
+            onUploaded={(item) => {
+              onUploaded?.(item, activeProjectId);
+              onClose();
+            }}
+          />
+        ) : null}
+      </div>
+    </Drawer>
   );
 }

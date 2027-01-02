@@ -995,5 +995,129 @@ describe('Email + Password Authentication & Email OTP Recovery', () => {
       restrictedEnv,
     );
     expect(replayRes.status).toBe(409);
+
+    // Role-gated login tests on registered contractor & invited supervisor_engineer
+    // A. Contractor with selectedRole: 'contractor' -> 200, redirectTo: '/app/contractor'
+    const contractorOk = await app.request(
+      `${ORIGIN}/api/v1/auth/password/login`,
+      {
+        method: 'POST',
+        headers: {
+          Origin: ORIGIN,
+          'Content-Type': 'application/json',
+          'CF-Connecting-IP': '198.51.100.76',
+        },
+        body: JSON.stringify({
+          email: 'host-contractor@example.com',
+          password: 'HostPassword!2026',
+          selectedRole: 'contractor',
+        }),
+      },
+      restrictedEnv,
+    );
+    expect(contractorOk.status).toBe(200);
+    const contractorOkJson = await contractorOk.json<{
+      data: { authenticated: boolean; selectedRole?: string; redirectTo?: string };
+    }>();
+    expect(contractorOkJson.data.authenticated).toBe(true);
+    expect(contractorOkJson.data.selectedRole).toBe('contractor');
+    expect(contractorOkJson.data.redirectTo).toBe('/app/contractor');
+
+    // B. Contractor selecting selectedRole: 'customer' -> 403 ROLE_MISMATCH, no session cookie
+    const contractorMismatch = await app.request(
+      `${ORIGIN}/api/v1/auth/password/login`,
+      {
+        method: 'POST',
+        headers: {
+          Origin: ORIGIN,
+          'Content-Type': 'application/json',
+          'CF-Connecting-IP': '198.51.100.77',
+        },
+        body: JSON.stringify({
+          email: 'host-contractor@example.com',
+          password: 'HostPassword!2026',
+          selectedRole: 'customer',
+        }),
+      },
+      restrictedEnv,
+    );
+    expect(contractorMismatch.status).toBe(403);
+    expect(contractorMismatch.headers.get('set-cookie')).toBeNull();
+    const mismatchPayload = await contractorMismatch.json<{
+      error: { code: string; message: string };
+    }>();
+    expect(mismatchPayload.error.code).toBe('ROLE_MISMATCH');
+    expect(mismatchPayload.error.message).toBe(
+      'This account does not have access to the selected role. Please choose your assigned role to sign in.',
+    );
+
+    // C. Supervisor selecting 'supervisor_engineer' -> 200 '/app/supervisor'; selecting 'contractor' -> 403 ROLE_MISMATCH
+    const supOk = await app.request(
+      `${ORIGIN}/api/v1/auth/password/login`,
+      {
+        method: 'POST',
+        headers: {
+          Origin: ORIGIN,
+          'Content-Type': 'application/json',
+          'CF-Connecting-IP': '198.51.100.78',
+        },
+        body: JSON.stringify({
+          email: 'invited-sup@example.com',
+          password: 'SupPassword!2026',
+          selectedRole: 'supervisor_engineer',
+        }),
+      },
+      restrictedEnv,
+    );
+    expect(supOk.status).toBe(200);
+    const supOkJson = await supOk.json<{
+      data: { selectedRole?: string; redirectTo?: string };
+    }>();
+    expect(supOkJson.data.selectedRole).toBe('supervisor_engineer');
+    expect(supOkJson.data.redirectTo).toBe('/app/supervisor');
+
+    const supMismatch = await app.request(
+      `${ORIGIN}/api/v1/auth/password/login`,
+      {
+        method: 'POST',
+        headers: {
+          Origin: ORIGIN,
+          'Content-Type': 'application/json',
+          'CF-Connecting-IP': '198.51.100.79',
+        },
+        body: JSON.stringify({
+          email: 'invited-sup@example.com',
+          password: 'SupPassword!2026',
+          selectedRole: 'contractor',
+        }),
+      },
+      restrictedEnv,
+    );
+    expect(supMismatch.status).toBe(403);
+    expect(supMismatch.headers.get('set-cookie')).toBeNull();
+    const supMismatchJson = await supMismatch.json<{ error: { code: string } }>();
+    expect(supMismatchJson.error.code).toBe('ROLE_MISMATCH');
+
+    // D. Wrong password with any selectedRole MUST return 401 (never leak ROLE_MISMATCH)
+    const badPwMismatchRole = await app.request(
+      `${ORIGIN}/api/v1/auth/password/login`,
+      {
+        method: 'POST',
+        headers: {
+          Origin: ORIGIN,
+          'Content-Type': 'application/json',
+          'CF-Connecting-IP': '198.51.100.80',
+        },
+        body: JSON.stringify({
+          email: 'host-contractor@example.com',
+          password: 'DefinitelyWrongPassword!',
+          selectedRole: 'customer',
+        }),
+      },
+      restrictedEnv,
+    );
+    expect(badPwMismatchRole.status).toBe(401);
+    const badPwJson = await badPwMismatchRole.json<{ error: { code: string } }>();
+    expect(badPwJson.error.code).toBe('INVALID_CREDENTIALS');
   });
 });

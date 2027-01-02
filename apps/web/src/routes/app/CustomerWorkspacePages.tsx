@@ -33,7 +33,12 @@ import { z } from 'zod';
 import { formatIndiaDate } from '@gahariel/domain';
 import { localizeApiError, localizeApiErrorToast } from '../../i18n/errorMessages.js';
 import { ProgressRing, RoleWorkspaceBanner } from '../../components/ReferenceBDossier.js';
-import { SitePhotoLightbox, type SiteLightboxPhoto } from '../../components/SiteCameraCapture.js';
+import {
+  formatIstCaptureTimestamp,
+  SiteGeoBadge,
+  SitePhotoLightbox,
+  type SiteLightboxPhoto,
+} from '../../components/SiteCameraCapture.js';
 import { humanizeStatus } from '../../i18n/statusLabels.js';
 import { apiRequest } from '../../lib/apiClient.js';
 import { createMutationId, parseRupeesToPaise, todayIsoIst } from '../../lib/moneyInput.js';
@@ -834,6 +839,12 @@ export function CustomerProjectDetailPage() {
       height?: number | null | undefined;
       sizeBytes?: number | undefined;
       uploadedByName?: string | null | undefined;
+      latitude?: number | null | undefined;
+      longitude?: number | null | undefined;
+      geoAccuracyM?: number | null | undefined;
+      geoLabel?: string | null | undefined;
+      capturedAt?: string | null | undefined;
+      voiceTranscriptLang?: string | null | undefined;
       createdAt: string;
     }>
   >([]);
@@ -877,6 +888,12 @@ export function CustomerProjectDetailPage() {
                   height: z.number().nullable().optional(),
                   sizeBytes: z.number().optional(),
                   uploadedByName: z.string().nullable().optional(),
+                  latitude: z.number().nullable().optional(),
+                  longitude: z.number().nullable().optional(),
+                  geoAccuracyM: z.number().nullable().optional(),
+                  geoLabel: z.string().nullable().optional(),
+                  capturedAt: z.string().nullable().optional(),
+                  voiceTranscriptLang: z.string().nullable().optional(),
                   createdAt: z.string(),
                 }),
               ),
@@ -1273,6 +1290,12 @@ export function CustomerProjectDetailPage() {
                               width: photo.width,
                               height: photo.height,
                               sizeBytes: photo.sizeBytes,
+                              latitude: photo.latitude,
+                              longitude: photo.longitude,
+                              geoAccuracyM: photo.geoAccuracyM,
+                              geoLabel: photo.geoLabel,
+                              capturedAt: photo.capturedAt,
+                              voiceTranscriptLang: photo.voiceTranscriptLang,
                             })
                           }
                           aria-label={
@@ -1292,15 +1315,26 @@ export function CustomerProjectDetailPage() {
                             className="h-44 w-full object-cover transition-transform duration-200 hover:scale-[1.02]"
                           />
                         </button>
-                        <div className="space-y-1 p-3">
+                        <div className="space-y-1.5 p-3">
+                          <div className="flex flex-wrap items-center justify-between gap-1.5">
+                            <SiteGeoBadge
+                              latitude={photo.latitude}
+                              longitude={photo.longitude}
+                              geoAccuracyM={photo.geoAccuracyM}
+                              locale={locale}
+                            />
+                            <span className="text-[11px] text-[var(--gh-ink-muted)]">
+                              {formatIstCaptureTimestamp(
+                                photo.capturedAt ?? photo.createdAt,
+                                locale,
+                              )}
+                            </span>
+                          </div>
                           {photo.caption ? (
                             <p className="text-sm font-medium text-[var(--gh-ink)]">
                               {photo.caption}
                             </p>
                           ) : null}
-                          <p className="text-xs text-[var(--gh-ink-muted)]">
-                            {formatIndiaDate(photo.createdAt.slice(0, 10), locale)}
-                          </p>
                         </div>
                       </div>
                     ))}

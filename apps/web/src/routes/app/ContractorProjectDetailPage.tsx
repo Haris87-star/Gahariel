@@ -35,7 +35,10 @@ import { formatIndiaDate } from '@gahariel/domain';
 import { localizeApiError, localizeApiErrorToast } from '../../i18n/errorMessages.js';
 import { ProgressRing, SiteBlueprintBackdrop } from '../../components/ReferenceBDossier.js';
 import {
+  formatIstCaptureTimestamp,
+  QuickSiteCameraModal,
   SiteCameraCapture,
+  SiteGeoBadge,
   SitePhotoLightbox,
   type SiteLightboxPhoto,
   type UploadedSiteMediaItem,
@@ -218,6 +221,12 @@ const siteMediaListSchema = z.object({
       height: z.number().nullable().optional(),
       uploadedByUserId: z.string(),
       uploadedByName: z.string().nullable().optional(),
+      latitude: z.number().nullable().optional(),
+      longitude: z.number().nullable().optional(),
+      geoAccuracyM: z.number().nullable().optional(),
+      geoLabel: z.string().nullable().optional(),
+      capturedAt: z.string().nullable().optional(),
+      voiceTranscriptLang: z.enum(['en-IN', 'kn-IN']).nullable().optional(),
       createdAt: z.string(),
     }),
   ),
@@ -814,42 +823,15 @@ export default function ContractorProjectDetailPage() {
                   ) : null}
                   <Button
                     type="button"
-                    size="md"
-                    variant="secondary"
-                    leftIcon={<Camera className="h-4 w-4 text-[var(--gh-accent)]" aria-hidden="true" />}
-                    onClick={() => setCoverCaptureOpen((prev) => !prev)}
+                    size="accessible"
+                    variant="primary"
+                    leftIcon={<Camera className="h-4 w-4" aria-hidden="true" />}
+                    onClick={() => setCoverCaptureOpen(true)}
                   >
-                    {locale === 'kn' ? 'ಸೈಟ್ ಫೋಟೋ ನವೀಕರಿಸಿ' : 'Update Site Photo'}
+                    {locale === 'kn' ? 'ಫೋಟೋ ತೆಗೆಯಿರಿ' : 'Take Photo'}
                   </Button>
                 </div>
               </div>
-              {coverCaptureOpen ? (
-                <div className="relative z-10 mt-4 rounded-[8px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-surface)] p-4">
-                  <p className="mb-2 text-xs font-semibold tracking-wider text-[var(--gh-accent)] uppercase">
-                    {locale === 'kn'
-                      ? 'ಮುಖಪುಟ ಸೈಟ್ ಫೋಟೋ ಹೊಂದಿಸಿ'
-                      : 'Set Cover Photo for Project Dossier'}
-                  </p>
-                  <SiteCameraCapture
-                    compact
-                    projectId={project.id}
-                    category="site_cover"
-                    csrfToken={csrfToken}
-                    locale={locale}
-                    onUploaded={(item: UploadedSiteMediaItem) => {
-                      clearApiCache();
-                      setCoverCaptureOpen(false);
-                      setProject((prev) => (prev ? { ...prev, coverPhotoUrl: item.url } : prev));
-                      pushToast({
-                        title: 'Site cover photo updated',
-                        titleKn: 'ಸೈಟ್ ಮುಖಪುಟ ಫೋಟೋ ನವೀಕರಿಸಲಾಗಿದೆ',
-                        tone: 'verified',
-                      });
-                      void loadProjectWorkspace();
-                    }}
-                  />
-                </div>
-              ) : null}
             </div>
 
             {/* Strictly Separated Financial Reconciliation Buckets */}
@@ -1353,6 +1335,12 @@ export default function ContractorProjectDetailPage() {
                                 width: m.width,
                                 height: m.height,
                                 sizeBytes: m.sizeBytes,
+                                latitude: m.latitude,
+                                longitude: m.longitude,
+                                geoAccuracyM: m.geoAccuracyM,
+                                geoLabel: m.geoLabel,
+                                capturedAt: m.capturedAt,
+                                voiceTranscriptLang: m.voiceTranscriptLang,
                               })
                             }
                             aria-label={
@@ -1370,7 +1358,7 @@ export default function ContractorProjectDetailPage() {
                             />
                           </button>
                           <div className="space-y-2 p-3">
-                            <div className="flex items-center justify-between gap-2">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
                               <StatusIndicator
                                 tone={m.category === 'site_cover' ? 'verified' : 'neutral'}
                                 label={
@@ -1391,6 +1379,12 @@ export default function ContractorProjectDetailPage() {
                                           : 'Expense Bill'
                                 }
                               />
+                              <SiteGeoBadge
+                                latitude={m.latitude}
+                                longitude={m.longitude}
+                                geoAccuracyM={m.geoAccuracyM}
+                                locale={locale}
+                              />
                               <span className="font-mono text-[11px] text-[var(--gh-ink-muted)]">
                                 {Math.max(1, Math.round(m.sizeBytes / 1024))} KB
                               </span>
@@ -1400,8 +1394,8 @@ export default function ContractorProjectDetailPage() {
                             ) : null}
                             <div className="flex items-center justify-between gap-2 border-t border-[var(--gh-hairline)] pt-2 text-xs text-[var(--gh-ink-muted)]">
                               <span>
-                                {m.uploadedByName ?? ''} ·{' '}
-                                {formatIndiaDate(m.createdAt.slice(0, 10), locale)}
+                                {m.uploadedByName ? `${m.uploadedByName} · ` : ''}
+                                {formatIstCaptureTimestamp(m.capturedAt ?? m.createdAt, locale)}
                               </span>
                               <button
                                 type="button"
@@ -1629,6 +1623,27 @@ export default function ContractorProjectDetailPage() {
           </>
         )}
       </div>
+      <QuickSiteCameraModal
+        open={coverCaptureOpen}
+        onClose={() => setCoverCaptureOpen(false)}
+        projects={project ? [{ id: project.id, code: project.code, name: project.name }] : []}
+        initialProjectId={project?.id}
+        defaultCategory="daily_progress"
+        csrfToken={csrfToken}
+        locale={locale}
+        onUploaded={(item: UploadedSiteMediaItem) => {
+          clearApiCache();
+          if (item.category === 'site_cover') {
+            setProject((prev) => (prev ? { ...prev, coverPhotoUrl: item.url } : prev));
+          }
+          pushToast({
+            title: 'Site photo saved',
+            titleKn: 'ಸೈಟ್ ಫೋಟೋ ಉಳಿಸಲಾಗಿದೆ',
+            tone: 'verified',
+          });
+          void loadProjectWorkspace();
+        }}
+      />
       <SitePhotoLightbox
         photo={lightboxPhoto}
         locale={locale}

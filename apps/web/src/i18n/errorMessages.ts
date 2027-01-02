@@ -32,6 +32,8 @@ const ERROR_CODE_KN: Record<string, string> = {
   SCHEDULE_CONFLICT: 'ಈ ಸಮಯದಲ್ಲಿ ಕಾರ್ಮಿಕರಿಗೆ ಮತ್ತೊಂದು ಶಿಫ್ಟ್ ಅಥವಾ ಅಡ್ಡಿ ಇದೆ.',
   FEATURE_NOT_ENTITLED: 'ಈ ಸೌಲಭ್ಯ ನಿಮ್ಮ ಪ್ರಸ್ತುತ ಯೋಜನೆಯಲ್ಲಿ ಲಭ್ಯವಿಲ್ಲ.',
   DUPLICATE_SITE_CODE: 'ಈ ಸೈಟ್ ಕೋಡ್ ಈಗಾಗಲೇ ಬಳಕೆಯಲ್ಲಿದೆ. ಸ್ವಯಂಚಾಲಿತ ಕೋಡ್‌ಗಾಗಿ ಇದನ್ನು ಖಾಲಿ ಬಿಡಿ.',
+  ROLE_MISMATCH:
+    'ಈ ಖಾತೆಗೆ ಆಯ್ಕೆಮಾಡಿದ ಪಾತ್ರಕ್ಕೆ ಪ್ರವೇಶವಿಲ್ಲ. ದಯವಿಟ್ಟು ನಿಮ್ಮ ನಿಯೋಜಿತ ಪಾತ್ರವನ್ನು ಆರಿಸಿ ಸೈನ್ ಇನ್ ಮಾಡಿ.',
 };
 
 const ERROR_CODE_EN: Record<string, string> = {
@@ -50,6 +52,8 @@ const ERROR_CODE_EN: Record<string, string> = {
   RATE_LIMITED: 'Too many requests in a short window. Please wait a moment and try again.',
   DUPLICATE_SITE_CODE:
     'A site with this site code already exists. Leave Site code blank to auto-generate one.',
+  ROLE_MISMATCH:
+    'This account does not have access to the selected role. Please choose your assigned role to sign in.',
 };
 
 const FIELD_LABELS: Record<string, { en: string; kn: string }> = {

@@ -26,7 +26,8 @@ import { z } from 'zod';
 import { formatIndiaDate } from '@gahariel/domain';
 import { localizeApiError, localizeApiErrorToast } from '../../i18n/errorMessages.js';
 import { RoleWorkspaceBanner } from '../../components/ReferenceBDossier.js';
-import { apiRequest } from '../../lib/apiClient.js';
+import { QuickSiteCameraModal } from '../../components/SiteCameraCapture.js';
+import { apiRequest, clearApiCache } from '../../lib/apiClient.js';
 import { EXPENSE_CATEGORIES, labelFromCatalog } from '../../lib/moneyInput.js';
 import { humanizeStatus } from '../../i18n/statusLabels.js';
 import { CHANGE_TYPES } from './ContractorScopeLockPage.js';
@@ -472,7 +473,10 @@ export function WorkerWorkspacePage() {
 export function SupervisorWorkspacePage() {
   const { activeMembership, csrfToken } = useAuth();
   const { locale, t } = usePreferences();
+  const { pushToast } = useToast();
   const { loading, projects, error } = useAssignedProjects(locale);
+  const [cameraModalOpen, setCameraModalOpen] = useState(false);
+  const [cameraProjectId, setCameraProjectId] = useState<string | undefined>(undefined);
 
   return (
     <AuthenticatedShell
@@ -521,16 +525,34 @@ export function SupervisorWorkspacePage() {
                     return (
                       <div
                         key={p.id}
-                        className="flex items-start justify-between gap-2 rounded-[6px] border border-[var(--gh-hairline)] bg-[var(--gh-surface)] p-3.5"
+                        className="flex flex-col gap-2.5 rounded-[6px] border border-[var(--gh-hairline)] bg-[var(--gh-surface)] p-3.5"
                       >
-                        <div>
-                          <p className="font-mono text-xs text-[var(--gh-accent)]">{p.code}</p>
-                          <p className="font-semibold text-[var(--gh-ink)]">{p.name}</p>
-                          <p className="text-xs text-[var(--gh-ink-muted)]">
-                            {p.siteAddress}, {p.city}
-                          </p>
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <p className="font-mono text-xs text-[var(--gh-accent)]">{p.code}</p>
+                            <p className="font-semibold text-[var(--gh-ink)]">{p.name}</p>
+                            <p className="text-xs text-[var(--gh-ink-muted)]">
+                              {p.siteAddress}, {p.city}
+                            </p>
+                          </div>
+                          <StatusIndicator tone={s.tone} label={s.label} />
                         </div>
-                        <StatusIndicator tone={s.tone} label={s.label} />
+                        <div className="flex justify-end">
+                          <Button
+                            type="button"
+                            size="md"
+                            variant="secondary"
+                            leftIcon={
+                              <Camera className="h-4 w-4 text-[var(--gh-accent)]" aria-hidden="true" />
+                            }
+                            onClick={() => {
+                              setCameraProjectId(p.id);
+                              setCameraModalOpen(true);
+                            }}
+                          >
+                            {locale === 'kn' ? 'ಸೈಟ್ ಫೋಟೋ ತೆಗೆಯಿರಿ' : 'Take Site Photo'}
+                          </Button>
+                        </div>
                       </div>
                     );
                   })
@@ -566,6 +588,27 @@ export function SupervisorWorkspacePage() {
                         return <StatusIndicator tone={s.tone} label={s.label} />;
                       },
                     },
+                    {
+                      key: 'camera',
+                      header: locale === 'kn' ? 'ಕ್ಯಾಮೆರಾ' : 'Photo',
+                      align: 'right',
+                      render: (p) => (
+                        <Button
+                          type="button"
+                          size="md"
+                          variant="secondary"
+                          leftIcon={
+                            <Camera className="h-4 w-4 text-[var(--gh-accent)]" aria-hidden="true" />
+                          }
+                          onClick={() => {
+                            setCameraProjectId(p.id);
+                            setCameraModalOpen(true);
+                          }}
+                        >
+                          {locale === 'kn' ? 'ಸೈಟ್ ಫೋಟೋ ತೆಗೆಯಿರಿ' : 'Take Site Photo'}
+                        </Button>
+                      ),
+                    },
                   ]}
                 />
               </div>
@@ -573,6 +616,24 @@ export function SupervisorWorkspacePage() {
           </>
         )}
       </div>
+      <QuickSiteCameraModal
+        open={cameraModalOpen}
+        onClose={() => setCameraModalOpen(false)}
+        projects={projects.map((p) => ({ id: p.id, code: p.code, name: p.name }))}
+        initialProjectId={cameraProjectId}
+        defaultCategory="daily_progress"
+        allowedCategories={['daily_progress', 'site_cover']}
+        csrfToken={csrfToken}
+        locale={locale}
+        onUploaded={() => {
+          clearApiCache();
+          pushToast({
+            title: 'Site update photo uploaded',
+            titleKn: 'ಸೈಟ್ ಪ್ರಗತಿ ಫೋಟೋ ಅಪ್‌ಲೋಡ್ ಆಗಿದೆ',
+            tone: 'verified',
+          });
+        }}
+      />
     </AuthenticatedShell>
   );
 }

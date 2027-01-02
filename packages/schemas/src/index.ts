@@ -33,6 +33,16 @@ export const roleCodeSchema = z.enum([
 ]);
 export type RoleCode = z.infer<typeof roleCodeSchema>;
 
+export const loginRoleSchema = z.enum([
+  'contractor',
+  'supervisor_engineer',
+  'customer',
+  'worker_subcontractor',
+  'supplier',
+  'founder',
+]);
+export type LoginRole = z.infer<typeof loginRoleSchema>;
+
 export const tenantRoleSchema = z.enum([
   'contractor_owner',
   'contractor_manager',
@@ -197,6 +207,7 @@ export const webauthnVerifyBodySchema = z.object({
   challengeId: z.string().min(10).max(128),
   credential: z.record(z.string(), z.unknown()),
   friendlyName: z.string().trim().min(1).max(80).optional(),
+  selectedRole: loginRoleSchema.optional(),
 });
 
 export const registerOptionsRequestSchema = z.object({

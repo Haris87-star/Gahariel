@@ -20,11 +20,17 @@ export const mediaCategorySchema = z.enum([
 const uploadMediaSchema = z.object({
   category: mediaCategorySchema,
   entityId: z.string().trim().min(1).max(120).optional(),
-  caption: z.string().trim().max(300).optional(),
+  caption: z.string().trim().max(500).optional(),
   mimeType: z.enum(['image/webp', 'image/jpeg']),
   dataBase64: z.string().trim().min(4).max(2_000_000),
   width: z.number().int().min(1).max(10_000).optional(),
   height: z.number().int().min(1).max(10_000).optional(),
+  latitude: z.number().finite().min(-90).max(90).optional(),
+  longitude: z.number().finite().min(-180).max(180).optional(),
+  geoAccuracyM: z.number().finite().min(0).optional(),
+  geoLabel: z.string().trim().max(160).optional(),
+  capturedAt: z.string().trim().datetime({ offset: true }).optional(),
+  voiceTranscriptLang: z.enum(['en-IN', 'kn-IN']).optional(),
 });
 
 function requireMediaDb(mediaDb?: D1Database): D1Database {
@@ -132,7 +138,7 @@ async function verifySupplierProjectPoAccess(
 export function createMediaRoutes(): Hono<AppEnv> {
   const routes = new Hono<AppEnv>();
 
-  // 1. Upload Compressed HD Photo (<= 500 KB binary BLOB into dedicated MEDIA_DB)
+  // 1. Upload Compressed HD Photo (<= 500 KB binary BLOB + GPS/voice metadata into dedicated MEDIA_DB)
   routes.post(
     '/projects/:projectId/media',
     requireAuth,
@@ -209,13 +215,21 @@ export function createMediaRoutes(): Hono<AppEnv> {
       const caption = body.caption?.trim() || null;
       const entityId = body.entityId?.trim() || null;
       const uploadedByName = user.displayName?.trim() || null;
+      const latitude = body.latitude ?? null;
+      const longitude = body.longitude ?? null;
+      const geoAccuracyM = body.geoAccuracyM ?? null;
+      const geoLabel = body.geoLabel?.trim() || null;
+      const capturedAt = body.capturedAt?.trim() || null;
+      const voiceTranscriptLang = body.voiceTranscriptLang ?? null;
 
       await mediaDb
         .prepare(
           `INSERT INTO site_media (
             id, tenant_id, project_id, uploaded_by_user_id, uploaded_by_name, category,
-            entity_id, caption, mime_type, size_bytes, width, height, data_blob, created_at
-          ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)`,
+            entity_id, caption, mime_type, size_bytes, width, height, data_blob,
+            latitude, longitude, geo_accuracy_m, geo_label, captured_at, voice_transcript_lang,
+            created_at
+          ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20)`,
         )
         .bind(
           mediaId,
@@ -231,6 +245,12 @@ export function createMediaRoutes(): Hono<AppEnv> {
           body.width ?? null,
           body.height ?? null,
           bytes,
+          latitude,
+          longitude,
+          geoAccuracyM,
+          geoLabel,
+          capturedAt,
+          voiceTranscriptLang,
           nowIso,
         )
         .run();
@@ -249,6 +269,7 @@ export function createMediaRoutes(): Hono<AppEnv> {
             category: body.category,
             entityId,
             sizeBytes: bytes.byteLength,
+            hasGeoTag: latitude !== null && longitude !== null,
           },
           createdAt: nowIso,
         }),
@@ -291,6 +312,12 @@ export function createMediaRoutes(): Hono<AppEnv> {
             width: body.width ?? null,
             height: body.height ?? null,
             uploadedByName,
+            latitude,
+            longitude,
+            geoAccuracyM,
+            geoLabel,
+            capturedAt,
+            voiceTranscriptLang,
             createdAt: nowIso,
           },
         },
@@ -363,7 +390,9 @@ export function createMediaRoutes(): Hono<AppEnv> {
       const rows = await mediaDb
         .prepare(
           `SELECT id, category, entity_id, caption, mime_type, size_bytes,
-                  width, height, uploaded_by_user_id, uploaded_by_name, created_at
+                  width, height, uploaded_by_user_id, uploaded_by_name,
+                  latitude, longitude, geo_accuracy_m, geo_label,
+                  captured_at, voice_transcript_lang, created_at
            FROM site_media
            WHERE ${conditions.join(' AND ')}
            ORDER BY created_at DESC
@@ -381,6 +410,12 @@ export function createMediaRoutes(): Hono<AppEnv> {
           height: number | null;
           uploaded_by_user_id: string;
           uploaded_by_name: string | null;
+          latitude: number | null;
+          longitude: number | null;
+          geo_accuracy_m: number | null;
+          geo_label: string | null;
+          captured_at: string | null;
+          voice_transcript_lang: string | null;
           created_at: string;
         }>();
 
@@ -400,6 +435,12 @@ export function createMediaRoutes(): Hono<AppEnv> {
             height: r.height,
             uploadedByUserId: r.uploaded_by_user_id,
             uploadedByName: r.uploaded_by_name ?? null,
+            latitude: r.latitude ?? null,
+            longitude: r.longitude ?? null,
+            geoAccuracyM: r.geo_accuracy_m ?? null,
+            geoLabel: r.geo_label ?? null,
+            capturedAt: r.captured_at ?? null,
+            voiceTranscriptLang: r.voice_transcript_lang ?? null,
             createdAt: r.created_at,
           })),
         },

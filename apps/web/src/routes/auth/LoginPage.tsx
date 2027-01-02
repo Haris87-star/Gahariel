@@ -2,7 +2,20 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router';
 import { startAuthentication } from '@simplewebauthn/browser';
 import type { PublicKeyCredentialRequestOptionsJSON } from '@simplewebauthn/browser';
-import { Eye, EyeOff, KeyRound, Lock, Mail, ShieldCheck } from 'lucide-react';
+import {
+  Building2,
+  ClipboardCheck,
+  Eye,
+  EyeOff,
+  HardHat,
+  Home,
+  KeyRound,
+  Lock,
+  Mail,
+  Package,
+  ShieldCheck,
+} from 'lucide-react';
+import { loginRoleSchema, type LoginRole } from '@gahariel/schemas';
 import { Button, InputField, LoadingState } from '@gahariel/ui';
 import { z } from 'zod';
 import { localizeApiError } from '../../i18n/errorMessages.js';
@@ -15,12 +28,16 @@ type AuthMode = 'password' | 'passkey' | 'recovery';
 
 const loginVerifySchema = z.object({
   authenticated: z.boolean(),
+  selectedRole: loginRoleSchema.optional(),
+  redirectTo: z.string().optional(),
 });
 
 const passwordLoginResponseSchema = z.object({
   authenticated: z.boolean(),
   csrfToken: z.string(),
   activeTenantId: z.string().nullable(),
+  selectedRole: loginRoleSchema.optional(),
+  redirectTo: z.string().optional(),
 });
 
 const resetRequestResponseSchema = z.object({
@@ -37,29 +54,97 @@ const resetConfirmResponseSchema = z.object({
   activeTenantId: z.string().nullable(),
 });
 
+interface RoleCardConfig {
+  role: Exclude<LoginRole, 'founder'>;
+  titleEn: string;
+  titleKn: string;
+  descEn: string;
+  descKn: string;
+  icon: typeof Building2;
+}
+
+const PUBLIC_LOGIN_ROLES: readonly RoleCardConfig[] = [
+  {
+    role: 'contractor',
+    titleEn: 'Contractor',
+    titleKn: 'ಗುತ್ತಿಗೆದಾರರು',
+    descEn: 'Build & manage sites',
+    descKn: 'ಸೈಟ್ ನಿರ್ಮಾಣ ಮತ್ತು ನಿರ್ವಹಣೆ',
+    icon: Building2,
+  },
+  {
+    role: 'supervisor_engineer',
+    titleEn: 'Site Supervisor',
+    titleKn: 'ಸೈಟ್ ಮೇಲ್ವಿಚಾರಕರು',
+    descEn: 'Daily logs & crew',
+    descKn: 'ದೈನಂದಿನ ದಾಖಲೆ ಮತ್ತು ತಂಡ',
+    icon: ClipboardCheck,
+  },
+  {
+    role: 'customer',
+    titleEn: 'Customer',
+    titleKn: 'ಗ್ರಾಹಕರು',
+    descEn: 'Track your home',
+    descKn: 'ಮನೆ ನಿರ್ಮಾಣದ ಪ್ರಗತಿ',
+    icon: Home,
+  },
+  {
+    role: 'worker_subcontractor',
+    titleEn: 'Worker / Crew',
+    titleKn: 'ಕಾರ್ಮಿಕರು / ತಂಡ',
+    descEn: 'Shifts & wages',
+    descKn: 'ಶಿಫ್ಟ್ ಮತ್ತು ಕೂಲಿ',
+    icon: HardHat,
+  },
+  {
+    role: 'supplier',
+    titleEn: 'Material Supplier',
+    titleKn: 'ಸಾಮಗ್ರಿ ಪೂರೈಕೆದಾರರು',
+    descEn: 'POs & deliveries',
+    descKn: 'ಖರೀದಿ ಆದೇಶ ಮತ್ತು ವಿತರಣೆ',
+    icon: Package,
+  },
+];
+
+function sanitizeInternalPath(candidate: string | null | undefined): string | null {
+  if (!candidate || !candidate.startsWith('/') || candidate.startsWith('//')) return null;
+  return candidate;
+}
+
 export default function LoginPage() {
   const { locale, isOnline, t } = usePreferences();
   const { loading, authenticated, user, authChannels, refreshAuth } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const searchParams = new URLSearchParams(location.search);
-  const rawRedirect =
-    searchParams.get('next') ??
-    searchParams.get('returnTo') ??
-    (location.state as { from?: string } | null)?.from ??
-    null;
-  const explicitRedirect =
-    rawRedirect && rawRedirect.startsWith('/') && !rawRedirect.startsWith('//')
-      ? rawRedirect
-      : null;
 
-  function resolvePostLoginTarget(isPlatformAdmin: boolean | undefined): string {
-    return explicitRedirect ?? (isPlatformAdmin ? '/app/admin' : '/app');
+  const explicitQueryRedirect = sanitizeInternalPath(
+    searchParams.get('next') ?? searchParams.get('returnTo'),
+  );
+  const stateFromRedirect = sanitizeInternalPath(
+    (location.state as { from?: string } | null)?.from ?? null,
+  );
+  const parsedQueryRole = loginRoleSchema.safeParse(searchParams.get('role'));
+
+  function resolvePostLoginTarget(
+    isPlatformAdmin: boolean | undefined,
+    serverRedirect?: string,
+  ): string {
+    if (explicitQueryRedirect) return explicitQueryRedirect;
+    const safeServerRedirect = sanitizeInternalPath(serverRedirect);
+    if (safeServerRedirect) return safeServerRedirect;
+    if (stateFromRedirect && stateFromRedirect !== '/app' && stateFromRedirect !== '/') {
+      return stateFromRedirect;
+    }
+    return isPlatformAdmin ? '/app/admin' : '/app';
   }
 
   const nextPath = resolvePostLoginTarget(user?.isPlatformAdmin);
 
   const isKn = locale === 'kn';
+  const [selectedRole, setSelectedRole] = useState<LoginRole | null>(() =>
+    parsedQueryRole.success ? parsedQueryRole.data : null,
+  );
   const [mode, setMode] = useState<AuthMode>('password');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -96,6 +181,11 @@ export default function LoginPage() {
     setInfoMessage(null);
   }
 
+  function handleRoleSelect(role: LoginRole) {
+    setSelectedRole(role);
+    setErrorMessage(null);
+  }
+
   if (loading) {
     return (
       <AuthPageShell title={t.auth.signIn}>
@@ -113,6 +203,13 @@ export default function LoginPage() {
     setErrorMessage(null);
     setInfoMessage(null);
 
+    if (!selectedRole) {
+      setErrorMessage(
+        isKn ? 'ದಯವಿಟ್ಟು ಮೊದಲು ನಿಮ್ಮ ಪಾತ್ರವನ್ನು ಆಯ್ಕೆಮಾಡಿ.' : 'Please select your role above to sign in.',
+      );
+      return;
+    }
+
     const trimmedEmail = email.trim();
     if (!trimmedEmail || !trimmedEmail.includes('@')) {
       setErrorMessage(
@@ -128,12 +225,14 @@ export default function LoginPage() {
 
     setSubmitting(true);
     try {
-      await apiRequest('/api/v1/auth/password/login', passwordLoginResponseSchema, {
+      const res = await apiRequest('/api/v1/auth/password/login', passwordLoginResponseSchema, {
         method: 'POST',
-        body: { email: trimmedEmail, password },
+        body: { email: trimmedEmail, password, selectedRole },
       });
       const refreshed = await refreshAuth();
-      void navigate(resolvePostLoginTarget(refreshed?.user?.isPlatformAdmin), { replace: true });
+      void navigate(resolvePostLoginTarget(refreshed?.user?.isPlatformAdmin, res.data.redirectTo), {
+        replace: true,
+      });
     } catch (err) {
       setErrorMessage(
         localizeApiError(err, locale, 'Invalid email or password.', 'ಇಮೇಲ್ ಅಥವಾ ಪಾಸ್‌ವರ್ಡ್ ತಪ್ಪಾಗಿದೆ.'),
@@ -147,8 +246,15 @@ export default function LoginPage() {
     event.preventDefault();
     setErrorMessage(null);
     setInfoMessage(null);
-    setSubmitting(true);
 
+    if (!selectedRole) {
+      setErrorMessage(
+        isKn ? 'ದಯವಿಟ್ಟು ಮೊದಲು ನಿಮ್ಮ ಪಾತ್ರವನ್ನು ಆಯ್ಕೆಮಾಡಿ.' : 'Please select your role above to sign in.',
+      );
+      return;
+    }
+
+    setSubmitting(true);
     try {
       const trimmedEmail = email.trim();
       const optsRes = await apiRequest(
@@ -164,16 +270,20 @@ export default function LoginPage() {
         optionsJSON: optsRes.data.options as unknown as PublicKeyCredentialRequestOptionsJSON,
       });
 
-      await apiRequest('/api/v1/auth/login/verify', loginVerifySchema, {
+      const verifyRes = await apiRequest('/api/v1/auth/login/verify', loginVerifySchema, {
         method: 'POST',
         body: {
           challengeId: optsRes.data.challengeId,
           credential: assertion,
+          selectedRole,
         },
       });
 
       const refreshed = await refreshAuth();
-      void navigate(resolvePostLoginTarget(refreshed?.user?.isPlatformAdmin), { replace: true });
+      void navigate(
+        resolvePostLoginTarget(refreshed?.user?.isPlatformAdmin, verifyRes.data.redirectTo),
+        { replace: true },
+      );
     } catch (err) {
       if (err instanceof Error && err.name === 'NotAllowedError') {
         setErrorMessage(
@@ -309,8 +419,8 @@ export default function LoginPage() {
             ? 'ನಿಮ್ಮ ಇಮೇಲ್‌ಗೆ ಬರುವ ಕೋಡ್ ಬಳಸಿ ಹೊಸ ಪಾಸ್‌ವರ್ಡ್ ಹೊಂದಿಸಿ. ಹಿಂದಿನ ಖಾತೆಗಳೂ ಇಲ್ಲಿಂದ ಪಾಸ್‌ವರ್ಡ್ ರಚಿಸಬಹುದು.'
             : 'Verify your email with a one-time code to set or reset your password.'
           : isKn
-            ? 'ನಿಮ್ಮ ಇಮೇಲ್ ಮತ್ತು ಪಾಸ್‌ವರ್ಡ್ ಅಥವಾ ಪಾಸ್‌ಕೀ ಮೂಲಕ ಸುರಕ್ಷಿತವಾಗಿ ಸೈನ್ ಇನ್ ಮಾಡಿ.'
-            : 'Sign in securely with your email and password or device passkey.'
+            ? 'ಮೊದಲು ನಿಮ್ಮ ಪಾತ್ರವನ್ನು ಆಯ್ಕೆಮಾಡಿ, ನಂತರ ಇಮೇಲ್ ಅಥವಾ ಪಾಸ್‌ಕೀ ಮೂಲಕ ಸೈನ್ ಇನ್ ಮಾಡಿ.'
+            : 'Select your role first, then sign in with your email and password or device passkey.'
       }
       footer={
         <p>
@@ -325,40 +435,102 @@ export default function LoginPage() {
       }
     >
       {mode !== 'recovery' ? (
-        <div
-          role="tablist"
-          aria-label={isKn ? 'ಲಾಗಿನ್ ವಿಧಾನ ಆಯ್ಕೆ' : 'Choose sign-in method'}
-          className="mb-5 grid grid-cols-2 gap-2"
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mode === 'password'}
-            onClick={() => selectMode('password')}
-            className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-[6px] border px-2.5 py-2 text-xs font-semibold transition-colors ${
-              mode === 'password'
-                ? 'border-[var(--gh-accent)] bg-[var(--gh-accent)] text-[var(--gh-bg)]'
-                : 'border-[var(--gh-hairline)] bg-[var(--gh-surface)] text-[var(--gh-ink)] hover:border-[var(--gh-hairline-strong)]'
-            }`}
+        <>
+          {/* Step 1: Mandatory Role Selector */}
+          <div className="mb-5 space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs font-semibold tracking-wider text-[var(--gh-ink)] uppercase">
+                {isKn ? 'ಮುಂದುವರಿಯಲು ನಿಮ್ಮ ಪಾತ್ರವನ್ನು ಆಯ್ಕೆಮಾಡಿ' : 'Select your role to continue'}
+              </p>
+              {selectedRole === 'founder' ? (
+                <span className="rounded-full border border-[#B3482C] bg-[#B3482C] px-2.5 py-0.5 text-[11px] font-semibold text-[#FAF7F2]">
+                  {isKn ? 'ಸ್ಥಾಪಕ ಮೋಡ್' : 'Founder Mode'}
+                </span>
+              ) : null}
+            </div>
+
+            <div
+              role="group"
+              aria-label={isKn ? 'ಪಾತ್ರ ಆಯ್ಕೆ' : 'Select your role to continue'}
+              className="grid grid-cols-1 gap-2 sm:grid-cols-2"
+            >
+              {PUBLIC_LOGIN_ROLES.map((item, idx) => {
+                const Icon = item.icon;
+                const active = selectedRole === item.role;
+                const isLastOdd = idx === PUBLIC_LOGIN_ROLES.length - 1;
+                return (
+                  <button
+                    key={item.role}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => handleRoleSelect(item.role)}
+                    className={`flex min-h-[54px] cursor-pointer items-center gap-3 rounded-[8px] border px-3 py-2.5 text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gh-accent)] ${
+                      isLastOdd ? 'sm:col-span-2' : ''
+                    } ${
+                      active
+                        ? 'border-[#B3482C] bg-[#B3482C] text-[#FAF7F2]'
+                        : 'border-[var(--gh-hairline-strong)] bg-[var(--gh-surface)] text-[var(--gh-ink)] hover:border-[var(--gh-accent)]'
+                    }`}
+                  >
+                    <Icon
+                      className={`h-4 w-4 shrink-0 ${
+                        active ? 'text-[#FAF7F2]' : 'text-[var(--gh-accent)]'
+                      }`}
+                      aria-hidden="true"
+                    />
+                    <span className="min-w-0">
+                      <span className="block text-xs font-bold">
+                        {isKn ? item.titleKn : item.titleEn}
+                      </span>
+                      <span
+                        className={`block text-[11px] ${
+                          active ? 'text-[#FAF7F2]/90' : 'text-[var(--gh-ink-muted)]'
+                        }`}
+                      >
+                        {isKn ? item.descKn : item.descEn}
+                      </span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div
+            role="tablist"
+            aria-label={isKn ? 'ಲಾಗಿನ್ ವಿಧಾನ ಆಯ್ಕೆ' : 'Choose sign-in method'}
+            className="mb-5 grid grid-cols-2 gap-2"
           >
-            <Mail className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>{isKn ? 'ಇಮೇಲ್' : 'Email & Password'}</span>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mode === 'passkey'}
-            onClick={() => selectMode('passkey')}
-            className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-[6px] border px-2.5 py-2 text-xs font-semibold transition-colors ${
-              mode === 'passkey'
-                ? 'border-[var(--gh-accent)] bg-[var(--gh-accent)] text-[var(--gh-bg)]'
-                : 'border-[var(--gh-hairline)] bg-[var(--gh-surface)] text-[var(--gh-ink)] hover:border-[var(--gh-hairline-strong)]'
-            }`}
-          >
-            <KeyRound className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>{isKn ? 'ಪಾಸ್‌ಕೀ (ಐಚ್ಛಿಕ)' : 'Passkey (optional)'}</span>
-          </button>
-        </div>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === 'password'}
+              onClick={() => selectMode('password')}
+              className={`flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-[6px] border px-2.5 py-2 text-xs font-semibold transition-colors ${
+                mode === 'password'
+                  ? 'border-[#B3482C] bg-[#B3482C] text-[#FAF7F2]'
+                  : 'border-[var(--gh-hairline)] bg-[var(--gh-surface)] text-[var(--gh-ink)] hover:border-[var(--gh-hairline-strong)]'
+              }`}
+            >
+              <Mail className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{isKn ? 'ಇಮೇಲ್' : 'Email & Password'}</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === 'passkey'}
+              onClick={() => selectMode('passkey')}
+              className={`flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-[6px] border px-2.5 py-2 text-xs font-semibold transition-colors ${
+                mode === 'passkey'
+                  ? 'border-[#B3482C] bg-[#B3482C] text-[#FAF7F2]'
+                  : 'border-[var(--gh-hairline)] bg-[var(--gh-surface)] text-[var(--gh-ink)] hover:border-[var(--gh-hairline-strong)]'
+              }`}
+            >
+              <KeyRound className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{isKn ? 'ಪಾಸ್‌ಕೀ (ಐಚ್ಛಿಕ)' : 'Passkey (optional)'}</span>
+            </button>
+          </div>
+        </>
       ) : null}
 
       {mode === 'password' ? (
@@ -418,10 +590,18 @@ export default function LoginPage() {
           {errorMessage ? (
             <div
               role="alert"
-              className="rounded-[6px] border border-[#B54B4B] bg-[rgba(181,75,75,0.16)] p-3.5 text-sm font-medium text-[var(--nn-status-critical)]"
+              className="rounded-[6px] border border-[var(--gh-danger)] bg-[rgba(181,75,75,0.12)] p-3.5 text-sm font-medium text-[var(--gh-danger)]"
             >
               {errorMessage}
             </div>
+          ) : null}
+
+          {!selectedRole ? (
+            <p className="text-center text-xs font-medium text-[var(--gh-ink-muted)]">
+              {isKn
+                ? 'ಸೈನ್ ಇನ್ ಮಾಡಲು ಮೊದಲು ಮೇಲಿನ ನಿಮ್ಮ ಪಾತ್ರವನ್ನು ಆಯ್ಕೆಮಾಡಿ'
+                : 'Select your role above to sign in'}
+            </p>
           ) : null}
 
           <span className="block w-full [&>button]:border-[#B3482C] [&>button]:bg-[#B3482C] [&>button]:text-[#FAF7F2] [&>button:hover]:bg-[#9A3C23]">
@@ -430,7 +610,7 @@ export default function LoginPage() {
               size="lg"
               className="w-full"
               loading={submitting}
-              disabled={!isOnline}
+              disabled={!isOnline || !selectedRole}
               leftIcon={<Lock className="h-4 w-4" aria-hidden="true" />}
             >
               {isKn ? 'ಸೈನ್ ಇನ್ ಮಾಡಿ' : 'Sign in'}
@@ -460,10 +640,18 @@ export default function LoginPage() {
           {errorMessage ? (
             <div
               role="alert"
-              className="rounded-[6px] border border-[#B54B4B] bg-[rgba(181,75,75,0.16)] p-3.5 text-sm font-medium text-[var(--nn-status-critical)]"
+              className="rounded-[6px] border border-[var(--gh-danger)] bg-[rgba(181,75,75,0.12)] p-3.5 text-sm font-medium text-[var(--gh-danger)]"
             >
               {errorMessage}
             </div>
+          ) : null}
+
+          {!selectedRole ? (
+            <p className="text-center text-xs font-medium text-[var(--gh-ink-muted)]">
+              {isKn
+                ? 'ಸೈನ್ ಇನ್ ಮಾಡಲು ಮೊದಲು ಮೇಲಿನ ನಿಮ್ಮ ಪಾತ್ರವನ್ನು ಆಯ್ಕೆಮಾಡಿ'
+                : 'Select your role above to sign in'}
+            </p>
           ) : null}
 
           <span className="block w-full [&>button]:border-[#B3482C] [&>button]:bg-[#B3482C] [&>button]:text-[#FAF7F2] [&>button:hover]:bg-[#9A3C23]">
@@ -472,7 +660,7 @@ export default function LoginPage() {
               size="lg"
               className="w-full"
               loading={submitting}
-              disabled={!isOnline}
+              disabled={!isOnline || !selectedRole}
               leftIcon={<KeyRound className="h-5 w-5" aria-hidden="true" />}
             >
               {isKn ? 'ಪಾಸ್‌ಕೀ ಮೂಲಕ ಸೈನ್ ಇನ್ ಮಾಡಿ' : 'Sign in with Passkey'}
@@ -579,7 +767,7 @@ export default function LoginPage() {
           {errorMessage ? (
             <div
               role="alert"
-              className="rounded-[6px] border border-[#B54B4B] bg-[rgba(181,75,75,0.16)] p-3.5 text-sm font-medium text-[var(--nn-status-critical)]"
+              className="rounded-[6px] border border-[var(--gh-danger)] bg-[rgba(181,75,75,0.12)] p-3.5 text-sm font-medium text-[var(--gh-danger)]"
             >
               {errorMessage}
             </div>
@@ -632,6 +820,31 @@ export default function LoginPage() {
           </div>
         </form>
       )}
+
+      {mode !== 'recovery' ? (
+        <div className="mt-5 flex justify-center border-t border-[var(--gh-hairline)] pt-3.5">
+          <button
+            type="button"
+            aria-pressed={selectedRole === 'founder'}
+            onClick={() =>
+              handleRoleSelect(selectedRole === 'founder' ? 'contractor' : 'founder')
+            }
+            className={`cursor-pointer text-xs font-medium underline-offset-4 transition-colors hover:underline ${
+              selectedRole === 'founder'
+                ? 'font-semibold text-[var(--gh-accent)]'
+                : 'text-[var(--gh-ink-muted)] hover:text-[var(--gh-ink)]'
+            }`}
+          >
+            {selectedRole === 'founder'
+              ? isKn
+                ? 'ಸ್ಥಾಪಕ ಕಮಾಂಡ್ ಸೆಂಟರ್ ಆಯ್ಕೆಯಾಗಿದೆ'
+                : 'Founder Command Centre selected'
+              : isKn
+                ? 'ಸ್ಥಾಪಕ ಕಮಾಂಡ್ ಸೆಂಟರ್'
+                : 'Founder Command Centre'}
+          </button>
+        </div>
+      ) : null}
     </AuthPageShell>
   );
 }
