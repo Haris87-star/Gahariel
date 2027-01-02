@@ -9,7 +9,9 @@ import { humanizeRole, humanizeStatus } from '../../i18n/statusLabels.js';
 import { apiRequest, clearApiCache } from '../../lib/apiClient.js';
 import { useAuth } from '../../state/AuthContext.js';
 import { usePreferences } from '../../state/PreferencesContext.js';
-import { AuthenticatedShell } from './AppShellGuards.js';
+import { AuthenticatedShell, routeForRole } from './AppShellGuards.js';
+
+export { routeForRole };
 
 const createBusinessResponseSchema = z.object({
   tenantId: z.string(),
@@ -26,26 +28,6 @@ const switchWorkspaceResponseSchema = z.object({
     roleCode: z.string(),
   }),
 });
-
-export function routeForRole(roleCode: string | undefined): string {
-  switch (roleCode) {
-    case 'contractor_owner':
-    case 'contractor_manager':
-      return '/app/contractor';
-    case 'customer':
-      return '/app/customer';
-    case 'worker_subcontractor':
-      return '/app/worker';
-    case 'supervisor_engineer':
-      return '/app/supervisor';
-    case 'supplier':
-      return '/app/supplier';
-    case 'accountant':
-      return '/app/accountant';
-    default:
-      return '/app?manage=1';
-  }
-}
 
 export default function WorkspaceHubPage() {
   const { user, activeMembership, memberships, csrfToken, refreshAuth } = useAuth();
@@ -65,11 +47,11 @@ export default function WorkspaceHubPage() {
   const mutationIdRef = useRef<string>(crypto.randomUUID());
 
   if (!manageMode) {
+    if (user?.isPlatformAdmin) {
+      return <Navigate to="/app/admin" replace />;
+    }
     if (activeMembership) {
       return <Navigate to={routeForRole(activeMembership.roleCode)} replace />;
-    }
-    if (user?.isPlatformAdmin && memberships.length === 0) {
-      return <Navigate to="/app/admin" replace />;
     }
   }
 

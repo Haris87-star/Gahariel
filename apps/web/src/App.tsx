@@ -191,6 +191,7 @@ export function AppRoutes() {
         {/* Authenticated Workspaces */}
         <Route element={<RequireAuth />}>
           <Route path="/app" element={<WorkspaceHubPage />} />
+          <Route path="/app/hub" element={<WorkspaceHubPage />} />
           <Route path="/app/contractor" element={<ContractorWorkspacePage />} />
           <Route path="/app/contractor/simple" element={<ContractorWorkspacePage simpleMode />} />
           <Route path="/app/contractor/voice" element={<VoiceOSPage />} />

@@ -195,13 +195,13 @@ className="pointer-events-none fixed inset-0 z-0 bg-[radial-gradient(ellipse_90%
       </div>
       <div className="relative z-10 flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 border-b border-[var(--gh-hairline)] bg-[var(--gh-surface)] pt-[env(safe-area-inset-top)]">
-          <div className="flex h-14 w-full flex-nowrap items-center justify-between gap-2 px-3 sm:px-6 lg:grid lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:gap-4">
+          <div className="flex h-14 w-full flex-nowrap items-center justify-between gap-2 px-3 sm:px-6 lg:grid lg:grid-cols-[minmax(0,1fr)_auto_auto] lg:gap-4">
             {/* Zone 1 (left): wordmark on mobile; workspace switcher + role on desktop */}
             <div className="flex items-center gap-3 whitespace-nowrap max-lg:shrink-0 max-lg:overflow-visible lg:min-w-0">
               <NavLink to="/" className="shrink-0 rounded-[4px] lg:hidden">
                 <GaharielWordmark compact />
               </NavLink>
-              <span className="hidden shrink-0 text-sm font-medium whitespace-nowrap text-[var(--gh-ink-soft)] lg:inline">
+              <span className="hidden shrink-0 text-sm font-medium whitespace-nowrap text-[var(--gh-ink-soft)] 2xl:inline">
                 {roleLabel}
               </span>
               <div className="hidden min-w-0 items-center gap-2 lg:flex">{headerActions}</div>

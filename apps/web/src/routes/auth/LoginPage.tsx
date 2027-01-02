@@ -42,9 +42,22 @@ export default function LoginPage() {
   const { loading, authenticated, user, authChannels, refreshAuth } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const nextPath =
+  const searchParams = new URLSearchParams(location.search);
+  const rawRedirect =
+    searchParams.get('next') ??
+    searchParams.get('returnTo') ??
     (location.state as { from?: string } | null)?.from ??
-    (user?.isPlatformAdmin ? '/app/admin' : '/app');
+    null;
+  const explicitRedirect =
+    rawRedirect && rawRedirect.startsWith('/') && !rawRedirect.startsWith('//')
+      ? rawRedirect
+      : null;
+
+  function resolvePostLoginTarget(isPlatformAdmin: boolean | undefined): string {
+    return explicitRedirect ?? (isPlatformAdmin ? '/app/admin' : '/app');
+  }
+
+  const nextPath = resolvePostLoginTarget(user?.isPlatformAdmin);
 
   const isKn = locale === 'kn';
   const [mode, setMode] = useState<AuthMode>('password');
@@ -119,8 +132,8 @@ export default function LoginPage() {
         method: 'POST',
         body: { email: trimmedEmail, password },
       });
-      await refreshAuth();
-      void navigate(nextPath, { replace: true });
+      const refreshed = await refreshAuth();
+      void navigate(resolvePostLoginTarget(refreshed?.user?.isPlatformAdmin), { replace: true });
     } catch (err) {
       setErrorMessage(
         localizeApiError(err, locale, 'Invalid email or password.', 'ಇಮೇಲ್ ಅಥವಾ ಪಾಸ್‌ವರ್ಡ್ ತಪ್ಪಾಗಿದೆ.'),
@@ -159,8 +172,8 @@ export default function LoginPage() {
         },
       });
 
-      await refreshAuth();
-      void navigate(nextPath, { replace: true });
+      const refreshed = await refreshAuth();
+      void navigate(resolvePostLoginTarget(refreshed?.user?.isPlatformAdmin), { replace: true });
     } catch (err) {
       if (err instanceof Error && err.name === 'NotAllowedError') {
         setErrorMessage(
@@ -262,8 +275,8 @@ export default function LoginPage() {
           newPassword,
         },
       });
-      await refreshAuth();
-      void navigate(nextPath, { replace: true });
+      const refreshed = await refreshAuth();
+      void navigate(resolvePostLoginTarget(refreshed?.user?.isPlatformAdmin), { replace: true });
     } catch (err) {
       setErrorMessage(
         localizeApiError(

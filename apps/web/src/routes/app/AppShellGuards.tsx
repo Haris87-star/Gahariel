@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router';
-import { KeyRound, ShieldCheck, User, WifiOff } from 'lucide-react';
+import { Building2, KeyRound, ShieldCheck, User, WifiOff } from 'lucide-react';
 import { AppShell, LanguageSelector, LoadingState, type NavItem } from '@gahariel/ui';
 import { z } from 'zod';
 import type { ContrastMode, Locale } from '@gahariel/schemas';
@@ -22,6 +22,26 @@ const switchWorkspaceResponseSchema = z.object({
 const preferencesUpdateResponseSchema = z.object({
   updated: z.boolean(),
 });
+
+export function routeForRole(roleCode: string | undefined): string {
+  switch (roleCode) {
+    case 'contractor_owner':
+    case 'contractor_manager':
+      return '/app/contractor';
+    case 'customer':
+      return '/app/customer';
+    case 'worker_subcontractor':
+      return '/app/worker';
+    case 'supervisor_engineer':
+      return '/app/supervisor';
+    case 'supplier':
+      return '/app/supplier';
+    case 'accountant':
+      return '/app/accountant';
+    default:
+      return '/app?manage=1';
+  }
+}
 
 export function RequireAuth() {
   const { loading, authenticated, sessionExpired } = useAuth();
@@ -85,7 +105,12 @@ export function AuthenticatedShell({ roleLabel, navItems, children }: Authentica
   const { user, activeMembership, memberships, csrfToken, refreshAuth, logout } = useAuth();
   const { locale, contrast, sunlitTheme, isOnline, setLocale, toggleContrast, toggleSunlitTheme, t } =
     usePreferences();
+  const location = useLocation();
   const navigate = useNavigate();
+  const isOnAdminRoute =
+    location.pathname === '/app/admin' ||
+    location.pathname.startsWith('/app/admin/') ||
+    location.pathname === '/system-status';
 
   async function syncServerPreferences(nextLocale?: Locale, nextContrast?: ContrastMode) {
     if (!csrfToken || !isOnline) return;
@@ -112,14 +137,14 @@ export function AuthenticatedShell({ roleLabel, navItems, children }: Authentica
 
   async function handleWorkspaceSwitch(tenantId: string) {
     if (!tenantId || tenantId === activeMembership?.tenantId) return;
-    await apiRequest('/api/v1/workspaces/switch', switchWorkspaceResponseSchema, {
+    const res = await apiRequest('/api/v1/workspaces/switch', switchWorkspaceResponseSchema, {
       method: 'POST',
       body: { tenantId },
       csrfToken,
     });
     clearApiCache();
     await refreshAuth();
-    void navigate('/app');
+    void navigate(routeForRole(res.data.activeMembership.roleCode));
   }
 
   async function handleSignOut() {
@@ -233,7 +258,7 @@ export function AuthenticatedShell({ roleLabel, navItems, children }: Authentica
       headerActions={
         <>
           {memberships.length > 0 ? (
-            <label className="flex min-w-0 items-center gap-2 text-sm text-[var(--gh-ink-soft)]">
+            <label className="flex min-w-0 shrink-0 items-center gap-2 text-sm text-[var(--gh-ink-soft)]">
               <span className="sr-only">
                 {locale === 'kn' ? 'ಸಂಸ್ಥೆಯನ್ನು ಬದಲಿಸಿ' : 'Switch workspace'}
               </span>
@@ -241,7 +266,7 @@ export function AuthenticatedShell({ roleLabel, navItems, children }: Authentica
                 aria-label={locale === 'kn' ? 'ಸಂಸ್ಥೆಯನ್ನು ಬದಲಿಸಿ' : 'Switch workspace'}
                 value={activeMembership?.tenantId ?? ''}
                 onChange={(e) => void handleWorkspaceSwitch(e.target.value)}
-                className="min-h-[44px] min-w-0 max-w-[14rem] truncate rounded-[6px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-surface)] px-3 py-1.5 text-sm text-[var(--gh-ink)]"
+                className="min-h-[40px] min-w-[9.5rem] max-w-[13rem] shrink-0 truncate rounded-[6px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-surface)] px-2.5 py-1.5 text-xs text-[var(--gh-ink)] xl:text-sm"
               >
                 {memberships.map((m) => (
                   <option key={m.tenantId} value={m.tenantId}>
@@ -253,15 +278,24 @@ export function AuthenticatedShell({ roleLabel, navItems, children }: Authentica
           ) : null}
 
           {user?.isPlatformAdmin ? (
-            <Link
-              to="/app/admin"
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[6px] border border-[var(--gh-accent)] bg-[var(--gh-surface)] px-3 py-1.5 text-sm font-medium text-[var(--gh-ink)]"
-            >
-              <ShieldCheck className="h-4 w-4 text-[var(--gh-accent)]" aria-hidden="true" />
-              <span>{t.shells.roles.admin}</span>
-            </Link>
+            isOnAdminRoute && activeMembership ? (
+              <Link
+                to={routeForRole(activeMembership.roleCode)}
+                className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-[6px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-surface)] px-2.5 py-1.5 text-xs font-medium whitespace-nowrap text-[var(--gh-ink)] hover:border-[var(--gh-accent)] xl:px-3 xl:text-sm"
+              >
+                <Building2 className="h-4 w-4 shrink-0 text-[var(--gh-accent)]" aria-hidden="true" />
+                <span>{locale === 'kn' ? 'ವ್ಯವಹಾರ ಕಾರ್ಯಕ್ಷೇತ್ರ' : 'Open Workspace'}</span>
+              </Link>
+            ) : (
+              <Link
+                to="/app/admin"
+                className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-[6px] border border-[var(--gh-accent)] bg-[var(--gh-surface)] px-2.5 py-1.5 text-xs font-medium whitespace-nowrap text-[var(--gh-ink)] xl:px-3 xl:text-sm"
+              >
+                <ShieldCheck className="h-4 w-4 shrink-0 text-[var(--gh-accent)]" aria-hidden="true" />
+                <span>{t.shells.roles.admin}</span>
+              </Link>
+            )
           ) : null}
-
         </>
       }
       sidebarFooter={
