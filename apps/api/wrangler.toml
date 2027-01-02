@@ -60,7 +60,7 @@ assets = { directory = "../web/dist", binding = "ASSETS", not_found_handling = "
 
 [env.gahariel.vars]
 APP_ENV = "staging"
-APP_VERSION = "0.11.0-phase11"
+APP_VERSION = "0.14.0-sprint7"
 STORAGE_MODE = "deferred"
 PUBLIC_PROFILES_ENABLED = "true"
 ALLOWED_ORIGIN = "https://gahariel.gahariel-api.workers.dev"
@@ -68,7 +68,7 @@ RP_ID = "gahariel.gahariel-api.workers.dev"
 RP_NAME = "Gahariel"
 EXPECTED_ORIGIN = "https://gahariel.gahariel-api.workers.dev"
 ANDROID_APK_KEY_HASHES = "n1v0zm9fmZRE_hTKDKHAJF5ubEBg3VkViINkX1rM7ZI"
-REGISTRATION_MODE = "restricted"
+REGISTRATION_MODE = "open"
 
 [[env.gahariel.d1_databases]]
 binding = "DB"
