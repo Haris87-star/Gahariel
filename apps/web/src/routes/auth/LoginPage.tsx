@@ -16,7 +16,12 @@ import {
   Package,
   ShieldCheck,
 } from 'lucide-react';
-import { loginRoleSchema, type LoginRole } from '@gahariel/schemas';
+import {
+  formatIndianPhoneDisplay,
+  loginRoleSchema,
+  normalizePhoneToE164,
+  type LoginRole,
+} from '@gahariel/schemas';
 import { Button, InputField, LoadingState } from '@gahariel/ui';
 import { z } from 'zod';
 import { localizeApiError } from '../../i18n/errorMessages.js';
@@ -69,8 +74,8 @@ interface RoleCardConfig {
 const PUBLIC_LOGIN_ROLES: readonly RoleCardConfig[] = [
   {
     role: 'contractor',
-    titleEn: 'Contractor',
-    titleKn: 'ಗುತ್ತಿಗೆದಾರರು',
+    titleEn: 'Contractor / Ops Manager',
+    titleKn: 'ಗುತ್ತಿಗೆದಾರ / ವ್ಯವಸ್ಥಾಪಕ',
     descEn: 'Build & manage sites',
     descKn: 'ಸೈಟ್ ನಿರ್ಮಾಣ ಮತ್ತು ನಿರ್ವಹಣೆ',
     icon: Building2,
@@ -176,6 +181,7 @@ export default function LoginPage({ founderPortal = false }: { founderPortal?: b
   });
   const [switchingAccount, setSwitchingAccount] = useState(false);
   const [mode, setMode] = useState<AuthMode>('password');
+  const [identifier, setIdentifier] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -232,7 +238,9 @@ export default function LoginPage({ founderPortal = false }: { founderPortal?: b
         : isKn
           ? 'ಖಾತೆ ಸದಸ್ಯರು'
           : 'Member';
-    const identityLabel = user.email ?? user.phoneE164 ?? user.displayName;
+    const identityLabel =
+      user.email ??
+      (user.phoneE164 ? formatIndianPhoneDisplay(user.phoneE164) : user.displayName);
     return (
       <AuthPageShell
         purpose="login"
@@ -287,10 +295,28 @@ export default function LoginPage({ founderPortal = false }: { founderPortal?: b
       return;
     }
 
-    const trimmedEmail = email.trim();
-    if (!trimmedEmail || !trimmedEmail.includes('@')) {
+    const trimmedIdentifier = identifier.trim();
+    if (!trimmedIdentifier) {
       setErrorMessage(
-        isKn ? 'ದಯವಿಟ್ಟು ಮಾನ್ಯ ಇಮೇಲ್ ವಿಳಾಸವನ್ನು ನಮೂದಿಸಿ.' : 'Please enter a valid email address.',
+        isKn
+          ? 'ದಯವಿಟ್ಟು ನಿಮ್ಮ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ಅಥವಾ ಇಮೇಲ್ ನಮೂದಿಸಿ.'
+          : 'Please enter your mobile number or email address.',
+      );
+      return;
+    }
+
+    if (trimmedIdentifier.includes('@')) {
+      if (!z.string().email().safeParse(trimmedIdentifier).success) {
+        setErrorMessage(
+          isKn ? 'ದಯವಿಟ್ಟು ಮಾನ್ಯ ಇಮೇಲ್ ವಿಳಾಸವನ್ನು ನಮೂದಿಸಿ.' : 'Please enter a valid email address.',
+        );
+        return;
+      }
+    } else if (!normalizePhoneToE164(trimmedIdentifier)) {
+      setErrorMessage(
+        isKn
+          ? 'ದಯವಿಟ್ಟು ಮಾನ್ಯ 10-ಅಂಕಿಯ ಭಾರತೀಯ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ಅಥವಾ ಇಮೇಲ್ ನಮೂದಿಸಿ.'
+          : 'Please enter a valid 10-digit Indian mobile number (+91) or email address.',
       );
       return;
     }
@@ -304,7 +330,7 @@ export default function LoginPage({ founderPortal = false }: { founderPortal?: b
     try {
       const res = await apiRequest('/api/v1/auth/password/login', passwordLoginResponseSchema, {
         method: 'POST',
-        body: { email: trimmedEmail, password, selectedRole },
+        body: { identifier: trimmedIdentifier, password, selectedRole },
       });
       const refreshed = await refreshAuth();
       void navigate(
@@ -609,7 +635,7 @@ export default function LoginPage({ founderPortal = false }: { founderPortal?: b
               }`}
             >
               <Mail className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>{isKn ? 'ಇಮೇಲ್' : 'Email & Password'}</span>
+              <span>{isKn ? 'ಮೊಬೈಲ್ / ಇಮೇಲ್' : 'Mobile / Email'}</span>
             </button>
             <button
               type="button"
@@ -632,12 +658,13 @@ export default function LoginPage({ founderPortal = false }: { founderPortal?: b
       {mode === 'password' ? (
         <form onSubmit={(e) => void handlePasswordSignIn(e)} className="space-y-4" noValidate>
           <InputField
-            label={isKn ? 'ಇಮೇಲ್ ವಿಳಾಸ' : 'Email address'}
-            type="email"
-            autoComplete="email"
-            placeholder="ramesh@example.com"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            label={isKn ? 'ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ಅಥವಾ ಇಮೇಲ್' : 'Mobile Number or Email'}
+            type="text"
+            inputMode="email"
+            autoComplete="username"
+            placeholder="98765 43210 or name@example.com"
+            value={identifier}
+            onChange={(e) => setIdentifier(e.target.value)}
             required
           />
 

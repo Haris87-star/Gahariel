@@ -12,9 +12,12 @@ import {
   Home,
   KeyRound,
   Lock,
+  Mail,
   Package,
+  Phone,
   Wallet,
 } from 'lucide-react';
+import { formatIndianPhoneDisplay, normalizePhoneToE164 } from '@gahariel/schemas';
 import { Button, InputField, LoadingState, StatusIndicator } from '@gahariel/ui';
 import { z } from 'zod';
 import { localizeApiError } from '../../i18n/errorMessages.js';
@@ -31,7 +34,9 @@ const invitationPreviewSchema = z.object({
   roleCode: z.string(),
   recipientName: z.string().nullable(),
   requiresEmailMatch: z.boolean(),
+  requiresPhoneMatch: z.boolean().optional(),
   targetEmail: z.string().nullable().optional(),
+  targetPhone: z.string().nullable().optional(),
   targetEmailHint: z.string().nullable(),
   expiresAt: z.string(),
 });
@@ -82,8 +87,12 @@ function roleBadgeMeta(roleCode: string, locale: 'en' | 'kn') {
         icon: <Package className="h-7 w-7 text-[var(--gh-accent)]" aria-hidden="true" />,
         label: locale === 'kn' ? 'ಸರಬರಾಜುದಾರ' : 'Material Supplier',
       };
-    case 'contractor_owner':
     case 'contractor_manager':
+      return {
+        icon: <Building2 className="h-7 w-7 text-[var(--gh-accent)]" aria-hidden="true" />,
+        label: locale === 'kn' ? 'ಕಾರ್ಯಾಚರಣೆ ವ್ಯವಸ್ಥಾಪಕ' : 'Operations Manager',
+      };
+    case 'contractor_owner':
     case 'contractor_admin':
       return {
         icon: <Building2 className="h-7 w-7 text-[var(--gh-accent)]" aria-hidden="true" />,
@@ -113,6 +122,8 @@ export default function InviteAcceptPage() {
   const [loadError, setLoadError] = useState<string | null>(null);
 
   const [displayName, setDisplayName] = useState('');
+  const [contactMethod, setContactMethod] = useState<'phone' | 'email'>('phone');
+  const [phoneInput, setPhoneInput] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -130,7 +141,14 @@ export default function InviteAcceptPage() {
         if (res.data.recipientName) {
           setDisplayName(res.data.recipientName);
         }
-        if (res.data.targetEmail) {
+        if (res.data.targetPhone) {
+          setPhoneInput(formatIndianPhoneDisplay(res.data.targetPhone));
+          setContactMethod('phone');
+        } else if (res.data.targetEmail) {
+          setEmail(res.data.targetEmail);
+          setContactMethod('email');
+        }
+        if (res.data.targetEmail && !res.data.targetPhone) {
           setEmail(res.data.targetEmail);
         }
         setLoadingInvite(false);
@@ -188,8 +206,20 @@ export default function InviteAcceptPage() {
       );
       return;
     }
+
+    const usingPhone = contactMethod === 'phone';
+    const normalizedPhone = usingPhone ? normalizePhoneToE164(phoneInput) : null;
     const trimmedEmail = email.trim();
-    if (!trimmedEmail || !trimmedEmail.includes('@')) {
+    if (usingPhone) {
+      if (!normalizedPhone) {
+        setActionError(
+          locale === 'kn'
+            ? 'ದಯವಿಟ್ಟು ಮಾನ್ಯ 10-ಅಂಕಿಯ ಭಾರತೀಯ ಮೊಬೈಲ್ ಸಂಖ್ಯೆಯನ್ನು ನಮೂದಿಸಿ (+91).'
+            : 'Please enter a valid 10-digit Indian mobile number (+91).',
+        );
+        return;
+      }
+    } else if (!trimmedEmail || !trimmedEmail.includes('@')) {
       setActionError(
         locale === 'kn'
           ? 'ದಯವಿಟ್ಟು ಮಾನ್ಯ ಇಮೇಲ್ ವಿಳಾಸವನ್ನು ನಮೂದಿಸಿ.'
@@ -214,7 +244,9 @@ export default function InviteAcceptPage() {
         {
           method: 'POST',
           body: {
-            email: trimmedEmail,
+            ...(usingPhone && normalizedPhone
+              ? { phone: normalizedPhone }
+              : { email: trimmedEmail }),
             password,
             displayName: displayName.trim(),
             preferredLocale: locale,
@@ -362,7 +394,11 @@ export default function InviteAcceptPage() {
                 <h2 className="text-xl font-semibold text-[var(--gh-ink)]">{invite.tenantName}</h2>
                 <p className="text-sm text-[var(--gh-ink-soft)]">
                   {invite.projectName ?? (locale === 'kn' ? 'ಸಂಸ್ಥೆಯ ಸದಸ್ಯತ್ವ' : 'Organization access')}
-                  {invite.targetEmailHint ? ` · ${invite.targetEmailHint}` : ''}
+                  {invite.targetPhone
+                    ? ` · ${formatIndianPhoneDisplay(invite.targetPhone)}`
+                    : invite.targetEmailHint
+                      ? ` · ${invite.targetEmailHint}`
+                      : ''}
                 </p>
               </div>
             </div>
@@ -413,7 +449,7 @@ export default function InviteAcceptPage() {
                   }`}
                 >
                   <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span>{locale === 'kn' ? 'ಇಮೇಲ್ ಮತ್ತು ಪಾಸ್‌ವರ್ಡ್' : 'Email & Password'}</span>
+                  <span>{locale === 'kn' ? 'ಮೊಬೈಲ್ / ಪಾಸ್‌ವರ್ಡ್' : 'Mobile / Password'}</span>
                 </button>
                 <button
                   type="button"
@@ -440,19 +476,73 @@ export default function InviteAcceptPage() {
                   className="space-y-4"
                   noValidate
                 >
+                  {!invite.requiresEmailMatch && !invite.requiresPhoneMatch ? (
+                    <div
+                      role="group"
+                      aria-label={locale === 'kn' ? 'ಸಂಪರ್ಕ ವಿಧಾನ' : 'Sign-up contact method'}
+                      className="grid grid-cols-2 gap-2"
+                    >
+                      <button
+                        type="button"
+                        aria-pressed={contactMethod === 'phone'}
+                        onClick={() => {
+                          setContactMethod('phone');
+                          setActionError(null);
+                        }}
+                        className={`flex min-h-[40px] cursor-pointer items-center justify-center gap-1.5 rounded-[6px] border px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+                          contactMethod === 'phone'
+                            ? 'border-[var(--gh-accent)] bg-[var(--gh-bg-soft)] text-[var(--gh-ink)] ring-1 ring-[var(--gh-accent)]'
+                            : 'border-[var(--gh-hairline)] bg-[var(--gh-surface)] text-[var(--gh-ink-soft)] hover:text-[var(--gh-ink)]'
+                        }`}
+                      >
+                        <Phone className="h-3.5 w-3.5 text-[var(--gh-accent)]" aria-hidden="true" />
+                        <span>{locale === 'kn' ? 'ಮೊಬೈಲ್ (+91)' : 'Mobile (+91)'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        aria-pressed={contactMethod === 'email'}
+                        onClick={() => {
+                          setContactMethod('email');
+                          setActionError(null);
+                        }}
+                        className={`flex min-h-[40px] cursor-pointer items-center justify-center gap-1.5 rounded-[6px] border px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+                          contactMethod === 'email'
+                            ? 'border-[var(--gh-accent)] bg-[var(--gh-bg-soft)] text-[var(--gh-ink)] ring-1 ring-[var(--gh-accent)]'
+                            : 'border-[var(--gh-hairline)] bg-[var(--gh-surface)] text-[var(--gh-ink-soft)] hover:text-[var(--gh-ink)]'
+                        }`}
+                      >
+                        <Mail className="h-3.5 w-3.5 text-[var(--gh-accent)]" aria-hidden="true" />
+                        <span>{locale === 'kn' ? 'ಇಮೇಲ್' : 'Email'}</span>
+                      </button>
+                    </div>
+                  ) : null}
+
                   <InputField
                     label={locale === 'kn' ? 'ಪೂರ್ಣ ಹೆಸರು' : 'Full name'}
                     value={displayName}
                     onChange={(e) => setDisplayName(e.target.value)}
                     required
                   />
-                  <InputField
-                    label={locale === 'kn' ? 'ಇಮೇಲ್ ವಿಳಾಸ' : 'Email address'}
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    required
-                  />
+                  {contactMethod === 'phone' ? (
+                    <InputField
+                      label={locale === 'kn' ? 'ಮೊಬೈಲ್ ಸಂಖ್ಯೆ (+91)' : 'Mobile number (+91)'}
+                      type="tel"
+                      inputMode="tel"
+                      autoComplete="tel"
+                      placeholder="98765 43210"
+                      value={phoneInput}
+                      onChange={(e) => setPhoneInput(e.target.value)}
+                      required
+                    />
+                  ) : (
+                    <InputField
+                      label={locale === 'kn' ? 'ಇಮೇಲ್ ವಿಳಾಸ' : 'Email address'}
+                      type="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      required
+                    />
+                  )}
                   <div className="space-y-1.5">
                     <label
                       htmlFor="invite-password"

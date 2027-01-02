@@ -2,7 +2,8 @@ import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { startRegistration } from '@simplewebauthn/browser';
 import type { PublicKeyCredentialCreationOptionsJSON } from '@simplewebauthn/browser';
-import { Check, Copy, Eye, EyeOff, KeyRound, Lock, LogOut, Mail, ShieldAlert } from 'lucide-react';
+import { Check, Copy, Eye, EyeOff, KeyRound, Lock, LogOut, Mail, Phone, ShieldAlert } from 'lucide-react';
+import { formatIndianPhoneDisplay, normalizePhoneToE164 } from '@gahariel/schemas';
 import { Button, InputField, LoadingState } from '@gahariel/ui';
 import { z } from 'zod';
 import { localizeApiError } from '../../i18n/errorMessages.js';
@@ -39,7 +40,9 @@ export default function RegisterPage() {
   const [inviteInput, setInviteInput] = useState('');
   const [inviteError, setInviteError] = useState<string | null>(null);
   const [mode, setMode] = useState<RegisterMode>('password');
+  const [contactMethod, setContactMethod] = useState<'phone' | 'email'>('phone');
   const [displayName, setDisplayName] = useState('');
+  const [phoneInput, setPhoneInput] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -68,7 +71,9 @@ export default function RegisterPage() {
         : isKn
           ? 'ಖಾತೆ ಸದಸ್ಯರು'
           : 'Member';
-    const identityLabel = user.email ?? user.phoneE164 ?? user.displayName;
+    const identityLabel =
+      user.email ??
+      (user.phoneE164 ? formatIndianPhoneDisplay(user.phoneE164) : user.displayName);
     const workspaceTarget = user.isPlatformAdmin
       ? '/app/admin'
       : routeForRole(activeMembership?.roleCode);
@@ -133,7 +138,18 @@ export default function RegisterPage() {
       return;
     }
 
-    if (!email.includes('@')) {
+    const usingPhone = mode === 'password' && contactMethod === 'phone';
+    const normalizedPhone = usingPhone ? normalizePhoneToE164(phoneInput) : null;
+    if (usingPhone) {
+      if (!normalizedPhone) {
+        setErrorMessage(
+          isKn
+            ? 'ದಯವಿಟ್ಟು ಮಾನ್ಯ 10-ಅಂಕಿಯ ಭಾರತೀಯ ಮೊಬೈಲ್ ಸಂಖ್ಯೆಯನ್ನು ನಮೂದಿಸಿ (+91).'
+            : 'Enter a valid 10-digit Indian mobile number (+91).',
+        );
+        return;
+      }
+    } else if (!email.includes('@')) {
       setErrorMessage(isKn ? 'ಮಾನ್ಯ ಇಮೇಲ್ ವಿಳಾಸವನ್ನು ನಮೂದಿಸಿ.' : 'Enter a valid email address.');
       return;
     }
@@ -157,7 +173,9 @@ export default function RegisterPage() {
         await apiRequest('/api/v1/auth/password/register', passwordRegisterResponseSchema, {
           method: 'POST',
           body: {
-            email: email.trim(),
+            ...(usingPhone && normalizedPhone
+              ? { phone: normalizedPhone }
+              : { email: email.trim() }),
             password,
             displayName: displayName.trim(),
             preferredLocale: locale,
@@ -451,8 +469,8 @@ export default function RegisterPage() {
                       : 'border-[var(--gh-hairline)] bg-[var(--gh-surface)] text-[var(--gh-ink)] hover:border-[var(--gh-hairline-strong)]'
                   }`}
                 >
-                  <Mail className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span>{isKn ? 'ಇಮೇಲ್ & ಪಾಸ್‌ವರ್ಡ್' : 'Email & Password'}</span>
+                  <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>{isKn ? 'ಮೊಬೈಲ್ / ಪಾಸ್‌ವರ್ಡ್' : 'Mobile / Password'}</span>
                 </button>
                 <button
                   type="button"
@@ -473,6 +491,47 @@ export default function RegisterPage() {
                 </button>
               </div>
 
+          {mode === 'password' ? (
+            <div
+              role="group"
+              aria-label={isKn ? 'ಸಂಪರ್ಕ ವಿಧಾನ' : 'Sign-up contact method'}
+              className="grid grid-cols-2 gap-2"
+            >
+              <button
+                type="button"
+                aria-pressed={contactMethod === 'phone'}
+                onClick={() => {
+                  setContactMethod('phone');
+                  setErrorMessage(null);
+                }}
+                className={`flex min-h-[40px] cursor-pointer items-center justify-center gap-1.5 rounded-[6px] border px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+                  contactMethod === 'phone'
+                    ? 'border-[var(--gh-accent)] bg-[var(--gh-bg-soft)] text-[var(--gh-ink)] ring-1 ring-[var(--gh-accent)]'
+                    : 'border-[var(--gh-hairline)] bg-[var(--gh-surface)] text-[var(--gh-ink-soft)] hover:text-[var(--gh-ink)]'
+                }`}
+              >
+                <Phone className="h-3.5 w-3.5 text-[var(--gh-accent)]" aria-hidden="true" />
+                <span>{isKn ? 'ಮೊಬೈಲ್ ಸಂಖ್ಯೆ (+91)' : 'Mobile Number (+91)'}</span>
+              </button>
+              <button
+                type="button"
+                aria-pressed={contactMethod === 'email'}
+                onClick={() => {
+                  setContactMethod('email');
+                  setErrorMessage(null);
+                }}
+                className={`flex min-h-[40px] cursor-pointer items-center justify-center gap-1.5 rounded-[6px] border px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+                  contactMethod === 'email'
+                    ? 'border-[var(--gh-accent)] bg-[var(--gh-bg-soft)] text-[var(--gh-ink)] ring-1 ring-[var(--gh-accent)]'
+                    : 'border-[var(--gh-hairline)] bg-[var(--gh-surface)] text-[var(--gh-ink-soft)] hover:text-[var(--gh-ink)]'
+                }`}
+              >
+                <Mail className="h-3.5 w-3.5 text-[var(--gh-accent)]" aria-hidden="true" />
+                <span>{isKn ? 'ಇಮೇಲ್' : 'Email'}</span>
+              </button>
+            </div>
+          ) : null}
+
           <InputField
             label={isKn ? 'ಪೂರ್ಣ ಹೆಸರು' : 'Full name'}
             placeholder={isKn ? 'ರಮೇಶ್ ಗೌಡ' : 'Ramesh Gowda'}
@@ -481,15 +540,28 @@ export default function RegisterPage() {
             required
           />
 
-          <InputField
-            label={isKn ? 'ಇಮೇಲ್ ವಿಳಾಸ' : 'Email address'}
-            type="email"
-            autoComplete="email"
-            placeholder="ramesh@example.com"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-          />
+          {mode === 'password' && contactMethod === 'phone' ? (
+            <InputField
+              label={isKn ? 'ಮೊಬೈಲ್ ಸಂಖ್ಯೆ (+91)' : 'Mobile number (+91)'}
+              type="tel"
+              inputMode="tel"
+              autoComplete="tel"
+              placeholder="98765 43210"
+              value={phoneInput}
+              onChange={(e) => setPhoneInput(e.target.value)}
+              required
+            />
+          ) : (
+            <InputField
+              label={isKn ? 'ಇಮೇಲ್ ವಿಳಾಸ' : 'Email address'}
+              type="email"
+              autoComplete="email"
+              placeholder="ramesh@example.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+            />
+          )}
 
           {mode === 'password' ? (
             <>

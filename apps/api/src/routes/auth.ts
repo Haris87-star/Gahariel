@@ -31,6 +31,10 @@ import {
 } from '../lib/crypto.js';
 import { ApiHttpError, buildAuditInsert, executeAtomicBatch, requireDb } from '../lib/d1.js';
 import {
+  prepareInvitationRedemptionStatements,
+  type RedeemableInvitationRow,
+} from '../lib/invitations.js';
+import {
   loadActiveLoginMemberships,
   resolveMembershipForLoginRole,
 } from '../lib/login-role.js';
@@ -898,20 +902,14 @@ export function createAuthRoutes(): Hono<AppEnv> {
     if (pending.inviteTokenHash) {
       const inv = await db
         .prepare(
-          `SELECT id, tenant_id, role_code, project_id, customer_id, target_email
+          `SELECT id, tenant_id, role_code, project_id, customer_id, target_email,
+                  recipient_name, invited_by_user_id, expires_at, accepted_at, revoked_at
            FROM invitations WHERE token_hash = ?1`,
         )
         .bind(pending.inviteTokenHash)
-        .first<{
-          id: string;
-          tenant_id: string;
-          role_code: string;
-          project_id: string | null;
-          customer_id: string | null;
-          target_email: string | null;
-        }>();
+        .first<RedeemableInvitationRow>();
 
-      if (!inv) {
+      if (!inv || inv.accepted_at || inv.revoked_at || inv.expires_at <= nowIso) {
         throw new ApiHttpError(409, 'INVITATION_UNAVAILABLE', 'Invitation no longer exists.');
       }
       if (inv.target_email && inv.target_email.toLowerCase() !== pending.email) {
@@ -933,54 +931,15 @@ export function createAuthRoutes(): Hono<AppEnv> {
       }
 
       activeTenantId = inv.tenant_id;
-      statements.push(
-        db
-          .prepare(
-            `INSERT INTO token_consumptions (token_kind, token_id, consumed_by_user_id, consumed_at)
-             VALUES ('invitation', ?1, ?2, ?3)`,
-          )
-          .bind(inv.id, pending.userId, nowIso),
-        db
-          .prepare(
-            `UPDATE invitations SET accepted_at = ?1, accepted_by_user_id = ?2 WHERE id = ?3`,
-          )
-          .bind(nowIso, pending.userId, inv.id),
-        db
-          .prepare(
-            `INSERT INTO tenant_memberships
-             (id, tenant_id, user_id, role_code, status, joined_at, updated_at)
-             VALUES (?1, ?2, ?3, ?4, 'active', ?5, ?5)`,
-          )
-          .bind(`tm_${crypto.randomUUID()}`, inv.tenant_id, pending.userId, inv.role_code, nowIso),
-      );
-      if (inv.customer_id) {
-        statements.push(
-          db
-            .prepare(
-              `UPDATE customers SET linked_user_id = ?1, updated_at = ?2
-               WHERE id = ?3 AND tenant_id = ?4 AND (linked_user_id IS NULL OR linked_user_id = ?1)`,
-            )
-            .bind(pending.userId, nowIso, inv.customer_id, inv.tenant_id),
-        );
-      }
-      if (inv.project_id && inv.role_code !== 'contractor_owner') {
-        statements.push(
-          db
-            .prepare(
-              `INSERT INTO project_memberships
-               (id, tenant_id, project_id, user_id, project_role, status, assigned_by, created_at)
-               VALUES (?1, ?2, ?3, ?4, ?5, 'active', ?4, ?6)`,
-            )
-            .bind(
-              `pm_${crypto.randomUUID()}`,
-              inv.tenant_id,
-              inv.project_id,
-              pending.userId,
-              inv.role_code,
-              nowIso,
-            ),
-        );
-      }
+      const redemptionStatements = await prepareInvitationRedemptionStatements(db, {
+        invitation: inv,
+        userId: pending.userId,
+        userDisplayName: pending.displayName,
+        userEmail: pending.email,
+        nowIso,
+        correlationId: c.get('requestId'),
+      });
+      statements.push(...redemptionStatements);
     } else if (pending.businessName) {
       const tenantId = `ten_${crypto.randomUUID()}`;
       activeTenantId = tenantId;

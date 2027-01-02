@@ -246,6 +246,7 @@ export const createInvitationRequestSchema = z.object({
   projectId: z.string().min(4).max(64).optional(),
   customerId: z.string().min(4).max(64).optional(),
   targetEmail: z.string().trim().email().max(160).optional(),
+  targetPhone: z.string().trim().min(7).max(24).optional(),
   targetPhoneE164: z
     .string()
     .trim()
@@ -283,6 +284,7 @@ export const preferencesUpdateSchema = z.object({
 });
 
 export * from './brand.js';
+export * from './phone.js';
 export * from './phase3.js';
 export * from './phase4.js';
 export * from './phase5.js';

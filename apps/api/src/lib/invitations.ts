@@ -8,6 +8,9 @@ export interface RedeemableInvitationRow {
   project_id: string | null;
   customer_id: string | null;
   target_email: string | null;
+  target_phone_e164: string | null;
+  recipient_name: string | null;
+  invited_by_user_id: string | null;
   expires_at: string;
   accepted_at: string | null;
   revoked_at: string | null;
@@ -15,13 +18,14 @@ export interface RedeemableInvitationRow {
 
 /**
  * Validates that an invitation token resolves to an active, unexpired, unrevoked
- * invitation matching the redeeming email and customer linkage constraints.
+ * invitation matching the redeeming email/phone and customer linkage constraints.
  */
 export async function loadRedeemableInvitation(
   db: D1Database,
   params: {
     rawToken: string;
-    userEmail: string | null | undefined;
+    userEmail?: string | null | undefined;
+    userPhoneE164?: string | null | undefined;
     userId?: string;
     nowIso?: string;
   },
@@ -31,7 +35,8 @@ export async function loadRedeemableInvitation(
 
   const inv = await db
     .prepare(
-      `SELECT id, tenant_id, role_code, project_id, customer_id, target_email, expires_at, accepted_at, revoked_at
+      `SELECT id, tenant_id, role_code, project_id, customer_id, target_email,
+              target_phone_e164, recipient_name, invited_by_user_id, expires_at, accepted_at, revoked_at
        FROM invitations WHERE token_hash = ?1`,
     )
     .bind(tokenHash)
@@ -46,6 +51,14 @@ export async function loadRedeemableInvitation(
       403,
       'INVITATION_RECIPIENT_MISMATCH',
       'This invitation is bound to a different verified email address.',
+    );
+  }
+
+  if (inv.target_phone_e164 && params.userPhoneE164 !== inv.target_phone_e164) {
+    throw new ApiHttpError(
+      403,
+      'INVITATION_RECIPIENT_MISMATCH',
+      'This invitation is bound to a different verified mobile number.',
     );
   }
 
@@ -67,20 +80,232 @@ export async function loadRedeemableInvitation(
 }
 
 /**
- * Builds the atomic D1 statements to consume an invitation, grant tenant membership,
- * link customer/project memberships (and supplier/worker user bindings if matched),
- * and write an immutable audit entry.
+ * Builds D1 statements to bind role-specific operational records (`workers`, `customers`,
+ * `projects.customer_id`, `projects.supervisor_user_id`, and `project_memberships`)
+ * so invited/assigned users immediately load live site data instead of unlinked empty states.
  */
-export function buildInvitationRedemptionStatements(
+export async function prepareMemberSiteAutoLinkStatements(
+  db: D1Database,
+  params: {
+    tenantId: string;
+    userId: string;
+    roleCode: string;
+    projectId: string | null;
+    customerId?: string | null;
+    displayName?: string | null;
+    email?: string | null;
+    actorUserId?: string;
+    nowIso: string;
+    overwriteWorkerProject?: boolean;
+  },
+): Promise<D1PreparedStatement[]> {
+  const {
+    tenantId,
+    userId,
+    roleCode,
+    projectId,
+    customerId,
+    displayName,
+    email,
+    actorUserId,
+    nowIso,
+    overwriteWorkerProject = false,
+  } = params;
+  const statements: D1PreparedStatement[] = [];
+  const safeName = (displayName ?? '').trim() || email?.split('@')[0]?.trim() || 'Team Member';
+  const createdBy = actorUserId ?? userId;
+
+  if (projectId && roleCode !== 'contractor_owner') {
+    statements.push(
+      db
+        .prepare(
+          `INSERT INTO project_memberships
+           (id, tenant_id, project_id, user_id, project_role, status, assigned_by, created_at)
+           VALUES (?1, ?2, ?3, ?4, ?5, 'active', ?6, ?7)
+           ON CONFLICT (tenant_id, project_id, user_id, project_role)
+           DO UPDATE SET status = 'active', revoked_at = NULL, revoked_by = NULL`,
+        )
+        .bind(`pm_${crypto.randomUUID()}`, tenantId, projectId, userId, roleCode, createdBy, nowIso),
+    );
+  }
+
+  if (roleCode === 'worker_subcontractor') {
+    const alreadyLinked = await db
+      .prepare(
+        `SELECT id, assigned_project_id
+         FROM workers
+         WHERE tenant_id = ?1 AND linked_user_id = ?2 AND status = 'active'
+         LIMIT 1`,
+      )
+      .bind(tenantId, userId)
+      .first<{ id: string; assigned_project_id: string | null }>();
+
+    if (alreadyLinked) {
+      if (projectId && (overwriteWorkerProject || !alreadyLinked.assigned_project_id)) {
+        statements.push(
+          db
+            .prepare(
+              `UPDATE workers SET assigned_project_id = ?1, updated_at = ?2 WHERE id = ?3 AND tenant_id = ?4`,
+            )
+            .bind(projectId, nowIso, alreadyLinked.id, tenantId),
+        );
+      }
+    } else {
+      const matchingUnlinked = await db
+        .prepare(
+          `SELECT id, assigned_project_id
+           FROM workers
+           WHERE tenant_id = ?1
+             AND linked_user_id IS NULL
+             AND status = 'active'
+             AND lower(trim(display_name)) = lower(trim(?2))
+           ORDER BY created_at DESC
+           LIMIT 1`,
+        )
+        .bind(tenantId, safeName)
+        .first<{ id: string; assigned_project_id: string | null }>();
+
+      if (matchingUnlinked) {
+        statements.push(
+          db
+            .prepare(
+              `UPDATE workers
+               SET linked_user_id = ?1,
+                   assigned_project_id = COALESCE(?2, assigned_project_id),
+                   linked_provenance = COALESCE(linked_provenance, 'invite_redemption'),
+                   unlinked_at = NULL,
+                   updated_at = ?3
+               WHERE id = ?4 AND tenant_id = ?5 AND linked_user_id IS NULL`,
+            )
+            .bind(
+              userId,
+              projectId,
+              nowIso,
+              matchingUnlinked.id,
+              tenantId,
+            ),
+        );
+      } else {
+        statements.push(
+          db
+            .prepare(
+              `INSERT INTO workers
+               (id, tenant_id, display_name, trade_type, assigned_project_id, wage_basis,
+                daily_rate_paise, linked_user_id, engagement_type, linked_provenance, status,
+                version, created_by, created_at, updated_at)
+               VALUES (?1, ?2, ?3, 'helper', ?4, 'daily', 0, ?5, 'daily_wage', 'invite_redemption', 'active', 1, ?6, ?7, ?7)`,
+            )
+            .bind(
+              `wrk_${crypto.randomUUID()}`,
+              tenantId,
+              safeName,
+              projectId,
+              userId,
+              createdBy,
+              nowIso,
+            ),
+        );
+      }
+    }
+  } else if (roleCode === 'customer') {
+    if (customerId) {
+      statements.push(
+        db
+          .prepare(
+            `UPDATE customers SET linked_user_id = ?1, updated_at = ?2
+             WHERE id = ?3 AND tenant_id = ?4 AND (linked_user_id IS NULL OR linked_user_id = ?1)`,
+          )
+          .bind(userId, nowIso, customerId, tenantId),
+      );
+      if (projectId) {
+        statements.push(
+          db
+            .prepare(
+              `UPDATE projects SET customer_id = COALESCE(customer_id, ?1), updated_at = ?2
+               WHERE id = ?3 AND tenant_id = ?4`,
+            )
+            .bind(customerId, nowIso, projectId, tenantId),
+        );
+      }
+    } else if (projectId) {
+      const projCustomer = await db
+        .prepare(
+          `SELECT p.customer_id, c.linked_user_id
+           FROM projects p
+           LEFT JOIN customers c ON c.id = p.customer_id AND c.tenant_id = p.tenant_id
+           WHERE p.id = ?1 AND p.tenant_id = ?2`,
+        )
+        .bind(projectId, tenantId)
+        .first<{ customer_id: string | null; linked_user_id: string | null }>();
+
+      if (projCustomer?.customer_id) {
+        if (!projCustomer.linked_user_id) {
+          statements.push(
+            db
+              .prepare(
+                `UPDATE customers SET linked_user_id = ?1, updated_at = ?2
+                 WHERE id = ?3 AND tenant_id = ?4 AND linked_user_id IS NULL`,
+              )
+              .bind(userId, nowIso, projCustomer.customer_id, tenantId),
+          );
+        }
+      } else if (projCustomer) {
+        const newCustomerId = `cus_${crypto.randomUUID()}`;
+        statements.push(
+          db
+            .prepare(
+              `INSERT INTO customers
+               (id, tenant_id, display_name, email, linked_user_id, created_by, created_at, updated_at)
+               VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7)`,
+            )
+            .bind(
+              newCustomerId,
+              tenantId,
+              safeName,
+              email ? email.toLowerCase() : null,
+              userId,
+              createdBy,
+              nowIso,
+            ),
+          db
+            .prepare(
+              `UPDATE projects SET customer_id = ?1, updated_at = ?2
+               WHERE id = ?3 AND tenant_id = ?4 AND customer_id IS NULL`,
+            )
+            .bind(newCustomerId, nowIso, projectId, tenantId),
+        );
+      }
+    }
+  } else if (roleCode === 'supervisor_engineer' && projectId) {
+    statements.push(
+      db
+        .prepare(
+          `UPDATE projects SET supervisor_user_id = ?1, updated_at = ?2
+           WHERE id = ?3 AND tenant_id = ?4 AND supervisor_user_id IS NULL`,
+        )
+        .bind(userId, nowIso, projectId, tenantId),
+    );
+  }
+
+  return statements;
+}
+
+/**
+ * Builds the atomic D1 statements to consume an invitation, grant tenant membership,
+ * link customer/worker/supervisor/project memberships, and write an immutable audit entry.
+ */
+export async function prepareInvitationRedemptionStatements(
   db: D1Database,
   params: {
     invitation: RedeemableInvitationRow;
     userId: string;
+    userDisplayName?: string | null;
+    userEmail?: string | null;
     nowIso: string;
     correlationId: string;
   },
-): D1PreparedStatement[] {
-  const { invitation: inv, userId, nowIso, correlationId } = params;
+): Promise<D1PreparedStatement[]> {
+  const { invitation: inv, userId, userDisplayName, userEmail, nowIso, correlationId } = params;
   const statements: D1PreparedStatement[] = [
     // Atomic single-use trigger guard FIRST
     db
@@ -102,37 +327,18 @@ export function buildInvitationRedemptionStatements(
       .bind(`tm_${crypto.randomUUID()}`, inv.tenant_id, userId, inv.role_code, nowIso),
   ];
 
-  if (inv.customer_id) {
-    statements.push(
-      db
-        .prepare(
-          `UPDATE customers SET linked_user_id = ?1, updated_at = ?2
-           WHERE id = ?3 AND tenant_id = ?4 AND (linked_user_id IS NULL OR linked_user_id = ?1)`,
-        )
-        .bind(userId, nowIso, inv.customer_id, inv.tenant_id),
-    );
-  }
-
-  if (inv.project_id && inv.role_code !== 'contractor_owner') {
-    statements.push(
-      db
-        .prepare(
-          `INSERT INTO project_memberships
-           (id, tenant_id, project_id, user_id, project_role, status, assigned_by, created_at)
-           VALUES (?1, ?2, ?3, ?4, ?5, 'active', ?4, ?6)
-           ON CONFLICT (tenant_id, project_id, user_id, project_role)
-           DO UPDATE SET status = 'active', revoked_at = NULL, revoked_by = NULL`,
-        )
-        .bind(
-          `pm_${crypto.randomUUID()}`,
-          inv.tenant_id,
-          inv.project_id,
-          userId,
-          inv.role_code,
-          nowIso,
-        ),
-    );
-  }
+  const autoLinkStatements = await prepareMemberSiteAutoLinkStatements(db, {
+    tenantId: inv.tenant_id,
+    userId,
+    roleCode: inv.role_code,
+    projectId: inv.project_id,
+    customerId: inv.customer_id,
+    displayName: userDisplayName ?? inv.recipient_name,
+    email: userEmail ?? inv.target_email,
+    actorUserId: inv.invited_by_user_id ?? userId,
+    nowIso,
+  });
+  statements.push(...autoLinkStatements);
 
   statements.push(
     buildAuditInsert(db, {

@@ -15,6 +15,7 @@ import {
   validatePoDeliveryItem,
 } from '@gahariel/domain';
 import { ApiHttpError, executeAtomicBatch, requireDb } from '../lib/d1.js';
+import { buildNotificationInsert, listTenantManagerUserIds } from '../lib/notifications.js';
 import {
   buildIdempotencyInsert,
   isTenantWideRole,
@@ -333,6 +334,7 @@ export function createPhase6MaterialsRoutes() {
       'contractor_manager',
       'supervisor_engineer',
       'worker_subcontractor',
+      'customer',
       'accountant',
     ]),
     async (c) => {
@@ -352,6 +354,10 @@ export function createPhase6MaterialsRoutes() {
           `EXISTS (SELECT 1 FROM project_memberships pm WHERE pm.tenant_id = mr.tenant_id AND pm.project_id = mr.project_id AND pm.user_id = ?${binds.length} AND pm.status = 'active')`,
         );
       }
+      if (active.roleCode === 'customer') {
+        binds.push(user.id);
+        conditions.push(`mr.requested_by = ?${binds.length}`);
+      }
       if (projectId) {
         binds.push(projectId);
         conditions.push(`mr.project_id = ?${binds.length}`);
@@ -359,9 +365,19 @@ export function createPhase6MaterialsRoutes() {
 
       const rows = await db
         .prepare(
-          `SELECT mr.*, p.name AS project_name
+          `SELECT mr.*, p.name AS project_name, p.code AS project_code,
+                  u.display_name AS requested_by_name,
+                  (
+                    SELECT tm.role_code
+                    FROM tenant_memberships tm
+                    WHERE tm.tenant_id = mr.tenant_id
+                      AND tm.user_id = mr.requested_by
+                      AND tm.status = 'active'
+                    LIMIT 1
+                  ) AS requested_by_role
            FROM material_requests mr
            JOIN projects p ON p.id = mr.project_id AND p.tenant_id = mr.tenant_id
+           LEFT JOIN users u ON u.id = mr.requested_by
            WHERE ${conditions.join(' AND ')}
            ORDER BY mr.created_at DESC LIMIT 80`,
         )
@@ -384,17 +400,24 @@ export function createPhase6MaterialsRoutes() {
       'contractor_manager',
       'supervisor_engineer',
       'worker_subcontractor',
+      'customer',
     ]),
     async (c) => {
       const db = requireDb(c.env?.DB);
       const user = c.get('user')!;
       const active = c.get('activeMembership')!;
       const body = await parseValidatedJson(c, materialRequestCreateSchema);
-      await verifyProjectAccess(db, active.tenantId, user.id, active.roleCode, body.projectId);
+      const project = await verifyProjectAccess(
+        db,
+        active.tenantId,
+        user.id,
+        active.roleCode,
+        body.projectId,
+      );
 
       const id = `mreq_${crypto.randomUUID()}`;
       const nowIso = new Date().toISOString();
-      await executeAtomicBatch(db, [
+      const batch: D1PreparedStatement[] = [
         db
           .prepare(
             `INSERT INTO material_requests
@@ -417,7 +440,33 @@ export function createPhase6MaterialsRoutes() {
             user.id,
             nowIso,
           ),
-      ]);
+      ];
+
+      if (active.roleCode !== 'contractor_owner' && active.roleCode !== 'contractor_manager') {
+        const managerIds = await listTenantManagerUserIds(db, active.tenantId);
+        const qtyText = (body.requestedQtyMilli / 1000).toLocaleString('en-IN');
+        for (const managerId of managerIds) {
+          batch.push(
+            buildNotificationInsert({
+              db,
+              tenantId: active.tenantId,
+              userId: managerId,
+              projectId: body.projectId,
+              eventKey: 'material_request_submitted',
+              title: `Material request: ${body.materialName}`,
+              titleKn: `ಸಾಮಗ್ರಿ ವಿನಂತಿ: ${body.materialName}`,
+              body: `${user.displayName} requested ${qtyText} ${body.unit} for ${project.name}.`,
+              bodyKn: `${user.displayName} ಅವರು ${project.name} ಸೈಟ್‌ಗೆ ${qtyText} ${body.unit} ಕೇಳಿದ್ದಾರೆ.`,
+              entityType: 'project',
+              entityId: body.projectId,
+              dedupKey: `mreq:${id}:${managerId}`,
+              createdAt: nowIso,
+            }),
+          );
+        }
+      }
+
+      await executeAtomicBatch(db, batch);
       return c.json(
         { ok: true, request_id: c.get('requestId'), data: { id, status: 'submitted' } },
         201,

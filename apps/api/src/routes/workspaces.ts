@@ -3,6 +3,7 @@ import { z } from 'zod';
 import {
   createBusinessRequestSchema,
   createInvitationRequestSchema,
+  normalizePhoneToE164,
   projectCreateV3Schema,
   supportGrantCreateSchema,
   switchWorkspaceRequestSchema,
@@ -13,8 +14,9 @@ import { randomTokenBase64Url, sha256Hex, slugifyBusinessName } from '../lib/cry
 import { ApiHttpError, buildAuditInsert, executeAtomicBatch, requireDb } from '../lib/d1.js';
 import { prepareProjectQuotaReservationStatements } from '../lib/entitlement-service.js';
 import {
-  buildInvitationRedemptionStatements,
   loadRedeemableInvitation,
+  prepareInvitationRedemptionStatements,
+  prepareMemberSiteAutoLinkStatements,
 } from '../lib/invitations.js';
 import { parsePagination, verifyCustomerInTenant } from '../lib/phase3-helpers.js';
 import { parseValidatedJson } from '../lib/validation.js';
@@ -31,6 +33,10 @@ import type { AppEnv } from '../types.js';
 const assignProjectMemberSchema = z.object({
   userId: z.string().min(4).max(64),
   projectRole: tenantRoleSchema.exclude(['contractor_owner']),
+});
+
+const assignWorkspaceMemberSiteSchema = z.object({
+  projectId: z.string().min(4).max(80),
 });
 
 function buildAutoSiteCode(name: string): string {
@@ -258,7 +264,7 @@ export function createWorkspaceRoutes(): Hono<AppEnv> {
         db
           .prepare(
             `SELECT tm.id, tm.user_id, tm.role_code, tm.status, tm.joined_at,
-                    u.display_name, u.email
+                    u.display_name, u.email, u.phone_e164
              FROM tenant_memberships tm
              JOIN users u ON u.id = tm.user_id
              WHERE tm.tenant_id = ?1
@@ -273,6 +279,7 @@ export function createWorkspaceRoutes(): Hono<AppEnv> {
             joined_at: string;
             display_name: string;
             email: string | null;
+            phone_e164: string | null;
           }>(),
         db
           .prepare(
@@ -325,6 +332,7 @@ export function createWorkspaceRoutes(): Hono<AppEnv> {
             userId: m.user_id,
             displayName: m.display_name,
             email: m.email,
+            phoneE164: m.phone_e164,
             roleCode: m.role_code,
             status: m.status,
             joinedAt: m.joined_at,
@@ -411,6 +419,193 @@ export function createWorkspaceRoutes(): Hono<AppEnv> {
   );
 
   routes.post(
+    '/workspaces/members/:membershipId/assign-site',
+    requireAuth,
+    requireCsrf,
+    requireEntitledTenantRole(['contractor_owner', 'contractor_manager']),
+    async (c) => {
+      const db = requireDb(c.env?.DB);
+      const user = c.get('user')!;
+      const active = c.get('activeMembership')!;
+      const membershipId = c.req.param('membershipId');
+      const body = await parseValidatedJson(c, assignWorkspaceMemberSiteSchema);
+      const nowIso = new Date().toISOString();
+
+      const [memberRow, projectRow] = await Promise.all([
+        db
+          .prepare(
+            `SELECT tm.id, tm.user_id, tm.role_code, tm.status, u.display_name, u.email
+             FROM tenant_memberships tm
+             JOIN users u ON u.id = tm.user_id
+             WHERE tm.id = ?1 AND tm.tenant_id = ?2`,
+          )
+          .bind(membershipId, active.tenantId)
+          .first<{
+            id: string;
+            user_id: string;
+            role_code: string;
+            status: string;
+            display_name: string;
+            email: string | null;
+          }>(),
+        db
+          .prepare(`SELECT id, code, name FROM projects WHERE id = ?1 AND tenant_id = ?2`)
+          .bind(body.projectId, active.tenantId)
+          .first<{ id: string; code: string; name: string }>(),
+      ]);
+
+      if (!memberRow || memberRow.status !== 'active') {
+        throw new ApiHttpError(
+          404,
+          'WORKSPACE_MEMBER_NOT_FOUND',
+          'Active workspace member not found.',
+        );
+      }
+      if (!projectRow) {
+        throw new ApiHttpError(
+          404,
+          'PROJECT_NOT_FOUND',
+          'Target project does not belong to your active business.',
+        );
+      }
+
+      const statements = await prepareMemberSiteAutoLinkStatements(db, {
+        tenantId: active.tenantId,
+        userId: memberRow.user_id,
+        roleCode: memberRow.role_code,
+        projectId: projectRow.id,
+        displayName: memberRow.display_name,
+        email: memberRow.email,
+        actorUserId: user.id,
+        nowIso,
+        overwriteWorkerProject: true,
+      });
+
+      statements.push(
+        buildAuditInsert(db, {
+          tenantId: active.tenantId,
+          actorUserId: user.id,
+          actorRole: active.roleCode,
+          action: 'PROJECT_MEMBER_ASSIGNED',
+          entityType: 'project',
+          entityId: projectRow.id,
+          correlationId: c.get('requestId'),
+          details: { targetUserId: memberRow.user_id, projectRole: memberRow.role_code },
+          createdAt: nowIso,
+        }),
+      );
+
+      await executeAtomicBatch(db, statements);
+
+      return c.json({
+        ok: true,
+        request_id: c.get('requestId'),
+        data: {
+          assigned: true,
+          projectId: projectRow.id,
+          projectCode: projectRow.code,
+          projectName: projectRow.name,
+        },
+      });
+    },
+  );
+
+  routes.post(
+    '/workspaces/members/:membershipId/reset-link',
+    requireAuth,
+    requireCsrf,
+    requireEntitledTenantRole(['contractor_owner', 'contractor_manager']),
+    async (c) => {
+      const db = requireDb(c.env?.DB);
+      const user = c.get('user')!;
+      const active = c.get('activeMembership')!;
+      const membershipId = c.req.param('membershipId');
+      const nowMs = Date.now();
+      const nowIso = new Date(nowMs).toISOString();
+
+      const target = await db
+        .prepare(
+          `SELECT tm.id, tm.user_id, tm.role_code, tm.status, u.display_name, u.phone_e164, u.is_platform_admin
+           FROM tenant_memberships tm
+           JOIN users u ON u.id = tm.user_id
+           WHERE tm.id = ?1 AND tm.tenant_id = ?2`,
+        )
+        .bind(membershipId, active.tenantId)
+        .first<{
+          id: string;
+          user_id: string;
+          role_code: string;
+          status: string;
+          display_name: string;
+          phone_e164: string | null;
+          is_platform_admin: number;
+        }>();
+
+      if (!target || target.status !== 'active') {
+        throw new ApiHttpError(
+          404,
+          'WORKSPACE_MEMBER_NOT_FOUND',
+          'Active workspace member not found.',
+        );
+      }
+      if (target.role_code === 'contractor_owner' || target.is_platform_admin === 1) {
+        throw new ApiHttpError(
+          403,
+          'RESET_LINK_FORBIDDEN',
+          'Owner and platform admin accounts must use self-service recovery.',
+        );
+      }
+
+      const rawToken = randomTokenBase64Url(32);
+      const tokenHash = await sha256Hex(rawToken);
+      const linkId = `prl_${crypto.randomUUID()}`;
+      const expiresAt = new Date(nowMs + 15 * 60 * 1000).toISOString();
+
+      await executeAtomicBatch(db, [
+        db
+          .prepare(
+            `UPDATE password_reset_links SET consumed_at = ?1
+             WHERE user_id = ?2 AND consumed_at IS NULL`,
+          )
+          .bind(nowIso, target.user_id),
+        db
+          .prepare(
+            `INSERT INTO password_reset_links
+             (id, tenant_id, user_id, issued_by_user_id, token_hash, expires_at, created_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)`,
+          )
+          .bind(linkId, active.tenantId, target.user_id, user.id, tokenHash, expiresAt, nowIso),
+        buildAuditInsert(db, {
+          tenantId: active.tenantId,
+          actorUserId: user.id,
+          actorRole: active.roleCode,
+          action: 'PASSWORD_RESET_LINK_ISSUED',
+          entityType: 'user',
+          entityId: target.user_id,
+          correlationId: c.get('requestId'),
+          details: { membershipId, expiresAt },
+          createdAt: nowIso,
+        }),
+      ]);
+
+      return c.json(
+        {
+          ok: true,
+          request_id: c.get('requestId'),
+          data: {
+            resetPath: `/recover?token=${rawToken}`,
+            resetToken: rawToken,
+            expiresAt,
+            phoneE164: target.phone_e164,
+            displayName: target.display_name,
+          },
+        },
+        201,
+      );
+    },
+  );
+
+  routes.post(
     '/tenants/invitations',
     requireAuth,
     requireCsrf,
@@ -440,6 +635,22 @@ export function createWorkspaceRoutes(): Hono<AppEnv> {
         await verifyCustomerInTenant(db, active.tenantId, body.customerId);
       }
 
+      const rawTargetPhone = body.targetPhone ?? body.targetPhoneE164;
+      let normalizedTargetPhone: string | null = null;
+      if (rawTargetPhone) {
+        normalizedTargetPhone = normalizePhoneToE164(rawTargetPhone);
+        if (!normalizedTargetPhone) {
+          throw new ApiHttpError(
+            400,
+            'INVALID_PHONE',
+            'Enter a valid 10-digit Indian mobile number (+91) or international phone number.',
+            {
+              messageKn: 'ದಯವಿಟ್ಟು ಮಾನ್ಯ 10-ಅಂಕಿಯ ಮೊಬೈಲ್ ಸಂಖ್ಯೆಯನ್ನು ನಮೂದಿಸಿ (+91).',
+            },
+          );
+        }
+      }
+
       const rawToken = randomTokenBase64Url(32);
       const tokenHash = await sha256Hex(rawToken);
       const invitationId = `inv_${crypto.randomUUID()}`;
@@ -460,7 +671,7 @@ export function createWorkspaceRoutes(): Hono<AppEnv> {
             body.projectId ?? null,
             body.customerId ?? null,
             body.targetEmail ? body.targetEmail.toLowerCase() : null,
-            body.targetPhoneE164 ?? null,
+            normalizedTargetPhone,
             body.recipientName ?? null,
             tokenHash,
             expiresAt,
@@ -496,6 +707,7 @@ export function createWorkspaceRoutes(): Hono<AppEnv> {
             customerId: body.customerId ?? null,
             recipientName: body.recipientName ?? null,
             targetEmail: body.targetEmail?.toLowerCase() ?? null,
+            targetPhone: normalizedTargetPhone,
             expiresAt,
             invitePath: `/invite/${rawToken}`,
             inviteToken: rawToken,
@@ -516,7 +728,7 @@ export function createWorkspaceRoutes(): Hono<AppEnv> {
       const rows = await db
         .prepare(
           `SELECT i.id, i.role_code, i.project_id, p.name AS project_name, p.code AS project_code,
-                  i.customer_id, i.target_email, i.recipient_name, i.expires_at, i.accepted_at, i.revoked_at, i.created_at
+                  i.customer_id, i.target_email, i.target_phone_e164, i.recipient_name, i.expires_at, i.accepted_at, i.revoked_at, i.created_at
            FROM invitations i
            LEFT JOIN projects p ON p.id = i.project_id AND p.tenant_id = i.tenant_id
            WHERE i.tenant_id = ?1
@@ -532,6 +744,7 @@ export function createWorkspaceRoutes(): Hono<AppEnv> {
           project_code: string | null;
           customer_id: string | null;
           target_email: string | null;
+          target_phone_e164: string | null;
           recipient_name: string | null;
           expires_at: string;
           accepted_at: string | null;
@@ -598,7 +811,7 @@ export function createWorkspaceRoutes(): Hono<AppEnv> {
 
     const row = await db
       .prepare(
-        `SELECT i.id, i.role_code, i.target_email, i.recipient_name, i.expires_at, i.accepted_at, i.revoked_at,
+        `SELECT i.id, i.role_code, i.target_email, i.target_phone_e164, i.recipient_name, i.expires_at, i.accepted_at, i.revoked_at,
                 t.name AS tenant_name, p.name AS project_name
          FROM invitations i
          JOIN tenants t ON t.id = i.tenant_id
@@ -610,6 +823,7 @@ export function createWorkspaceRoutes(): Hono<AppEnv> {
         id: string;
         role_code: string;
         target_email: string | null;
+        target_phone_e164: string | null;
         recipient_name: string | null;
         expires_at: string;
         accepted_at: string | null;
@@ -635,7 +849,9 @@ export function createWorkspaceRoutes(): Hono<AppEnv> {
         roleCode: row.role_code,
         recipientName: row.recipient_name,
         requiresEmailMatch: Boolean(row.target_email),
+        requiresPhoneMatch: Boolean(row.target_phone_e164),
         targetEmail: row.target_email ?? null,
+        targetPhone: row.target_phone_e164 ?? null,
         targetEmailHint: row.target_email
           ? row.target_email.replace(/(^.).*(@.*$)/, '$1***$2')
           : null,
@@ -652,13 +868,16 @@ export function createWorkspaceRoutes(): Hono<AppEnv> {
     const inv = await loadRedeemableInvitation(db, {
       rawToken: c.req.param('token'),
       userEmail: user.email,
+      userPhoneE164: user.phoneE164,
       userId: user.id,
       nowIso,
     });
 
-    const statements: D1PreparedStatement[] = buildInvitationRedemptionStatements(db, {
+    const statements: D1PreparedStatement[] = await prepareInvitationRedemptionStatements(db, {
       invitation: inv,
       userId: user.id,
+      userDisplayName: user.displayName,
+      userEmail: user.email,
       nowIso,
       correlationId: c.get('requestId'),
     });

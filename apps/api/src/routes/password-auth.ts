@@ -1,7 +1,7 @@
 import { Hono, type Context } from 'hono';
 import { z } from 'zod';
 import { buildOtpHmacPayload, normalizeEmailContact } from '@gahariel/domain';
-import { loginRoleSchema } from '@gahariel/schemas';
+import { loginRoleSchema, normalizePhoneToE164 } from '@gahariel/schemas';
 import { setSessionCookie } from '../lib/cookies.js';
 import {
   constantTimeEqual,
@@ -13,8 +13,8 @@ import { ApiHttpError, buildAuditInsert, executeAtomicBatch, requireDb } from '.
 import { isBrevoEmailConfigured, sendBrevoOtpEmail } from '../lib/email-brevo.js';
 import { buildInitialTrialStatements } from '../lib/entitlement-service.js';
 import {
-  buildInvitationRedemptionStatements,
   loadRedeemableInvitation,
+  prepareInvitationRedemptionStatements,
 } from '../lib/invitations.js';
 import {
   loadActiveLoginMemberships,
@@ -42,22 +42,38 @@ const RECOVERY_OTP_TTL_SECONDS = 300;
 const RECOVERY_OTP_COOLDOWN_SECONDS = 60;
 const RECOVERY_OTP_MAX_ATTEMPTS = 5;
 
-const passwordLoginSchema = z.object({
-  email: z.string().trim().email().max(200),
-  password: z.string().min(1).max(PASSWORD_MAX_LENGTH),
-  selectedRole: loginRoleSchema.optional(),
-});
+const passwordLoginSchema = z
+  .object({
+    identifier: z.string().trim().min(1).max(200).optional(),
+    email: z.string().trim().min(1).max(200).optional(),
+    phone: z.string().trim().min(1).max(32).optional(),
+    password: z.string().min(1).max(PASSWORD_MAX_LENGTH),
+    selectedRole: loginRoleSchema.optional(),
+  })
+  .refine((v) => Boolean(v.identifier || v.email || v.phone), {
+    message: 'Enter a mobile number or email address.',
+  });
 
-const passwordRegisterSchema = z.object({
-  email: z.string().trim().email().max(200),
-  password: z.string().min(PASSWORD_MIN_LENGTH).max(PASSWORD_MAX_LENGTH),
-  displayName: z.string().trim().min(2).max(120),
-  preferredLocale: z.enum(['kn', 'en']).optional(),
-  highContrastPref: z.boolean().optional(),
-  businessName: z.string().trim().min(2).max(120).optional(),
-  businessCity: z.string().trim().min(2).max(120).optional(),
-  testerAccessCode: z.string().trim().min(1).max(128).optional(),
-  inviteToken: z.string().trim().min(10).max(256).optional(),
+const passwordRegisterSchema = z
+  .object({
+    email: z.string().trim().email().max(200).optional(),
+    phone: z.string().trim().min(7).max(24).optional(),
+    password: z.string().min(PASSWORD_MIN_LENGTH).max(PASSWORD_MAX_LENGTH),
+    displayName: z.string().trim().min(2).max(120),
+    preferredLocale: z.enum(['kn', 'en']).optional(),
+    highContrastPref: z.boolean().optional(),
+    businessName: z.string().trim().min(2).max(120).optional(),
+    businessCity: z.string().trim().min(2).max(120).optional(),
+    testerAccessCode: z.string().trim().min(1).max(128).optional(),
+    inviteToken: z.string().trim().min(10).max(256).optional(),
+  })
+  .refine((v) => Boolean(v.email || v.phone), {
+    message: 'Provide either a mobile number or an email address.',
+  });
+
+const passwordResetTokenSubmitSchema = z.object({
+  token: z.string().trim().min(16).max(256),
+  newPassword: z.string().min(PASSWORD_MIN_LENGTH).max(PASSWORD_MAX_LENGTH),
 });
 
 const passwordResetRequestSchema = z.object({
@@ -216,19 +232,98 @@ async function resolveUniqueActiveUserByEmail(
   return matches.length === 1 ? matches[0]!.id : null;
 }
 
+async function resolveUniqueActiveUserByPhone(
+  db: D1Database,
+  phoneE164: string,
+): Promise<string | null> {
+  const contact = await db
+    .prepare(
+      `SELECT user_id FROM user_contacts
+       WHERE contact_type = 'phone' AND contact_value = ?1 AND revoked_at IS NULL`,
+    )
+    .bind(phoneE164)
+    .first<{ user_id: string }>();
+
+  if (contact) {
+    const conflict = await db
+      .prepare(
+        `SELECT id FROM users
+         WHERE phone_e164 = ?1 AND status = 'active' AND id != ?2
+         LIMIT 1`,
+      )
+      .bind(phoneE164, contact.user_id)
+      .first<{ id: string }>();
+    if (conflict) {
+      throw new ApiHttpError(
+        409,
+        'ACCOUNT_CONFLICT',
+        'Multiple accounts match this mobile number. Please contact support.',
+      );
+    }
+    return contact.user_id;
+  }
+
+  const usersByPhone = await db
+    .prepare(
+      `SELECT id FROM users
+       WHERE phone_e164 = ?1 AND status = 'active'
+       LIMIT 2`,
+    )
+    .bind(phoneE164)
+    .all<{ id: string }>();
+  const matches = usersByPhone.results ?? [];
+  if (matches.length > 1) {
+    throw new ApiHttpError(
+      409,
+      'ACCOUNT_CONFLICT',
+      'Multiple accounts match this mobile number. Please contact support.',
+    );
+  }
+  return matches.length === 1 ? matches[0]!.id : null;
+}
+
 export function createPasswordAuthRoutes(): Hono<AppEnv> {
   const router = new Hono<AppEnv>();
 
-  // 1. Primary Login: Email + Password
+  // 1. Primary Login: Mobile Number or Email + Password
   router.post('/password/login', async (c) => {
     c.header('Cache-Control', 'no-store, private');
     const db = requireDb(c.env?.DB);
     const body = await parseValidatedJson(c, passwordLoginSchema);
-    const email = normalizeEmailContact(body.email);
+    const rawIdentifier = (body.identifier ?? body.email ?? body.phone ?? '').trim();
+    const isEmailIdentifier = rawIdentifier.includes('@');
+    let lookupKey = '';
+    let email: string | null = null;
+    let phoneE164: string | null = null;
+
+    if (isEmailIdentifier) {
+      const emailCheck = z.string().email().max(200).safeParse(rawIdentifier);
+      if (!emailCheck.success) {
+        throw new ApiHttpError(400, 'VALIDATION_ERROR', 'Enter a valid email address.', {
+          messageKn: 'ದಯವಿಟ್ಟು ಮಾನ್ಯ ಇಮೇಲ್ ವಿಳಾಸವನ್ನು ನಮೂದಿಸಿ.',
+        });
+      }
+      email = normalizeEmailContact(emailCheck.data);
+      lookupKey = `email:${email}`;
+    } else {
+      phoneE164 = normalizePhoneToE164(rawIdentifier);
+      if (!phoneE164) {
+        throw new ApiHttpError(
+          400,
+          'INVALID_PHONE',
+          'Enter a valid 10-digit Indian mobile number (+91) or email address.',
+          {
+            messageKn: 'ದಯವಿಟ್ಟು ಮಾನ್ಯ 10-ಅಂಕಿಯ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ಅಥವಾ ಇಮೇಲ್ ನಮೂದಿಸಿ.',
+          },
+        );
+      }
+      lookupKey = `phone:${phoneE164}`;
+    }
+
     const ip = c.req.header('cf-connecting-ip') ?? 'local';
 
     for (const [bucket, max, win] of [
-      [`pw_login:email:${email}`, 5, 900],
+      [`pw_login:${lookupKey}`, 5, 900],
       [`pw_login:ip:${ip.slice(0, 64)}`, 20, 300],
     ] as const) {
       const rl = await checkAndIncrementRateLimit(db, bucket, max, win);
@@ -245,9 +340,11 @@ export function createPasswordAuthRoutes(): Hono<AppEnv> {
       }
     }
 
-    const userId = await resolveUniqueActiveUserByEmail(db, email, {
-      requireVerifiedContact: false,
-    });
+    const userId = email
+      ? await resolveUniqueActiveUserByEmail(db, email, {
+          requireVerifiedContact: false,
+        })
+      : await resolveUniqueActiveUserByPhone(db, phoneE164!);
     const pwRow = userId
       ? await db
           .prepare(`SELECT password_hash FROM user_passwords WHERE user_id = ?1`)
@@ -257,15 +354,15 @@ export function createPasswordAuthRoutes(): Hono<AppEnv> {
 
     if (!userId || !pwRow) {
       await consumeDummyPasswordVerify(body.password);
-      throw new ApiHttpError(401, 'INVALID_CREDENTIALS', 'Invalid email or password.', {
-        messageKn: 'ಇಮೇಲ್ ಅಥವಾ ಪಾಸ್‌ವರ್ಡ್ ತಪ್ಪಾಗಿದೆ.',
+      throw new ApiHttpError(401, 'INVALID_CREDENTIALS', 'Invalid credentials or password.', {
+        messageKn: 'ಮೊಬೈಲ್/ಇಮೇಲ್ ಅಥವಾ ಪಾಸ್‌ವರ್ಡ್ ತಪ್ಪಾಗಿದೆ.',
       });
     }
 
     const ok = await verifyPassword(body.password, pwRow.password_hash);
     if (!ok) {
-      throw new ApiHttpError(401, 'INVALID_CREDENTIALS', 'Invalid email or password.', {
-        messageKn: 'ಇಮೇಲ್ ಅಥವಾ ಪಾಸ್‌ವರ್ಡ್ ತಪ್ಪಾಗಿದೆ.',
+      throw new ApiHttpError(401, 'INVALID_CREDENTIALS', 'Invalid credentials or password.', {
+        messageKn: 'ಮೊಬೈಲ್/ಇಮೇಲ್ ಅಥವಾ ಪಾಸ್‌ವರ್ಡ್ ತಪ್ಪಾಗಿದೆ.',
       });
     }
 
@@ -415,7 +512,32 @@ export function createPasswordAuthRoutes(): Hono<AppEnv> {
       }
     }
 
-    const email = normalizeEmailContact(body.email);
+    const email = body.email ? normalizeEmailContact(body.email) : null;
+    let phoneE164: string | null = null;
+    if (body.phone) {
+      phoneE164 = normalizePhoneToE164(body.phone);
+      if (!phoneE164) {
+        throw new ApiHttpError(
+          400,
+          'INVALID_PHONE',
+          'Enter a valid 10-digit Indian mobile number (+91) or international number.',
+          {
+            messageKn: 'ದಯವಿಟ್ಟು ಮಾನ್ಯ 10-ಅಂಕಿಯ ಮೊಬೈಲ್ ಸಂಖ್ಯೆಯನ್ನು ನಮೂದಿಸಿ (+91).',
+          },
+        );
+      }
+    }
+    if (!email && !phoneE164) {
+      throw new ApiHttpError(
+        400,
+        'INVALID_PHONE',
+        'Provide either a valid mobile number or an email address.',
+        {
+          messageKn: 'ದಯವಿಟ್ಟು ಮಾನ್ಯ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ಅಥವಾ ಇಮೇಲ್ ವಿಳಾಸವನ್ನು ನಮೂದಿಸಿ.',
+        },
+      );
+    }
+
     const nowMs = Date.now();
     const nowIso = new Date(nowMs).toISOString();
 
@@ -424,29 +546,56 @@ export function createPasswordAuthRoutes(): Hono<AppEnv> {
       ? await loadRedeemableInvitation(db, {
           rawToken: body.inviteToken,
           userEmail: email,
+          userPhoneE164: phoneE164,
           nowIso,
         })
       : null;
 
-    const existingUser = await db
-      .prepare(`SELECT id FROM users WHERE lower(email) = ?1 LIMIT 1`)
-      .bind(email)
-      .first<{ id: string }>();
-    const existingContact = await db
-      .prepare(
-        `SELECT user_id FROM user_contacts WHERE contact_type = 'email' AND contact_value = ?1 AND revoked_at IS NULL LIMIT 1`,
-      )
-      .bind(email)
-      .first<{ user_id: string }>();
-    if (existingUser || existingContact) {
-      throw new ApiHttpError(
-        409,
-        'ACCOUNT_EXISTS',
-        'An account with this email already exists. Sign in or reset your password.',
-        {
-          messageKn: 'ಈ ಇಮೇಲ್‌ನಿಂದ ಈಗಾಗಲೇ ಖಾತೆ ಇದೆ. ದಯವಿಟ್ಟು ಲಾಗಿನ್ ಮಾಡಿ ಅಥವಾ ಪಾಸ್‌ವರ್ಡ್ ಮರುಹೊಂದಿಸಿ.',
-        },
-      );
+    if (email) {
+      const existingUser = await db
+        .prepare(`SELECT id FROM users WHERE lower(email) = ?1 LIMIT 1`)
+        .bind(email)
+        .first<{ id: string }>();
+      const existingContact = await db
+        .prepare(
+          `SELECT user_id FROM user_contacts WHERE contact_type = 'email' AND contact_value = ?1 AND revoked_at IS NULL LIMIT 1`,
+        )
+        .bind(email)
+        .first<{ user_id: string }>();
+      if (existingUser || existingContact) {
+        throw new ApiHttpError(
+          409,
+          'ACCOUNT_EXISTS',
+          'An account with this email already exists. Sign in or reset your password.',
+          {
+            messageKn:
+              'ಈ ಇಮೇಲ್‌ನಿಂದ ಈಗಾಗಲೇ ಖಾತೆ ಇದೆ. ದಯವಿಟ್ಟು ಲಾಗಿನ್ ಮಾಡಿ ಅಥವಾ ಪಾಸ್‌ವರ್ಡ್ ಮರುಹೊಂದಿಸಿ.',
+          },
+        );
+      }
+    }
+
+    if (phoneE164) {
+      const existingPhoneUser = await db
+        .prepare(`SELECT id FROM users WHERE phone_e164 = ?1 LIMIT 1`)
+        .bind(phoneE164)
+        .first<{ id: string }>();
+      const existingPhoneContact = await db
+        .prepare(
+          `SELECT user_id FROM user_contacts WHERE contact_type = 'phone' AND contact_value = ?1 AND revoked_at IS NULL LIMIT 1`,
+        )
+        .bind(phoneE164)
+        .first<{ user_id: string }>();
+      if (existingPhoneUser || existingPhoneContact) {
+        throw new ApiHttpError(
+          409,
+          'PHONE_ALREADY_REGISTERED',
+          'An account with this mobile number already exists. Sign in instead.',
+          {
+            messageKn: 'ಈ ಮೊಬೈಲ್ ಸಂಖ್ಯೆಯಿಂದ ಈಗಾಗಲೇ ಖಾತೆ ಇದೆ. ದಯವಿಟ್ಟು ಸೈನ್ ಇನ್ ಮಾಡಿ.',
+          },
+        );
+      }
     }
 
     const userId = `usr_${crypto.randomUUID()}`;
@@ -467,13 +616,14 @@ export function createPasswordAuthRoutes(): Hono<AppEnv> {
       db
         .prepare(
           `INSERT INTO users (
-            id, email, display_name, preferred_locale, high_contrast_pref,
+            id, email, phone_e164, display_name, preferred_locale, high_contrast_pref,
             status, is_platform_admin, version, created_at, updated_at
-          ) VALUES (?1, ?2, ?3, ?4, ?5, 'active', 0, 1, ?6, ?6)`,
+          ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'active', 0, 1, ?7, ?7)`,
         )
         .bind(
           userId,
           email,
+          phoneE164,
           body.displayName.trim(),
           body.preferredLocale ?? 'kn',
           body.highContrastPref ? 1 : 0,
@@ -485,24 +635,42 @@ export function createPasswordAuthRoutes(): Hono<AppEnv> {
            VALUES (?1, ?2, ?3, ?4, ?5, ?5)`,
         )
         .bind(userId, pw.encoded, pw.algorithm, pw.iterations, nowIso),
-      db
-        .prepare(
-          `INSERT INTO user_contacts (
-            id, user_id, contact_type, contact_value, verified_at, verification_provenance, created_at, updated_at
-          ) VALUES (?1, ?2, 'email', ?3, NULL, NULL, ?4, ?4)`,
-        )
-        .bind(`uct_${crypto.randomUUID()}`, userId, email, nowIso),
     ];
 
-    if (invitation) {
+    if (email) {
       stmts.push(
-        ...buildInvitationRedemptionStatements(db, {
-          invitation,
-          userId,
-          nowIso,
-          correlationId: c.get('requestId'),
-        }),
+        db
+          .prepare(
+            `INSERT INTO user_contacts (
+              id, user_id, contact_type, contact_value, verified_at, verification_provenance, created_at, updated_at
+            ) VALUES (?1, ?2, 'email', ?3, NULL, NULL, ?4, ?4)`,
+          )
+          .bind(`uct_${crypto.randomUUID()}`, userId, email, nowIso),
       );
+    }
+
+    if (phoneE164) {
+      stmts.push(
+        db
+          .prepare(
+            `INSERT INTO user_contacts (
+              id, user_id, contact_type, contact_value, verified_at, verification_provenance, created_at, updated_at
+            ) VALUES (?1, ?2, 'phone', ?3, NULL, NULL, ?4, ?4)`,
+          )
+          .bind(`uct_${crypto.randomUUID()}`, userId, phoneE164, nowIso),
+      );
+    }
+
+    if (invitation) {
+      const redemptionStatements = await prepareInvitationRedemptionStatements(db, {
+        invitation,
+        userId,
+        userDisplayName: body.displayName.trim(),
+        userEmail: email,
+        nowIso,
+        correlationId: c.get('requestId'),
+      });
+      stmts.push(...redemptionStatements);
     } else if (activeTenantId && body.businessName) {
       const slug = `${slugifyBusinessName(body.businessName)}-${activeTenantId.slice(4, 10)}`;
       stmts.push(
@@ -964,6 +1132,182 @@ export function createPasswordAuthRoutes(): Hono<AppEnv> {
         passwordSet: true,
         csrfToken,
         activeTenantId,
+      },
+    });
+  });
+
+  // 5. WhatsApp Reset Link Preview & Single-Use Token Password Reset
+  router.get('/password/reset-token/:token', async (c) => {
+    c.header('Cache-Control', 'no-store, private');
+    const db = requireDb(c.env?.DB);
+    const tokenHash = await sha256Hex(c.req.param('token'));
+    const nowIso = new Date().toISOString();
+
+    const row = await db
+      .prepare(
+        `SELECT r.expires_at, r.consumed_at, u.display_name, u.email, u.phone_e164
+         FROM password_reset_links r
+         JOIN users u ON u.id = r.user_id
+         WHERE r.token_hash = ?1 AND u.status = 'active'`,
+      )
+      .bind(tokenHash)
+      .first<{
+        expires_at: string;
+        consumed_at: string | null;
+        display_name: string;
+        email: string | null;
+        phone_e164: string | null;
+      }>();
+
+    if (!row || row.consumed_at || row.expires_at <= nowIso) {
+      throw new ApiHttpError(
+        404,
+        'RESET_LINK_UNAVAILABLE',
+        'This password reset link is invalid, expired, or has already been used.',
+        {
+          messageKn: 'ಈ ಪಾಸ್‌ವರ್ಡ್ ಮರುಹೊಂದಿಸುವ ಲಿಂಕ್ ಅಮಾನ್ಯವಾಗಿದೆ, ಅವಧಿ ಮುಗಿದಿದೆ ಅಥವಾ ಈಗಾಗಲೇ ಬಳಸಲಾಗಿದೆ.',
+        },
+      );
+    }
+
+    return c.json({
+      ok: true,
+      request_id: c.get('requestId'),
+      data: {
+        valid: true,
+        displayName: row.display_name,
+        contactLabel: row.phone_e164 ?? row.email ?? row.display_name,
+        expiresAt: row.expires_at,
+      },
+    });
+  });
+
+  router.post('/password/reset', async (c) => {
+    c.header('Cache-Control', 'no-store, private');
+    const db = requireDb(c.env?.DB);
+    const body = await parseValidatedJson(c, passwordResetTokenSubmitSchema);
+    const tokenHash = await sha256Hex(body.token);
+    const nowMs = Date.now();
+    const nowIso = new Date(nowMs).toISOString();
+
+    const link = await db
+      .prepare(
+        `SELECT r.id, r.tenant_id, r.user_id, r.expires_at, r.consumed_at, u.is_platform_admin
+         FROM password_reset_links r
+         JOIN users u ON u.id = r.user_id
+         WHERE r.token_hash = ?1 AND u.status = 'active'`,
+      )
+      .bind(tokenHash)
+      .first<{
+        id: string;
+        tenant_id: string;
+        user_id: string;
+        expires_at: string;
+        consumed_at: string | null;
+        is_platform_admin: number;
+      }>();
+
+    if (!link || link.consumed_at || link.expires_at <= nowIso) {
+      throw new ApiHttpError(
+        409,
+        'RESET_LINK_UNAVAILABLE',
+        'This password reset link is invalid, expired, or has already been used.',
+        {
+          messageKn: 'ಈ ಪಾಸ್‌ವರ್ಡ್ ಮರುಹೊಂದಿಸುವ ಲಿಂಕ್ ಅಮಾನ್ಯವಾಗಿದೆ, ಅವಧಿ ಮುಗಿದಿದೆ ಅಥವಾ ಈಗಾಗಲೇ ಬಳಸಲಾಗಿದೆ.',
+        },
+      );
+    }
+
+    // Consume the token atomically first to block replay races
+    const consumeRes = await db
+      .prepare(
+        `UPDATE password_reset_links SET consumed_at = ?1
+         WHERE id = ?2 AND consumed_at IS NULL AND expires_at > ?1`,
+      )
+      .bind(nowIso, link.id)
+      .run();
+
+    if ((consumeRes.meta.changes ?? 0) === 0) {
+      throw new ApiHttpError(
+        409,
+        'RESET_LINK_UNAVAILABLE',
+        'This password reset link has already been used.',
+      );
+    }
+
+    const pw = await hashPassword(body.newPassword);
+    const memberships = await loadActiveLoginMemberships(db, link.user_id);
+    const roleResolution = resolveMembershipForLoginRole(
+      { is_platform_admin: link.is_platform_admin },
+      memberships,
+    );
+    const activeTenantId =
+      memberships.find((m) => m.tenant_id === link.tenant_id)?.tenant_id ??
+      roleResolution.activeTenantId;
+
+    const sessionId = `ses_${crypto.randomUUID()}`;
+    const rawSessionToken = randomTokenBase64Url(32);
+    const [sesHash, csrfSecretHash] = await Promise.all([
+      sha256Hex(rawSessionToken),
+      sha256Hex(randomTokenBase64Url(32)),
+    ]);
+
+    await executeAtomicBatch(db, [
+      db
+        .prepare(
+          `INSERT INTO user_passwords (user_id, password_hash, algorithm, iterations, created_at, updated_at)
+           VALUES (?1, ?2, ?3, ?4, ?5, ?5)
+           ON CONFLICT(user_id) DO UPDATE SET
+             password_hash = excluded.password_hash,
+             algorithm = excluded.algorithm,
+             iterations = excluded.iterations,
+             updated_at = excluded.updated_at`,
+        )
+        .bind(link.user_id, pw.encoded, pw.algorithm, pw.iterations, nowIso),
+      db
+        .prepare(`UPDATE sessions SET revoked_at = ?1 WHERE user_id = ?2 AND revoked_at IS NULL`)
+        .bind(nowIso, link.user_id),
+      db
+        .prepare(
+          `INSERT INTO sessions (
+            id, user_id, token_hash, csrf_secret_hash, active_tenant_id,
+            auth_method, recent_auth_at, idle_expires_at, expires_at, created_at
+          ) VALUES (?1, ?2, ?3, ?4, ?5, 'password', ?6, ?7, ?8, ?6)`,
+        )
+        .bind(
+          sessionId,
+          link.user_id,
+          sesHash,
+          csrfSecretHash,
+          activeTenantId,
+          nowIso,
+          new Date(nowMs + SESSION_IDLE_TTL_SECONDS * 1000).toISOString(),
+          new Date(nowMs + SESSION_ABSOLUTE_TTL_SECONDS * 1000).toISOString(),
+        ),
+      buildAuditInsert(db, {
+        tenantId: link.tenant_id,
+        actorUserId: link.user_id,
+        actorRole: 'user',
+        action: 'WHATSAPP_PASSWORD_RESET_COMPLETED',
+        entityType: 'user_password',
+        entityId: link.user_id,
+        correlationId: c.get('requestId'),
+        createdAt: nowIso,
+      }),
+    ]);
+
+    setSessionCookie(c, rawSessionToken, SESSION_ABSOLUTE_TTL_SECONDS);
+    const csrfToken = await sha256Hex(`${sessionId}:${csrfSecretHash}`);
+
+    return c.json({
+      ok: true,
+      request_id: c.get('requestId'),
+      data: {
+        authenticated: true,
+        passwordSet: true,
+        csrfToken,
+        activeTenantId,
+        redirectTo: roleResolution.redirectTo,
       },
     });
   });

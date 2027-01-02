@@ -36,6 +36,7 @@ import { formatIndiaDate } from '@gahariel/domain';
 import { localizeApiError, localizeApiErrorToast } from '../../i18n/errorMessages.js';
 import { InviteMemberDrawer } from '../../components/InviteMemberDrawer.js';
 import { ProgressRing, SiteBlueprintBackdrop } from '../../components/ReferenceBDossier.js';
+import { SiteMaterialRequestsCard } from '../../components/SiteMaterialRequestsCard.js';
 import {
   formatIstCaptureTimestamp,
   QuickSiteCameraModal,
@@ -1459,6 +1460,15 @@ export default function ContractorProjectDetailPage() {
                   )}
                 </SurfaceCard>
 
+                {/* Material Requests (Supervisor, Crew, Homeowner & Contractor) */}
+                <SiteMaterialRequestsCard
+                  projectId={project.id}
+                  mode="contractor"
+                  csrfToken={csrfToken}
+                  locale={locale}
+                  isOnline={isOnline}
+                />
+
                 {/* ClientConnect: Stage Payment Requests & Customer Access */}
                 <details className="rounded-[8px] border border-[var(--gh-hairline)] bg-[var(--gh-surface)] p-5 text-[var(--gh-ink)]">
                   <summary className="cursor-pointer font-editorial text-xl font-semibold text-[var(--gh-ink)]">
@@ -1575,11 +1585,20 @@ export default function ContractorProjectDetailPage() {
 
             {detailTab === 'materials' ? (
               /* MaterialPulse Site Stock, Requests, POs & Inter-Site Transfers */
-              <Phase6MaterialPulsePanel
-                projectId={project.id}
-                locale={locale}
-                csrfToken={csrfToken}
-              />
+              <div className="space-y-6">
+                <SiteMaterialRequestsCard
+                  projectId={project.id}
+                  mode="contractor"
+                  csrfToken={csrfToken}
+                  locale={locale}
+                  isOnline={isOnline}
+                />
+                <Phase6MaterialPulsePanel
+                  projectId={project.id}
+                  locale={locale}
+                  csrfToken={csrfToken}
+                />
+              </div>
             ) : null}
 
             {detailTab === 'closure' ? (

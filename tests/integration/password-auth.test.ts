@@ -1413,4 +1413,611 @@ describe('Email + Password Authentication & Email OTP Recovery', () => {
       'FEATURE_NOT_ENTITLED',
     );
   });
+
+  it('routes contractor_manager to /app/contractor, auto-links worker & customer invites to sites, allows contractor + customer material requests, and supports 1-click assign-site', async () => {
+    const app = createApp();
+    const openEnv = makeEnv({ REGISTRATION_MODE: 'open' });
+
+    const ownerRes = await app.request(
+      `${ORIGIN}/api/v1/auth/password/register`,
+      {
+        method: 'POST',
+        headers: {
+          Origin: ORIGIN,
+          'Content-Type': 'application/json',
+          'CF-Connecting-IP': '198.51.100.95',
+        },
+        body: JSON.stringify({
+          email: 'sprint711-owner@example.com',
+          password: 'OwnerPass!2027',
+          displayName: 'Harish Builder',
+          businessName: 'Gahariel Estates',
+          businessCity: 'Bengaluru',
+        }),
+      },
+      openEnv,
+    );
+    expect(ownerRes.status).toBe(201);
+    const ownerCookie = (ownerRes.headers.get('set-cookie') ?? '').split(';')[0]!;
+    const ownerCsrf = (await ownerRes.json<{ data: { csrfToken: string } }>()).data.csrfToken;
+
+    const projRes = await app.request(
+      `${ORIGIN}/api/v1/projects`,
+      {
+        method: 'POST',
+        headers: {
+          Origin: ORIGIN,
+          Cookie: ownerCookie,
+          'X-CSRF-Token': ownerCsrf,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          name: 'Sadashivanagar Villa',
+          constructionCategory: 'residential_new',
+        }),
+      },
+      openEnv,
+    );
+    expect(projRes.status).toBe(201);
+    const projectId = (await projRes.json<{ data: { id: string } }>()).data.id;
+
+    // 1. Invite Operations Manager (contractor_manager) + Worker + Customer
+    async function makeInvite(roleCode: string, withSite: boolean, recipientName: string) {
+      const res = await app.request(
+        `${ORIGIN}/api/v1/tenants/invitations`,
+        {
+          method: 'POST',
+          headers: {
+            Origin: ORIGIN,
+            Cookie: ownerCookie,
+            'X-CSRF-Token': ownerCsrf,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            roleCode,
+            ...(withSite ? { projectId } : {}),
+            recipientName,
+          }),
+        },
+        openEnv,
+      );
+      expect(res.status).toBe(201);
+      return (await res.json<{ data: { inviteToken: string } }>()).data.inviteToken;
+    }
+
+    const mgrToken = await makeInvite('contractor_manager', false, 'Arjun Ops Mgr');
+    const wrkToken = await makeInvite('worker_subcontractor', true, 'Shankar Carpenter');
+    const custToken = await makeInvite('customer', true, 'Deepa Homeowner');
+
+    // Register all three via Email + Password inviteToken
+    const mgrReg = await app.request(
+      `${ORIGIN}/api/v1/auth/password/register`,
+      {
+        method: 'POST',
+        headers: {
+          Origin: ORIGIN,
+          'Content-Type': 'application/json',
+          'CF-Connecting-IP': '198.51.100.96',
+        },
+        body: JSON.stringify({
+          email: 'ops-mgr@example.com',
+          password: 'MgrPass!2027',
+          displayName: 'Arjun Ops Mgr',
+          inviteToken: mgrToken,
+        }),
+      },
+      openEnv,
+    );
+    expect(mgrReg.status).toBe(201);
+    expect((await mgrReg.json<{ data: { roleCode: string } }>()).data.roleCode).toBe(
+      'contractor_manager',
+    );
+
+    // Ops Manager logs in with selectedRole='contractor' -> /app/contractor; supervisor_engineer -> 403
+    const mgrLoginOk = await app.request(
+      `${ORIGIN}/api/v1/auth/password/login`,
+      {
+        method: 'POST',
+        headers: {
+          Origin: ORIGIN,
+          'Content-Type': 'application/json',
+          'CF-Connecting-IP': '198.51.100.96',
+        },
+        body: JSON.stringify({
+          email: 'ops-mgr@example.com',
+          password: 'MgrPass!2027',
+          selectedRole: 'contractor',
+        }),
+      },
+      openEnv,
+    );
+    expect(mgrLoginOk.status).toBe(200);
+    const mgrLoginJson = await mgrLoginOk.json<{ data: { redirectTo: string } }>();
+    expect(mgrLoginJson.data.redirectTo).toBe('/app/contractor');
+
+    const mgrAsSup = await app.request(
+      `${ORIGIN}/api/v1/auth/password/login`,
+      {
+        method: 'POST',
+        headers: {
+          Origin: ORIGIN,
+          'Content-Type': 'application/json',
+          'CF-Connecting-IP': '198.51.100.96',
+        },
+        body: JSON.stringify({
+          email: 'ops-mgr@example.com',
+          password: 'MgrPass!2027',
+          selectedRole: 'supervisor_engineer',
+        }),
+      },
+      openEnv,
+    );
+    expect(mgrAsSup.status).toBe(403);
+
+    // 2. Worker invite redemption auto-links/creates workers row -> GET /worker/overview returns linkedProfile immediately
+    const wrkReg = await app.request(
+      `${ORIGIN}/api/v1/auth/password/register`,
+      {
+        method: 'POST',
+        headers: {
+          Origin: ORIGIN,
+          'Content-Type': 'application/json',
+          'CF-Connecting-IP': '198.51.100.97',
+        },
+        body: JSON.stringify({
+          email: 'shankar-worker@example.com',
+          password: 'WrkPass!2027',
+          displayName: 'Shankar Carpenter',
+          inviteToken: wrkToken,
+        }),
+      },
+      openEnv,
+    );
+    expect(wrkReg.status).toBe(201);
+    const wrkCookie = (wrkReg.headers.get('set-cookie') ?? '').split(';')[0]!;
+
+    const wrkOvRes = await app.request(
+      `${ORIGIN}/api/v1/worker/overview`,
+      { method: 'GET', headers: { Origin: ORIGIN, Cookie: wrkCookie } },
+      openEnv,
+    );
+    expect(wrkOvRes.status).toBe(200);
+    const wrkOvJson = await wrkOvRes.json<{
+      data: { linkedProfile: { id: string; displayName: string } | null };
+    }>();
+    expect(wrkOvJson.data.linkedProfile).not.toBeNull();
+    expect(wrkOvJson.data.linkedProfile?.displayName).toBe('Shankar Carpenter');
+
+    // 3. Customer invite redemption with projectId auto-binds project immediately in /customer/overview
+    const custReg = await app.request(
+      `${ORIGIN}/api/v1/auth/password/register`,
+      {
+        method: 'POST',
+        headers: {
+          Origin: ORIGIN,
+          'Content-Type': 'application/json',
+          'CF-Connecting-IP': '198.51.100.98',
+        },
+        body: JSON.stringify({
+          email: 'deepa-homeowner@example.com',
+          password: 'CustPass!2027',
+          displayName: 'Deepa Homeowner',
+          inviteToken: custToken,
+        }),
+      },
+      openEnv,
+    );
+    expect(custReg.status).toBe(201);
+    const custCookie = (custReg.headers.get('set-cookie') ?? '').split(';')[0]!;
+    const custCsrf = (await custReg.json<{ data: { csrfToken: string } }>()).data.csrfToken;
+
+    const custOvRes = await app.request(
+      `${ORIGIN}/api/v1/customer/overview`,
+      { method: 'GET', headers: { Origin: ORIGIN, Cookie: custCookie } },
+      openEnv,
+    );
+    expect(custOvRes.status).toBe(200);
+    const custOvJson = await custOvRes.json<{
+      data: { projects: Array<{ id: string; name: string }> };
+    }>();
+    expect(custOvJson.data.projects).toHaveLength(1);
+    expect(custOvJson.data.projects[0]?.id).toBe(projectId);
+
+    // 4. Both Customer and Contractor submit material requests for the site
+    const custReqRes = await app.request(
+      `${ORIGIN}/api/v1/material-requests`,
+      {
+        method: 'POST',
+        headers: {
+          Origin: ORIGIN,
+          Cookie: custCookie,
+          'X-CSRF-Token': custCsrf,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          projectId,
+          materialName: 'Kajaria Matte Bathroom Tiles',
+          unit: 'boxes',
+          requestedQtyMilli: 12_000,
+          reason: 'Guest bathroom selection',
+          clientMutationId: `mr_cust_${crypto.randomUUID()}`,
+        }),
+      },
+      openEnv,
+    );
+    expect(custReqRes.status).toBe(201);
+
+    const contReqRes = await app.request(
+      `${ORIGIN}/api/v1/material-requests`,
+      {
+        method: 'POST',
+        headers: {
+          Origin: ORIGIN,
+          Cookie: ownerCookie,
+          'X-CSRF-Token': ownerCsrf,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          projectId,
+          materialName: 'OPC 53 Cement',
+          unit: 'bags',
+          requestedQtyMilli: 50_000,
+          clientMutationId: `mr_own_${crypto.randomUUID()}`,
+        }),
+      },
+      openEnv,
+    );
+    expect(contReqRes.status).toBe(201);
+
+    // Contractor sees both requests + requester role; Customer sees only customer's own request
+    const contMatList = await app.request(
+      `${ORIGIN}/api/v1/material-requests?projectId=${projectId}`,
+      { method: 'GET', headers: { Origin: ORIGIN, Cookie: ownerCookie } },
+      openEnv,
+    );
+    expect(contMatList.status).toBe(200);
+    const contMatJson = await contMatList.json<{
+      data: {
+        requests: Array<{
+          material_name: string;
+          requested_by_role: string | null;
+        }>;
+      };
+    }>();
+    expect(contMatJson.data.requests).toHaveLength(2);
+    expect(
+      contMatJson.data.requests.find((r) => r.material_name === 'Kajaria Matte Bathroom Tiles')
+        ?.requested_by_role,
+    ).toBe('customer');
+
+    const custMatList = await app.request(
+      `${ORIGIN}/api/v1/material-requests?projectId=${projectId}`,
+      { method: 'GET', headers: { Origin: ORIGIN, Cookie: custCookie } },
+      openEnv,
+    );
+    expect(custMatList.status).toBe(200);
+    const custMatJson = await custMatList.json<{
+      data: { requests: Array<{ material_name: string }> };
+    }>();
+    expect(custMatJson.data.requests).toHaveLength(1);
+    expect(custMatJson.data.requests[0]?.material_name).toBe('Kajaria Matte Bathroom Tiles');
+
+    // 5. Contractor assigns site to Operations Manager in 1 click via /workspaces/members/:id/assign-site
+    const listMembersRes = await app.request(
+      `${ORIGIN}/api/v1/workspaces/members`,
+      { method: 'GET', headers: { Origin: ORIGIN, Cookie: ownerCookie } },
+      openEnv,
+    );
+    const listMembersJson = await listMembersRes.json<{
+      data: { members: Array<{ id: string; roleCode: string; assignedSites: unknown[] }> };
+    }>();
+    const mgrMember = listMembersJson.data.members.find(
+      (m) => m.roleCode === 'contractor_manager',
+    )!;
+    const assignRes = await app.request(
+      `${ORIGIN}/api/v1/workspaces/members/${mgrMember.id}/assign-site`,
+      {
+        method: 'POST',
+        headers: {
+          Origin: ORIGIN,
+          Cookie: ownerCookie,
+          'X-CSRF-Token': ownerCsrf,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ projectId }),
+      },
+      openEnv,
+    );
+    expect(assignRes.status).toBe(200);
+  });
+
+  it('supports +91 mobile signup, duplicate phone rejection, phone-only invited worker auto-link, role-gated phone login, and WhatsApp password reset links', async () => {
+    const app = createApp();
+    const openEnv = makeEnv({ REGISTRATION_MODE: 'open' });
+
+    // 1. Contractor registers with Indian 10-digit mobile number (no email)
+    const phoneOwnerReg = await app.request(
+      `${ORIGIN}/api/v1/auth/password/register`,
+      {
+        method: 'POST',
+        headers: {
+          Origin: ORIGIN,
+          'Content-Type': 'application/json',
+          'CF-Connecting-IP': '198.51.100.101',
+        },
+        body: JSON.stringify({
+          phone: '9876543210',
+          password: 'PhoneOwner!2027',
+          displayName: 'Manjunath Contractor',
+          businessName: 'Basava Constructions',
+          businessCity: 'Hubballi',
+        }),
+      },
+      openEnv,
+    );
+    expect(phoneOwnerReg.status).toBe(201);
+    const ownerCookie = (phoneOwnerReg.headers.get('set-cookie') ?? '').split(';')[0]!;
+    const ownerCsrf = (await phoneOwnerReg.json<{ data: { csrfToken: string } }>()).data.csrfToken;
+
+    // Duplicate formatted phone registration rejected with 409 PHONE_ALREADY_REGISTERED
+    const dupPhoneReg = await app.request(
+      `${ORIGIN}/api/v1/auth/password/register`,
+      {
+        method: 'POST',
+        headers: {
+          Origin: ORIGIN,
+          'Content-Type': 'application/json',
+          'CF-Connecting-IP': '198.51.100.102',
+        },
+        body: JSON.stringify({
+          phone: '+91 98765-43210',
+          password: 'AnotherPass!2027',
+          displayName: 'Dup Builder',
+        }),
+      },
+      openEnv,
+    );
+    expect(dupPhoneReg.status).toBe(409);
+    expect((await dupPhoneReg.json<{ error: { code: string } }>()).error.code).toBe(
+      'PHONE_ALREADY_REGISTERED',
+    );
+
+    // Owner logs in via formatted Indian phone identifier + selectedRole='contractor' -> 200
+    const phoneLoginOk = await app.request(
+      `${ORIGIN}/api/v1/auth/password/login`,
+      {
+        method: 'POST',
+        headers: {
+          Origin: ORIGIN,
+          'Content-Type': 'application/json',
+          'CF-Connecting-IP': '198.51.100.101',
+        },
+        body: JSON.stringify({
+          identifier: '+91 98765 43210',
+          password: 'PhoneOwner!2027',
+          selectedRole: 'contractor',
+        }),
+      },
+      openEnv,
+    );
+    expect(phoneLoginOk.status).toBe(200);
+    const phoneLoginJson = await phoneLoginOk.json<{
+      data: { redirectTo: string; user: { email: string | null; phoneE164: string | null } };
+    }>();
+    expect(phoneLoginJson.data.redirectTo).toBe('/app/contractor');
+    expect(phoneLoginJson.data.user.email).toBeNull();
+    expect(phoneLoginJson.data.user.phoneE164).toBe('+919876543210');
+
+    // Owner creates project and invites a phone-only worker
+    const projRes = await app.request(
+      `${ORIGIN}/api/v1/projects`,
+      {
+        method: 'POST',
+        headers: {
+          Origin: ORIGIN,
+          Cookie: ownerCookie,
+          'X-CSRF-Token': ownerCsrf,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          name: 'Vidyanagar Residence',
+          constructionCategory: 'residential_new',
+        }),
+      },
+      openEnv,
+    );
+    expect(projRes.status).toBe(201);
+    const projectId = (await projRes.json<{ data: { id: string } }>()).data.id;
+
+    const wrkInvRes = await app.request(
+      `${ORIGIN}/api/v1/tenants/invitations`,
+      {
+        method: 'POST',
+        headers: {
+          Origin: ORIGIN,
+          Cookie: ownerCookie,
+          'X-CSRF-Token': ownerCsrf,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          roleCode: 'worker_subcontractor',
+          projectId,
+          recipientName: 'Mallesh Mason',
+          targetPhone: '9845012345',
+        }),
+      },
+      openEnv,
+    );
+    expect(wrkInvRes.status).toBe(201);
+    const wrkInvJson = await wrkInvRes.json<{
+      data: { inviteToken: string; targetPhone: string | null };
+    }>();
+    expect(wrkInvJson.data.targetPhone).toBe('+919845012345');
+
+    // Invited worker registers via phone-only (09845012345 -> +919845012345, no email)
+    const wrkRegRes = await app.request(
+      `${ORIGIN}/api/v1/auth/password/register`,
+      {
+        method: 'POST',
+        headers: {
+          Origin: ORIGIN,
+          'Content-Type': 'application/json',
+          'CF-Connecting-IP': '198.51.100.103',
+        },
+        body: JSON.stringify({
+          phone: '09845012345',
+          password: 'WorkerInitial!2027',
+          displayName: 'Mallesh Mason',
+          inviteToken: wrkInvJson.data.inviteToken,
+        }),
+      },
+      openEnv,
+    );
+    expect(wrkRegRes.status).toBe(201);
+    const wrkCookie = (wrkRegRes.headers.get('set-cookie') ?? '').split(';')[0]!;
+
+    // Verify auto-linked worker profile loads cleanly on GET /worker/overview
+    const wrkOverview = await app.request(
+      `${ORIGIN}/api/v1/worker/overview`,
+      { method: 'GET', headers: { Origin: ORIGIN, Cookie: wrkCookie } },
+      openEnv,
+    );
+    expect(wrkOverview.status).toBe(200);
+    const wrkOverviewJson = await wrkOverview.json<{
+      data: { linkedProfile: { displayName: string } | null };
+    }>();
+    expect(wrkOverviewJson.data.linkedProfile?.displayName).toBe('Mallesh Mason');
+
+    // Role-gated phone login: allowed on worker_subcontractor -> 200, blocked on contractor -> 403
+    const wrkRoleOk = await app.request(
+      `${ORIGIN}/api/v1/auth/password/login`,
+      {
+        method: 'POST',
+        headers: {
+          Origin: ORIGIN,
+          'Content-Type': 'application/json',
+          'CF-Connecting-IP': '198.51.100.103',
+        },
+        body: JSON.stringify({
+          identifier: '98450 12345',
+          password: 'WorkerInitial!2027',
+          selectedRole: 'worker_subcontractor',
+        }),
+      },
+      openEnv,
+    );
+    expect(wrkRoleOk.status).toBe(200);
+
+    const wrkWrongRole = await app.request(
+      `${ORIGIN}/api/v1/auth/password/login`,
+      {
+        method: 'POST',
+        headers: {
+          Origin: ORIGIN,
+          'Content-Type': 'application/json',
+          'CF-Connecting-IP': '198.51.100.103',
+        },
+        body: JSON.stringify({
+          identifier: '9845012345',
+          password: 'WorkerInitial!2027',
+          selectedRole: 'contractor',
+        }),
+      },
+      openEnv,
+    );
+    expect(wrkWrongRole.status).toBe(403);
+    expect((await wrkWrongRole.json<{ error: { code: string } }>()).error.code).toBe(
+      'ROLE_MISMATCH',
+    );
+
+    // Contractor issues a 15-minute WhatsApp reset link for phone-only worker
+    const memListRes = await app.request(
+      `${ORIGIN}/api/v1/workspaces/members`,
+      { method: 'GET', headers: { Origin: ORIGIN, Cookie: ownerCookie } },
+      openEnv,
+    );
+    const memListJson = await memListRes.json<{
+      data: {
+        members: Array<{
+          id: string;
+          roleCode: string;
+          phoneE164: string | null;
+        }>;
+      };
+    }>();
+    const wrkMember = memListJson.data.members.find((m) => m.roleCode === 'worker_subcontractor')!;
+    expect(wrkMember.phoneE164).toBe('+919845012345');
+
+    const resetLinkRes = await app.request(
+      `${ORIGIN}/api/v1/workspaces/members/${wrkMember.id}/reset-link`,
+      {
+        method: 'POST',
+        headers: { Origin: ORIGIN, Cookie: ownerCookie, 'X-CSRF-Token': ownerCsrf },
+        body: '{}',
+      },
+      openEnv,
+    );
+    expect(resetLinkRes.status).toBe(201);
+    const resetLinkJson = await resetLinkRes.json<{
+      data: { resetToken: string; resetPath: string; phoneE164: string | null };
+    }>();
+    expect(resetLinkJson.data.phoneE164).toBe('+919845012345');
+
+    // Preview reset token & submit new password cleanly
+    const previewReset = await app.request(
+      `${ORIGIN}/api/v1/auth/password/reset-token/${encodeURIComponent(resetLinkJson.data.resetToken)}`,
+      { method: 'GET', headers: { Origin: ORIGIN } },
+      openEnv,
+    );
+    expect(previewReset.status).toBe(200);
+
+    const completeReset = await app.request(
+      `${ORIGIN}/api/v1/auth/password/reset`,
+      {
+        method: 'POST',
+        headers: { Origin: ORIGIN, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          token: resetLinkJson.data.resetToken,
+          newPassword: 'WorkerUpdated!2027',
+        }),
+      },
+      openEnv,
+    );
+    expect(completeReset.status).toBe(200);
+
+    // Token cannot be replayed a second time
+    const replayReset = await app.request(
+      `${ORIGIN}/api/v1/auth/password/reset`,
+      {
+        method: 'POST',
+        headers: { Origin: ORIGIN, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          token: resetLinkJson.data.resetToken,
+          newPassword: 'ReplayPass!2027',
+        }),
+      },
+      openEnv,
+    );
+    expect(replayReset.status).toBe(409);
+
+    // Worker signs in with updated password
+    const newPwLogin = await app.request(
+      `${ORIGIN}/api/v1/auth/password/login`,
+      {
+        method: 'POST',
+        headers: {
+          Origin: ORIGIN,
+          'Content-Type': 'application/json',
+          'CF-Connecting-IP': '198.51.100.104',
+        },
+        body: JSON.stringify({
+          identifier: '+919845012345',
+          password: 'WorkerUpdated!2027',
+          selectedRole: 'worker_subcontractor',
+        }),
+      },
+      openEnv,
+    );
+    expect(newPwLogin.status).toBe(200);
+  });
 });

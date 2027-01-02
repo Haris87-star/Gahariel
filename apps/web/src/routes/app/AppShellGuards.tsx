@@ -11,7 +11,7 @@ import {
 
 type CommandPaletteItem = NonNullable<AppShellProps['commandPalette']>['items'][number];
 import { z } from 'zod';
-import type { ContrastMode, Locale } from '@gahariel/schemas';
+import { formatIndianPhoneDisplay, type ContrastMode, type Locale } from '@gahariel/schemas';
 import { apiRequest, clearApiCache } from '../../lib/apiClient.js';
 import { listPendingOutboxMutations } from '../../lib/offlineOutbox.js';
 import { humanizeRole } from '../../i18n/statusLabels.js';
@@ -467,7 +467,10 @@ export function AuthenticatedShell({ roleLabel, navItems, children }: Authentica
       sidebarFooter={
         <div className="space-y-1 text-xs text-[var(--gh-ink-soft)]">
           <p className="font-semibold text-[var(--gh-ink)]">{user?.displayName ?? ''}</p>
-          <p className="truncate">{user?.email ?? ''}</p>
+          <p className="truncate">
+            {user?.email ??
+              (user?.phoneE164 ? formatIndianPhoneDisplay(user.phoneE164) : '')}
+          </p>
           {activeMembership ? (
             <p className="pt-1 text-[var(--gh-accent)]">{activeMembership.tenantName}</p>
           ) : null}

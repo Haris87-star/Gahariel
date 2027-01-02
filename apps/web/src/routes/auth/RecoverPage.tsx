@@ -1,9 +1,9 @@
-import { useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { useEffect, useState, type FormEvent } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import { startRegistration } from '@simplewebauthn/browser';
 import type { PublicKeyCredentialCreationOptionsJSON } from '@simplewebauthn/browser';
-import { KeyRound, ShieldCheck } from 'lucide-react';
-import { Button, InputField } from '@gahariel/ui';
+import { Eye, EyeOff, KeyRound, Lock, ShieldCheck } from 'lucide-react';
+import { Button, InputField, LoadingState, StatusIndicator } from '@gahariel/ui';
 import { z } from 'zod';
 import { localizeApiError } from '../../i18n/errorMessages.js';
 import { apiRequest, webauthnOptionsResponseSchema } from '../../lib/apiClient.js';
@@ -20,17 +20,113 @@ const addPasskeyVerifySchema = z.object({
   credentialId: z.string(),
 });
 
+const resetTokenPreviewSchema = z.object({
+  valid: z.boolean(),
+  displayName: z.string(),
+  contactLabel: z.string(),
+  expiresAt: z.string(),
+});
+
+const resetTokenConfirmSchema = z.object({
+  authenticated: z.boolean(),
+  passwordSet: z.boolean(),
+  csrfToken: z.string(),
+  activeTenantId: z.string().nullable(),
+  redirectTo: z.string().optional(),
+});
+
 export default function RecoverPage() {
   const { locale, isOnline, t } = usePreferences();
   const { csrfToken, refreshAuth } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const resetToken = (searchParams.get('token') ?? '').trim();
 
+  // WhatsApp / single-use reset link state
+  const [loadingToken, setLoadingToken] = useState(Boolean(resetToken));
+  const [tokenInfo, setTokenInfo] = useState<z.infer<typeof resetTokenPreviewSchema> | null>(null);
+  const [tokenLoadError, setTokenLoadError] = useState<string | null>(null);
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+
+  // Legacy passkey recovery code state
   const [email, setEmail] = useState('');
   const [recoveryCode, setRecoveryCode] = useState('');
   const [step, setStep] = useState<'redeem' | 'enroll'>('redeem');
   const [activeCsrf, setActiveCsrf] = useState<string | null>(csrfToken);
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!resetToken) {
+      setLoadingToken(false);
+      return;
+    }
+    let active = true;
+    void apiRequest(
+      `/api/v1/auth/password/reset-token/${encodeURIComponent(resetToken)}`,
+      resetTokenPreviewSchema,
+    )
+      .then((res) => {
+        if (!active) return;
+        setTokenInfo(res.data);
+        setLoadingToken(false);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setTokenLoadError(
+          localizeApiError(
+            err,
+            locale,
+            'This password reset link is invalid, expired, or has already been used.',
+            'ಈ ಪಾಸ್‌ವರ್ಡ್ ಮರುಹೊಂದಿಸುವ ಲಿಂಕ್ ಅಮಾನ್ಯವಾಗಿದೆ ಅಥವಾ ಅವಧಿ ಮುಗಿದಿದೆ.',
+          ),
+        );
+        setLoadingToken(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [resetToken, locale]);
+
+  async function handleCompleteTokenReset(event: FormEvent) {
+    event.preventDefault();
+    setErrorMessage(null);
+    if (newPassword.length < 8) {
+      setErrorMessage(
+        locale === 'kn'
+          ? 'ಪಾಸ್‌ವರ್ಡ್ ಕನಿಷ್ಠ 8 ಅಕ್ಷರಗಳಿರಬೇಕು.'
+          : 'Password must be at least 8 characters long.',
+      );
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setErrorMessage(locale === 'kn' ? 'ಪಾಸ್‌ವರ್ಡ್‌ಗಳು ಹೊಂದಿಕೆಯಾಗುತ್ತಿಲ್ಲ.' : 'Passwords do not match.');
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const res = await apiRequest('/api/v1/auth/password/reset', resetTokenConfirmSchema, {
+        method: 'POST',
+        body: { token: resetToken, newPassword },
+      });
+      await refreshAuth();
+      void navigate(res.data.redirectTo || '/app', { replace: true });
+    } catch (err) {
+      setErrorMessage(
+        localizeApiError(
+          err,
+          locale,
+          'Unable to reset password with this link.',
+          'ಈ ಲಿಂಕ್ ಮೂಲಕ ಪಾಸ್‌ವರ್ಡ್ ಬದಲಾಯಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.',
+        ),
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  }
 
   async function handleRedeem(event: FormEvent) {
     event.preventDefault();
@@ -104,6 +200,109 @@ export default function RecoverPage() {
     } finally {
       setSubmitting(false);
     }
+  }
+
+  if (resetToken) {
+    return (
+      <AuthPageShell
+        purpose="recover"
+        title={locale === 'kn' ? 'ಹೊಸ ಪಾಸ್‌ವರ್ಡ್ ಹೊಂದಿಸಿ' : 'Set New Password'}
+        subtitle={
+          locale === 'kn'
+            ? 'ನಿಮ್ಮ ಗುತ್ತಿಗೆದಾರರು ಕಳುಹಿಸಿದ ಏಕ-ಬಳಕೆಯ ಲಿಂಕ್ ಮೂಲಕ ಹೊಸ ಪಾಸ್‌ವರ್ಡ್ ಉಳಿಸಿ.'
+            : 'Use your one-time password reset link to save a new password and sign in.'
+        }
+        footer={
+          <Link to="/login" className="text-[var(--gh-accent)] underline-offset-4 hover:underline">
+            {t.auth.signIn}
+          </Link>
+        }
+      >
+        {loadingToken ? (
+          <LoadingState
+            label={locale === 'kn' ? 'ಲಿಂಕ್ ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ' : 'Verifying reset link'}
+          />
+        ) : tokenLoadError || !tokenInfo ? (
+          <div className="space-y-4">
+            <StatusIndicator
+              tone="critical"
+              label={tokenLoadError ?? (locale === 'kn' ? 'ಅಮಾನ್ಯ ಲಿಂಕ್' : 'Invalid link')}
+            />
+            <Link to="/login" className="inline-block text-sm text-[var(--gh-accent)] underline">
+              {t.auth.signIn}
+            </Link>
+          </div>
+        ) : (
+          <form onSubmit={(e) => void handleCompleteTokenReset(e)} className="space-y-4" noValidate>
+            <div className="rounded-[8px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-bg-soft)] p-3.5 text-sm">
+              <p className="font-semibold text-[var(--gh-ink)]">{tokenInfo.displayName}</p>
+              <p className="mt-0.5 text-xs text-[var(--gh-ink-soft)]">{tokenInfo.contactLabel}</p>
+            </div>
+
+            <div className="relative">
+              <InputField
+                label={locale === 'kn' ? 'ಹೊಸ ಪಾಸ್‌ವರ್ಡ್' : 'New password'}
+                type={showPassword ? 'text' : 'password'}
+                autoComplete="new-password"
+                placeholder={locale === 'kn' ? 'ಕನಿಷ್ಠ 8 ಅಕ್ಷರಗಳು' : 'Minimum 8 characters'}
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                required
+              />
+              <button
+                type="button"
+                aria-label={
+                  showPassword
+                    ? locale === 'kn'
+                      ? 'ಪಾಸ್‌ವರ್ಡ್ ಮರೆಮಾಡಿ'
+                      : 'Hide password'
+                    : locale === 'kn'
+                      ? 'ಪಾಸ್‌ವರ್ಡ್ ತೋರಿಸಿ'
+                      : 'Show password'
+                }
+                onClick={() => setShowPassword((prev) => !prev)}
+                className="absolute right-2 top-[34px] flex h-10 w-10 items-center justify-center rounded-[6px] text-[var(--gh-ink-soft)] hover:text-[var(--gh-ink)]"
+              >
+                {showPassword ? (
+                  <EyeOff className="h-4 w-4" aria-hidden="true" />
+                ) : (
+                  <Eye className="h-4 w-4" aria-hidden="true" />
+                )}
+              </button>
+            </div>
+
+            <InputField
+              label={locale === 'kn' ? 'ಪಾಸ್‌ವರ್ಡ್ ದೃಢೀಕರಿಸಿ' : 'Confirm password'}
+              type={showPassword ? 'text' : 'password'}
+              autoComplete="new-password"
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              required
+            />
+
+            {errorMessage ? (
+              <div
+                role="alert"
+                className="rounded-[6px] border border-[#B54B4B] bg-[rgba(181,75,75,0.16)] p-3.5 text-sm font-medium text-[var(--gh-danger)]"
+              >
+                {errorMessage}
+              </div>
+            ) : null}
+
+            <Button
+              type="submit"
+              size="lg"
+              className="w-full"
+              loading={submitting}
+              disabled={!isOnline}
+              leftIcon={<Lock className="h-4 w-4" aria-hidden="true" />}
+            >
+              {locale === 'kn' ? 'ಪಾಸ್‌ವರ್ಡ್ ಉಳಿಸಿ ಮತ್ತು ಸೈನ್ ಇನ್ ಮಾಡಿ' : 'Save Password & Sign In'}
+            </Button>
+          </form>
+        )}
+      </AuthPageShell>
+    );
   }
 
   return (

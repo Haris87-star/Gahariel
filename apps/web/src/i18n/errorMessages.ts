@@ -32,6 +32,11 @@ const ERROR_CODE_KN: Record<string, string> = {
   SCHEDULE_CONFLICT: 'ಈ ಸಮಯದಲ್ಲಿ ಕಾರ್ಮಿಕರಿಗೆ ಮತ್ತೊಂದು ಶಿಫ್ಟ್ ಅಥವಾ ಅಡ್ಡಿ ಇದೆ.',
   FEATURE_NOT_ENTITLED: 'ಈ ಸೌಲಭ್ಯ ನಿಮ್ಮ ಪ್ರಸ್ತುತ ಯೋಜನೆಯಲ್ಲಿ ಲಭ್ಯವಿಲ್ಲ.',
   DUPLICATE_SITE_CODE: 'ಈ ಸೈಟ್ ಕೋಡ್ ಈಗಾಗಲೇ ಬಳಕೆಯಲ್ಲಿದೆ. ಸ್ವಯಂಚಾಲಿತ ಕೋಡ್‌ಗಾಗಿ ಇದನ್ನು ಖಾಲಿ ಬಿಡಿ.',
+  PHONE_ALREADY_REGISTERED:
+    'ಈ ಮೊಬೈಲ್ ಸಂಖ್ಯೆಯಿಂದ ಈಗಾಗಲೇ ಖಾತೆ ಇದೆ. ದಯವಿಟ್ಟು ಸೈನ್ ಇನ್ ಮಾಡಿ.',
+  INVALID_PHONE: 'ದಯವಿಟ್ಟು ಮಾನ್ಯ 10-ಅಂಕಿಯ ಭಾರತೀಯ ಮೊಬೈಲ್ ಸಂಖ್ಯೆಯನ್ನು ನಮೂದಿಸಿ (+91).',
+  RESET_LINK_UNAVAILABLE:
+    'ಈ ಪಾಸ್‌ವರ್ಡ್ ಮರುಹೊಂದಿಸುವ ಲಿಂಕ್ ಅಮಾನ್ಯವಾಗಿದೆ, ಅವಧಿ ಮುಗಿದಿದೆ ಅಥವಾ ಈಗಾಗಲೇ ಬಳಸಲಾಗಿದೆ.',
   ROLE_MISMATCH:
     'ಈ ಖಾತೆಗೆ ಆಯ್ಕೆಮಾಡಿದ ಪಾತ್ರಕ್ಕೆ ಪ್ರವೇಶವಿಲ್ಲ. ದಯವಿಟ್ಟು ನಿಮ್ಮ ನಿಯೋಜಿತ ಪಾತ್ರವನ್ನು ಆರಿಸಿ ಸೈನ್ ಇನ್ ಮಾಡಿ.',
 };
@@ -52,6 +57,11 @@ const ERROR_CODE_EN: Record<string, string> = {
   RATE_LIMITED: 'Too many requests in a short window. Please wait a moment and try again.',
   DUPLICATE_SITE_CODE:
     'A site with this site code already exists. Leave Site code blank to auto-generate one.',
+  PHONE_ALREADY_REGISTERED:
+    'An account with this mobile number already exists. Sign in instead.',
+  INVALID_PHONE: 'Enter a valid 10-digit Indian mobile number (+91) or international number.',
+  RESET_LINK_UNAVAILABLE:
+    'This password reset link is invalid, expired, or has already been used.',
   ROLE_MISMATCH:
     'This account does not have access to the selected role. Please choose your assigned role to sign in.',
 };
@@ -65,7 +75,9 @@ const FIELD_LABELS: Record<string, { en: string; kn: string }> = {
   estimatedCostPaise: { en: 'Estimated budget', kn: 'ಅಂದಾಜು ಬಜೆಟ್' },
   constructionCategory: { en: 'Construction category', kn: 'ನಿರ್ಮಾಣ ವರ್ಗ' },
   displayName: { en: 'Name', kn: 'ಹೆಸರು' },
-  phone: { en: 'Phone number', kn: 'ಫೋನ್ ಸಂಖ್ಯೆ' },
+  phone: { en: 'Mobile number', kn: 'ಮೊಬೈಲ್ ಸಂಖ್ಯೆ' },
+  targetPhone: { en: 'Target mobile number', kn: 'ಮೊಬೈಲ್ ಸಂಖ್ಯೆ' },
+  identifier: { en: 'Mobile number or email', kn: 'ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ಅಥವಾ ಇಮೇಲ್' },
   email: { en: 'Email address', kn: 'ಇಮೇಲ್ ವಿಳಾಸ' },
   title: { en: 'Title', kn: 'ಶೀರ್ಷಿಕೆ' },
   description: { en: 'Description', kn: 'ವಿವರಣೆ' },

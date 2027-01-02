@@ -148,7 +148,7 @@ export function createPhase6WorkforceRoutes() {
       const workerId = c.req.param('workerId');
       const body = await parseValidatedJson(c, workerLinkAccountSchema);
 
-      const [existing, membership] = await Promise.all([
+      const [existing, membership, existingLinked] = await Promise.all([
         db
           .prepare(`SELECT * FROM workers WHERE id = ?1 AND tenant_id = ?2`)
           .bind(workerId, active.tenantId)
@@ -160,6 +160,15 @@ export function createPhase6WorkforceRoutes() {
           )
           .bind(active.tenantId, body.linkedUserId)
           .first<{ id: string }>(),
+        db
+          .prepare(
+            `SELECT id, linked_provenance
+             FROM workers
+             WHERE tenant_id = ?1 AND linked_user_id = ?2 AND status = 'active' AND id != ?3
+             LIMIT 1`,
+          )
+          .bind(active.tenantId, body.linkedUserId, workerId)
+          .first<{ id: string; linked_provenance: string | null }>(),
       ]);
 
       if (!existing) {
@@ -177,8 +186,61 @@ export function createPhase6WorkforceRoutes() {
       }
 
       const nowIso = new Date().toISOString();
+      const replaceAutoLinkedStatements: D1PreparedStatement[] = [];
+      if (existingLinked) {
+        if (existingLinked.linked_provenance === 'invite_redemption') {
+          const [attCnt, shiftCnt, leaveCnt, wageCnt] = await Promise.all([
+            db
+              .prepare(`SELECT count(*) AS cnt FROM attendance_logs WHERE tenant_id = ?1 AND worker_id = ?2`)
+              .bind(active.tenantId, existingLinked.id)
+              .first<{ cnt: number }>(),
+            db
+              .prepare(`SELECT count(*) AS cnt FROM shift_assignments WHERE tenant_id = ?1 AND worker_id = ?2`)
+              .bind(active.tenantId, existingLinked.id)
+              .first<{ cnt: number }>(),
+            db
+              .prepare(`SELECT count(*) AS cnt FROM leave_requests WHERE tenant_id = ?1 AND worker_id = ?2`)
+              .bind(active.tenantId, existingLinked.id)
+              .first<{ cnt: number }>(),
+            db
+              .prepare(`SELECT count(*) AS cnt FROM wage_ledgers WHERE tenant_id = ?1 AND worker_id = ?2`)
+              .bind(active.tenantId, existingLinked.id)
+              .first<{ cnt: number }>(),
+          ]);
+          const hasActivity =
+            (attCnt?.cnt ?? 0) > 0 ||
+            (shiftCnt?.cnt ?? 0) > 0 ||
+            (leaveCnt?.cnt ?? 0) > 0 ||
+            (wageCnt?.cnt ?? 0) > 0;
+          if (!hasActivity) {
+            replaceAutoLinkedStatements.push(
+              db
+                .prepare(
+                  `UPDATE workers
+                   SET linked_user_id = NULL, status = 'archived', unlinked_at = ?1, updated_at = ?1
+                   WHERE id = ?2 AND tenant_id = ?3`,
+                )
+                .bind(nowIso, existingLinked.id, active.tenantId),
+            );
+          } else {
+            throw new ApiHttpError(
+              409,
+              'WORKER_USER_ALREADY_LINKED',
+              'This worker account is already linked to an active worker profile with recorded history.',
+            );
+          }
+        } else {
+          throw new ApiHttpError(
+            409,
+            'WORKER_USER_ALREADY_LINKED',
+            'This worker account is already linked to another active worker profile.',
+          );
+        }
+      }
+
       const nextVer = existing.version + 1;
       await executeAtomicBatch(db, [
+        ...replaceAutoLinkedStatements,
         db
           .prepare(
             `UPDATE workers

@@ -390,10 +390,10 @@ export function humanizeStatus(rawStatus: string, locale: Locale): HumanStatus {
 
 const ROLE_LABELS: Record<string, { en: string; kn: string }> = {
   contractor_owner: { en: 'Owner', kn: 'ಮಾಲೀಕರು' },
-  contractor_manager: { en: 'Manager', kn: 'ವ್ಯವಸ್ಥಾಪಕರು' },
+  contractor_manager: { en: 'Operations Manager', kn: 'ಕಾರ್ಯಾಚರಣೆ ವ್ಯವಸ್ಥಾಪಕ' },
   customer: { en: 'Homeowner', kn: 'ಮನೆ ಮಾಲೀಕ' },
   worker_subcontractor: { en: 'Site Worker', kn: 'ಕಾರ್ಮಿಕ' },
-  supervisor_engineer: { en: 'Site Engineer', kn: 'ಎಂಜಿನಿಯರ್' },
+  supervisor_engineer: { en: 'Site Supervisor', kn: 'ಸೈಟ್ ಮೇಲ್ವಿಚಾರಕ' },
   supplier: { en: 'Supplier', kn: 'ಪೂರೈಕೆದಾರ' },
   accountant: { en: 'Accountant', kn: 'ಲೆಕ್ಕಪತ್ರಗಾರ' },
   platform_admin: { en: 'Founder Governance', kn: 'ಸ್ಥಾಪಕ ಆಡಳಿತ' },

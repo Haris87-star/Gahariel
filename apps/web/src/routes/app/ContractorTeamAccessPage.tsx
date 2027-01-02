@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   Check,
   Copy,
+  KeyRound,
+  MapPin,
   MessageCircle,
   RefreshCw,
   ShieldAlert,
@@ -9,11 +11,13 @@ import {
   Users,
   UserX,
 } from 'lucide-react';
+import { formatIndianPhoneDisplay, toWhatsAppDigits } from '@gahariel/schemas';
 import {
   Button,
   Dialog,
   EmptyState,
   LoadingState,
+  SelectField,
   StatusIndicator,
   SurfaceCard,
   useToast,
@@ -43,6 +47,7 @@ const workspaceMemberSchema = z.object({
   userId: z.string(),
   displayName: z.string(),
   email: z.string().nullable(),
+  phoneE164: z.string().nullable().optional(),
   roleCode: z.string(),
   status: z.string(),
   joinedAt: z.string(),
@@ -69,6 +74,7 @@ const invitationRowSchema = z.object({
   project_code: z.string().nullable().optional(),
   customer_id: z.string().nullable(),
   target_email: z.string().nullable(),
+  target_phone_e164: z.string().nullable().optional(),
   recipient_name: z.string().nullable(),
   expires_at: z.string(),
   accepted_at: z.string().nullable(),
@@ -128,6 +134,18 @@ export default function ContractorTeamAccessPage() {
     typeof workspaceMemberSchema
   > | null>(null);
   const [revokingMember, setRevokingMember] = useState(false);
+  const [assignMember, setAssignMember] = useState<z.infer<
+    typeof workspaceMemberSchema
+  > | null>(null);
+  const [assignProjectId, setAssignProjectId] = useState('');
+  const [assigningSite, setAssigningSite] = useState(false);
+  const [resetLinkModal, setResetLinkModal] = useState<{
+    displayName: string;
+    phoneE164: string | null;
+    resetUrl: string;
+    copied: boolean;
+  } | null>(null);
+  const [issuingResetForId, setIssuingResetForId] = useState<string | null>(null);
 
   const tenantId = activeMembership?.tenantId ?? '';
   const businessName = activeMembership?.tenantName ?? 'Gahariel';
@@ -211,6 +229,7 @@ export default function ContractorTeamAccessPage() {
           ...(inv.project_id ? { projectId: inv.project_id } : {}),
           ...(inv.customer_id ? { customerId: inv.customer_id } : {}),
           ...(inv.recipient_name ? { recipientName: inv.recipient_name } : {}),
+          ...(inv.target_phone_e164 ? { targetPhone: inv.target_phone_e164 } : {}),
           ...(inv.target_email ? { targetEmail: inv.target_email } : {}),
           expiresInHours: 72,
         },
@@ -283,6 +302,84 @@ export default function ContractorTeamAccessPage() {
       });
     } finally {
       setRevokingMember(false);
+    }
+  }
+
+  function openAssignDialog(member: z.infer<typeof workspaceMemberSchema>) {
+    setAssignMember(member);
+    setAssignProjectId(projects[0]?.id ?? '');
+  }
+
+  async function handleConfirmAssignSite() {
+    if (!assignMember || !assignProjectId) return;
+    setAssigningSite(true);
+    try {
+      await apiRequest(
+        `/api/v1/workspaces/members/${assignMember.id}/assign-site`,
+        z.object({ assigned: z.boolean(), projectName: z.string() }),
+        {
+          method: 'POST',
+          body: { projectId: assignProjectId },
+          csrfToken,
+        },
+      );
+      clearApiCache();
+      pushToast({
+        title: 'Member linked to site',
+        titleKn: 'ಸದಸ್ಯರನ್ನು ಸೈಟ್‌ಗೆ ಜೋಡಿಸಲಾಗಿದೆ',
+        tone: 'verified',
+      });
+      setAssignMember(null);
+      await loadTeamData();
+    } catch (err) {
+      pushToast({
+        ...localizeApiErrorToast(
+          err,
+          'Unable to assign site',
+          'ಸೈಟ್ ಜೋಡಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ',
+        ),
+        tone: 'critical',
+      });
+    } finally {
+      setAssigningSite(false);
+    }
+  }
+
+  async function handleIssueResetLink(member: z.infer<typeof workspaceMemberSchema>) {
+    setIssuingResetForId(member.id);
+    try {
+      const res = await apiRequest(
+        `/api/v1/workspaces/members/${member.id}/reset-link`,
+        z.object({
+          resetPath: z.string(),
+          resetToken: z.string(),
+          expiresAt: z.string(),
+          phoneE164: z.string().nullable(),
+          displayName: z.string(),
+        }),
+        { method: 'POST', body: {}, csrfToken },
+      );
+      const origin =
+        typeof window !== 'undefined' && window.location?.origin
+          ? window.location.origin
+          : 'https://gahariel.gahariel-api.workers.dev';
+      setResetLinkModal({
+        displayName: res.data.displayName,
+        phoneE164: res.data.phoneE164 ?? member.phoneE164 ?? null,
+        resetUrl: `${origin}${res.data.resetPath}`,
+        copied: false,
+      });
+    } catch (err) {
+      pushToast({
+        ...localizeApiErrorToast(
+          err,
+          'Unable to issue password reset link',
+          'ಪಾಸ್‌ವರ್ಡ್ ಮರುಹೊಂದಿಸುವ ಲಿಂಕ್ ರಚಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ',
+        ),
+        tone: 'critical',
+      });
+    } finally {
+      setIssuingResetForId(null);
     }
   }
 
@@ -412,7 +509,9 @@ export default function ContractorTeamAccessPage() {
                     <thead>
                       <tr className="border-b border-[var(--gh-hairline)] text-xs font-semibold tracking-wider text-[var(--gh-ink-muted)] uppercase">
                         <th className="py-2.5 pr-4">{locale === 'kn' ? 'ಹೆಸರು' : 'Name'}</th>
-                        <th className="py-2.5 pr-4">{locale === 'kn' ? 'ಇಮೇಲ್' : 'Email'}</th>
+                        <th className="py-2.5 pr-4">
+                          {locale === 'kn' ? 'ಮೊಬೈಲ್ / ಇಮೇಲ್' : 'Contact'}
+                        </th>
                         <th className="py-2.5 pr-4">{locale === 'kn' ? 'ಪಾತ್ರ' : 'Role'}</th>
                         <th className="py-2.5 pr-4">
                           {locale === 'kn' ? 'ಸಂಪರ್ಕಿತ ಸೈಟ್‌ಗಳು' : 'Assigned Site(s)'}
@@ -439,7 +538,14 @@ export default function ContractorTeamAccessPage() {
                               ) : null}
                             </td>
                             <td className="py-3 pr-4 text-[var(--gh-ink-soft)]">
-                              {m.email ?? (locale === 'kn' ? 'ಇಮೇಲ್ ಇಲ್ಲ' : 'Phone account')}
+                              {m.phoneE164
+                                ? formatIndianPhoneDisplay(m.phoneE164)
+                                : (m.email ?? (locale === 'kn' ? 'ಸಂಪರ್ಕ ಮಾಹಿತಿ ಇಲ್ಲ' : 'No contact'))}
+                              {m.phoneE164 && m.email ? (
+                                <span className="block text-xs text-[var(--gh-ink-muted)]">
+                                  {m.email}
+                                </span>
+                              ) : null}
                             </td>
                             <td className="py-3 pr-4">
                               <span className="inline-flex items-center rounded-[5px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-bg-soft)] px-2 py-0.5 text-xs font-semibold text-[var(--gh-ink)]">
@@ -479,16 +585,42 @@ export default function ContractorTeamAccessPage() {
                               <StatusIndicator tone={statusInfo.tone} label={statusInfo.label} />
                             </td>
                             <td className="py-3 text-right">
-                              {canRemove ? (
-                                <Button
-                                  type="button"
-                                  size="md"
-                                  variant="ghost"
-                                  leftIcon={<UserX className="h-4 w-4" aria-hidden="true" />}
-                                  onClick={() => setMemberToRevoke(m)}
-                                >
-                                  {locale === 'kn' ? 'ರದ್ದು' : 'Remove'}
-                                </Button>
+                              {m.status === 'active' &&
+                              m.roleCode !== 'contractor_owner' ? (
+                                <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
+                                  {projects.length > 0 ? (
+                                    <Button
+                                      type="button"
+                                      size="md"
+                                      variant="secondary"
+                                      leftIcon={<MapPin className="h-3.5 w-3.5" aria-hidden="true" />}
+                                      onClick={() => openAssignDialog(m)}
+                                    >
+                                      {locale === 'kn' ? 'ಸೈಟ್ ಜೋಡಿಸಿ' : 'Assign Site'}
+                                    </Button>
+                                  ) : null}
+                                  <Button
+                                    type="button"
+                                    size="md"
+                                    variant="secondary"
+                                    loading={issuingResetForId === m.id}
+                                    leftIcon={<KeyRound className="h-3.5 w-3.5" aria-hidden="true" />}
+                                    onClick={() => void handleIssueResetLink(m)}
+                                  >
+                                    {locale === 'kn' ? 'ಪಾಸ್‌ವರ್ಡ್ ಲಿಂಕ್' : 'Reset Link'}
+                                  </Button>
+                                  {canRemove ? (
+                                    <Button
+                                      type="button"
+                                      size="md"
+                                      variant="ghost"
+                                      leftIcon={<UserX className="h-4 w-4" aria-hidden="true" />}
+                                      onClick={() => setMemberToRevoke(m)}
+                                    >
+                                      {locale === 'kn' ? 'ರದ್ದು' : 'Remove'}
+                                    </Button>
+                                  ) : null}
+                                </div>
                               ) : (
                                 <span className="text-xs text-[var(--gh-ink-muted)]">—</span>
                               )}
@@ -556,7 +688,9 @@ export default function ContractorTeamAccessPage() {
                           <div className="flex flex-wrap items-center gap-2">
                             <span className="text-sm font-semibold text-[var(--gh-ink)]">
                               {inv.recipient_name ??
-                                inv.target_email ??
+                                (inv.target_phone_e164
+                                  ? formatIndianPhoneDisplay(inv.target_phone_e164)
+                                  : inv.target_email) ??
                                 (locale === 'kn' ? 'ಮುಕ್ತ ಆಹ್ವಾನ ಲಿಂಕ್' : 'Open Invite Link')}
                             </span>
                             <span className="inline-flex items-center rounded-[5px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-bg-soft)] px-2 py-0.5 text-xs font-semibold text-[var(--gh-accent)]">
@@ -566,11 +700,12 @@ export default function ContractorTeamAccessPage() {
                           <p className="text-xs text-[var(--gh-ink-soft)]">
                             {locale === 'kn' ? 'ಸೈಟ್:' : 'Site:'} {siteText}
                             {' · '}
-                            {inv.target_email
-                              ? inv.target_email
-                              : locale === 'kn'
-                                ? 'ಮುಕ್ತ ಲಿಂಕ್ (ಯಾವುದೇ ಇಮೇಲ್)'
-                                : 'Open link (no email lock)'}
+                            {inv.target_phone_e164
+                              ? formatIndianPhoneDisplay(inv.target_phone_e164)
+                              : (inv.target_email ??
+                                (locale === 'kn'
+                                  ? 'ಮುಕ್ತ ಲಿಂಕ್ (ಯಾವುದೇ ಇಮೇಲ್/ಫೋನ್)'
+                                  : 'Open link'))}
                             {' · '}
                             {locale === 'kn' ? 'ಮುಕ್ತಾಯ:' : 'Expires:'}{' '}
                             {formatIndiaDate(inv.expires_at, locale)}
@@ -609,6 +744,7 @@ export default function ContractorTeamAccessPage() {
                                   businessName,
                                   roleCode: inv.role_code,
                                   projectName: inv.project_name ?? null,
+                                  targetPhone: inv.target_phone_e164 ?? null,
                                   inviteUrl: sessionUrl,
                                   locale,
                                 })}
@@ -703,6 +839,126 @@ export default function ContractorTeamAccessPage() {
         isOnline={isOnline}
         onInvited={handleInviteCreated}
       />
+
+      <Dialog
+        open={Boolean(resetLinkModal)}
+        onClose={() => setResetLinkModal(null)}
+        title={locale === 'kn' ? 'WhatsApp ಪಾಸ್‌ವರ್ಡ್ ಮರುಹೊಂದಿಸುವ ಲಿಂಕ್' : 'WhatsApp Password Reset Link'}
+        closeLabel={locale === 'kn' ? 'ಮುಚ್ಚಿ' : 'Close'}
+        footer={
+          <Button type="button" variant="primary" onClick={() => setResetLinkModal(null)}>
+            {locale === 'kn' ? 'ಮುಗಿದಿದೆ' : 'Done'}
+          </Button>
+        }
+      >
+        {resetLinkModal ? (
+          <div className="space-y-4">
+            <p className="text-sm text-[var(--gh-ink-soft)]">
+              {locale === 'kn'
+                ? `${resetLinkModal.displayName} ಅವರಿಗಾಗಿ 15 ನಿಮಿಷಗಳ ಏಕ-ಬಳಕೆಯ ಲಿಂಕ್ ಸಿದ್ಧವಾಗಿದೆ.`
+                : `Single-use 15-minute reset link ready for ${resetLinkModal.displayName}.`}
+            </p>
+            <div className="rounded-[8px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-bg-soft)] p-3">
+              <p className="font-mono text-xs break-all text-[var(--gh-ink)] select-all">
+                {resetLinkModal.resetUrl}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <Button
+                type="button"
+                variant="secondary"
+                leftIcon={
+                  resetLinkModal.copied ? (
+                    <Check className="h-4 w-4 text-[#1E6B47]" aria-hidden="true" />
+                  ) : (
+                    <Copy className="h-4 w-4" aria-hidden="true" />
+                  )
+                }
+                onClick={async () => {
+                  if (typeof navigator === 'undefined' || !navigator.clipboard) return;
+                  await navigator.clipboard.writeText(resetLinkModal.resetUrl);
+                  setResetLinkModal((prev) => (prev ? { ...prev, copied: true } : prev));
+                }}
+              >
+                {resetLinkModal.copied
+                  ? locale === 'kn'
+                    ? 'ನಕಲಿಸಲಾಗಿದೆ'
+                    : 'Copied'
+                  : locale === 'kn'
+                    ? 'ಲಿಂಕ್ ನಕಲಿಸಿ'
+                    : 'Copy Link'}
+              </Button>
+              <a
+                href={(() => {
+                  const text =
+                    locale === 'kn'
+                      ? `${businessName} - Gahariel ಪಾಸ್‌ವರ್ಡ್ ಮರುಹೊಂದಿಸುವ ಲಿಂಕ್ (15 ನಿಮಿಷ ಮಾನ್ಯ):\n${resetLinkModal.resetUrl}`
+                      : `Reset your ${businessName} Gahariel password (valid for 15 minutes):\n${resetLinkModal.resetUrl}`;
+                  const digits = resetLinkModal.phoneE164
+                    ? toWhatsAppDigits(resetLinkModal.phoneE164)
+                    : '';
+                  return digits
+                    ? `https://wa.me/${digits}?text=${encodeURIComponent(text)}`
+                    : `https://wa.me/?text=${encodeURIComponent(text)}`;
+                })()}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-[8px] bg-[#B3482C] px-4 py-2 text-sm font-semibold text-[#FAF7F2] hover:bg-[#9A3C23]"
+              >
+                <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                <span>{locale === 'kn' ? 'WhatsApp ಮೂಲಕ ಕಳುಹಿಸಿ' : 'Send on WhatsApp'}</span>
+              </a>
+            </div>
+          </div>
+        ) : null}
+      </Dialog>
+
+      <Dialog
+        open={Boolean(assignMember)}
+        onClose={() => setAssignMember(null)}
+        title={locale === 'kn' ? 'ಸೈಟ್‌ಗೆ ಜೋಡಿಸಿ' : 'Assign Member to Site'}
+        closeLabel={locale === 'kn' ? 'ರದ್ದು' : 'Cancel'}
+        footer={
+          <>
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={assigningSite}
+              onClick={() => setAssignMember(null)}
+            >
+              {locale === 'kn' ? 'ರದ್ದು' : 'Cancel'}
+            </Button>
+            <Button
+              type="button"
+              variant="primary"
+              loading={assigningSite}
+              disabled={!assignProjectId}
+              onClick={() => void handleConfirmAssignSite()}
+            >
+              {locale === 'kn' ? 'ಸೈಟ್ ಜೋಡಿಸಿ' : 'Assign to Site'}
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-4">
+          <p className="text-sm text-[var(--gh-ink-soft)]">
+            {assignMember
+              ? locale === 'kn'
+                ? `${assignMember.displayName} (${humanizeRole(assignMember.roleCode, locale)}) ಅವರಿಗೆ ಕೆಳಗಿನ ಸೈಟ್ ಪ್ರವೇಶ ನೀಡಿ.`
+                : `Link ${assignMember.displayName} (${humanizeRole(assignMember.roleCode, locale)}) directly to an active construction site.`
+              : ''}
+          </p>
+          <SelectField
+            label={locale === 'kn' ? 'ಸೈಟ್ / ಯೋಜನೆ' : 'Site / Project'}
+            value={assignProjectId}
+            onChange={(e) => setAssignProjectId(e.target.value)}
+            options={projects.map((p) => ({
+              value: p.id,
+              label: `${p.code} — ${p.name}`,
+            }))}
+          />
+        </div>
+      </Dialog>
 
       <Dialog
         open={Boolean(memberToRevoke)}

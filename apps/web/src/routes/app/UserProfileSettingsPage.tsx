@@ -3,7 +3,11 @@ import { useNavigate } from 'react-router';
 import { Bell, Building2, Contrast, KeyRound, LogOut, Mail, MapPin, Phone, Sun, User } from 'lucide-react';
 import { Button, InputField, StatusIndicator, SurfaceCard, useToast } from '@gahariel/ui';
 import { z } from 'zod';
-import type { ContrastMode, Locale } from '@gahariel/schemas';
+import {
+  formatIndianPhoneDisplay,
+  type ContrastMode,
+  type Locale,
+} from '@gahariel/schemas';
 import { apiRequest } from '../../lib/apiClient.js';
 import { humanizeRole } from '../../i18n/statusLabels.js';
 import { useAuth } from '../../state/AuthContext.js';
@@ -65,6 +69,9 @@ export default function UserProfileSettingsPage() {
   const [notifyPayments, setNotifyPayments] = useState(true);
   const [notifyApprovals, setNotifyApprovals] = useState(true);
   const [notifySettlements, setNotifySettlements] = useState(false);
+  const isContractorManagerRole =
+    activeMembership?.roleCode === 'contractor_owner' ||
+    activeMembership?.roleCode === 'contractor_manager';
 
   async function syncPreferences(nextLocale?: Locale, nextContrast?: ContrastMode) {
     if (!csrfToken) return;
@@ -194,7 +201,11 @@ export default function UserProfileSettingsPage() {
             <Mail className="h-4 w-4 shrink-0" aria-hidden="true" />
             {user?.email ?? (isKn ? 'ಇಮೇಲ್ ಲಿಂಕ್ ಆಗಿಲ್ಲ' : 'No email linked')}
             <Phone className="ml-2 h-4 w-4 shrink-0" aria-hidden="true" />
-            {user?.phoneE164 ?? (isKn ? 'ಫೋನ್ ಲಿಂಕ್ ಆಗಿಲ್ಲ' : 'No phone linked')}
+            {user?.phoneE164
+              ? formatIndianPhoneDisplay(user.phoneE164)
+              : isKn
+                ? 'ಫೋನ್ ಲಿಂಕ್ ಆಗಿಲ್ಲ'
+                : 'No phone linked'}
             <Building2 className="ml-2 h-4 w-4 shrink-0" aria-hidden="true" />
             {activeMembership?.tenantName ?? '—'}
             <MapPin className="ml-2 h-4 w-4 shrink-0" aria-hidden="true" />
@@ -306,16 +317,18 @@ export default function UserProfileSettingsPage() {
                 checked={notifyApprovals}
                 onToggle={() => setNotifyApprovals((v) => !v)}
               />
-              <ToggleRow
-                label={isKn ? 'ವಾರದ ಲೆಕ್ಕ ಜ್ಞಾಪನೆ' : 'Weekly settlement reminder'}
-                description={
-                  isKn
-                    ? 'ಶನಿವಾರದ ಲೆಕ್ಕದ ಮೊದಲು ನೆನಪಿಸಿ'
-                    : 'Remind me before the Saturday settlement'
-                }
-                checked={notifySettlements}
-                onToggle={() => setNotifySettlements((v) => !v)}
-              />
+              {isContractorManagerRole ? (
+                <ToggleRow
+                  label={isKn ? 'ವಾರದ ಲೆಕ್ಕ ಜ್ಞಾಪನೆ' : 'Weekly settlement reminder'}
+                  description={
+                    isKn
+                      ? 'ಶನಿವಾರದ ಲೆಕ್ಕದ ಮೊದಲು ನೆನಪಿಸಿ'
+                      : 'Remind me before the Saturday settlement'
+                  }
+                  checked={notifySettlements}
+                  onToggle={() => setNotifySettlements((v) => !v)}
+                />
+              ) : null}
             </div>
             <p className="flex items-center gap-2 text-xs text-[var(--gh-ink-muted)]">
               <Bell className="h-4 w-4 shrink-0" aria-hidden="true" />

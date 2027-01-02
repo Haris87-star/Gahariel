@@ -33,6 +33,7 @@ import { z } from 'zod';
 import { formatIndiaDate } from '@gahariel/domain';
 import { localizeApiError, localizeApiErrorToast } from '../../i18n/errorMessages.js';
 import { ProgressRing, RoleWorkspaceBanner } from '../../components/ReferenceBDossier.js';
+import { SiteMaterialRequestsCard } from '../../components/SiteMaterialRequestsCard.js';
 import {
   formatIstCaptureTimestamp,
   SiteGeoBadge,
@@ -1648,6 +1649,17 @@ export function CustomerProjectDetailPage() {
                 </Drawer>
               </>
             ) : null}
+
+            {/* Homeowner Site Material Request */}
+            <div className="no-print">
+              <SiteMaterialRequestsCard
+                projectId={dossier.project.id}
+                mode="customer"
+                csrfToken={csrfToken}
+                locale={locale}
+                isOnline={isOnline}
+              />
+            </div>
 
             {/* Clarifications Thread */}
             <section className="no-print space-y-4">

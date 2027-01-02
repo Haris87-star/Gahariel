@@ -11,7 +11,12 @@ import {
   UserPlus,
 } from 'lucide-react';
 import { Button, Drawer, InputField, SelectField, StatusIndicator } from '@gahariel/ui';
-import type { Locale } from '@gahariel/schemas';
+import {
+  formatIndianPhoneDisplay,
+  normalizePhoneToE164,
+  toWhatsAppDigits,
+  type Locale,
+} from '@gahariel/schemas';
 import { z } from 'zod';
 import { localizeApiError } from '../i18n/errorMessages.js';
 import { humanizeRole } from '../i18n/statusLabels.js';
@@ -37,6 +42,7 @@ export interface CreatedInviteSummary {
   projectName: string | null;
   recipientName: string | null;
   targetEmail: string | null;
+  targetPhone: string | null;
   expiresAt: string;
   invitePath: string;
   inviteUrl: string;
@@ -49,6 +55,7 @@ const createInvitationResponseSchema = z.object({
   projectName: z.string().nullable().optional(),
   recipientName: z.string().nullable().optional(),
   targetEmail: z.string().nullable(),
+  targetPhone: z.string().nullable().optional(),
   expiresAt: z.string(),
   invitePath: z.string(),
   inviteToken: z.string(),
@@ -108,6 +115,7 @@ export function buildInviteWhatsAppHref(params: {
   businessName: string;
   roleCode: string;
   projectName?: string | null | undefined;
+  targetPhone?: string | null | undefined;
   inviteUrl: string;
   locale: Locale;
 }): string {
@@ -129,7 +137,10 @@ export function buildInviteWhatsAppHref(params: {
           ...(siteLine ? [siteLine] : []),
           `Tap this link to get started: ${params.inviteUrl}`,
         ];
-  return `https://wa.me/?text=${encodeURIComponent(lines.join('\n'))}`;
+  const digits = params.targetPhone ? toWhatsAppDigits(params.targetPhone) : '';
+  return digits
+    ? `https://wa.me/${digits}?text=${encodeURIComponent(lines.join('\n'))}`
+    : `https://wa.me/?text=${encodeURIComponent(lines.join('\n'))}`;
 }
 
 export function InviteMemberDrawer({
@@ -160,29 +171,61 @@ export function InviteMemberDrawer({
   const [roleCode, setRoleCode] = useState<InvitableTeamRole>('supervisor_engineer');
   const [projectId, setProjectId] = useState<string>(defaultProjectId);
   const [recipientName, setRecipientName] = useState('');
+  const [targetPhone, setTargetPhone] = useState('');
   const [targetEmail, setTargetEmail] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [createdInvite, setCreatedInvite] = useState<CreatedInviteSummary | null>(null);
   const [copied, setCopied] = useState(false);
 
+  const siteRequired =
+    roleCode === 'supervisor_engineer' ||
+    roleCode === 'customer' ||
+    roleCode === 'worker_subcontractor';
+
   useEffect(() => {
     if (!open) return;
-    setProjectId(defaultProjectId);
+    setProjectId(defaultProjectId || projects[0]?.id || '');
     setError(null);
     setCreatedInvite(null);
     setCopied(false);
-  }, [open, defaultProjectId]);
+  }, [open, defaultProjectId, projects]);
+
+  useEffect(() => {
+    if (siteRequired && !projectId && projects[0]) {
+      setProjectId(projects[0].id);
+    }
+  }, [siteRequired, projectId, projects]);
 
   const selectedProject = projects.find((p) => p.id === projectId) ?? null;
-  const siteRecommended =
-    (roleCode === 'customer' || roleCode === 'supervisor_engineer') &&
-    projects.length > 0 &&
-    !projectId;
+  const missingRequiredSite = siteRequired && !projectId;
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     setError(null);
+    if (missingRequiredSite) {
+      setError(
+        locale === 'kn'
+          ? 'ಈ ಪಾತ್ರಕ್ಕೆ ಮೊದಲು ಸೈಟ್ ಆಯ್ಕೆ ಮಾಡಿ (ಸೈಟ್ ಇಲ್ಲದಿದ್ದರೆ ಮೊದಲು ಸೈಟ್ ರಚಿಸಿ).'
+          : 'Please create or select a site for this role so the user connects straight to their project.',
+      );
+      return;
+    }
+
+    let normalizedPhone: string | undefined;
+    if (targetPhone.trim()) {
+      const parsed = normalizePhoneToE164(targetPhone);
+      if (!parsed) {
+        setError(
+          locale === 'kn'
+            ? 'ದಯವಿಟ್ಟು ಮಾನ್ಯ 10-ಅಂಕಿಯ ಭಾರತೀಯ ಮೊಬೈಲ್ ಸಂಖ್ಯೆಯನ್ನು ನಮೂದಿಸಿ (+91).'
+            : 'Enter a valid 10-digit Indian mobile number (+91).',
+        );
+        return;
+      }
+      normalizedPhone = parsed;
+    }
+
     setSubmitting(true);
     try {
       const res = await apiRequest('/api/v1/tenants/invitations', createInvitationResponseSchema, {
@@ -191,6 +234,7 @@ export function InviteMemberDrawer({
           roleCode,
           ...(projectId ? { projectId } : {}),
           ...(recipientName.trim() ? { recipientName: recipientName.trim() } : {}),
+          ...(normalizedPhone ? { targetPhone: normalizedPhone } : {}),
           ...(targetEmail.trim() ? { targetEmail: targetEmail.trim() } : {}),
           expiresInHours: 72,
         },
@@ -215,6 +259,7 @@ export function InviteMemberDrawer({
         projectName: res.data.projectName ?? selectedProject?.name ?? null,
         recipientName: res.data.recipientName ?? (recipientName.trim() || null),
         targetEmail: res.data.targetEmail,
+        targetPhone: res.data.targetPhone ?? normalizedPhone ?? null,
         expiresAt: res.data.expiresAt,
         invitePath: res.data.invitePath,
         inviteUrl,
@@ -245,6 +290,7 @@ export function InviteMemberDrawer({
   function resetToForm() {
     setCreatedInvite(null);
     setRecipientName('');
+    setTargetPhone('');
     setTargetEmail('');
     setError(null);
     setCopied(false);
@@ -290,7 +336,9 @@ export function InviteMemberDrawer({
             <div className="mt-3 space-y-1 text-sm">
               <p className="font-semibold text-[var(--gh-ink)]">
                 {createdInvite.recipientName ??
-                  createdInvite.targetEmail ??
+                  (createdInvite.targetPhone
+                    ? formatIndianPhoneDisplay(createdInvite.targetPhone)
+                    : createdInvite.targetEmail) ??
                   (locale === 'kn' ? 'ಯಾರಾದರೂ ಲಿಂಕ್ ಮೂಲಕ ಸೇರಬಹುದು' : 'Open invite link')}
               </p>
               <p className="text-xs text-[var(--gh-ink-soft)]">
@@ -299,6 +347,9 @@ export function InviteMemberDrawer({
                   : locale === 'kn'
                     ? 'ವ್ಯಾಪಾರದ ಎಲ್ಲಾ ಸೈಟ್‌ಗಳು (Workspace-wide)'
                     : 'All workspace sites'}
+                {createdInvite.targetPhone
+                  ? ` · ${formatIndianPhoneDisplay(createdInvite.targetPhone)}`
+                  : ''}
                 {createdInvite.targetEmail ? ` · ${createdInvite.targetEmail}` : ''}
               </p>
             </div>
@@ -339,6 +390,7 @@ export function InviteMemberDrawer({
                 businessName,
                 roleCode: createdInvite.roleCode,
                 projectName: createdInvite.projectName,
+                targetPhone: createdInvite.targetPhone,
                 inviteUrl: createdInvite.inviteUrl,
                 locale,
               })}
@@ -405,50 +457,55 @@ export function InviteMemberDrawer({
             </div>
           </div>
 
-          {projects.length > 0 ? (
-            <div className="space-y-2">
-              {lockProject && selectedProject ? (
-                <div className="rounded-[8px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-bg-soft)] p-3">
-                  <p className="text-xs font-semibold tracking-wider text-[var(--gh-accent)] uppercase">
-                    {locale === 'kn' ? 'ಸಂಪರ್ಕಿತ ಸೈಟ್' : 'Site assignment'}
-                  </p>
-                  <p className="mt-1 text-sm font-semibold text-[var(--gh-ink)]">
-                    {selectedProject.code} — {selectedProject.name}
-                  </p>
-                </div>
-              ) : (
-                <SelectField
-                  label={
-                    locale === 'kn'
+          <div className="space-y-2">
+            {lockProject && selectedProject ? (
+              <div className="rounded-[8px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-bg-soft)] p-3">
+                <p className="text-xs font-semibold tracking-wider text-[var(--gh-accent)] uppercase">
+                  {locale === 'kn' ? 'ಸಂಪರ್ಕಿತ ಸೈಟ್' : 'Site assignment'}
+                </p>
+                <p className="mt-1 text-sm font-semibold text-[var(--gh-ink)]">
+                  {selectedProject.code} — {selectedProject.name}
+                </p>
+              </div>
+            ) : projects.length > 0 ? (
+              <SelectField
+                label={
+                  siteRequired
+                    ? locale === 'kn'
+                      ? '2. ಸೈಟ್ / ಯೋಜನೆ ಆಯ್ಕೆ ಮಾಡಿ (ಕಡ್ಡಾಯ)'
+                      : '2. Site / Project (Required)'
+                    : locale === 'kn'
                       ? '2. ಸೈಟ್ / ಯೋಜನೆ (ಐಚ್ಛಿಕ)'
                       : '2. Site / Project (optional)'
-                  }
-                  value={projectId}
-                  onChange={(e) => setProjectId(e.target.value)}
-                  options={[
-                    {
-                      value: '',
-                      label:
-                        locale === 'kn'
-                          ? 'ಎಲ್ಲಾ ಕಂಪನಿ ಸೈಟ್‌ಗಳು (ನಿರ್ದಿಷ್ಟ ಸೈಟ್ ಇಲ್ಲ)'
-                          : 'Company-wide access (no single site lock)',
-                    },
-                    ...projects.map((p) => ({
-                      value: p.id,
-                      label: `${p.code} — ${p.name}`,
-                    })),
-                  ]}
-                />
-              )}
-              {siteRecommended ? (
-                <p className="text-xs font-medium text-[#8C5610]">
-                  {locale === 'kn'
-                    ? 'ಸಲಹೆ: ಗ್ರಾಹಕರು ಮತ್ತು ಸೈಟ್ ಮೇಲ್ವಿಚಾರಕರಿಗೆ ನಿರ್ದಿಷ್ಟ ಸೈಟ್ ಆಯ್ಕೆ ಮಾಡಿದರೆ ನೇರವಾಗಿ ಆ ಸೈಟ್‌ಗೆ ಸೇರುತ್ತಾರೆ.'
-                    : 'Recommended: select a site so Customer or Site Supervisor lands straight inside that single project.'}
-                </p>
-              ) : null}
-            </div>
-          ) : null}
+                }
+                value={projectId}
+                onChange={(e) => setProjectId(e.target.value)}
+                options={[
+                  ...(siteRequired
+                    ? []
+                    : [
+                        {
+                          value: '',
+                          label:
+                            locale === 'kn'
+                              ? 'ಎಲ್ಲಾ ಕಂಪನಿ ಸೈಟ್‌ಗಳು (ನಿರ್ದಿಷ್ಟ ಸೈಟ್ ಇಲ್ಲ)'
+                              : 'Company-wide access (no single site lock)',
+                        },
+                      ]),
+                  ...projects.map((p) => ({
+                    value: p.id,
+                    label: `${p.code} — ${p.name}`,
+                  })),
+                ]}
+              />
+            ) : siteRequired ? (
+              <p role="alert" className="rounded-[8px] border border-[#B54B4B] bg-[rgba(181,75,75,0.1)] p-3 text-xs font-medium text-[var(--gh-danger)]">
+                {locale === 'kn'
+                  ? 'ಮೇಲ್ವಿಚಾರಕರು, ಗ್ರಾಹಕರು ಅಥವಾ ಕಾರ್ಮಿಕರನ್ನು ಆಹ್ವಾನಿಸಲು ಮೊದಲು ಕನಿಷ್ಠ ಒಂದು ಸೈಟ್ ರಚಿಸಿ.'
+                  : 'Create at least one site first before inviting a Site Supervisor, Homeowner, or Worker.'}
+              </p>
+            ) : null}
+          </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <InputField
@@ -458,17 +515,27 @@ export function InviteMemberDrawer({
               onChange={(e) => setRecipientName(e.target.value)}
             />
             <InputField
-              label={locale === 'kn' ? 'ಇಮೇಲ್ ವಿಳಾಸ (ಐಚ್ಛಿಕ)' : 'Target Email (Optional)'}
-              type="email"
-              placeholder="name@example.com"
-              value={targetEmail}
-              onChange={(e) => setTargetEmail(e.target.value)}
+              label={
+                locale === 'kn' ? 'ಮೊಬೈಲ್ ಸಂಖ್ಯೆ (+91, ಐಚ್ಛಿಕ)' : 'Target Mobile Number (+91, Optional)'
+              }
+              type="tel"
+              inputMode="tel"
+              placeholder="98765 43210"
+              value={targetPhone}
+              onChange={(e) => setTargetPhone(e.target.value)}
             />
           </div>
+          <InputField
+            label={locale === 'kn' ? 'ಇಮೇಲ್ ವಿಳಾಸ (ಐಚ್ಛಿಕ)' : 'Target Email (Optional)'}
+            type="email"
+            placeholder="name@example.com"
+            value={targetEmail}
+            onChange={(e) => setTargetEmail(e.target.value)}
+          />
           <p className="text-xs leading-relaxed text-[var(--gh-ink-muted)]">
             {locale === 'kn'
-              ? 'WhatsApp ನಲ್ಲಿ ಮುಕ್ತ ಆಹ್ವಾನ ಲಿಂಕ್ ಕಳುಹಿಸಲು ಇಮೇಲ್ ಖಾಲಿ ಬಿಡಿ, ಅಥವಾ ಆ ವ್ಯಕ್ತಿಗೆ ಮಾತ್ರ ಸೀಮಿತಗೊಳಿಸಲು ಇಮೇಲ್ ನಮೂದಿಸಿ.'
-              : 'Leave Email blank to generate an open WhatsApp invite link, or enter an email to bind the invite strictly to that account.'}
+              ? 'WhatsApp ನಲ್ಲಿ ನೇರವಾಗಿ ಕಳುಹಿಸಲು ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ನಮೂದಿಸಿ, ಅಥವಾ ಮುಕ್ತ ಆಹ್ವಾನ ಲಿಂಕ್ ರಚಿಸಲು ಎರಡನ್ನೂ ಖಾಲಿ ಬಿಡಿ.'
+              : 'Enter a mobile number to bind and WhatsApp directly, or leave phone & email blank to create an open WhatsApp invite link.'}
           </p>
 
           {error ? (
