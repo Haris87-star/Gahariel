@@ -1,6 +1,5 @@
-const SHELL_CACHE = 'nn-app-shell-v5';
+const SHELL_CACHE = 'nn-app-shell-v6';
 const APP_SHELL_URLS = [
-  '/',
   '/manifest.webmanifest',
   '/favicon.svg',
   '/icons/icon-192.png',
@@ -8,6 +7,7 @@ const APP_SHELL_URLS = [
 ];
 
 self.addEventListener('install', (event) => {
+  self.skipWaiting();
   event.waitUntil(caches.open(SHELL_CACHE).then((cache) => cache.addAll(APP_SHELL_URLS)));
 });
 
@@ -42,18 +42,19 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Network-first for HTML navigations so new deployments apply cleanly without stale HTML
+  // Always network-first for HTML navigations so fresh chunk manifests load immediately after deploy
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request)
+      fetch(new Request(request, { cache: 'no-store' }))
         .then((response) => {
-          if (response.ok) {
+          const contentType = response.headers.get('content-type') || '';
+          if (response.ok && contentType.includes('text/html')) {
             const copy = response.clone();
             void caches.open(SHELL_CACHE).then((cache) => cache.put('/', copy));
           }
           return response;
         })
-        .catch(() => caches.match('/')),
+        .catch(() => caches.match('/').then((cached) => cached || Response.error())),
     );
     return;
   }
@@ -67,9 +68,24 @@ self.addEventListener('fetch', (event) => {
   ) {
     event.respondWith(
       caches.match(request).then((cached) => {
-        if (cached) return cached;
+        if (cached) {
+          const cachedType = cached.headers.get('content-type') || '';
+          // Reject & evict any poisoned SPA HTML fallback cached under a static asset path
+          if (!cachedType.includes('text/html')) {
+            return cached;
+          }
+          void caches.open(SHELL_CACHE).then((cache) => cache.delete(request));
+        }
         return fetch(request).then((response) => {
-          if (response.ok) {
+          const contentType = response.headers.get('content-type') || '';
+          if (url.pathname.startsWith('/assets/') && contentType.includes('text/html')) {
+            // Do not serve or cache HTML fallback for missing hashed JS/CSS chunks
+            return new Response('Asset not found', {
+              status: 404,
+              headers: { 'Cache-Control': 'no-store' },
+            });
+          }
+          if (response.ok && !contentType.includes('text/html')) {
             const copy = response.clone();
             void caches.open(SHELL_CACHE).then((cache) => cache.put(request, copy));
           }

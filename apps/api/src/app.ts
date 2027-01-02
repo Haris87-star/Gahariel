@@ -257,12 +257,30 @@ export function createApp(): Hono<AppEnv> {
   app.all('*', async (c) => {
     if (c.env?.ASSETS) {
       const res = await c.env.ASSETS.fetch(c.req.raw);
+      const contentType = res.headers.get('content-type') ?? '';
+      const isStaticAssetPath =
+        c.req.path.startsWith('/assets/') ||
+        c.req.path.startsWith('/images/') ||
+        c.req.path.startsWith('/icons/');
+
+      // Never serve SPA index.html (200 text/html) for missing hashed chunks or static files
+      if (isStaticAssetPath && contentType.includes('text/html')) {
+        const notFoundHeaders = new Headers({
+          'Cache-Control': 'no-store',
+        });
+        if (c.env?.APP_ENV !== 'production') {
+          notFoundHeaders.set('X-Robots-Tag', 'noindex, nofollow');
+        }
+        return new Response('Asset not found', { status: 404, headers: notFoundHeaders });
+      }
+
       const cloned = new Response(res.body, res);
       if (c.env?.APP_ENV !== 'production') {
         cloned.headers.set('X-Robots-Tag', 'noindex, nofollow');
       }
-      const contentType = cloned.headers.get('content-type') ?? '';
-      if (res.ok && !contentType.includes('text/html')) {
+      if (res.ok && contentType.includes('text/html')) {
+        cloned.headers.set('Cache-Control', 'no-cache, must-revalidate');
+      } else if (res.ok && !contentType.includes('text/html')) {
         if (c.req.path.startsWith('/assets/')) {
           cloned.headers.set('Cache-Control', 'public, max-age=31536000, immutable');
         } else if (c.req.path.startsWith('/images/') || c.req.path.startsWith('/icons/')) {

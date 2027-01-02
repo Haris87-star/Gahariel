@@ -42,6 +42,7 @@ import {
 import { humanizeStatus } from '../../i18n/statusLabels.js';
 import { apiRequest } from '../../lib/apiClient.js';
 import { createMutationId, parseRupeesToPaise, todayIsoIst } from '../../lib/moneyInput.js';
+import { prefetchRoute } from '../../lib/routePrefetch.js';
 import { useAuth } from '../../state/AuthContext.js';
 import { usePreferences } from '../../state/PreferencesContext.js';
 import { AuthenticatedShell } from './AppShellGuards.js';
@@ -55,21 +56,25 @@ export function useCustomerNavItems(locale: 'en' | 'kn'): NavItem[] {
       label: locale === 'kn' ? 'ನನ್ನ ಮನೆ' : 'My Home',
       icon: <Home className="h-5 w-5" aria-hidden="true" />,
       end: true,
+      onPrefetch: () => prefetchRoute('/app/customer'),
     },
     {
       to: '/app/customer/projects',
       label: locale === 'kn' ? 'ಯೋಜನೆಗಳು' : 'My Projects',
       icon: <Building2 className="h-5 w-5" aria-hidden="true" />,
+      onPrefetch: () => prefetchRoute('/app/customer/projects'),
     },
     {
       to: '/app/customer/payments',
       label: locale === 'kn' ? 'ಪಾವತಿಗಳು' : 'Payments',
       icon: <IndianRupee className="h-5 w-5" aria-hidden="true" />,
+      onPrefetch: () => prefetchRoute('/app/customer/payments'),
     },
     {
       to: '/app/notifications',
       label: locale === 'kn' ? 'ಸೂಚನೆಗಳು' : 'Alerts',
       icon: <Bell className="h-5 w-5" aria-hidden="true" />,
+      onPrefetch: () => prefetchRoute('/app/notifications'),
     },
   ];
 }

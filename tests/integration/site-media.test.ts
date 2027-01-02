@@ -430,13 +430,21 @@ describe('Dedicated MEDIA_DB Binary BLOB & Full HD Site Media (0024 + media-0001
     expect(afterDelJson.data.project.coverPhotoUrl).toBeNull();
   });
 
-  it('sets Permissions-Policy allowing geolocation=(self), camera=(self), and microphone=(self) on GET / and GET /api/v1/health', async () => {
+  it('sets Permissions-Policy and proper Cache-Control headers on GET /, GET /assets/*.js, and stale chunk HTML fallbacks', async () => {
     const assetsStub = {
-      fetch: async () =>
-        new Response('<!doctype html><html><body>Gahariel</body></html>', {
+      fetch: async (req: Request) => {
+        const url = new URL(req.url);
+        if (url.pathname === '/assets/app-valid.js') {
+          return new Response('console.log("ok");', {
+            status: 200,
+            headers: { 'Content-Type': 'application/javascript; charset=utf-8' },
+          });
+        }
+        return new Response('<!doctype html><html><body>Gahariel</body></html>', {
           status: 200,
           headers: { 'Content-Type': 'text/html; charset=utf-8' },
-        }),
+        });
+      },
     } as unknown as Fetcher;
 
     const rootRes = await app.fetch(new Request(`${origin}/`), {
@@ -448,12 +456,35 @@ describe('Dedicated MEDIA_DB Binary BLOB & Full HD Site Media (0024 + media-0001
       EXPECTED_ORIGIN: origin,
     });
     expect(rootRes.status).toBe(200);
+    expect(rootRes.headers.get('Cache-Control')).toBe('no-cache, must-revalidate');
     const rootPolicy = rootRes.headers.get('Permissions-Policy') ?? '';
     expect(rootPolicy).toContain('geolocation=(self)');
     expect(rootPolicy).toContain('camera=(self)');
     expect(rootPolicy).toContain('microphone=(self)');
     expect(rootPolicy).not.toContain('geolocation=()');
     expect(rootPolicy).not.toContain('camera=()');
+
+    const assetRes = await app.fetch(new Request(`${origin}/assets/app-valid.js`), {
+      DB: proxy.env.DB,
+      MEDIA_DB: proxy.env.MEDIA_DB,
+      ASSETS: assetsStub,
+      APP_ENV: 'test',
+      ALLOWED_ORIGIN: origin,
+      EXPECTED_ORIGIN: origin,
+    });
+    expect(assetRes.status).toBe(200);
+    expect(assetRes.headers.get('Cache-Control')).toBe('public, max-age=31536000, immutable');
+
+    const staleAssetRes = await app.fetch(new Request(`${origin}/assets/stale-old.js`), {
+      DB: proxy.env.DB,
+      MEDIA_DB: proxy.env.MEDIA_DB,
+      ASSETS: assetsStub,
+      APP_ENV: 'test',
+      ALLOWED_ORIGIN: origin,
+      EXPECTED_ORIGIN: origin,
+    });
+    expect(staleAssetRes.status).toBe(404);
+    expect(staleAssetRes.headers.get('Cache-Control')).toBe('no-store');
 
     const healthRes = await api('GET', '/api/v1/health');
     expect(healthRes.status).toBe(200);

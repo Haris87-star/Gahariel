@@ -1,5 +1,5 @@
-import { lazy, Suspense } from 'react';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
+import { Component, lazy, Suspense, type ReactNode } from 'react';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router';
 import { LazyMotion, MotionConfig } from 'motion/react';
 import { LoadingState, ToastProvider } from '@gahariel/ui';
 import { AuthProvider, useAuth } from './state/AuthContext.js';
@@ -7,6 +7,11 @@ import { PreferencesProvider, usePreferences } from './state/PreferencesContext.
 import PublicLandingPage from './routes/PublicLandingPage.js';
 import ProductionBlockedPage from './routes/shells/ProductionBlockedPage.js';
 import { RequireAuth, RequirePlatformAdmin, RequireRole } from './routes/app/AppShellGuards.js';
+import {
+  isChunkLoadError,
+  reloadOnStaleChunkOnce,
+  routeLoaders,
+} from './lib/routePrefetch.js';
 
 const CONTRACTOR_ROLES = ['contractor_owner', 'contractor_manager', 'contractor_admin'] as const;
 const BILLING_ROLES = ['contractor_owner', 'contractor_manager', 'contractor_admin', 'accountant'] as const;
@@ -25,60 +30,58 @@ const DEV_PREVIEWS_BUNDLED =
   import.meta.env.DEV || import.meta.env.VITE_ENABLE_DEV_PREVIEWS === 'true';
 
 // Route-level code splitting: heavy/role workspaces never load on landing startup
-const SystemStatusPage = lazy(() => import('./routes/SystemStatusPage.js'));
-const PublicBusinessProfilePage = lazy(() => import('./routes/PublicBusinessProfilePage.js'));
-const FounderVisionPage = lazy(() => import('./routes/FounderVisionPage.js'));
-const InstallGuidePage = lazy(() => import('./routes/InstallGuidePage.js'));
+const SystemStatusPage = lazy(routeLoaders.systemStatus);
+const PublicBusinessProfilePage = lazy(routeLoaders.publicBusinessProfile);
+const FounderVisionPage = lazy(routeLoaders.founderVision);
+const InstallGuidePage = lazy(routeLoaders.installGuide);
 
 // Phase 2 Auth & Onboarding Routes
-const LoginPage = lazy(() => import('./routes/auth/LoginPage.js'));
-const RegisterPage = lazy(() => import('./routes/auth/RegisterPage.js'));
-const RecoverPage = lazy(() => import('./routes/auth/RecoverPage.js'));
-const FounderSetupPage = lazy(() => import('./routes/auth/FounderSetupPage.js'));
-const InviteAcceptPage = lazy(() => import('./routes/auth/InviteAcceptPage.js'));
+const LoginPage = lazy(routeLoaders.login);
+const RegisterPage = lazy(routeLoaders.register);
+const RecoverPage = lazy(routeLoaders.recover);
+const FounderSetupPage = lazy(routeLoaders.founderSetup);
+const InviteAcceptPage = lazy(routeLoaders.inviteAccept);
 const AccessDeniedPage = lazy(() =>
-  import('./routes/auth/SecurityPages.js').then((m) => ({ default: m.AccessDeniedPage })),
+  routeLoaders.securityPages().then((m) => ({ default: m.AccessDeniedPage })),
 );
 const SessionExpiredPage = lazy(() =>
-  import('./routes/auth/SecurityPages.js').then((m) => ({ default: m.SessionExpiredPage })),
+  routeLoaders.securityPages().then((m) => ({ default: m.SessionExpiredPage })),
 );
 
 // Phase 2 Authenticated Role Workspaces & Isolated Founder Command Centre
-const WorkspaceHubPage = lazy(() => import('./routes/app/WorkspaceHubPage.js'));
-const ContractorWorkspacePage = lazy(() => import('./routes/app/ContractorWorkspacePage.js'));
-const ContractorCustomersPage = lazy(() => import('./routes/app/ContractorCustomersPage.js'));
-const ContractorProjectDetailPage = lazy(
-  () => import('./routes/app/ContractorProjectDetailPage.js'),
-);
+const WorkspaceHubPage = lazy(routeLoaders.workspaceHub);
+const ContractorWorkspacePage = lazy(routeLoaders.contractorWorkspace);
+const ContractorCustomersPage = lazy(routeLoaders.contractorCustomers);
+const ContractorProjectDetailPage = lazy(routeLoaders.contractorProjectDetail);
 const ContractorQuotesPage = lazy(() =>
-  import('./routes/app/ContractorQuotesContractsPage.js').then((m) => ({
+  routeLoaders.contractorQuotesContracts().then((m) => ({
     default: m.ContractorQuotesPage,
   })),
 );
 const ContractorContractsPage = lazy(() =>
-  import('./routes/app/ContractorQuotesContractsPage.js').then((m) => ({
+  routeLoaders.contractorQuotesContracts().then((m) => ({
     default: m.ContractorContractsPage,
   })),
 );
 const ContractorExpensesPage = lazy(() =>
-  import('./routes/app/ContractorExpensesPaymentsPage.js').then((m) => ({
+  routeLoaders.contractorExpensesPayments().then((m) => ({
     default: m.ContractorExpensesPage,
   })),
 );
 const ContractorPaymentsPage = lazy(() =>
-  import('./routes/app/ContractorExpensesPaymentsPage.js').then((m) => ({
+  routeLoaders.contractorExpensesPayments().then((m) => ({
     default: m.ContractorPaymentsPage,
   })),
 );
-const ContractorLabourPage = lazy(() => import('./routes/app/ContractorLabourPage.js'));
-const ContractorScopeLockPage = lazy(() => import('./routes/app/ContractorScopeLockPage.js'));
-const ContractorProfitGuardPage = lazy(() => import('./routes/app/ContractorProfitGuardPage.js'));
-const ProjectIntelligencePage = lazy(() => import('./routes/app/ProjectIntelligencePage.js'));
-const BuildingPassportPage = lazy(() => import('./routes/app/BuildingPassportPage.js'));
-const ContractorLeadConnectPage = lazy(() => import('./routes/app/ContractorLeadConnectPage.js'));
-const NotificationsPage = lazy(() => import('./routes/app/NotificationsPage.js'));
-const SecuritySettingsPage = lazy(() => import('./routes/app/SecuritySettingsPage.js'));
-const UserProfileSettingsPage = lazy(() => import('./routes/app/UserProfileSettingsPage.js'));
+const ContractorLabourPage = lazy(routeLoaders.contractorLabour);
+const ContractorScopeLockPage = lazy(routeLoaders.contractorScopeLock);
+const ContractorProfitGuardPage = lazy(routeLoaders.contractorProfitGuard);
+const ProjectIntelligencePage = lazy(routeLoaders.projectIntelligence);
+const BuildingPassportPage = lazy(routeLoaders.buildingPassport);
+const ContractorLeadConnectPage = lazy(routeLoaders.contractorLeadConnect);
+const NotificationsPage = lazy(routeLoaders.notifications);
+const SecuritySettingsPage = lazy(routeLoaders.securitySettings);
+const UserProfileSettingsPage = lazy(routeLoaders.userProfileSettings);
 
 /** Passkeys & recovery codes are platform-admin only; normal users land on Profile & Settings. */
 function SecuritySettingsRoute() {
@@ -88,44 +91,44 @@ function SecuritySettingsRoute() {
   }
   return <Navigate to="/app/profile" replace />;
 }
-const CommercialPrivacyHubPage = lazy(() => import('./routes/app/CommercialPrivacyHubPage.js'));
-const DocumentExportCentrePage = lazy(() => import('./routes/app/DocumentExportCentrePage.js'));
+const CommercialPrivacyHubPage = lazy(routeLoaders.commercialPrivacyHub);
+const DocumentExportCentrePage = lazy(routeLoaders.documentExportCentre);
 const CustomerWorkspacePage = lazy(() =>
-  import('./routes/app/CustomerWorkspacePages.js').then((m) => ({ default: m.CustomerHomePage })),
+  routeLoaders.customerWorkspaces().then((m) => ({ default: m.CustomerHomePage })),
 );
 const CustomerProjectDetailPage = lazy(() =>
-  import('./routes/app/CustomerWorkspacePages.js').then((m) => ({
+  routeLoaders.customerWorkspaces().then((m) => ({
     default: m.CustomerProjectDetailPage,
   })),
 );
 const CustomerPaymentsPage = lazy(() =>
-  import('./routes/app/CustomerWorkspacePages.js').then((m) => ({
+  routeLoaders.customerWorkspaces().then((m) => ({
     default: m.CustomerPaymentsPage,
   })),
 );
 const VoiceOSPage = lazy(() =>
-  import('./routes/app/VoiceOSPage.js').then((m) => ({ default: m.VoiceOSPage })),
+  routeLoaders.voiceOs().then((m) => ({ default: m.VoiceOSPage })),
 );
 const SaturdayAccountsPage = lazy(() =>
-  import('./routes/app/SaturdayAccountsPage.js').then((m) => ({ default: m.SaturdayAccountsPage })),
+  routeLoaders.saturdayAccounts().then((m) => ({ default: m.SaturdayAccountsPage })),
 );
 const WorkerWorkspacePage = lazy(() =>
-  import('./routes/app/RoleWorkspacePages.js').then((m) => ({ default: m.WorkerWorkspacePage })),
+  routeLoaders.roleWorkspaces().then((m) => ({ default: m.WorkerWorkspacePage })),
 );
 const SupervisorWorkspacePage = lazy(() =>
-  import('./routes/app/RoleWorkspacePages.js').then((m) => ({
+  routeLoaders.roleWorkspaces().then((m) => ({
     default: m.SupervisorWorkspacePage,
   })),
 );
 const SupplierWorkspacePage = lazy(() =>
-  import('./routes/app/RoleWorkspacePages.js').then((m) => ({ default: m.SupplierWorkspacePage })),
+  routeLoaders.roleWorkspaces().then((m) => ({ default: m.SupplierWorkspacePage })),
 );
 const AccountantWorkspacePage = lazy(() =>
-  import('./routes/app/RoleWorkspacePages.js').then((m) => ({
+  routeLoaders.roleWorkspaces().then((m) => ({
     default: m.AccountantWorkspacePage,
   })),
 );
-const FounderCommandCentrePage = lazy(() => import('./routes/app/FounderCommandCentrePage.js'));
+const FounderCommandCentrePage = lazy(routeLoaders.founderCommandCentre);
 
 // Development-only preview shells (strictly excluded from production bundles)
 const ContractorShell = DEV_PREVIEWS_BUNDLED
@@ -169,8 +172,88 @@ const PlatformAdminShell = DEV_PREVIEWS_BUNDLED
     )
   : ProductionBlockedPage;
 
+class RouteErrorBoundary extends Component<
+  { children: ReactNode },
+  { hasError: boolean; isChunkError: boolean }
+> {
+  override state = { hasError: false, isChunkError: false };
+
+  static getDerivedStateFromError(error: unknown) {
+    return { hasError: true, isChunkError: isChunkLoadError(error) };
+  }
+
+  override componentDidCatch(error: unknown) {
+    if (isChunkLoadError(error)) {
+      reloadOnStaleChunkOnce();
+    }
+  }
+
+  override render() {
+    if (!this.state.hasError) {
+      return this.props.children;
+    }
+
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[var(--gh-bg)] p-6 text-[var(--gh-ink)]">
+        <div className="w-full max-w-md rounded-[12px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-surface)] p-6 shadow-sm">
+          <p className="text-xs font-semibold tracking-wider text-[var(--gh-accent)] uppercase">
+            Gahariel
+          </p>
+          <h1 className="mt-2 font-serif text-xl font-semibold text-[var(--gh-ink)]">
+            {this.state.isChunkError
+              ? 'A newer version is ready'
+              : 'This page could not finish loading'}
+          </h1>
+          <p className="mt-2 text-sm leading-relaxed text-[var(--gh-ink-soft)]">
+            {this.state.isChunkError
+              ? 'Gahariel updated in the background. Reload once to fetch the latest workspace bundle.'
+              : 'Please reload the page to restore your workspace view cleanly.'}
+          </p>
+          <div className="mt-5 flex flex-wrap gap-3">
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-[8px] bg-[#B3482C] px-4 py-2 text-sm font-semibold text-[#FAF7F2] hover:bg-[#9A3C23]"
+            >
+              Reload Page
+            </button>
+            <button
+              type="button"
+              onClick={() => window.location.assign('/')}
+              className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-[8px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-surface)] px-4 py-2 text-sm font-medium text-[var(--gh-ink)] hover:border-[var(--gh-accent)]"
+            >
+              Go Home
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+}
+
 function RouteFallback() {
   const { t } = usePreferences();
+  const location = useLocation();
+  if (location.pathname.startsWith('/app')) {
+    return (
+      <div className="flex min-h-screen bg-[var(--gh-bg)] text-[var(--gh-ink)]">
+        <aside className="hidden lg:flex lg:w-68 lg:shrink-0 lg:flex-col lg:border-r lg:border-[var(--gh-hairline)] lg:bg-[var(--gh-surface)] lg:p-6">
+          <div className="h-6 w-28 animate-pulse rounded bg-[var(--gh-surface-strong)]" />
+          <div className="mt-8 space-y-3">
+            <div className="h-10 rounded-[6px] bg-[var(--gh-bg-soft)]" />
+            <div className="h-10 rounded-[6px] bg-[var(--gh-bg-soft)]" />
+            <div className="h-10 rounded-[6px] bg-[var(--gh-bg-soft)]" />
+          </div>
+        </aside>
+        <div className="flex min-w-0 flex-1 flex-col">
+          <header className="h-16 border-b border-[var(--gh-hairline)] bg-[var(--gh-surface)] px-6" />
+          <main className="mx-auto w-full max-w-6xl space-y-6 p-6">
+            <LoadingState label={t.statusPage.loadingLabel} />
+          </main>
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="flex min-h-screen items-center justify-center bg-[var(--gh-bg)] p-6">
       <div className="w-full max-w-md">
@@ -318,7 +401,9 @@ function LocalizedToastShell() {
   return (
     <ToastProvider dismissLabel={t.meta.dismissNotification} locale={locale}>
       <BrowserRouter>
-        <AppRoutes />
+        <RouteErrorBoundary>
+          <AppRoutes />
+        </RouteErrorBoundary>
       </BrowserRouter>
     </ToastProvider>
   );

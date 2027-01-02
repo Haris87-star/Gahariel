@@ -11,6 +11,7 @@ export interface NavItem {
   label: string;
   icon: ReactNode;
   end?: boolean;
+  onPrefetch?: () => void;
 }
 
 export function DesktopSidebar({
@@ -43,6 +44,8 @@ export function DesktopSidebar({
             key={item.to}
             to={item.to}
             end={item.end ?? false}
+            onMouseEnter={item.onPrefetch}
+            onFocus={item.onPrefetch}
             className={({ isActive }) =>
               `flex min-h-[48px] items-center gap-3 rounded-[6px] px-4 py-2.5 text-[15px] font-medium transition-colors ${
                 isActive
@@ -94,6 +97,8 @@ export function MobileBottomNav({
             <NavLink
               to={item.to}
               end={item.end ?? false}
+              onMouseEnter={item.onPrefetch}
+              onFocus={item.onPrefetch}
               className={({ isActive }) =>
                 `flex min-h-[52px] flex-col items-center justify-center gap-1 rounded-[6px] px-1 py-1.5 text-center text-[12px] font-medium ${
                   isActive

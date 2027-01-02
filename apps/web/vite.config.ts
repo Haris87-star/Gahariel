@@ -24,14 +24,24 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks(id) {
-          if (id.includes('node_modules/react/') || id.includes('node_modules/react-dom/')) {
+          const normalized = id.replaceAll('\\', '/');
+          if (
+            normalized.includes('node_modules/react/') ||
+            normalized.includes('node_modules/react-dom/')
+          ) {
             return 'react-vendor';
           }
-          if (id.includes('node_modules/react-router')) {
+          if (normalized.includes('node_modules/react-router')) {
             return 'router-vendor';
           }
-          if (id.includes('node_modules/motion')) {
+          if (normalized.includes('node_modules/motion')) {
             return 'motion-vendor';
+          }
+          if (normalized.includes('node_modules/lucide-react')) {
+            return 'icons-vendor';
+          }
+          if (normalized.includes('node_modules/zod')) {
+            return 'zod-vendor';
           }
           return undefined;
         },

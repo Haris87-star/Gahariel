@@ -57,7 +57,7 @@ export function RequireAuth() {
   const { t } = usePreferences();
   const location = useLocation();
 
-  if (loading) {
+  if (loading && !authenticated) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[var(--gh-bg)] p-6">
         <LoadingState label={t.statusPage.loadingLabel} />
@@ -81,7 +81,7 @@ export function RequirePlatformAdmin() {
   const { t } = usePreferences();
   const location = useLocation();
 
-  if (loading) {
+  if (loading && !user) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[var(--gh-bg)] p-6">
         <LoadingState label={t.statusPage.loadingLabel} />
@@ -109,7 +109,7 @@ export function RequireRole({ allowedRoles }: { allowedRoles: readonly string[] 
   const { t } = usePreferences();
   const location = useLocation();
 
-  if (loading) {
+  if (loading && !user) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[var(--gh-bg)] p-6">
         <LoadingState label={t.statusPage.loadingLabel} />
