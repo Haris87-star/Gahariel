@@ -2,14 +2,19 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/auth/auth_helpers.dart';
 import '../../core/i18n/app_strings.dart';
 import '../../core/network/api_client.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/theme/gahariel_theme.dart';
 import '../../core/ui/reference_b_dossier.dart';
+import '../../core/ui/site_camera_sheet.dart';
+import '../../core/ui/site_material_requests_card.dart';
 import '../../core/ui/state_views.dart';
 import '../../core/ui/theme_mode_button.dart';
+import '../../core/voice/global_mic_assistant.dart';
 import '../contractor/attendance_sheet.dart';
+import 'role_shell.dart';
 
 List<Widget> _buildWorkspaceAppBarActions(
   BuildContext context,
@@ -75,6 +80,7 @@ class _CustomerWorkspaceScreenState
   String? _error;
   List<Map<String, dynamic>> _projects = const [];
   Map<String, dynamic>? _lifecycle;
+  List<Map<String, dynamic>> _media = const [];
 
   @override
   void initState() {
@@ -94,14 +100,22 @@ class _CustomerWorkspaceScreenState
           .whereType<Map<String, dynamic>>()
           .toList();
       Map<String, dynamic>? lc;
+      List<Map<String, dynamic>> media = const [];
       if (projects.isNotEmpty) {
         final pid = projects.first['id'] as String;
         lc = await api.get('/api/v1/projects/$pid/lifecycle');
+        try {
+          final mResp = await api.get('/api/v1/projects/$pid/media');
+          media = ((mResp['media'] as List<dynamic>?) ?? const [])
+              .whereType<Map<String, dynamic>>()
+              .toList();
+        } catch (_) {}
       }
       if (mounted) {
         setState(() {
           _projects = projects;
           _lifecycle = lc;
+          _media = media;
           _loading = false;
         });
       }
@@ -188,17 +202,42 @@ class _CustomerWorkspaceScreenState
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
                   children: [
-                    ReferenceBProjectBanner(
-                      imageAsset: 'assets/images/site-structure.jpg',
-                      code: isKn ? 'ಮನೆ ಮಾಲೀಕರ ಪೋರ್ಟಲ್' : 'CUSTOMER PORTAL',
-                      title: _projects.isNotEmpty
-                          ? (_projects.first['name'] as String? ?? 'Gahariel')
-                          : (isKn ? 'ಗಹಾರಿಯೆಲ್ ಸೈಟ್' : 'Gahariel Site'),
-                      subtitle: isKn
-                          ? 'ಪ್ರಗತಿ, ಹಂತಗಳು ಮತ್ತು ಹಸ್ತಾಂತರ'
-                          : 'Site progress, milestones & handover',
-                      actionLabel: isKn ? 'ರಿಫ್ರೆಶ್' : 'Refresh',
-                      onTap: _load,
+                    Builder(
+                      builder: (_) {
+                        final firstProj = _projects.isNotEmpty
+                            ? _projects.first
+                            : null;
+                        String? coverUrl =
+                            (firstProj?['coverPhotoUrl'] ??
+                                    firstProj?['cover_photo_url'])
+                                as String?;
+                        if (coverUrl == null || coverUrl.isEmpty) {
+                          for (final m in _media) {
+                            if (m['category'] == 'site_cover') {
+                              coverUrl = m['url']?.toString();
+                              break;
+                            }
+                          }
+                        }
+                        return ReferenceBProjectBanner(
+                          showDefaultPhoto: false,
+                          backgroundWidget:
+                              (coverUrl != null && coverUrl.isNotEmpty)
+                              ? AuthenticatedSitePhoto(mediaUrl: coverUrl)
+                              : null,
+                          code: isKn
+                              ? 'ಮನೆ ಮಾಲೀಕರ ಪೋರ್ಟಲ್'
+                              : 'CUSTOMER PORTAL',
+                          title: firstProj != null
+                              ? (firstProj['name'] as String? ?? 'Gahariel')
+                              : (isKn ? 'ಗಹಾರಿಯೆಲ್ ಸೈಟ್' : 'Gahariel Site'),
+                          subtitle: isKn
+                              ? 'ಪ್ರಗತಿ, ಹಂತಗಳು ಮತ್ತು ಹಸ್ತಾಂತರ'
+                              : 'Site progress, milestones & handover',
+                          actionLabel: isKn ? 'ರಿಫ್ರೆಶ್' : 'Refresh',
+                          onTap: _load,
+                        );
+                      },
                     ),
                     _sectionEyebrow(
                       isKn ? 'ನಿಮ್ಮ ಸೈಟ್‌ಗಳು' : 'Assigned Sites',
@@ -296,6 +335,86 @@ class _CustomerWorkspaceScreenState
                           ),
                         ),
                       ),
+                    if (_projects.isNotEmpty) ...[
+                      _sectionEyebrow(
+                        isKn
+                            ? 'ಸೈಟ್ ಪ್ರಗತಿ ಫೋಟೋಗಳು (${_media.length})'
+                            : 'Site Progress Photos (${_media.length})',
+                        tokens,
+                        tt,
+                      ),
+                      if (_media.isEmpty)
+                        Text(
+                          isKn
+                              ? 'ಗುತ್ತಿಗೆದಾರರು ಸೈಟ್ ಫೋಟೋಗಳನ್ನು ಅಪ್‌ಲೋಡ್ ಮಾಡಿದಾಗ ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತವೆ.'
+                              : 'Progress photos uploaded by your contractor will appear here.',
+                          style: tt.bodySmall?.copyWith(
+                            color: tokens.textSecondary,
+                          ),
+                        )
+                      else
+                        GridView.builder(
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          itemCount: _media.length,
+                          gridDelegate:
+                              const SliverGridDelegateWithFixedCrossAxisCount(
+                                crossAxisCount: 3,
+                                crossAxisSpacing: 8,
+                                mainAxisSpacing: 8,
+                              ),
+                          itemBuilder: (_, idx) {
+                            final item = _media[idx];
+                            final url =
+                                item['url']?.toString() ??
+                                '/api/v1/media/${item['id']}';
+                            final hasGeo =
+                                item['latitude'] != null &&
+                                item['longitude'] != null;
+                            return InkWell(
+                              onTap: () => showSitePhotoLightbox(
+                                context,
+                                media: item,
+                                canDelete: false,
+                              ),
+                              borderRadius: BorderRadius.circular(10),
+                              child: Stack(
+                                fit: StackFit.expand,
+                                children: [
+                                  AuthenticatedSitePhoto(
+                                    mediaUrl: url,
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  if (hasGeo)
+                                    Positioned(
+                                      right: 5,
+                                      bottom: 5,
+                                      child: Container(
+                                        padding: const EdgeInsets.all(3),
+                                        decoration: const BoxDecoration(
+                                          color: Color(0xCC101113),
+                                          shape: BoxShape.circle,
+                                        ),
+                                        child: const Icon(
+                                          Icons.location_on_rounded,
+                                          size: 13,
+                                          color: Color(0xFF6EE7B7),
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            );
+                          },
+                        ),
+                      const SizedBox(height: 16),
+                      SiteMaterialRequestsCard(
+                        projectId: _projects.first['id'].toString(),
+                        projectName: _projects.first['name'] as String?,
+                        mode: 'customer',
+                        onMutated: _load,
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -320,6 +439,7 @@ class _GenericRoleWorkspaceScreenState
   String? _error;
   Map<String, dynamic> _data = const {};
   List<Map<String, dynamic>> _supervisorWorkers = const [];
+  List<Map<String, dynamic>> _supplierPos = const [];
   String? _busyShiftId;
 
   bool get _isSupervisorOrManager =>
@@ -350,6 +470,7 @@ class _GenericRoleWorkspaceScreenState
     try {
       final resp = await api.get(endpoint);
       List<Map<String, dynamic>> workers = const [];
+      List<Map<String, dynamic>> supplierPos = const [];
       if (_isSupervisorOrManager) {
         try {
           final wResp = await api.get('/api/v1/workers');
@@ -360,10 +481,20 @@ class _GenericRoleWorkspaceScreenState
           // Workers endpoint is optional here; supervisor can still browse sites.
         }
       }
+      if (widget.roleCode == 'supplier') {
+        try {
+          final poResp = await api.get('/api/v1/purchase-orders');
+          supplierPos =
+              ((poResp['purchaseOrders'] as List<dynamic>?) ?? const [])
+                  .whereType<Map<String, dynamic>>()
+                  .toList();
+        } catch (_) {}
+      }
       if (mounted) {
         setState(() {
           _data = resp;
           _supervisorWorkers = workers;
+          _supplierPos = supplierPos;
           _loading = false;
         });
       }
@@ -592,6 +723,26 @@ class _GenericRoleWorkspaceScreenState
                             ],
                           ),
                         ),
+                        if (isActive)
+                          IconButton(
+                            tooltip: isKn
+                                ? 'ಸೈಟ್ ಫೋಟೋ ತೆಗೆಯಿರಿ'
+                                : 'Take Site Photo',
+                            onPressed: () async {
+                              final res = await showSiteCameraSheet(
+                                context,
+                                projectId: p['id'].toString(),
+                                projectName: p['name'] as String? ?? 'Site',
+                              );
+                              if (res != null && mounted) {
+                                await _load();
+                              }
+                            },
+                            icon: Icon(
+                              Icons.camera_alt_outlined,
+                              color: tokens.accent,
+                            ),
+                          ),
                         Icon(
                           Icons.chevron_right_rounded,
                           color: tokens.textSecondary,
@@ -612,6 +763,17 @@ class _GenericRoleWorkspaceScreenState
         isKn ? 'ಪೂರ್ಣಗೊಂಡ ಸೈಟ್‌ಗಳು' : 'Completed Sites',
         completedSites,
       );
+      if (activeSites.isNotEmpty) {
+        cards.add(const SizedBox(height: 16));
+        cards.add(
+          SiteMaterialRequestsCard(
+            projectId: activeSites.first['id'].toString(),
+            projectName: activeSites.first['name'] as String?,
+            mode: 'supervisor',
+            onMutated: _load,
+          ),
+        );
+      }
       return cards;
     }
 
@@ -681,10 +843,53 @@ class _GenericRoleWorkspaceScreenState
                 ),
               ),
               if (profile != null) ...[
-                const SizedBox(height: 4),
-                Text(
-                  '${profile['displayName'] ?? ''} · ${humanizeStatus(profile['tradeType'] as String? ?? '', locale)}',
-                  style: tt.bodySmall?.copyWith(color: tokens.textSecondary),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      profile['displayName']?.toString() ?? '',
+                      style: tt.bodySmall?.copyWith(
+                        color: tokens.textSecondary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    Builder(
+                      builder: (_) {
+                        final tradeLabel = formatWorkerTradeDisplay(
+                          (profile['tradeCode'] ??
+                                  profile['trade_code'] ??
+                                  profile['tradeType'])
+                              as String?,
+                          (profile['customTradeLabel'] ??
+                                  profile['custom_trade_label'])
+                              as String?,
+                          locale,
+                        );
+                        if (tradeLabel.isEmpty) return const SizedBox.shrink();
+                        return Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: tokens.accentMuted,
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            tradeLabel,
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: tokens.accent,
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ],
                 ),
               ],
               const SizedBox(height: 14),
@@ -1011,7 +1216,90 @@ class _GenericRoleWorkspaceScreenState
       final suppliers = ((_data['suppliers'] as List<dynamic>?) ?? const [])
           .whereType<Map<String, dynamic>>()
           .toList();
-      if (suppliers.isEmpty) {
+      if (_supplierPos.isNotEmpty) {
+        cards.add(
+          _sectionEyebrow(
+            isKn
+                ? 'ನಿಯೋಜಿತ ಖರೀದಿ ಆದೇಶಗಳು (${_supplierPos.length})'
+                : 'Assigned Purchase Orders (${_supplierPos.length})',
+            tokens,
+            tt,
+          ),
+        );
+        for (final po in _supplierPos) {
+          final poNumber =
+              (po['po_number'] ?? po['poNumber'] ?? 'PO').toString();
+          final siteName =
+              (po['project_name'] ?? po['projectName'] ?? 'Site').toString();
+          final projectId =
+              (po['project_id'] ?? po['projectId'] ?? '').toString();
+          final poId = (po['id'] ?? '').toString();
+          final poStatus = (po['status'] ?? 'issued').toString();
+
+          cards.add(
+            Container(
+              margin: const EdgeInsets.only(bottom: 10),
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: tokens.surfaceRaised,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: tokens.hairline),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          poNumber,
+                          style: tt.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: tokens.textPrimary,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          '$siteName · ${humanizeStatus(poStatus, locale)}',
+                          style: tt.bodySmall?.copyWith(
+                            color: tokens.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  if (projectId.isNotEmpty)
+                    FilledButton.icon(
+                      onPressed: () async {
+                        final res = await showSiteCameraSheet(
+                          context,
+                          projectId: projectId,
+                          projectName: siteName,
+                          allowedCategories: const [
+                            SiteMediaCategory.deliveryChallan,
+                          ],
+                          initialCategory: SiteMediaCategory.deliveryChallan,
+                          entityId: poId.isNotEmpty ? poId : null,
+                        );
+                        if (res != null && mounted) {
+                          await _load();
+                        }
+                      },
+                      style: FilledButton.styleFrom(
+                        backgroundColor: tokens.accent,
+                        foregroundColor: tokens.accentForeground,
+                      ),
+                      icon: const Icon(Icons.camera_alt_rounded, size: 16),
+                      label: Text(isKn ? 'ಚಲನ್ ಫೋಟೋ' : 'Snap Challan'),
+                    ),
+                ],
+              ),
+            ),
+          );
+        }
+      }
+      if (suppliers.isEmpty && _supplierPos.isEmpty) {
         cards.add(
           GaharielEmptyState(
             icon: Icons.local_shipping_outlined,
@@ -1020,7 +1308,7 @@ class _GenericRoleWorkspaceScreenState
                 : 'No supplier records linked yet',
           ),
         );
-      } else {
+      } else if (suppliers.isNotEmpty) {
         cards.add(
           _sectionEyebrow(
             isKn ? 'ಸಪ್ಲೈಯರ್ ಖಾತೆಗಳು' : 'Supplier Accounts',
@@ -1138,30 +1426,43 @@ class _GenericRoleWorkspaceScreenState
                 retryLabel: isKn ? 'ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ' : 'Retry',
                 onRetry: _load,
               )
-            : RefreshIndicator(
-                onRefresh: _load,
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
-                  children: [
-                    ReferenceBProjectBanner(
-                      imageAsset:
-                          widget.roleCode == 'supervisor_engineer' ||
-                                  widget.roleCode == 'worker_subcontractor'
-                              ? 'assets/images/supervisor-tablet.jpg'
-                              : 'assets/images/site-structure.jpg',
-                      code: isKn
-                          ? 'ಗಹಾರಿಯೆಲ್ ಪರಿಸರ ವ್ಯವಸ್ಥೆ'
-                          : 'GAHARIEL ECOSYSTEM',
-                      title: humanizeStatus(widget.roleCode, locale),
-                      subtitle: isKn
-                          ? 'ಪಾತ್ರ-ಆಧಾರಿತ ನೇರ ಕಾರ್ಯಕ್ಷೇತ್ರ'
-                          : 'Live role-scoped operations & records',
-                      actionLabel: isKn ? 'ಹಬ್' : 'Hub',
-                      onTap: () => context.go('/app'),
-                    ),
-                    const SizedBox(height: 14),
-                    ..._buildRoleCards(context, locale, tokens, tt),
-                  ],
+            : RoleShell(
+                roleCode: widget.roleCode,
+                micLabel: isKn ? 'ಧ್ವನಿ' : 'Voice',
+                onMicPressed: _isSupervisorOrManager
+                    ? () => showGlobalVoiceAssistantSheet(
+                        context,
+                        projects: ((_data['projects'] as List<dynamic>?) ??
+                                const [])
+                            .whereType<Map<String, dynamic>>()
+                            .toList(),
+                        workers: _supervisorWorkers,
+                        onMutated: _load,
+                        onOpenExpenses: () => context.go('/app/contractor'),
+                        onOpenTeam: () => context.push('/app/contractor/team'),
+                      )
+                    : null,
+                child: RefreshIndicator(
+                  onRefresh: _load,
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+                    children: [
+                      ReferenceBProjectBanner(
+                        showDefaultPhoto: false,
+                        code: isKn
+                            ? 'ಗಹಾರಿಯೆಲ್ ಪರಿಸರ ವ್ಯವಸ್ಥೆ'
+                            : 'GAHARIEL ECOSYSTEM',
+                        title: humanizeStatus(widget.roleCode, locale),
+                        subtitle: isKn
+                            ? 'ಪಾತ್ರ-ಆಧಾರಿತ ನೇರ ಕಾರ್ಯಕ್ಷೇತ್ರ'
+                            : 'Live role-scoped operations & records',
+                        actionLabel: isKn ? 'ಹಬ್' : 'Hub',
+                        onTap: () => context.go('/app'),
+                      ),
+                      const SizedBox(height: 14),
+                      ..._buildRoleCards(context, locale, tokens, tt),
+                    ],
+                  ),
                 ),
               ),
       ),

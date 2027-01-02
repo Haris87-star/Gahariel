@@ -314,6 +314,38 @@ class ApiClient {
 
   Future<Map<String, dynamic>> get(String path) => request('GET', path);
 
+  Future<List<int>> getBytes(String path) async {
+    final cookieHeader = await _buildCookieHeader();
+    final headers = <String, dynamic>{
+      'Origin': baseUrl,
+      'Cookie': ?cookieHeader,
+    };
+
+    final Response<List<int>> response;
+    try {
+      response = await _dio.get<List<int>>(
+        path,
+        options: Options(headers: headers, responseType: ResponseType.bytes),
+      );
+    } on DioException catch (e) {
+      throw _mapDioException(e);
+    }
+
+    await _captureSetCookie(response.headers);
+    final status = response.statusCode ?? 500;
+    final bytes = response.data ?? const <int>[];
+    if (status >= 200 && status < 300) {
+      return bytes;
+    }
+
+    throw ApiException(
+      statusCode: status,
+      code: 'HTTP_$status',
+      message: 'Failed to load binary media ($status)',
+      messageKn: 'ಮಾಧ್ಯಮ ಫೈಲ್ ಲೋಡ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ ($status)',
+    );
+  }
+
   Future<Map<String, dynamic>> post(
     String path, {
     Map<String, dynamic>? body,

@@ -317,3 +317,48 @@ class _HubRow extends StatelessWidget {
     );
   }
 }
+
+class RoleShell extends StatelessWidget {
+  const RoleShell({
+    super.key,
+    required this.child,
+    this.roleCode,
+    this.onMicPressed,
+    this.micLabel,
+  });
+
+  final Widget child;
+  final String? roleCode;
+  final VoidCallback? onMicPressed;
+  final String? micLabel;
+
+  static bool supportsGlobalMic(String? roleCode) =>
+      roleCode == 'contractor_owner' ||
+      roleCode == 'contractor_manager' ||
+      roleCode == 'supervisor_engineer';
+
+  @override
+  Widget build(BuildContext context) {
+    if (!supportsGlobalMic(roleCode) || onMicPressed == null) {
+      return child;
+    }
+    final tokens = context.gTokens;
+    return Stack(
+      children: [
+        child,
+        Positioned(
+          right: 16,
+          bottom: 16,
+          child: FloatingActionButton.extended(
+            heroTag: 'global_voice_mic_fab',
+            onPressed: onMicPressed,
+            backgroundColor: tokens.accent,
+            foregroundColor: tokens.accentForeground,
+            icon: const Icon(Icons.mic_rounded),
+            label: Text(micLabel ?? 'Voice'),
+          ),
+        ),
+      ],
+    );
+  }
+}

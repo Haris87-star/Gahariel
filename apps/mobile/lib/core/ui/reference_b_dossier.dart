@@ -14,6 +14,8 @@ class ReferenceBProjectBanner extends StatelessWidget {
     required this.actionLabel,
     required this.onTap,
     this.imageAsset = 'assets/images/site-structure.jpg',
+    this.backgroundWidget,
+    this.showDefaultPhoto = true,
   });
 
   final String title;
@@ -22,10 +24,18 @@ class ReferenceBProjectBanner extends StatelessWidget {
   final String actionLabel;
   final VoidCallback onTap;
   final String imageAsset;
+  final Widget? backgroundWidget;
+  final bool showDefaultPhoto;
 
   @override
   Widget build(BuildContext context) {
-    final surface = context.gTokens.surfaceRaised;
+    final tokens = context.gTokens;
+    final hasPhoto = backgroundWidget != null || showDefaultPhoto;
+    final surface = hasPhoto ? const Color(0xFF1A1B1F) : tokens.surfaceRaised;
+    final codeColor = hasPhoto ? ImperialNoirColors.brushedBronze : tokens.accent;
+    final titleColor = hasPhoto ? ImperialNoirColors.pearlIvory : tokens.textPrimary;
+    final subtitleColor =
+        hasPhoto ? ImperialNoirColors.platinumGrey : tokens.textSecondary;
     return Material(
       color: surface,
       borderRadius: BorderRadius.circular(14),
@@ -41,29 +51,35 @@ class ReferenceBProjectBanner extends StatelessWidget {
           ),
           child: Stack(
             children: [
-              Positioned.fill(
-                child: Opacity(
-                  opacity: 0.42,
-                  child: Image.asset(imageAsset, fit: BoxFit.cover),
+              if (backgroundWidget != null)
+                Positioned.fill(
+                  child: Opacity(opacity: 0.56, child: backgroundWidget!),
+                )
+              else if (showDefaultPhoto)
+                Positioned.fill(
+                  child: Opacity(
+                    opacity: 0.42,
+                    child: Image.asset(imageAsset, fit: BoxFit.cover),
+                  ),
                 ),
-              ),
-              Positioned.fill(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        surface.withValues(alpha: 0.35),
-                        surface.withValues(alpha: 0.88),
-                        surface,
-                      ],
+              if (hasPhoto)
+                Positioned.fill(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          surface.withValues(alpha: 0.35),
+                          surface.withValues(alpha: 0.88),
+                          surface,
+                        ],
+                      ),
                     ),
                   ),
                 ),
-              ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 48, 16, 16),
+                padding: EdgeInsets.fromLTRB(16, hasPhoto ? 48 : 18, 16, 16),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
@@ -75,11 +91,11 @@ class ReferenceBProjectBanner extends StatelessWidget {
                           if (code.isNotEmpty)
                             Text(
                               code,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w700,
                                 letterSpacing: 1.2,
-                                color: ImperialNoirColors.brushedBronze,
+                                color: codeColor,
                               ),
                             ),
                           const SizedBox(height: 2),
@@ -87,10 +103,10 @@ class ReferenceBProjectBanner extends StatelessWidget {
                             title,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 20,
                               fontWeight: FontWeight.w700,
-                              color: ImperialNoirColors.pearlIvory,
+                              color: titleColor,
                             ),
                           ),
                           if (subtitle.isNotEmpty) ...[
@@ -99,9 +115,9 @@ class ReferenceBProjectBanner extends StatelessWidget {
                               subtitle,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 12.5,
-                                color: ImperialNoirColors.platinumGrey,
+                                color: subtitleColor,
                               ),
                             ),
                           ],

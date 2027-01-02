@@ -8,6 +8,12 @@ import '../../core/providers/app_providers.dart';
 import '../../core/theme/gahariel_theme.dart';
 import '../../core/ui/state_views.dart';
 
+bool isSaturdayReminderEligibleRole(String? roleCode) =>
+    roleCode == 'contractor_owner' || roleCode == 'contractor_manager';
+
+final weeklySettlementReminderProvider = StateProvider<bool>((ref) => false);
+final paymentNotificationsProvider = StateProvider<bool>((ref) => true);
+
 class SecuritySettingsScreen extends ConsumerStatefulWidget {
   const SecuritySettingsScreen({super.key});
 
@@ -82,6 +88,11 @@ class _SecuritySettingsScreenState
     final isKn = ref.watch(localeProvider) == AppLocale.kn;
     final themeMode = ref.watch(themeModeProvider);
     final highContrast = ref.watch(highContrastProvider);
+    final auth = ref.watch(authControllerProvider);
+    final activeRoleCode = auth.activeMembership?.roleCode;
+    final showSaturdayReminder = isSaturdayReminderEligibleRole(activeRoleCode);
+    final weeklyReminder = ref.watch(weeklySettlementReminderProvider);
+    final paymentNotify = ref.watch(paymentNotificationsProvider);
     final tokens = context.gTokens;
     final tt = Theme.of(context).textTheme;
 
@@ -138,6 +149,40 @@ class _SecuritySettingsScreenState
             value: highContrast,
             onChanged: (v) => ref.read(highContrastProvider.notifier).state = v,
           ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(
+              isKn ? 'ಪಾವತಿ ಅಧಿಸೂಚನೆಗಳು' : 'Payment notifications',
+              style: tt.titleSmall?.copyWith(color: tokens.textPrimary),
+            ),
+            subtitle: Text(
+              isKn
+                  ? 'ಗ್ರಾಹಕ ಪಾವತಿಗಳು ಮತ್ತು ರಸೀದಿಗಳ ಬಗ್ಗೆ ತಿಳಿಸಿ'
+                  : 'Notify me on customer payments and receipts',
+              style: tt.bodySmall?.copyWith(color: tokens.textSecondary),
+            ),
+            value: paymentNotify,
+            onChanged: (v) =>
+                ref.read(paymentNotificationsProvider.notifier).state = v,
+          ),
+          if (showSaturdayReminder)
+            SwitchListTile(
+              key: const Key('weekly_settlement_reminder_switch'),
+              contentPadding: EdgeInsets.zero,
+              title: Text(
+                isKn ? 'ವಾರದ ಲೆಕ್ಕ ಜ್ಞಾಪನೆ' : 'Weekly settlement reminder',
+                style: tt.titleSmall?.copyWith(color: tokens.textPrimary),
+              ),
+              subtitle: Text(
+                isKn
+                    ? 'ಶನಿವಾರದ ಲೆಕ್ಕದ ಮೊದಲು ನೆನಪಿಸಿ'
+                    : 'Remind me before the Saturday settlement',
+                style: tt.bodySmall?.copyWith(color: tokens.textSecondary),
+              ),
+              value: weeklyReminder,
+              onChanged: (v) =>
+                  ref.read(weeklySettlementReminderProvider.notifier).state = v,
+            ),
           const SizedBox(height: 14),
           Divider(color: tokens.hairline),
           const SizedBox(height: 18),

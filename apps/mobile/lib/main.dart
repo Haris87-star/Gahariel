@@ -11,6 +11,7 @@ import 'core/theme/gahariel_theme.dart';
 import 'features/auth/auth_screens.dart';
 import 'features/contractor/project_detail_screen.dart';
 import 'features/contractor/quotes_scopelock_screen.dart';
+import 'features/contractor/team_access_screen.dart';
 import 'features/settings/utility_screens.dart';
 import 'features/workspaces/all_role_workspaces.dart';
 import 'features/workspaces/contractor_workspace.dart';
@@ -42,6 +43,12 @@ final _routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/app/contractor/quotes',
         builder: (_, _) => const QuotesScopeLockScreen(),
+      ),
+      GoRoute(
+        path: '/app/contractor/team',
+        builder: (_, state) => TeamAccessScreen(
+          initialProjectId: state.uri.queryParameters['projectId'],
+        ),
       ),
       GoRoute(
         path: '/app/notifications',

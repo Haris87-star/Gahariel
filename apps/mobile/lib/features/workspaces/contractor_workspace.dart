@@ -7,14 +7,17 @@ import '../../core/network/api_client.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/theme/gahariel_theme.dart';
 import '../../core/ui/reference_b_dossier.dart';
+import '../../core/ui/site_camera_sheet.dart';
 import '../../core/ui/state_views.dart';
 import '../../core/ui/theme_mode_button.dart';
 import '../../core/ui/trial_onboarding_card.dart';
+import '../../core/voice/global_mic_assistant.dart';
 import '../contractor/attendance_sheet.dart';
 import '../contractor/customers_leads_screen.dart';
 import '../contractor/finance_screens.dart';
 import '../contractor/labour_screen.dart';
 import '../contractor/simple_mode_screen.dart';
+import 'role_shell.dart';
 
 class ContractorWorkspaceScreen extends ConsumerStatefulWidget {
   const ContractorWorkspaceScreen({super.key});
@@ -337,30 +340,42 @@ class _ContractorWorkspaceScreenState
               retryLabel: isKn ? 'ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ' : 'Retry',
               onRetry: _loadData,
             )
-          : IndexedStack(
-              index: _tabIndex,
-              children: [
-                _OperationsTab(
-                  projects: _projects,
-                  workersCount: _workers.length,
-                  pendingOutboxCount: _pendingOutboxCount,
-                  locale: locale,
-                  onRefresh: _loadData,
-                ),
-                CustomersLeadsScreen(onProjectCreated: _loadData),
-                _WorkersTab(
-                  projects: _projects,
-                  workers: _workers,
-                  locale: locale,
-                  onRefresh: _loadData,
-                ),
-                FinanceOverviewScreen(projects: _projects),
-                SimpleModeScreen(
-                  projects: _projects,
-                  workers: _workers,
-                  onMutated: _loadData,
-                ),
-              ],
+          : RoleShell(
+              roleCode: 'contractor_owner',
+              micLabel: isKn ? 'ಧ್ವನಿ' : 'Voice',
+              onMicPressed: () => showGlobalVoiceAssistantSheet(
+                context,
+                projects: _projects,
+                workers: _workers,
+                onMutated: _loadData,
+                onOpenExpenses: () => setState(() => _tabIndex = 3),
+                onOpenTeam: () => context.push('/app/contractor/team'),
+              ),
+              child: IndexedStack(
+                index: _tabIndex,
+                children: [
+                  _OperationsTab(
+                    projects: _projects,
+                    workersCount: _workers.length,
+                    pendingOutboxCount: _pendingOutboxCount,
+                    locale: locale,
+                    onRefresh: _loadData,
+                  ),
+                  CustomersLeadsScreen(onProjectCreated: _loadData),
+                  _WorkersTab(
+                    projects: _projects,
+                    workers: _workers,
+                    locale: locale,
+                    onRefresh: _loadData,
+                  ),
+                  FinanceOverviewScreen(projects: _projects),
+                  SimpleModeScreen(
+                    projects: _projects,
+                    workers: _workers,
+                    onMutated: _loadData,
+                  ),
+                ],
+              ),
             ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tabIndex,
@@ -578,7 +593,27 @@ class _OperationsTab extends ConsumerWidget {
                       ],
                     ),
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: 6),
+                  if (!isDone)
+                    IconButton(
+                      tooltip: isKn ? 'ಸೈಟ್ ಫೋಟೋ ತೆಗೆಯಿರಿ' : 'Snap Site Photo',
+                      visualDensity: VisualDensity.compact,
+                      onPressed: () async {
+                        final res = await showSiteCameraSheet(
+                          context,
+                          projectId: p['id'].toString(),
+                          projectName: name,
+                        );
+                        if (res != null) {
+                          await onRefresh();
+                        }
+                      },
+                      icon: Icon(
+                        Icons.camera_alt_outlined,
+                        size: 19,
+                        color: context.gTokens.accent,
+                      ),
+                    ),
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -642,14 +677,26 @@ class _OperationsTab extends ConsumerWidget {
         children: [
           // Editorial Masthead (directly on open canvas — no enclosing card)
           if (activeSites.isNotEmpty) ...[
-            ReferenceBProjectBanner(
-              code: activeSites.first['code'] as String? ?? '',
-              title: activeSites.first['name'] as String? ?? 'Site',
-              subtitle: activeSites.first['city'] as String? ?? '',
-              actionLabel: isKn ? 'ತೆರೆಯಿರಿ' : 'Open Dossier',
-              onTap: () => context.push(
-                '/app/contractor/projects/${activeSites.first['id']}',
-              ),
+            Builder(
+              builder: (_) {
+                final firstSite = activeSites.first;
+                final coverUrl =
+                    (firstSite['coverPhotoUrl'] ??
+                            firstSite['cover_photo_url'])
+                        as String?;
+                return ReferenceBProjectBanner(
+                  code: firstSite['code'] as String? ?? '',
+                  title: firstSite['name'] as String? ?? 'Site',
+                  subtitle: firstSite['city'] as String? ?? '',
+                  actionLabel: isKn ? 'ತೆರೆಯಿರಿ' : 'Open Dossier',
+                  showDefaultPhoto: false,
+                  backgroundWidget: (coverUrl != null && coverUrl.isNotEmpty)
+                      ? AuthenticatedSitePhoto(mediaUrl: coverUrl)
+                      : null,
+                  onTap: () =>
+                      context.push('/app/contractor/projects/${firstSite['id']}'),
+                );
+              },
             ),
             const SizedBox(height: 18),
           ],
@@ -709,7 +756,37 @@ class _OperationsTab extends ConsumerWidget {
               ),
             ],
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              OutlinedButton.icon(
+                onPressed: () => context.push('/app/contractor/team'),
+                icon: const Icon(Icons.groups_outlined, size: 17),
+                label: Text(isKn ? 'ತಂಡ ಮತ್ತು ಆಹ್ವಾನ' : 'Team & Access'),
+              ),
+              if (activeSites.isNotEmpty)
+                OutlinedButton.icon(
+                  onPressed: () async {
+                    final site = activeSites.first;
+                    final res = await showSiteCameraSheet(
+                      context,
+                      projectId: site['id'].toString(),
+                      projectName: site['name']?.toString() ?? 'Site',
+                    );
+                    if (res != null) {
+                      await onRefresh();
+                    }
+                  },
+                  icon: const Icon(Icons.camera_alt_outlined, size: 17),
+                  label: Text(
+                    isKn ? 'ಸೈಟ್ ಫೋಟೋ ತೆಗೆಯಿರಿ' : 'Snap Site Photo',
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 14),
 
           TrialOnboardingCard(onActivated: onRefresh),
 
@@ -1120,6 +1197,19 @@ class _WorkersTabState extends State<_WorkersTab> {
                 isKn
                     ? 'ಹಾಜರಾತಿ ಮತ್ತು ಕೂಲಿ ದಾಖಲಿಸಿ'
                     : 'Mark Attendance & Daily Wages',
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: () => context.push('/app/contractor/team'),
+              icon: const Icon(Icons.person_add_alt_1_outlined, size: 18),
+              label: Text(
+                isKn
+                    ? 'ತಂಡ ಆಹ್ವಾನ ಮತ್ತು WhatsApp ಲಿಂಕ್'
+                    : 'Team Invites & WhatsApp Access',
               ),
             ),
           ),

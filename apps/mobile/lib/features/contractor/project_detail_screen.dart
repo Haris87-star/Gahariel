@@ -1,6 +1,6 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:image_picker/image_picker.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../core/i18n/app_strings.dart';
@@ -9,6 +9,8 @@ import '../../core/providers/app_providers.dart';
 import '../../core/theme/gahariel_theme.dart';
 import '../../core/ui/lifecycle_timeline_card.dart';
 import '../../core/ui/reference_b_dossier.dart';
+import '../../core/ui/site_camera_sheet.dart';
+import '../../core/ui/site_material_requests_card.dart';
 import '../../core/ui/state_views.dart';
 import 'quotes_scopelock_screen.dart';
 
@@ -33,8 +35,7 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
   List<Map<String, dynamic>> _changeRequests = const [];
   List<Map<String, dynamic>> _updates = const [];
   List<Map<String, dynamic>> _materialVariance = const [];
-  final _picker = ImagePicker();
-  String? _localPhotoPath;
+  List<Map<String, dynamic>> _media = const [];
 
   @override
   void initState() {
@@ -105,6 +106,16 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
                 .toList();
       } catch (_) {}
 
+      List<Map<String, dynamic>> media = const [];
+      try {
+        final mediaResp = await api.get(
+          '/api/v1/projects/${widget.projectId}/media',
+        );
+        media = ((mediaResp['media'] as List<dynamic>?) ?? const [])
+            .whereType<Map<String, dynamic>>()
+            .toList();
+      } catch (_) {}
+
       if (mounted) {
         setState(() {
           _summary = sum;
@@ -114,6 +125,7 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
           _changeRequests = changeRequests;
           _updates = updates;
           _materialVariance = variance;
+          _media = media;
           _loading = false;
           _hasLoadedOnce = true;
         });
@@ -475,12 +487,16 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
   }
 
   Future<void> _captureSitePhoto() async {
-    final file = await _picker.pickImage(
-      source: ImageSource.camera,
-      imageQuality: 80,
+    final proj = _summary?['project'] as Map<String, dynamic>?;
+    final name =
+        proj?['name'] as String? ?? (ref.read(localeProvider) == AppLocale.kn ? 'ಸೈಟ್' : 'Site');
+    final res = await showSiteCameraSheet(
+      context,
+      projectId: widget.projectId,
+      projectName: name,
     );
-    if (file != null && mounted) {
-      setState(() => _localPhotoPath = file.path);
+    if (res != null && mounted) {
+      await _load();
     }
   }
 
@@ -658,37 +674,33 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
                             false,
                       ),
                       const SizedBox(height: 14),
-                      if (_localPhotoPath != null) ...[
-                        Container(
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: surfaceBento,
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Row(
-                            children: [
-                              Icon(
-                                Icons.photo_outlined,
-                                color: context.gTokens.accent,
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Text(
-                                  isKn
-                                      ? 'ಸ್ಥಳೀಯ ಸೈಟ್ ಫೋಟೋ ಉಳಿಸಲಾಗಿದೆ (ಕ್ಲೌಡ್ ಅಪ್‌ಲೋಡ್ ನಿಷ್ಕ್ರಿಯ)'
-                                      : 'Site photo saved locally (cloud media deferred)',
-                                  style: const TextStyle(fontSize: 12.5),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 14),
-                      ],
                       Wrap(
                         spacing: 8,
                         runSpacing: 8,
                         children: [
+                          FilledButton.icon(
+                            onPressed: _captureSitePhoto,
+                            style: FilledButton.styleFrom(
+                              backgroundColor: context.gTokens.accent,
+                              foregroundColor: context.gTokens.accentForeground,
+                            ),
+                            icon: const Icon(
+                              Icons.camera_alt_rounded,
+                              size: 16,
+                            ),
+                            label: Text(
+                              isKn ? 'ಸೈಟ್ ಫೋಟೋ ತೆಗೆಯಿರಿ' : 'Snap Site Photo',
+                            ),
+                          ),
+                          OutlinedButton.icon(
+                            onPressed: () => context.push(
+                              '/app/contractor/team?projectId=${widget.projectId}',
+                            ),
+                            icon: const Icon(Icons.groups_outlined, size: 16),
+                            label: Text(
+                              isKn ? 'ತಂಡ ಮತ್ತು ಆಹ್ವಾನ' : 'Team & Invites',
+                            ),
+                          ),
                           OutlinedButton.icon(
                             onPressed: () {
                               if (proj == null) return;
@@ -958,6 +970,97 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
                               ),
                             ),
 
+                      editorialSectionHeader(
+                        '02B',
+                        isKn
+                            ? 'ಸೈಟ್ ಫೋಟೋ ಲಾಗ್ (${_media.length})'
+                            : 'Site Photo Log (${_media.length})',
+                        trailing: TextButton.icon(
+                          onPressed: _captureSitePhoto,
+                          icon: const Icon(Icons.add_a_photo_outlined, size: 16),
+                          label: Text(isKn ? '+ ಫೋಟೋ' : '+ Snap'),
+                        ),
+                      ),
+                      if (_media.isEmpty)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          child: Text(
+                            isKn
+                                ? 'ಇನ್ನೂ ಯಾವುದೇ ಸೈಟ್ ಫೋಟೋಗಳನ್ನು ಅಪ್‌ಲೋಡ್ ಮಾಡಿಲ್ಲ.'
+                                : 'No geo-tagged site photos uploaded yet.',
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: cs.onSurface.withValues(alpha: 0.7),
+                            ),
+                          ),
+                        )
+                      else
+                        GridView.builder(
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          itemCount: _media.length,
+                          gridDelegate:
+                              const SliverGridDelegateWithFixedCrossAxisCount(
+                                crossAxisCount: 3,
+                                crossAxisSpacing: 8,
+                                mainAxisSpacing: 8,
+                              ),
+                          itemBuilder: (_, idx) {
+                            final item = _media[idx];
+                            final url =
+                                item['url']?.toString() ??
+                                '/api/v1/media/${item['id']}';
+                            final hasGeo =
+                                item['latitude'] != null &&
+                                item['longitude'] != null;
+                            return InkWell(
+                              onTap: () async {
+                                final deleted = await showSitePhotoLightbox(
+                                  context,
+                                  media: item,
+                                  canDelete: true,
+                                );
+                                if (deleted == true && mounted) {
+                                  await _load();
+                                }
+                              },
+                              borderRadius: BorderRadius.circular(10),
+                              child: Stack(
+                                fit: StackFit.expand,
+                                children: [
+                                  AuthenticatedSitePhoto(
+                                    mediaUrl: url,
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  if (hasGeo)
+                                    Positioned(
+                                      right: 5,
+                                      bottom: 5,
+                                      child: Container(
+                                        padding: const EdgeInsets.all(3),
+                                        decoration: const BoxDecoration(
+                                          color: Color(0xCC101113),
+                                          shape: BoxShape.circle,
+                                        ),
+                                        child: const Icon(
+                                          Icons.location_on_rounded,
+                                          size: 13,
+                                          color: Color(0xFF6EE7B7),
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            );
+                          },
+                        ),
+                      const SizedBox(height: 16),
+                      SiteMaterialRequestsCard(
+                        projectId: widget.projectId,
+                        projectName: proj?['name'] as String?,
+                        mode: 'contractor',
+                        onMutated: _load,
+                      ),
                       editorialSectionHeader(
                         '03',
                         isKn
