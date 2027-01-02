@@ -2412,7 +2412,8 @@ export function createPhase6WorkforceRoutes() {
 
       const workerProfile = await db
         .prepare(
-          `SELECT id, display_name, trade_type, engagement_type, daily_rate_paise, status
+          `SELECT id, display_name, trade_type, trade_code, custom_trade_label,
+                  engagement_type, daily_rate_paise, status
            FROM workers WHERE tenant_id = ?1 AND linked_user_id = ?2 AND status = 'active'`,
         )
         .bind(active.tenantId, user.id)
@@ -2420,6 +2421,8 @@ export function createPhase6WorkforceRoutes() {
           id: string;
           display_name: string;
           trade_type: string;
+          trade_code: string | null;
+          custom_trade_label: string | null;
           engagement_type: string;
           daily_rate_paise: number;
           status: string;
@@ -2513,7 +2516,9 @@ export function createPhase6WorkforceRoutes() {
           linkedProfile: {
             id: workerProfile.id,
             displayName: workerProfile.display_name,
-            tradeType: workerProfile.trade_type,
+            tradeType: workerProfile.trade_code ?? workerProfile.trade_type,
+            tradeCode: workerProfile.trade_code ?? workerProfile.trade_type,
+            tradeCustomLabel: workerProfile.custom_trade_label ?? null,
             engagementType: workerProfile.engagement_type,
             dailyRatePaise: workerProfile.daily_rate_paise,
           },

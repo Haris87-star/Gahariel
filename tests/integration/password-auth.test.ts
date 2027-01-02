@@ -2119,4 +2119,302 @@ describe('Email + Password Authentication & Email OTP Recovery', () => {
     );
     expect(resetReq.status).toBe(503);
   });
+
+  it('persists worker trade specialization through invitations, signup, Team & Access, worker overview, and material requests (including trade updates)', async () => {
+    const app = createApp();
+    const openEnv = makeEnv({ REGISTRATION_MODE: 'open' });
+
+    const contractorReg = await app.request(
+      `${ORIGIN}/api/v1/auth/password/register`,
+      {
+        method: 'POST',
+        headers: {
+          Origin: ORIGIN,
+          'Content-Type': 'application/json',
+          'CF-Connecting-IP': '198.51.100.150',
+        },
+        body: JSON.stringify({
+          phone: '+919844112233',
+          password: 'TradeOwner!2027',
+          displayName: 'Basava Owner',
+          businessName: 'Basava Civil Studio',
+        }),
+      },
+      openEnv,
+    );
+    expect(contractorReg.status).toBe(201);
+    const contractorCookie = (contractorReg.headers.get('set-cookie') ?? '').split(';')[0]!;
+    const contractorRegJson = await contractorReg.json<{
+      data: { csrfToken: string; activeTenantId: string };
+    }>();
+    const contractorCsrf = contractorRegJson.data.csrfToken;
+    const tenantId = contractorRegJson.data.activeTenantId;
+
+    const projRes = await app.request(
+      `${ORIGIN}/api/v1/projects`,
+      {
+        method: 'POST',
+        headers: {
+          Origin: ORIGIN,
+          Cookie: contractorCookie,
+          'X-CSRF-Token': contractorCsrf,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          name: 'Kothrud Villa Phase 2',
+          constructionCategory: 'residential_new',
+        }),
+      },
+      openEnv,
+    );
+    expect(projRes.status).toBe(201);
+    const projectId = (await projRes.json<{ data: { id: string } }>()).data.id;
+
+    // 1. Contractor invites Bar Bender with tradeCode pre-set
+    const barBenderInvRes = await app.request(
+      `${ORIGIN}/api/v1/tenants/invitations`,
+      {
+        method: 'POST',
+        headers: {
+          Origin: ORIGIN,
+          Cookie: contractorCookie,
+          'X-CSRF-Token': contractorCsrf,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          roleCode: 'worker_subcontractor',
+          projectId,
+          recipientName: 'Ramesh Steel',
+          tradeCode: 'bar_bender',
+        }),
+      },
+      openEnv,
+    );
+    expect(barBenderInvRes.status).toBe(201);
+    const barBenderInvJson = await barBenderInvRes.json<{
+      data: { inviteToken: string; tradeCode: string | null };
+    }>();
+    expect(barBenderInvJson.data.tradeCode).toBe('bar_bender');
+
+    // Public preview includes tradeCode
+    const previewRes = await app.request(
+      `${ORIGIN}/api/v1/invitations/${encodeURIComponent(barBenderInvJson.data.inviteToken)}`,
+      { method: 'GET', headers: { Origin: ORIGIN } },
+      openEnv,
+    );
+    expect(previewRes.status).toBe(200);
+    const previewJson = await previewRes.json<{
+      data: { tradeCode: string | null; roleCode: string };
+    }>();
+    expect(previewJson.data.tradeCode).toBe('bar_bender');
+
+    // 2. Worker signs up via inviteToken without overriding tradeCode
+    const workerReg = await app.request(
+      `${ORIGIN}/api/v1/auth/password/register`,
+      {
+        method: 'POST',
+        headers: {
+          Origin: ORIGIN,
+          'Content-Type': 'application/json',
+          'CF-Connecting-IP': '198.51.100.151',
+        },
+        body: JSON.stringify({
+          phone: '+919844112244',
+          password: 'RameshPass!2027',
+          displayName: 'Ramesh Steel',
+          inviteToken: barBenderInvJson.data.inviteToken,
+        }),
+      },
+      openEnv,
+    );
+    expect(workerReg.status).toBe(201);
+    const workerCookie = (workerReg.headers.get('set-cookie') ?? '').split(';')[0]!;
+    const workerRegJson = await workerReg.json<{
+      data: { userId: string; csrfToken: string };
+    }>();
+
+    // Check persisted workers row (legacy trade_type + trade_code)
+    const workerRow = await db
+      .prepare(
+        `SELECT trade_type, trade_code, custom_trade_label
+         FROM workers WHERE tenant_id = ?1 AND linked_user_id = ?2`,
+      )
+      .bind(tenantId, workerRegJson.data.userId)
+      .first<{
+        trade_type: string;
+        trade_code: string | null;
+        custom_trade_label: string | null;
+      }>();
+    expect(workerRow?.trade_code).toBe('bar_bender');
+    expect(workerRow?.trade_type).toBe('steel_fixer');
+
+    // Check Worker overview includes bar_bender
+    const workerOverview = await app.request(
+      `${ORIGIN}/api/v1/worker/overview`,
+      { method: 'GET', headers: { Origin: ORIGIN, Cookie: workerCookie } },
+      openEnv,
+    );
+    expect(workerOverview.status).toBe(200);
+    const overviewJson = await workerOverview.json<{
+      data: {
+        linkedProfile: {
+          tradeCode: string | null;
+          tradeType: string;
+          tradeCustomLabel: string | null;
+        } | null;
+      };
+    }>();
+    expect(overviewJson.data.linkedProfile?.tradeCode).toBe('bar_bender');
+    expect(overviewJson.data.linkedProfile?.tradeType).toBe('bar_bender');
+
+    // Worker creates material request -> contractor GET /material-requests returns requested_by_trade
+    const matReqRes = await app.request(
+      `${ORIGIN}/api/v1/material-requests`,
+      {
+        method: 'POST',
+        headers: {
+          Origin: ORIGIN,
+          Cookie: workerCookie,
+          'X-CSRF-Token': workerRegJson.data.csrfToken,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          projectId,
+          materialName: '12mm TMT Binding Wire',
+          unit: 'kg',
+          requestedQtyMilli: 15_000,
+          urgency: 'urgent',
+          clientMutationId: crypto.randomUUID(),
+        }),
+      },
+      openEnv,
+    );
+    expect(matReqRes.status).toBe(201);
+
+    const listMatReq = await app.request(
+      `${ORIGIN}/api/v1/material-requests?projectId=${encodeURIComponent(projectId)}`,
+      { method: 'GET', headers: { Origin: ORIGIN, Cookie: contractorCookie } },
+      openEnv,
+    );
+    expect(listMatReq.status).toBe(200);
+    const matReqListJson = await listMatReq.json<{
+      data: {
+        requests: Array<{
+          requested_by_name: string | null;
+          requested_by_trade: string | null;
+        }>;
+      };
+    }>();
+    expect(matReqListJson.data.requests[0]?.requested_by_name).toBe('Ramesh Steel');
+    expect(matReqListJson.data.requests[0]?.requested_by_trade).toBe('bar_bender');
+
+    // Contractor Team & Access returns tradeCode and supports updating to custom trade
+    const membersRes = await app.request(
+      `${ORIGIN}/api/v1/workspaces/members`,
+      { method: 'GET', headers: { Origin: ORIGIN, Cookie: contractorCookie } },
+      openEnv,
+    );
+    expect(membersRes.status).toBe(200);
+    const membersJson = await membersRes.json<{
+      data: {
+        members: Array<{
+          id: string;
+          userId: string;
+          roleCode: string;
+          tradeCode: string | null;
+          tradeCustomLabel: string | null;
+        }>;
+      };
+    }>();
+    const rameshMember = membersJson.data.members.find(
+      (m) => m.userId === workerRegJson.data.userId,
+    )!;
+    expect(rameshMember.tradeCode).toBe('bar_bender');
+
+    const updateTradeRes = await app.request(
+      `${ORIGIN}/api/v1/workspaces/members/${rameshMember.id}/trade`,
+      {
+        method: 'PATCH',
+        headers: {
+          Origin: ORIGIN,
+          Cookie: contractorCookie,
+          'X-CSRF-Token': contractorCsrf,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          tradeCode: 'other',
+          tradeCustomLabel: 'Waterproofing Specialist',
+        }),
+      },
+      openEnv,
+    );
+    expect(updateTradeRes.status).toBe(200);
+
+    // Worker selects trade at signup when invite left trade unset
+    const unsetTradeInvRes = await app.request(
+      `${ORIGIN}/api/v1/tenants/invitations`,
+      {
+        method: 'POST',
+        headers: {
+          Origin: ORIGIN,
+          Cookie: contractorCookie,
+          'X-CSRF-Token': contractorCsrf,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          roleCode: 'worker_subcontractor',
+          projectId,
+          recipientName: 'Suresh Carpenter',
+        }),
+      },
+      openEnv,
+    );
+    expect(unsetTradeInvRes.status).toBe(201);
+    const unsetToken = (await unsetTradeInvRes.json<{ data: { inviteToken: string } }>()).data
+      .inviteToken;
+
+    const carpReg = await app.request(
+      `${ORIGIN}/api/v1/auth/password/register`,
+      {
+        method: 'POST',
+        headers: {
+          Origin: ORIGIN,
+          'Content-Type': 'application/json',
+          'CF-Connecting-IP': '198.51.100.152',
+        },
+        body: JSON.stringify({
+          phone: '+919844112255',
+          password: 'SureshPass!2027',
+          displayName: 'Suresh Carpenter',
+          inviteToken: unsetToken,
+          tradeCode: 'carpenter',
+        }),
+      },
+      openEnv,
+    );
+    expect(carpReg.status).toBe(201);
+
+    const refreshedMembers = await app.request(
+      `${ORIGIN}/api/v1/workspaces/members`,
+      { method: 'GET', headers: { Origin: ORIGIN, Cookie: contractorCookie } },
+      openEnv,
+    );
+    expect(refreshedMembers.status).toBe(200);
+    const refreshedJson = await refreshedMembers.json<{
+      data: {
+        members: Array<{
+          displayName: string;
+          tradeCode: string | null;
+          tradeCustomLabel: string | null;
+        }>;
+      };
+    }>();
+    const rameshAfter = refreshedJson.data.members.find((m) => m.displayName === 'Ramesh Steel')!;
+    const sureshAfter = refreshedJson.data.members.find(
+      (m) => m.displayName === 'Suresh Carpenter',
+    )!;
+    expect(rameshAfter.tradeCode).toBe('other');
+    expect(rameshAfter.tradeCustomLabel).toBe('Waterproofing Specialist');
+    expect(sureshAfter.tradeCode).toBe('carpenter');
+  });
 });

@@ -374,7 +374,25 @@ export function createPhase6MaterialsRoutes() {
                       AND tm.user_id = mr.requested_by
                       AND tm.status = 'active'
                     LIMIT 1
-                  ) AS requested_by_role
+                  ) AS requested_by_role,
+                  (
+                    SELECT COALESCE(w.trade_code, w.trade_type)
+                    FROM workers w
+                    WHERE w.tenant_id = mr.tenant_id
+                      AND w.linked_user_id = mr.requested_by
+                      AND w.status = 'active'
+                    ORDER BY w.created_at DESC
+                    LIMIT 1
+                  ) AS requested_by_trade,
+                  (
+                    SELECT w.custom_trade_label
+                    FROM workers w
+                    WHERE w.tenant_id = mr.tenant_id
+                      AND w.linked_user_id = mr.requested_by
+                      AND w.status = 'active'
+                    ORDER BY w.created_at DESC
+                    LIMIT 1
+                  ) AS requested_by_trade_custom_label
            FROM material_requests mr
            JOIN projects p ON p.id = mr.project_id AND p.tenant_id = mr.tenant_id
            LEFT JOIN users u ON u.id = mr.requested_by

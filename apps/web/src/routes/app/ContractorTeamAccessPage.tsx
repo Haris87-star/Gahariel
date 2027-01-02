@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   Check,
   Copy,
+  Hammer,
   KeyRound,
   MapPin,
   MessageCircle,
@@ -11,11 +12,19 @@ import {
   Users,
   UserX,
 } from 'lucide-react';
-import { formatIndianPhoneDisplay, toWhatsAppDigits } from '@gahariel/schemas';
+import {
+  CONSTRUCTION_TRADE_CATALOG,
+  formatIndianPhoneDisplay,
+  formatTradeLabel,
+  normalizeStandardTradeCode,
+  toWhatsAppDigits,
+  type ConstructionTradeCode,
+} from '@gahariel/schemas';
 import {
   Button,
   Dialog,
   EmptyState,
+  InputField,
   LoadingState,
   SelectField,
   StatusIndicator,
@@ -51,6 +60,8 @@ const workspaceMemberSchema = z.object({
   roleCode: z.string(),
   status: z.string(),
   joinedAt: z.string(),
+  tradeCode: z.string().nullable().optional(),
+  tradeCustomLabel: z.string().nullable().optional(),
   assignedSites: z.array(
     z.object({
       membershipId: z.string(),
@@ -76,6 +87,8 @@ const invitationRowSchema = z.object({
   target_email: z.string().nullable(),
   target_phone_e164: z.string().nullable().optional(),
   recipient_name: z.string().nullable(),
+  trade_code: z.string().nullable().optional(),
+  trade_custom_label: z.string().nullable().optional(),
   expires_at: z.string(),
   accepted_at: z.string().nullable(),
   revoked_at: z.string().nullable(),
@@ -139,6 +152,13 @@ export default function ContractorTeamAccessPage() {
   > | null>(null);
   const [assignProjectId, setAssignProjectId] = useState('');
   const [assigningSite, setAssigningSite] = useState(false);
+  const [tradeFilter, setTradeFilter] = useState<'all' | ConstructionTradeCode>('all');
+  const [tradeMember, setTradeMember] = useState<z.infer<
+    typeof workspaceMemberSchema
+  > | null>(null);
+  const [editTradeCode, setEditTradeCode] = useState<ConstructionTradeCode>('mason');
+  const [editTradeCustomLabel, setEditTradeCustomLabel] = useState('');
+  const [savingTrade, setSavingTrade] = useState(false);
   const [resetLinkModal, setResetLinkModal] = useState<{
     displayName: string;
     phoneE164: string | null;
@@ -317,6 +337,53 @@ export default function ContractorTeamAccessPage() {
     setAssignProjectId(projects[0]?.id ?? '');
   }
 
+  function openTradeDialog(member: z.infer<typeof workspaceMemberSchema>) {
+    setTradeMember(member);
+    setEditTradeCode(normalizeStandardTradeCode(member.tradeCode) ?? 'helper');
+    setEditTradeCustomLabel(member.tradeCustomLabel ?? '');
+  }
+
+  async function handleConfirmUpdateTrade() {
+    if (!tradeMember) return;
+    setSavingTrade(true);
+    try {
+      await apiRequest(
+        `/api/v1/workspaces/members/${tradeMember.id}/trade`,
+        z.object({ updated: z.boolean() }),
+        {
+          method: 'PATCH',
+          body: {
+            tradeCode: editTradeCode,
+            tradeCustomLabel:
+              editTradeCode === 'other' && editTradeCustomLabel.trim()
+                ? editTradeCustomLabel.trim()
+                : null,
+          },
+          csrfToken,
+        },
+      );
+      clearApiCache();
+      pushToast({
+        title: 'Worker trade updated',
+        titleKn: 'ಕಾರ್ಮಿಕರ ವೃತ್ತಿಯನ್ನು ನವೀಕರಿಸಲಾಗಿದೆ',
+        tone: 'verified',
+      });
+      setTradeMember(null);
+      await loadTeamData({ silent: true });
+    } catch (err) {
+      pushToast({
+        ...localizeApiErrorToast(
+          err,
+          'Unable to update worker trade',
+          'ಕಾರ್ಮಿಕರ ವೃತ್ತಿಯನ್ನು ನವೀಕರಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ',
+        ),
+        tone: 'critical',
+      });
+    } finally {
+      setSavingTrade(false);
+    }
+  }
+
   async function handleConfirmAssignSite() {
     if (!assignMember || !assignProjectId) return;
     setAssigningSite(true);
@@ -401,6 +468,15 @@ export default function ContractorTeamAccessPage() {
   const assignedSitesCount = new Set(
     activeMembers.flatMap((m) => m.assignedSites.map((s) => s.projectId)),
   ).size;
+  const workerMembersPresent = members.some((m) => m.roleCode === 'worker_subcontractor');
+  const filteredMembers =
+    tradeFilter === 'all'
+      ? members
+      : members.filter(
+          (m) =>
+            m.roleCode === 'worker_subcontractor' &&
+            normalizeStandardTradeCode(m.tradeCode ?? 'helper') === tradeFilter,
+        );
 
   return (
     <AuthenticatedShell roleLabel={t.shells.roles.contractor} navItems={navItems}>
@@ -494,9 +570,42 @@ export default function ContractorTeamAccessPage() {
                     </p>
                   </div>
                 </div>
-                <span className="font-mono text-xs tabular-nums text-[var(--gh-ink-muted)]">
-                  {members.length} {locale === 'kn' ? 'ದಾಖಲೆಗಳು' : members.length === 1 ? 'member' : 'members'}
-                </span>
+                <div className="flex flex-wrap items-center gap-3">
+                  {workerMembersPresent ? (
+                    <div className="flex items-center gap-2">
+                      {tradeFilter !== 'all' ? (
+                        <button
+                          type="button"
+                          onClick={() => setTradeFilter('all')}
+                          className="min-h-[36px] cursor-pointer rounded-full border border-[#B3482C] bg-[#B3482C] px-3 py-1 text-xs font-semibold text-[#FAF7F2]"
+                        >
+                          {locale === 'kn' ? 'ಎಲ್ಲಾ ವೃತ್ತಿಗಳು ×' : 'All Trades ×'}
+                        </button>
+                      ) : null}
+                      <select
+                        aria-label={locale === 'kn' ? 'ಕೆಲಸದಿಂದ ಹುಡುಕಿ' : 'Filter by trade'}
+                        value={tradeFilter}
+                        onChange={(e) =>
+                          setTradeFilter(e.target.value as 'all' | ConstructionTradeCode)
+                        }
+                        className="min-h-[38px] rounded-[6px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-bg)] px-2.5 py-1 text-xs font-medium text-[var(--gh-ink)]"
+                      >
+                        <option value="all">
+                          {locale === 'kn' ? 'ಎಲ್ಲಾ ತಂಡ / ವೃತ್ತಿ' : 'All Trades & Roles'}
+                        </option>
+                        {CONSTRUCTION_TRADE_CATALOG.map((item) => (
+                          <option key={item.value} value={item.value}>
+                            {locale === 'kn' ? item.kn : item.en}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  ) : null}
+                  <span className="font-mono text-xs tabular-nums text-[var(--gh-ink-muted)]">
+                    {filteredMembers.length}{' '}
+                    {locale === 'kn' ? 'ದಾಖಲೆಗಳು' : filteredMembers.length === 1 ? 'member' : 'members'}
+                  </span>
+                </div>
               </div>
 
               {members.length === 0 ? (
@@ -509,6 +618,17 @@ export default function ContractorTeamAccessPage() {
                         : 'Use "+ Invite Member" to share a role-scoped onboarding link.'
                     }
                   />
+                </div>
+              ) : filteredMembers.length === 0 ? (
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-4 text-sm text-[var(--gh-ink-soft)]">
+                  <span>
+                    {locale === 'kn'
+                      ? 'ಈ ವೃತ್ತಿಯ ಯಾವುದೇ ಸದಸ್ಯರು ಕಂಡುಬಂದಿಲ್ಲ.'
+                      : 'No team members match this trade filter yet.'}
+                  </span>
+                  <Button type="button" size="md" variant="secondary" onClick={() => setTradeFilter('all')}>
+                    {locale === 'kn' ? 'ಎಲ್ಲರನ್ನು ತೋರಿಸಿ' : 'Show All Team'}
+                  </Button>
                 </div>
               ) : (
                 <div className="overflow-x-auto pt-3">
@@ -528,12 +648,16 @@ export default function ContractorTeamAccessPage() {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[var(--gh-hairline)]">
-                      {members.map((m) => {
+                      {filteredMembers.map((m) => {
                         const statusInfo = humanizeStatus(m.status, locale);
                         const canRemove =
                           m.status === 'active' &&
                           m.roleCode !== 'contractor_owner' &&
                           m.userId !== user?.id;
+                        const tradeBadgeText =
+                          m.roleCode === 'worker_subcontractor'
+                            ? formatTradeLabel(m.tradeCode ?? 'helper', m.tradeCustomLabel, locale)
+                            : null;
                         return (
                           <tr key={m.id}>
                             <td className="py-3 pr-4 font-semibold text-[var(--gh-ink)]">
@@ -555,9 +679,17 @@ export default function ContractorTeamAccessPage() {
                               ) : null}
                             </td>
                             <td className="py-3 pr-4">
-                              <span className="inline-flex items-center rounded-[5px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-bg-soft)] px-2 py-0.5 text-xs font-semibold text-[var(--gh-ink)]">
-                                {humanizeRole(m.roleCode, locale)}
-                              </span>
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span className="inline-flex items-center rounded-[5px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-bg-soft)] px-2 py-0.5 text-xs font-semibold text-[var(--gh-ink)]">
+                                  {humanizeRole(m.roleCode, locale)}
+                                </span>
+                                {tradeBadgeText ? (
+                                  <span className="inline-flex items-center gap-1 rounded-[5px] border border-[var(--gh-accent)]/50 bg-[var(--gh-surface)] px-2 py-0.5 text-xs font-semibold text-[var(--gh-accent)]">
+                                    <Hammer className="h-3 w-3 shrink-0" aria-hidden="true" />
+                                    {tradeBadgeText}
+                                  </span>
+                                ) : null}
+                              </div>
                             </td>
                             <td className="py-3 pr-4">
                               {m.assignedSites.length > 0 ? (
@@ -604,6 +736,17 @@ export default function ContractorTeamAccessPage() {
                                       onClick={() => openAssignDialog(m)}
                                     >
                                       {locale === 'kn' ? 'ಸೈಟ್ ಜೋಡಿಸಿ' : 'Assign Site'}
+                                    </Button>
+                                  ) : null}
+                                  {m.roleCode === 'worker_subcontractor' ? (
+                                    <Button
+                                      type="button"
+                                      size="md"
+                                      variant="secondary"
+                                      leftIcon={<Hammer className="h-3.5 w-3.5" aria-hidden="true" />}
+                                      onClick={() => openTradeDialog(m)}
+                                    >
+                                      {locale === 'kn' ? 'ವೃತ್ತಿ' : 'Edit Trade'}
                                     </Button>
                                   ) : null}
                                   <Button
@@ -703,6 +846,11 @@ export default function ContractorTeamAccessPage() {
                             <span className="inline-flex items-center rounded-[5px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-bg-soft)] px-2 py-0.5 text-xs font-semibold text-[var(--gh-accent)]">
                               {humanizeRole(inv.role_code, locale)}
                             </span>
+                            {inv.role_code === 'worker_subcontractor' && inv.trade_code ? (
+                              <span className="inline-flex items-center rounded-[5px] border border-[var(--gh-accent)]/45 bg-[var(--gh-surface)] px-2 py-0.5 text-xs font-semibold text-[var(--gh-ink)]">
+                                {formatTradeLabel(inv.trade_code, inv.trade_custom_label, locale)}
+                              </span>
+                            ) : null}
                           </div>
                           <p className="text-xs text-[var(--gh-ink-soft)]">
                             {locale === 'kn' ? 'ಸೈಟ್:' : 'Site:'} {siteText}
@@ -750,6 +898,8 @@ export default function ContractorTeamAccessPage() {
                                 href={buildInviteWhatsAppHref({
                                   businessName,
                                   roleCode: inv.role_code,
+                                  tradeCode: inv.trade_code,
+                                  tradeCustomLabel: inv.trade_custom_label,
                                   projectName: inv.project_name ?? null,
                                   targetPhone: inv.target_phone_e164 ?? null,
                                   inviteUrl: sessionUrl,
@@ -964,6 +1114,64 @@ export default function ContractorTeamAccessPage() {
               label: `${p.code} — ${p.name}`,
             }))}
           />
+        </div>
+      </Dialog>
+
+      <Dialog
+        open={Boolean(tradeMember)}
+        onClose={() => setTradeMember(null)}
+        title={locale === 'kn' ? 'ಕಾರ್ಮಿಕರ ವೃತ್ತಿ ನವೀಕರಿಸಿ' : 'Update Worker Trade'}
+        closeLabel={locale === 'kn' ? 'ರದ್ದು' : 'Cancel'}
+        footer={
+          <>
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={savingTrade}
+              onClick={() => setTradeMember(null)}
+            >
+              {locale === 'kn' ? 'ರದ್ದು' : 'Cancel'}
+            </Button>
+            <Button
+              type="button"
+              variant="primary"
+              loading={savingTrade}
+              onClick={() => void handleConfirmUpdateTrade()}
+            >
+              {locale === 'kn' ? 'ವೃತ್ತಿ ಉಳಿಸಿ' : 'Save Trade'}
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-4">
+          <p className="text-sm text-[var(--gh-ink-soft)]">
+            {tradeMember
+              ? locale === 'kn'
+                ? `${tradeMember.displayName} ಅವರ ಮುಖ್ಯ ನಿರ್ಮಾಣ ಕೆಲಸವನ್ನು ಆಯ್ಕೆ ಮಾಡಿ.`
+                : `Set the primary craft specialization for ${tradeMember.displayName}.`
+              : ''}
+          </p>
+          <SelectField
+            label={locale === 'kn' ? 'ನಿರ್ಮಾಣ ವೃತ್ತಿ' : 'Trade / Craft Specialization'}
+            value={editTradeCode}
+            onChange={(e) => setEditTradeCode(e.target.value as ConstructionTradeCode)}
+            options={CONSTRUCTION_TRADE_CATALOG.map((item) => ({
+              value: item.value,
+              label: locale === 'kn' ? item.kn : item.en,
+            }))}
+          />
+          {editTradeCode === 'other' ? (
+            <InputField
+              label={locale === 'kn' ? 'ವಿಶೇಷ ಕೆಲಸದ ಹೆಸರು' : 'Custom Trade Label'}
+              placeholder={
+                locale === 'kn'
+                  ? 'ಉದಾ. ವಾಟರ್‌ಪ್ರೂಫಿಂಗ್ / POP / ಗಾಜಿನ ಕೆಲಸ'
+                  : 'e.g. Waterproofing / POP / Glass work'
+              }
+              value={editTradeCustomLabel}
+              onChange={(e) => setEditTradeCustomLabel(e.target.value)}
+            />
+          ) : null}
         </div>
       </Dialog>
 

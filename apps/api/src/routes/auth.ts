@@ -903,7 +903,8 @@ export function createAuthRoutes(): Hono<AppEnv> {
       const inv = await db
         .prepare(
           `SELECT id, tenant_id, role_code, project_id, customer_id, target_email,
-                  recipient_name, invited_by_user_id, expires_at, accepted_at, revoked_at
+                  target_phone_e164, recipient_name, trade_code, trade_custom_label,
+                  invited_by_user_id, expires_at, accepted_at, revoked_at
            FROM invitations WHERE token_hash = ?1`,
         )
         .bind(pending.inviteTokenHash)

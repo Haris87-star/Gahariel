@@ -1,3 +1,4 @@
+import { toLegacyWorkerTradeType } from '@gahariel/schemas';
 import { ApiHttpError, buildAuditInsert } from './d1.js';
 import { sha256Hex } from './crypto.js';
 
@@ -10,6 +11,8 @@ export interface RedeemableInvitationRow {
   target_email: string | null;
   target_phone_e164: string | null;
   recipient_name: string | null;
+  trade_code: string | null;
+  trade_custom_label: string | null;
   invited_by_user_id: string | null;
   expires_at: string;
   accepted_at: string | null;
@@ -36,7 +39,8 @@ export async function loadRedeemableInvitation(
   const inv = await db
     .prepare(
       `SELECT id, tenant_id, role_code, project_id, customer_id, target_email,
-              target_phone_e164, recipient_name, invited_by_user_id, expires_at, accepted_at, revoked_at
+              target_phone_e164, recipient_name, trade_code, trade_custom_label,
+              invited_by_user_id, expires_at, accepted_at, revoked_at
        FROM invitations WHERE token_hash = ?1`,
     )
     .bind(tokenHash)
@@ -94,6 +98,8 @@ export async function prepareMemberSiteAutoLinkStatements(
     customerId?: string | null;
     displayName?: string | null;
     email?: string | null;
+    tradeCode?: string | null | undefined;
+    tradeCustomLabel?: string | null | undefined;
     actorUserId?: string;
     nowIso: string;
     overwriteWorkerProject?: boolean;
@@ -107,6 +113,8 @@ export async function prepareMemberSiteAutoLinkStatements(
     customerId,
     displayName,
     email,
+    tradeCode,
+    tradeCustomLabel,
     actorUserId,
     nowIso,
     overwriteWorkerProject = false,
@@ -114,6 +122,11 @@ export async function prepareMemberSiteAutoLinkStatements(
   const statements: D1PreparedStatement[] = [];
   const safeName = (displayName ?? '').trim() || email?.split('@')[0]?.trim() || 'Team Member';
   const createdBy = actorUserId ?? userId;
+  const normalizedTradeCode = tradeCode?.trim() || null;
+  const normalizedCustomLabel =
+    normalizedTradeCode === 'other' || normalizedTradeCode === 'custom'
+      ? tradeCustomLabel?.trim() || null
+      : null;
 
   if (projectId && roleCode !== 'contractor_owner') {
     statements.push(
@@ -141,7 +154,33 @@ export async function prepareMemberSiteAutoLinkStatements(
       .first<{ id: string; assigned_project_id: string | null }>();
 
     if (alreadyLinked) {
-      if (projectId && (overwriteWorkerProject || !alreadyLinked.assigned_project_id)) {
+      const nextProjectId =
+        projectId && (overwriteWorkerProject || !alreadyLinked.assigned_project_id)
+          ? projectId
+          : alreadyLinked.assigned_project_id;
+      if (normalizedTradeCode) {
+        statements.push(
+          db
+            .prepare(
+              `UPDATE workers
+               SET assigned_project_id = ?1,
+                   trade_type = ?2,
+                   trade_code = ?3,
+                   custom_trade_label = ?4,
+                   updated_at = ?5
+               WHERE id = ?6 AND tenant_id = ?7`,
+            )
+            .bind(
+              nextProjectId,
+              toLegacyWorkerTradeType(normalizedTradeCode),
+              normalizedTradeCode,
+              normalizedCustomLabel,
+              nowIso,
+              alreadyLinked.id,
+              tenantId,
+            ),
+        );
+      } else if (projectId && (overwriteWorkerProject || !alreadyLinked.assigned_project_id)) {
         statements.push(
           db
             .prepare(
@@ -166,39 +205,65 @@ export async function prepareMemberSiteAutoLinkStatements(
         .first<{ id: string; assigned_project_id: string | null }>();
 
       if (matchingUnlinked) {
-        statements.push(
-          db
-            .prepare(
-              `UPDATE workers
-               SET linked_user_id = ?1,
-                   assigned_project_id = COALESCE(?2, assigned_project_id),
-                   linked_provenance = COALESCE(linked_provenance, 'invite_redemption'),
-                   unlinked_at = NULL,
-                   updated_at = ?3
-               WHERE id = ?4 AND tenant_id = ?5 AND linked_user_id IS NULL`,
-            )
-            .bind(
-              userId,
-              projectId,
-              nowIso,
-              matchingUnlinked.id,
-              tenantId,
-            ),
-        );
+        if (normalizedTradeCode) {
+          statements.push(
+            db
+              .prepare(
+                `UPDATE workers
+                 SET linked_user_id = ?1,
+                     assigned_project_id = COALESCE(?2, assigned_project_id),
+                     trade_type = ?3,
+                     trade_code = ?4,
+                     custom_trade_label = ?5,
+                     linked_provenance = COALESCE(linked_provenance, 'invite_redemption'),
+                     unlinked_at = NULL,
+                     updated_at = ?6
+                 WHERE id = ?7 AND tenant_id = ?8 AND linked_user_id IS NULL`,
+              )
+              .bind(
+                userId,
+                projectId,
+                toLegacyWorkerTradeType(normalizedTradeCode),
+                normalizedTradeCode,
+                normalizedCustomLabel,
+                nowIso,
+                matchingUnlinked.id,
+                tenantId,
+              ),
+          );
+        } else {
+          statements.push(
+            db
+              .prepare(
+                `UPDATE workers
+                 SET linked_user_id = ?1,
+                     assigned_project_id = COALESCE(?2, assigned_project_id),
+                     linked_provenance = COALESCE(linked_provenance, 'invite_redemption'),
+                     unlinked_at = NULL,
+                     updated_at = ?3
+                 WHERE id = ?4 AND tenant_id = ?5 AND linked_user_id IS NULL`,
+              )
+              .bind(userId, projectId, nowIso, matchingUnlinked.id, tenantId),
+          );
+        }
       } else {
+        const resolvedTradeCode = normalizedTradeCode ?? 'helper';
         statements.push(
           db
             .prepare(
               `INSERT INTO workers
-               (id, tenant_id, display_name, trade_type, assigned_project_id, wage_basis,
-                daily_rate_paise, linked_user_id, engagement_type, linked_provenance, status,
-                version, created_by, created_at, updated_at)
-               VALUES (?1, ?2, ?3, 'helper', ?4, 'daily', 0, ?5, 'daily_wage', 'invite_redemption', 'active', 1, ?6, ?7, ?7)`,
+               (id, tenant_id, display_name, trade_type, trade_code, custom_trade_label,
+                assigned_project_id, wage_basis, daily_rate_paise, linked_user_id,
+                engagement_type, linked_provenance, status, version, created_by, created_at, updated_at)
+               VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 'daily', 0, ?8, 'daily_wage', 'invite_redemption', 'active', 1, ?9, ?10, ?10)`,
             )
             .bind(
               `wrk_${crypto.randomUUID()}`,
               tenantId,
               safeName,
+              toLegacyWorkerTradeType(resolvedTradeCode),
+              resolvedTradeCode,
+              normalizedCustomLabel,
               projectId,
               userId,
               createdBy,
@@ -301,11 +366,32 @@ export async function prepareInvitationRedemptionStatements(
     userId: string;
     userDisplayName?: string | null;
     userEmail?: string | null;
+    tradeCode?: string | null | undefined;
+    tradeCustomLabel?: string | null | undefined;
     nowIso: string;
     correlationId: string;
   },
 ): Promise<D1PreparedStatement[]> {
-  const { invitation: inv, userId, userDisplayName, userEmail, nowIso, correlationId } = params;
+  const {
+    invitation: inv,
+    userId,
+    userDisplayName,
+    userEmail,
+    tradeCode,
+    tradeCustomLabel,
+    nowIso,
+    correlationId,
+  } = params;
+  const effectiveTradeCode =
+    inv.role_code === 'worker_subcontractor'
+      ? tradeCode?.trim() || inv.trade_code || null
+      : null;
+  const effectiveCustomLabel =
+    inv.role_code === 'worker_subcontractor' &&
+    (effectiveTradeCode === 'other' || effectiveTradeCode === 'custom')
+      ? (tradeCode?.trim() ? tradeCustomLabel?.trim() : inv.trade_custom_label?.trim()) || null
+      : null;
+
   const statements: D1PreparedStatement[] = [
     // Atomic single-use trigger guard FIRST
     db
@@ -335,6 +421,8 @@ export async function prepareInvitationRedemptionStatements(
     customerId: inv.customer_id,
     displayName: userDisplayName ?? inv.recipient_name,
     email: userEmail ?? inv.target_email,
+    tradeCode: effectiveTradeCode,
+    tradeCustomLabel: effectiveCustomLabel,
     actorUserId: inv.invited_by_user_id ?? userId,
     nowIso,
   });
@@ -349,7 +437,11 @@ export async function prepareInvitationRedemptionStatements(
       entityType: 'invitation',
       entityId: inv.id,
       correlationId,
-      details: { projectId: inv.project_id, customerId: inv.customer_id },
+      details: {
+        projectId: inv.project_id,
+        customerId: inv.customer_id,
+        tradeCode: effectiveTradeCode,
+      },
       createdAt: nowIso,
     }),
   );

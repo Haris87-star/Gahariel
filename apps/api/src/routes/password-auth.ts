@@ -1,7 +1,11 @@
 import { Hono, type Context } from 'hono';
 import { z } from 'zod';
 import { buildOtpHmacPayload, normalizeEmailContact } from '@gahariel/domain';
-import { loginRoleSchema, normalizePhoneToE164 } from '@gahariel/schemas';
+import {
+  constructionTradeCodeSchema,
+  loginRoleSchema,
+  normalizePhoneToE164,
+} from '@gahariel/schemas';
 import { setSessionCookie } from '../lib/cookies.js';
 import {
   constantTimeEqual,
@@ -66,6 +70,8 @@ const passwordRegisterSchema = z
     businessCity: z.string().trim().min(2).max(120).optional(),
     testerAccessCode: z.string().trim().min(1).max(128).optional(),
     inviteToken: z.string().trim().min(10).max(256).optional(),
+    tradeCode: constructionTradeCodeSchema.optional(),
+    tradeCustomLabel: z.string().trim().max(80).optional(),
   })
   .refine((v) => Boolean(v.email || v.phone), {
     message: 'Provide either a mobile number or an email address.',
@@ -667,6 +673,8 @@ export function createPasswordAuthRoutes(): Hono<AppEnv> {
         userId,
         userDisplayName: body.displayName.trim(),
         userEmail: email,
+        tradeCode: body.tradeCode,
+        tradeCustomLabel: body.tradeCustomLabel,
         nowIso,
         correlationId: c.get('requestId'),
       });

@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
 import {
+  constructionTradeCodeSchema,
   createBusinessRequestSchema,
   createInvitationRequestSchema,
   normalizePhoneToE164,
@@ -8,6 +9,8 @@ import {
   supportGrantCreateSchema,
   switchWorkspaceRequestSchema,
   tenantRoleSchema,
+  toLegacyWorkerTradeType,
+  updateMemberTradeSchema,
 } from '@gahariel/schemas';
 import { setSessionCookie } from '../lib/cookies.js';
 import { randomTokenBase64Url, sha256Hex, slugifyBusinessName } from '../lib/crypto.js';
@@ -37,7 +40,16 @@ const assignProjectMemberSchema = z.object({
 
 const assignWorkspaceMemberSiteSchema = z.object({
   projectId: z.string().min(4).max(80),
+  tradeCode: constructionTradeCodeSchema.optional(),
+  tradeCustomLabel: z.string().trim().max(80).nullable().optional(),
 });
+
+const acceptInvitationBodySchema = z
+  .object({
+    tradeCode: constructionTradeCodeSchema.optional(),
+    tradeCustomLabel: z.string().trim().max(80).optional(),
+  })
+  .optional();
 
 function buildAutoSiteCode(name: string): string {
   const slug =
@@ -260,7 +272,7 @@ export function createWorkspaceRoutes(): Hono<AppEnv> {
       const db = requireDb(c.env?.DB);
       const active = c.get('activeMembership')!;
 
-      const [memberRows, projectMemberRows] = await Promise.all([
+      const [memberRows, projectMemberRows, workerTradeRows] = await Promise.all([
         db
           .prepare(
             `SELECT tm.id, tm.user_id, tm.role_code, tm.status, tm.joined_at,
@@ -299,6 +311,20 @@ export function createWorkspaceRoutes(): Hono<AppEnv> {
             project_code: string;
             project_name: string;
           }>(),
+        db
+          .prepare(
+            `SELECT linked_user_id, trade_code, trade_type, custom_trade_label
+             FROM workers
+             WHERE tenant_id = ?1 AND linked_user_id IS NOT NULL AND status = 'active'
+             ORDER BY created_at DESC`,
+          )
+          .bind(active.tenantId)
+          .all<{
+            linked_user_id: string;
+            trade_code: string | null;
+            trade_type: string;
+            custom_trade_label: string | null;
+          }>(),
       ]);
 
       const sitesByUser = new Map<
@@ -323,21 +349,40 @@ export function createWorkspaceRoutes(): Hono<AppEnv> {
         sitesByUser.set(pm.user_id, list);
       }
 
+      const tradeByUser = new Map<
+        string,
+        { tradeCode: string; tradeCustomLabel: string | null }
+      >();
+      for (const w of workerTradeRows.results ?? []) {
+        if (!tradeByUser.has(w.linked_user_id)) {
+          tradeByUser.set(w.linked_user_id, {
+            tradeCode: w.trade_code ?? w.trade_type,
+            tradeCustomLabel: w.custom_trade_label ?? null,
+          });
+        }
+      }
+
       return c.json({
         ok: true,
         request_id: c.get('requestId'),
         data: {
-          members: (memberRows.results ?? []).map((m) => ({
-            id: m.id,
-            userId: m.user_id,
-            displayName: m.display_name,
-            email: m.email,
-            phoneE164: m.phone_e164,
-            roleCode: m.role_code,
-            status: m.status,
-            joinedAt: m.joined_at,
-            assignedSites: sitesByUser.get(m.user_id) ?? [],
-          })),
+          members: (memberRows.results ?? []).map((m) => {
+            const tradeInfo =
+              m.role_code === 'worker_subcontractor' ? tradeByUser.get(m.user_id) : undefined;
+            return {
+              id: m.id,
+              userId: m.user_id,
+              displayName: m.display_name,
+              email: m.email,
+              phoneE164: m.phone_e164,
+              roleCode: m.role_code,
+              status: m.status,
+              joinedAt: m.joined_at,
+              assignedSites: sitesByUser.get(m.user_id) ?? [],
+              tradeCode: tradeInfo?.tradeCode ?? null,
+              tradeCustomLabel: tradeInfo?.tradeCustomLabel ?? null,
+            };
+          }),
         },
       });
     },
@@ -476,6 +521,9 @@ export function createWorkspaceRoutes(): Hono<AppEnv> {
         projectId: projectRow.id,
         displayName: memberRow.display_name,
         email: memberRow.email,
+        tradeCode: memberRow.role_code === 'worker_subcontractor' ? body.tradeCode : undefined,
+        tradeCustomLabel:
+          memberRow.role_code === 'worker_subcontractor' ? body.tradeCustomLabel : undefined,
         actorUserId: user.id,
         nowIso,
         overwriteWorkerProject: true,
@@ -505,6 +553,150 @@ export function createWorkspaceRoutes(): Hono<AppEnv> {
           projectId: projectRow.id,
           projectCode: projectRow.code,
           projectName: projectRow.name,
+        },
+      });
+    },
+  );
+
+  routes.patch(
+    '/workspaces/members/:membershipId/trade',
+    requireAuth,
+    requireCsrf,
+    requireEntitledTenantRole(['contractor_owner', 'contractor_manager']),
+    async (c) => {
+      const db = requireDb(c.env?.DB);
+      const user = c.get('user')!;
+      const active = c.get('activeMembership')!;
+      const membershipId = c.req.param('membershipId');
+      const body = await parseValidatedJson(c, updateMemberTradeSchema);
+      const nowIso = new Date().toISOString();
+
+      const memberRow = await db
+        .prepare(
+          `SELECT tm.id, tm.user_id, tm.role_code, tm.status, u.display_name
+           FROM tenant_memberships tm
+           JOIN users u ON u.id = tm.user_id
+           WHERE tm.id = ?1 AND tm.tenant_id = ?2`,
+        )
+        .bind(membershipId, active.tenantId)
+        .first<{
+          id: string;
+          user_id: string;
+          role_code: string;
+          status: string;
+          display_name: string;
+        }>();
+
+      if (!memberRow || memberRow.status !== 'active') {
+        throw new ApiHttpError(
+          404,
+          'WORKSPACE_MEMBER_NOT_FOUND',
+          'Active workspace member not found.',
+        );
+      }
+      if (memberRow.role_code !== 'worker_subcontractor') {
+        throw new ApiHttpError(
+          400,
+          'TRADE_ONLY_FOR_WORKERS',
+          'Construction trade specialization applies only to workers and subcontractors.',
+        );
+      }
+
+      const customLabel =
+        body.tradeCode === 'other' ? body.tradeCustomLabel?.trim() || null : null;
+      const legacyTradeType = toLegacyWorkerTradeType(body.tradeCode);
+
+      const existingWorker = await db
+        .prepare(
+          `SELECT id FROM workers
+           WHERE tenant_id = ?1 AND linked_user_id = ?2 AND status = 'active'
+           ORDER BY created_at DESC LIMIT 1`,
+        )
+        .bind(active.tenantId, memberRow.user_id)
+        .first<{ id: string }>();
+
+      const statements: D1PreparedStatement[] = [];
+      if (existingWorker) {
+        statements.push(
+          db
+            .prepare(
+              `UPDATE workers
+               SET trade_type = ?1,
+                   trade_code = ?2,
+                   custom_trade_label = ?3,
+                   updated_at = ?4
+               WHERE id = ?5 AND tenant_id = ?6`,
+            )
+            .bind(
+              legacyTradeType,
+              body.tradeCode,
+              customLabel,
+              nowIso,
+              existingWorker.id,
+              active.tenantId,
+            ),
+        );
+      } else {
+        const siteRow = await db
+          .prepare(
+            `SELECT project_id FROM project_memberships
+             WHERE tenant_id = ?1 AND user_id = ?2 AND status = 'active'
+             LIMIT 1`,
+          )
+          .bind(active.tenantId, memberRow.user_id)
+          .first<{ project_id: string }>();
+
+        statements.push(
+          db
+            .prepare(
+              `INSERT INTO workers
+               (id, tenant_id, display_name, trade_type, trade_code, custom_trade_label,
+                assigned_project_id, wage_basis, daily_rate_paise, linked_user_id,
+                engagement_type, linked_provenance, status, version, created_by, created_at, updated_at)
+               VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 'daily', 0, ?8, 'daily_wage', 'team_trade_update', 'active', 1, ?9, ?10, ?10)`,
+            )
+            .bind(
+              `wrk_${crypto.randomUUID()}`,
+              active.tenantId,
+              memberRow.display_name,
+              legacyTradeType,
+              body.tradeCode,
+              customLabel,
+              siteRow?.project_id ?? null,
+              memberRow.user_id,
+              user.id,
+              nowIso,
+            ),
+        );
+      }
+
+      statements.push(
+        buildAuditInsert(db, {
+          tenantId: active.tenantId,
+          actorUserId: user.id,
+          actorRole: active.roleCode,
+          action: 'WORKER_TRADE_UPDATED',
+          entityType: 'tenant_membership',
+          entityId: membershipId,
+          correlationId: c.get('requestId'),
+          details: {
+            targetUserId: memberRow.user_id,
+            tradeCode: body.tradeCode,
+            tradeCustomLabel: customLabel,
+          },
+          createdAt: nowIso,
+        }),
+      );
+
+      await executeAtomicBatch(db, statements);
+
+      return c.json({
+        ok: true,
+        request_id: c.get('requestId'),
+        data: {
+          updated: true,
+          tradeCode: body.tradeCode,
+          tradeCustomLabel: customLabel,
         },
       });
     },
@@ -651,6 +843,11 @@ export function createWorkspaceRoutes(): Hono<AppEnv> {
         }
       }
 
+      const tradeCode =
+        body.roleCode === 'worker_subcontractor' ? (body.tradeCode ?? null) : null;
+      const tradeCustomLabel =
+        tradeCode === 'other' ? (body.tradeCustomLabel?.trim() || null) : null;
+
       const rawToken = randomTokenBase64Url(32);
       const tokenHash = await sha256Hex(rawToken);
       const invitationId = `inv_${crypto.randomUUID()}`;
@@ -661,8 +858,8 @@ export function createWorkspaceRoutes(): Hono<AppEnv> {
         db
           .prepare(
             `INSERT INTO invitations
-             (id, tenant_id, role_code, project_id, customer_id, target_email, target_phone_e164, recipient_name, token_hash, expires_at, invited_by_user_id, created_at)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)`,
+             (id, tenant_id, role_code, project_id, customer_id, target_email, target_phone_e164, recipient_name, trade_code, trade_custom_label, token_hash, expires_at, invited_by_user_id, created_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)`,
           )
           .bind(
             invitationId,
@@ -673,6 +870,8 @@ export function createWorkspaceRoutes(): Hono<AppEnv> {
             body.targetEmail ? body.targetEmail.toLowerCase() : null,
             normalizedTargetPhone,
             body.recipientName ?? null,
+            tradeCode,
+            tradeCustomLabel,
             tokenHash,
             expiresAt,
             user.id,
@@ -690,6 +889,7 @@ export function createWorkspaceRoutes(): Hono<AppEnv> {
             roleCode: body.roleCode,
             projectId: body.projectId ?? null,
             customerId: body.customerId ?? null,
+            tradeCode,
           },
           createdAt: nowIso,
         }),
@@ -706,6 +906,8 @@ export function createWorkspaceRoutes(): Hono<AppEnv> {
             projectName,
             customerId: body.customerId ?? null,
             recipientName: body.recipientName ?? null,
+            tradeCode,
+            tradeCustomLabel,
             targetEmail: body.targetEmail?.toLowerCase() ?? null,
             targetPhone: normalizedTargetPhone,
             expiresAt,
@@ -728,7 +930,9 @@ export function createWorkspaceRoutes(): Hono<AppEnv> {
       const rows = await db
         .prepare(
           `SELECT i.id, i.role_code, i.project_id, p.name AS project_name, p.code AS project_code,
-                  i.customer_id, i.target_email, i.target_phone_e164, i.recipient_name, i.expires_at, i.accepted_at, i.revoked_at, i.created_at
+                  i.customer_id, i.target_email, i.target_phone_e164, i.recipient_name,
+                  i.trade_code, i.trade_custom_label,
+                  i.expires_at, i.accepted_at, i.revoked_at, i.created_at
            FROM invitations i
            LEFT JOIN projects p ON p.id = i.project_id AND p.tenant_id = i.tenant_id
            WHERE i.tenant_id = ?1
@@ -746,6 +950,8 @@ export function createWorkspaceRoutes(): Hono<AppEnv> {
           target_email: string | null;
           target_phone_e164: string | null;
           recipient_name: string | null;
+          trade_code: string | null;
+          trade_custom_label: string | null;
           expires_at: string;
           accepted_at: string | null;
           revoked_at: string | null;
@@ -811,7 +1017,8 @@ export function createWorkspaceRoutes(): Hono<AppEnv> {
 
     const row = await db
       .prepare(
-        `SELECT i.id, i.role_code, i.target_email, i.target_phone_e164, i.recipient_name, i.expires_at, i.accepted_at, i.revoked_at,
+        `SELECT i.id, i.role_code, i.target_email, i.target_phone_e164, i.recipient_name,
+                i.trade_code, i.trade_custom_label, i.expires_at, i.accepted_at, i.revoked_at,
                 t.name AS tenant_name, p.name AS project_name
          FROM invitations i
          JOIN tenants t ON t.id = i.tenant_id
@@ -825,6 +1032,8 @@ export function createWorkspaceRoutes(): Hono<AppEnv> {
         target_email: string | null;
         target_phone_e164: string | null;
         recipient_name: string | null;
+        trade_code: string | null;
+        trade_custom_label: string | null;
         expires_at: string;
         accepted_at: string | null;
         revoked_at: string | null;
@@ -848,6 +1057,8 @@ export function createWorkspaceRoutes(): Hono<AppEnv> {
         projectName: row.project_name,
         roleCode: row.role_code,
         recipientName: row.recipient_name,
+        tradeCode: row.trade_code ?? null,
+        tradeCustomLabel: row.trade_custom_label ?? null,
         requiresEmailMatch: Boolean(row.target_email),
         requiresPhoneMatch: Boolean(row.target_phone_e164),
         targetEmail: row.target_email ?? null,
@@ -865,6 +1076,12 @@ export function createWorkspaceRoutes(): Hono<AppEnv> {
     const user = c.get('user')!;
     const currentSession = c.get('session')!;
     const nowIso = new Date().toISOString();
+    const rawBody = await c.req.json().catch(() => ({}));
+    const parsedBody = acceptInvitationBodySchema.safeParse(rawBody);
+    if (!parsedBody.success) {
+      throw new ApiHttpError(400, 'VALIDATION_ERROR', 'Invalid invitation acceptance payload.');
+    }
+
     const inv = await loadRedeemableInvitation(db, {
       rawToken: c.req.param('token'),
       userEmail: user.email,
@@ -878,6 +1095,8 @@ export function createWorkspaceRoutes(): Hono<AppEnv> {
       userId: user.id,
       userDisplayName: user.displayName,
       userEmail: user.email,
+      tradeCode: parsedBody.data?.tradeCode,
+      tradeCustomLabel: parsedBody.data?.tradeCustomLabel,
       nowIso,
       correlationId: c.get('requestId'),
     });

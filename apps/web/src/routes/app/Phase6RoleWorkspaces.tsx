@@ -13,6 +13,7 @@ import {
   useToast,
 } from '@gahariel/ui';
 import { z } from 'zod';
+import { formatTradeLabel } from '@gahariel/schemas';
 import { formatIndiaDate } from '@gahariel/domain';
 import { localizeApiError, localizeApiErrorToast } from '../../i18n/errorMessages.js';
 import { humanizeStatus } from '../../i18n/statusLabels.js';
@@ -33,6 +34,8 @@ const workerOverviewSchema = z.object({
       id: z.string(),
       displayName: z.string(),
       tradeType: z.string(),
+      tradeCode: z.string().nullable().optional(),
+      tradeCustomLabel: z.string().nullable().optional(),
       engagementType: z.string(),
       dailyRatePaise: z.number(),
     })
@@ -261,18 +264,25 @@ export function WorkerWorkspaceContent({
   const awaitingShifts = overview.shifts.filter(
     (sh) => sh.status === 'scheduled' && sh.worker_ack_status === 'awaiting',
   );
+  const workerTradeLabel = formatTradeLabel(
+    overview.linkedProfile.tradeCode ?? overview.linkedProfile.tradeType,
+    overview.linkedProfile.tradeCustomLabel,
+    locale,
+  );
 
   return (
     <div className="space-y-6">
       {/* Worker Identity & Daily Rate Strip */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-[var(--gh-hairline)] bg-[var(--gh-surface)] px-4 py-3 text-[var(--gh-ink)]">
-        <div>
-          <p className="text-sm font-semibold text-[var(--gh-ink)]">
-            {overview.linkedProfile.displayName}
-          </p>
+        <div className="space-y-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="text-sm font-semibold text-[var(--gh-ink)]">
+              {overview.linkedProfile.displayName}
+            </p>
+            {workerTradeLabel ? <StatusIndicator tone="bronze" label={workerTradeLabel} /> : null}
+          </div>
           <p className="text-xs text-[var(--gh-ink-muted)]">
-            {humanizeStatus(overview.linkedProfile.tradeType, locale).label} ·{' '}
-            {humanizeStatus(overview.linkedProfile.engagementType, locale).label}
+            {workerTradeLabel} · {humanizeStatus(overview.linkedProfile.engagementType, locale).label}
           </p>
         </div>
         <div className="text-right">

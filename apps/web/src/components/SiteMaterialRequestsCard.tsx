@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { CheckCircle2, PackagePlus, XCircle } from 'lucide-react';
 import { Button, InputField, SelectField, StatusIndicator, SurfaceCard, useToast } from '@gahariel/ui';
-import type { Locale } from '@gahariel/schemas';
+import { formatTradeLabel, type Locale } from '@gahariel/schemas';
 import { formatIndiaDate } from '@gahariel/domain';
 import { z } from 'zod';
 import { localizeApiError, localizeApiErrorToast } from '../i18n/errorMessages.js';
@@ -22,6 +22,8 @@ const materialRequestRowSchema = z.object({
   requested_by: z.string(),
   requested_by_name: z.string().nullable().optional(),
   requested_by_role: z.string().nullable().optional(),
+  requested_by_trade: z.string().nullable().optional(),
+  requested_by_trade_custom_label: z.string().nullable().optional(),
   rejection_reason: z.string().nullable().optional(),
   version: z.number(),
   created_at: z.string(),
@@ -337,6 +339,13 @@ export function SiteMaterialRequestsCard({
               const requesterRoleText = req.requested_by_role
                 ? humanizeRole(req.requested_by_role, locale)
                 : null;
+              const requesterTradeText = req.requested_by_trade
+                ? formatTradeLabel(
+                    req.requested_by_trade,
+                    req.requested_by_trade_custom_label,
+                    locale,
+                  )
+                : null;
               return (
                 <li
                   key={req.id}
@@ -359,7 +368,11 @@ export function SiteMaterialRequestsCard({
                       {mode === 'contractor' ? (
                         <>
                           {req.requested_by_name ?? (locale === 'kn' ? 'ಸದಸ್ಯ' : 'Member')}
-                          {requesterRoleText ? ` (${requesterRoleText})` : ''}
+                          {requesterTradeText
+                            ? ` · ${requesterTradeText}`
+                            : requesterRoleText
+                              ? ` (${requesterRoleText})`
+                              : ''}
                           {' · '}
                         </>
                       ) : null}

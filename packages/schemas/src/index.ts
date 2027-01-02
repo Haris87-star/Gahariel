@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { constructionTradeCodeSchema } from './trades.js';
 
 /**
  * Bounded safe-integer constraints for monetary paise and milli-units.
@@ -253,7 +254,14 @@ export const createInvitationRequestSchema = z.object({
     .regex(/^\+[1-9]\d{6,14}$/)
     .optional(),
   recipientName: z.string().trim().min(2).max(100).optional(),
+  tradeCode: constructionTradeCodeSchema.optional(),
+  tradeCustomLabel: z.string().trim().max(80).optional(),
   expiresInHours: z.number().int().min(1).max(168).default(72),
+});
+
+export const updateMemberTradeSchema = z.object({
+  tradeCode: constructionTradeCodeSchema,
+  tradeCustomLabel: z.string().trim().max(80).nullable().optional(),
 });
 
 export const supportGrantCreateSchema = z.object({
@@ -285,6 +293,7 @@ export const preferencesUpdateSchema = z.object({
 
 export * from './brand.js';
 export * from './phone.js';
+export * from './trades.js';
 export * from './phase3.js';
 export * from './phase4.js';
 export * from './phase5.js';

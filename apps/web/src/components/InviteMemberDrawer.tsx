@@ -12,9 +12,12 @@ import {
 } from 'lucide-react';
 import { Button, Drawer, InputField, SelectField, StatusIndicator } from '@gahariel/ui';
 import {
+  CONSTRUCTION_TRADE_CATALOG,
   formatIndianPhoneDisplay,
+  formatTradeLabel,
   normalizePhoneToE164,
   toWhatsAppDigits,
+  type ConstructionTradeCode,
   type Locale,
 } from '@gahariel/schemas';
 import { z } from 'zod';
@@ -41,6 +44,8 @@ export interface CreatedInviteSummary {
   projectId: string | null;
   projectName: string | null;
   recipientName: string | null;
+  tradeCode?: string | null | undefined;
+  tradeCustomLabel?: string | null | undefined;
   targetEmail: string | null;
   targetPhone: string | null;
   expiresAt: string;
@@ -54,6 +59,8 @@ const createInvitationResponseSchema = z.object({
   projectId: z.string().nullable().optional(),
   projectName: z.string().nullable().optional(),
   recipientName: z.string().nullable().optional(),
+  tradeCode: z.string().nullable().optional(),
+  tradeCustomLabel: z.string().nullable().optional(),
   targetEmail: z.string().nullable(),
   targetPhone: z.string().nullable().optional(),
   expiresAt: z.string(),
@@ -114,12 +121,19 @@ export const INVITE_ROLE_OPTIONS: ReadonlyArray<{
 export function buildInviteWhatsAppHref(params: {
   businessName: string;
   roleCode: string;
+  tradeCode?: string | null | undefined;
+  tradeCustomLabel?: string | null | undefined;
   projectName?: string | null | undefined;
   targetPhone?: string | null | undefined;
   inviteUrl: string;
   locale: Locale;
 }): string {
   const roleLabel = humanizeRole(params.roleCode, params.locale);
+  const tradeLabel =
+    params.roleCode === 'worker_subcontractor' && params.tradeCode
+      ? formatTradeLabel(params.tradeCode, params.tradeCustomLabel, params.locale)
+      : '';
+  const roleWithTrade = tradeLabel ? `${roleLabel} — ${tradeLabel}` : roleLabel;
   const siteLine = params.projectName
     ? params.locale === 'kn'
       ? `ಸೈಟ್: ${params.projectName}`
@@ -128,12 +142,12 @@ export function buildInviteWhatsAppHref(params: {
   const lines =
     params.locale === 'kn'
       ? [
-          `${params.businessName} (${roleLabel}) ಗಾಗಿ Gahariel ಆಹ್ವಾನ:`,
+          `${params.businessName} (${roleWithTrade}) ಗಾಗಿ Gahariel ಆಹ್ವಾನ:`,
           ...(siteLine ? [siteLine] : []),
           `ಸೇರಲು ಈ ಲಿಂಕ್ ತೆರೆಯಿರಿ: ${params.inviteUrl}`,
         ]
       : [
-          `Join ${params.businessName} on Gahariel as ${roleLabel}.`,
+          `Join ${params.businessName} on Gahariel as ${roleWithTrade}.`,
           ...(siteLine ? [siteLine] : []),
           `Tap this link to get started: ${params.inviteUrl}`,
         ];
@@ -170,6 +184,8 @@ export function InviteMemberDrawer({
 }) {
   const [roleCode, setRoleCode] = useState<InvitableTeamRole>('supervisor_engineer');
   const [projectId, setProjectId] = useState<string>(defaultProjectId);
+  const [tradeCode, setTradeCode] = useState<ConstructionTradeCode | ''>('');
+  const [tradeCustomLabel, setTradeCustomLabel] = useState('');
   const [recipientName, setRecipientName] = useState('');
   const [targetPhone, setTargetPhone] = useState('');
   const [targetEmail, setTargetEmail] = useState('');
@@ -190,6 +206,8 @@ export function InviteMemberDrawer({
     wasOpenRef.current = open;
     if (!justOpened) return;
     setProjectId(defaultProjectId || projects[0]?.id || '');
+    setTradeCode('');
+    setTradeCustomLabel('');
     setRecipientName('');
     setTargetPhone('');
     setTargetEmail('');
@@ -235,11 +253,18 @@ export function InviteMemberDrawer({
 
     setSubmitting(true);
     try {
+      const selectedTrade = roleCode === 'worker_subcontractor' && tradeCode ? tradeCode : undefined;
+      const customTradeText =
+        selectedTrade === 'other' && tradeCustomLabel.trim()
+          ? tradeCustomLabel.trim()
+          : undefined;
       const res = await apiRequest('/api/v1/tenants/invitations', createInvitationResponseSchema, {
         method: 'POST',
         body: {
           roleCode,
           ...(projectId ? { projectId } : {}),
+          ...(selectedTrade ? { tradeCode: selectedTrade } : {}),
+          ...(customTradeText ? { tradeCustomLabel: customTradeText } : {}),
           ...(recipientName.trim() ? { recipientName: recipientName.trim() } : {}),
           ...(normalizedPhone ? { targetPhone: normalizedPhone } : {}),
           ...(targetEmail.trim() ? { targetEmail: targetEmail.trim() } : {}),
@@ -265,6 +290,8 @@ export function InviteMemberDrawer({
         projectId: res.data.projectId ?? (projectId || null),
         projectName: res.data.projectName ?? selectedProject?.name ?? null,
         recipientName: res.data.recipientName ?? (recipientName.trim() || null),
+        tradeCode: res.data.tradeCode ?? selectedTrade ?? null,
+        tradeCustomLabel: res.data.tradeCustomLabel ?? customTradeText ?? null,
         targetEmail: res.data.targetEmail,
         targetPhone: res.data.targetPhone ?? normalizedPhone ?? null,
         expiresAt: res.data.expiresAt,
@@ -296,6 +323,8 @@ export function InviteMemberDrawer({
 
   function resetToForm() {
     setCreatedInvite(null);
+    setTradeCode('');
+    setTradeCustomLabel('');
     setRecipientName('');
     setTargetPhone('');
     setTargetEmail('');
@@ -336,9 +365,20 @@ export function InviteMemberDrawer({
                 tone="verified"
                 label={locale === 'kn' ? '72 ಗಂಟೆ ಮಾನ್ಯ' : 'Valid for 72 hours'}
               />
-              <span className="text-xs font-semibold text-[var(--gh-accent)]">
-                {humanizeRole(createdInvite.roleCode, locale)}
-              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-semibold text-[var(--gh-accent)]">
+                  {humanizeRole(createdInvite.roleCode, locale)}
+                </span>
+                {createdInvite.roleCode === 'worker_subcontractor' && createdInvite.tradeCode ? (
+                  <span className="inline-flex items-center rounded-[5px] border border-[var(--gh-accent)]/50 bg-[var(--gh-surface)] px-2 py-0.5 text-xs font-semibold text-[var(--gh-ink)]">
+                    {formatTradeLabel(
+                      createdInvite.tradeCode,
+                      createdInvite.tradeCustomLabel,
+                      locale,
+                    )}
+                  </span>
+                ) : null}
+              </div>
             </div>
             <div className="mt-3 space-y-1 text-sm">
               <p className="font-semibold text-[var(--gh-ink)]">
@@ -396,6 +436,8 @@ export function InviteMemberDrawer({
               href={buildInviteWhatsAppHref({
                 businessName,
                 roleCode: createdInvite.roleCode,
+                tradeCode: createdInvite.tradeCode,
+                tradeCustomLabel: createdInvite.tradeCustomLabel,
                 projectName: createdInvite.projectName,
                 targetPhone: createdInvite.targetPhone,
                 inviteUrl: createdInvite.inviteUrl,
@@ -513,6 +555,47 @@ export function InviteMemberDrawer({
               </p>
             ) : null}
           </div>
+
+          {roleCode === 'worker_subcontractor' ? (
+            <div className="space-y-3 rounded-[8px] border border-[var(--gh-hairline)] bg-[var(--gh-bg-soft)] p-3.5">
+              <SelectField
+                label={
+                  locale === 'kn'
+                    ? '3. ಕೆಲಸ / ವೃತ್ತಿ ಆಯ್ಕೆ (ಐಚ್ಛಿಕ)'
+                    : '3. Trade / Craft Specialization (Optional)'
+                }
+                value={tradeCode}
+                onChange={(e) => setTradeCode(e.target.value as ConstructionTradeCode | '')}
+                options={[
+                  {
+                    value: '',
+                    label:
+                      locale === 'kn'
+                        ? 'ಸೇರುವಾಗ ಕಾರ್ಮಿಕರೇ ಆಯ್ಕೆ ಮಾಡಲಿ'
+                        : 'Let worker choose their trade at signup',
+                  },
+                  ...CONSTRUCTION_TRADE_CATALOG.map((item) => ({
+                    value: item.value,
+                    label: locale === 'kn' ? item.kn : item.en,
+                  })),
+                ]}
+              />
+              {tradeCode === 'other' ? (
+                <InputField
+                  label={
+                    locale === 'kn' ? 'ವಿಶೇಷ ಕೆಲಸದ ಹೆಸರು (ಐಚ್ಛಿಕ)' : 'Custom Trade Label (Optional)'
+                  }
+                  placeholder={
+                    locale === 'kn'
+                      ? 'ಉದಾ. ವಾಟರ್‌ಪ್ರೂಫಿಂಗ್ / POP / ಗಾಜಿನ ಕೆಲಸ'
+                      : 'e.g. Waterproofing / POP / Glass work'
+                  }
+                  value={tradeCustomLabel}
+                  onChange={(e) => setTradeCustomLabel(e.target.value)}
+                />
+              ) : null}
+            </div>
+          ) : null}
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <InputField

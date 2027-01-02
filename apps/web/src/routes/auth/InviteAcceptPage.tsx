@@ -17,8 +17,14 @@ import {
   Phone,
   Wallet,
 } from 'lucide-react';
-import { formatIndianPhoneDisplay, normalizePhoneToE164 } from '@gahariel/schemas';
-import { Button, InputField, LoadingState, StatusIndicator } from '@gahariel/ui';
+import {
+  CONSTRUCTION_TRADE_CATALOG,
+  formatIndianPhoneDisplay,
+  formatTradeLabel,
+  normalizePhoneToE164,
+  type ConstructionTradeCode,
+} from '@gahariel/schemas';
+import { Button, InputField, LoadingState, SelectField, StatusIndicator } from '@gahariel/ui';
 import { z } from 'zod';
 import { localizeApiError } from '../../i18n/errorMessages.js';
 import { humanizeRole } from '../../i18n/statusLabels.js';
@@ -33,6 +39,8 @@ const invitationPreviewSchema = z.object({
   projectName: z.string().nullable(),
   roleCode: z.string(),
   recipientName: z.string().nullable(),
+  tradeCode: z.string().nullable().optional(),
+  tradeCustomLabel: z.string().nullable().optional(),
   requiresEmailMatch: z.boolean(),
   requiresPhoneMatch: z.boolean().optional(),
   targetEmail: z.string().nullable().optional(),
@@ -122,6 +130,8 @@ export default function InviteAcceptPage() {
   const [loadError, setLoadError] = useState<string | null>(null);
 
   const [displayName, setDisplayName] = useState('');
+  const [workerTradeCode, setWorkerTradeCode] = useState<ConstructionTradeCode>('mason');
+  const [workerTradeCustomLabel, setWorkerTradeCustomLabel] = useState('');
   const [contactMethod, setContactMethod] = useState<'phone' | 'email'>('phone');
   const [phoneInput, setPhoneInput] = useState('');
   const [email, setEmail] = useState('');
@@ -170,6 +180,14 @@ export default function InviteAcceptPage() {
     };
   }, [token, locale]);
 
+  const needsWorkerTradePick = Boolean(
+    invite && invite.roleCode === 'worker_subcontractor' && !invite.tradeCode,
+  );
+  const selectedWorkerTradeCustom =
+    needsWorkerTradePick && workerTradeCode === 'other' && workerTradeCustomLabel.trim()
+      ? workerTradeCustomLabel.trim()
+      : undefined;
+
   async function handleAcceptAuthenticated() {
     setActionError(null);
     setSubmitting(true);
@@ -179,7 +197,12 @@ export default function InviteAcceptPage() {
         acceptInviteSchema,
         {
           method: 'POST',
-          body: {},
+          body: needsWorkerTradePick
+            ? {
+                tradeCode: workerTradeCode,
+                ...(selectedWorkerTradeCustom ? { tradeCustomLabel: selectedWorkerTradeCustom } : {}),
+              }
+            : {},
           csrfToken,
         },
       );
@@ -252,6 +275,14 @@ export default function InviteAcceptPage() {
             preferredLocale: locale,
             highContrastPref: contrast === 'high',
             inviteToken: token,
+            ...(needsWorkerTradePick
+              ? {
+                  tradeCode: workerTradeCode,
+                  ...(selectedWorkerTradeCustom
+                    ? { tradeCustomLabel: selectedWorkerTradeCustom }
+                    : {}),
+                }
+              : {}),
           },
         },
       );
@@ -388,9 +419,16 @@ export default function InviteAcceptPage() {
                 {roleMeta.icon}
               </div>
               <div className="min-w-0 space-y-1">
-                <p className="text-xs font-semibold uppercase tracking-wider text-[var(--gh-accent)]">
-                  {humanizeRole(invite.roleCode, locale)}
-                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-[var(--gh-accent)]">
+                    {humanizeRole(invite.roleCode, locale)}
+                  </p>
+                  {invite.roleCode === 'worker_subcontractor' && invite.tradeCode ? (
+                    <span className="inline-flex items-center rounded-[5px] border border-[var(--gh-accent)]/50 bg-[var(--gh-bg-soft)] px-2 py-0.5 text-xs font-semibold text-[var(--gh-ink)]">
+                      {formatTradeLabel(invite.tradeCode, invite.tradeCustomLabel, locale)}
+                    </span>
+                  ) : null}
+                </div>
                 <h2 className="text-xl font-semibold text-[var(--gh-ink)]">{invite.tenantName}</h2>
                 <p className="text-sm text-[var(--gh-ink-soft)]">
                   {invite.projectName ?? (locale === 'kn' ? 'ಸಂಸ್ಥೆಯ ಸದಸ್ಯತ್ವ' : 'Organization access')}
@@ -414,19 +452,46 @@ export default function InviteAcceptPage() {
           ) : null}
 
           {authenticated ? (
-            <Button
-              type="button"
-              size="lg"
-              className="min-h-[56px] w-full"
-              loading={submitting}
-              disabled={!isOnline}
-              onClick={() => {
-                void handleAcceptAuthenticated();
-              }}
-              leftIcon={<CheckCircle2 className="h-5 w-5" aria-hidden="true" />}
-            >
-              {locale === 'kn' ? 'ಸಮ್ಮತಿಸಿ ಮತ್ತು ಕಾರ್ಯಕ್ಷೇತ್ರಕ್ಕೆ ಸೇರಿ' : 'Accept & Join Workspace'}
-            </Button>
+            <div className="space-y-4">
+              {needsWorkerTradePick ? (
+                <div className="space-y-3 rounded-[8px] border border-[var(--gh-hairline)] bg-[var(--gh-bg-soft)] p-3.5">
+                  <SelectField
+                    label={
+                      locale === 'kn' ? 'ನಿಮ್ಮ ಕೆಲಸ / ವೃತ್ತಿ' : 'Your Construction Trade / Craft'
+                    }
+                    value={workerTradeCode}
+                    onChange={(e) => setWorkerTradeCode(e.target.value as ConstructionTradeCode)}
+                    options={CONSTRUCTION_TRADE_CATALOG.map((item) => ({
+                      value: item.value,
+                      label: locale === 'kn' ? item.kn : item.en,
+                    }))}
+                  />
+                  {workerTradeCode === 'other' ? (
+                    <InputField
+                      label={locale === 'kn' ? 'ವಿಶೇಷ ಕೆಲಸದ ಹೆಸರು (ಐಚ್ಛಿಕ)' : 'Custom Trade (Optional)'}
+                      placeholder={
+                        locale === 'kn' ? 'ಉದಾ. ವಾಟರ್‌ಪ್ರೂಫಿಂಗ್ / POP' : 'e.g. Waterproofing / POP'
+                      }
+                      value={workerTradeCustomLabel}
+                      onChange={(e) => setWorkerTradeCustomLabel(e.target.value)}
+                    />
+                  ) : null}
+                </div>
+              ) : null}
+              <Button
+                type="button"
+                size="lg"
+                className="min-h-[56px] w-full"
+                loading={submitting}
+                disabled={!isOnline}
+                onClick={() => {
+                  void handleAcceptAuthenticated();
+                }}
+                leftIcon={<CheckCircle2 className="h-5 w-5" aria-hidden="true" />}
+              >
+                {locale === 'kn' ? 'ಸಮ್ಮತಿಸಿ ಮತ್ತು ಕಾರ್ಯಕ್ಷೇತ್ರಕ್ಕೆ ಸೇರಿ' : 'Accept & Join Workspace'}
+              </Button>
+            </div>
           ) : (
             <div className="space-y-5">
               <div
@@ -523,6 +588,39 @@ export default function InviteAcceptPage() {
                     onChange={(e) => setDisplayName(e.target.value)}
                     required
                   />
+                  {needsWorkerTradePick ? (
+                    <div className="space-y-3 rounded-[8px] border border-[var(--gh-hairline)] bg-[var(--gh-bg-soft)] p-3.5">
+                      <SelectField
+                        label={
+                          locale === 'kn'
+                            ? 'ನಿಮ್ಮ ಕೆಲಸ / ವೃತ್ತಿ'
+                            : 'Your Construction Trade / Craft'
+                        }
+                        value={workerTradeCode}
+                        onChange={(e) =>
+                          setWorkerTradeCode(e.target.value as ConstructionTradeCode)
+                        }
+                        options={CONSTRUCTION_TRADE_CATALOG.map((item) => ({
+                          value: item.value,
+                          label: locale === 'kn' ? item.kn : item.en,
+                        }))}
+                      />
+                      {workerTradeCode === 'other' ? (
+                        <InputField
+                          label={
+                            locale === 'kn' ? 'ವಿಶೇಷ ಕೆಲಸದ ಹೆಸರು (ಐಚ್ಛಿಕ)' : 'Custom Trade (Optional)'
+                          }
+                          placeholder={
+                            locale === 'kn'
+                              ? 'ಉದಾ. ವಾಟರ್‌ಪ್ರೂಫಿಂಗ್ / POP'
+                              : 'e.g. Waterproofing / POP'
+                          }
+                          value={workerTradeCustomLabel}
+                          onChange={(e) => setWorkerTradeCustomLabel(e.target.value)}
+                        />
+                      ) : null}
+                    </div>
+                  ) : null}
                   {contactMethod === 'phone' ? (
                     <InputField
                       label={locale === 'kn' ? 'ಮೊಬೈಲ್ ಸಂಖ್ಯೆ (+91)' : 'Mobile number (+91)'}
