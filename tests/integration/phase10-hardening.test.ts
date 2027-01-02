@@ -306,6 +306,8 @@ describe('Phase 10 Security Hardening, Concurrent Financial Integrity & Anti-Pir
     expect(csp).toContain("script-src 'self'");
     expect(csp).toContain("object-src 'none'");
     expect(csp).toContain("frame-ancestors 'none'");
+    expect(res.headers.get('Permissions-Policy')).toContain('geolocation=(self)');
+    expect(res.headers.get('Permissions-Policy')).toContain('camera=(self)');
     expect(res.headers.get('Permissions-Policy')).toContain('microphone=(self)');
     expect(res.headers.get('X-Frame-Options')).toBe('DENY');
     expect(res.headers.get('X-Content-Type-Options')).toBe('nosniff');

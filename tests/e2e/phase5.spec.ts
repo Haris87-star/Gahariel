@@ -409,9 +409,7 @@ test.describe('Phase 5 ClientConnect, LeadConnect, Simplicity-First UX & Vision 
       custPage.getByRole('heading', { name: /Access Restricted|ಪ್ರವೇಶ ನಿರ್ಬಂಧಿಸಲಾಗಿದೆ/i }),
     ).toBeVisible();
     await custPage.goto('/app/contractor');
-    await expect(
-      custPage.getByText(/ಅನುಮತಿ|ನಿರ್ಬಂಧ|ಸಾಧ್ಯವಾಗಲಿಲ್ಲ|denied|forbidden|restricted/i).first(),
-    ).toBeVisible();
+    await expect(custPage).toHaveURL(/\/app\/customer$/, { timeout: 10_000 });
 
     // 13. Responsive Overflow Audit Across Mandatory Breakpoints on Customer Payments Page
     for (const width of [320, 360, 390, 430, 768, 1440]) {

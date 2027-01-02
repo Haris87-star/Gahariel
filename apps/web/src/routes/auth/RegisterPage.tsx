@@ -1,14 +1,16 @@
 import { useState, type FormEvent } from 'react';
-import { Link, Navigate, useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { startRegistration } from '@simplewebauthn/browser';
 import type { PublicKeyCredentialCreationOptionsJSON } from '@simplewebauthn/browser';
-import { Check, Copy, Eye, EyeOff, KeyRound, Lock, Mail, ShieldAlert } from 'lucide-react';
+import { Check, Copy, Eye, EyeOff, KeyRound, Lock, LogOut, Mail, ShieldAlert } from 'lucide-react';
 import { Button, InputField, LoadingState } from '@gahariel/ui';
 import { z } from 'zod';
 import { localizeApiError } from '../../i18n/errorMessages.js';
+import { humanizeRole } from '../../i18n/statusLabels.js';
 import { apiRequest, webauthnOptionsResponseSchema } from '../../lib/apiClient.js';
 import { useAuth } from '../../state/AuthContext.js';
 import { usePreferences } from '../../state/PreferencesContext.js';
+import { routeForRole } from '../app/AppShellGuards.js';
 import { AuthPageShell } from './AuthPageShell.js';
 
 type RegisterMode = 'password' | 'passkey';
@@ -27,10 +29,12 @@ const passwordRegisterResponseSchema = z.object({
 
 export default function RegisterPage() {
   const { locale, contrast, isOnline, t } = usePreferences();
-  const { loading, authenticated, registrationMode, refreshAuth } = useAuth();
+  const { loading, authenticated, user, activeMembership, registrationMode, refreshAuth, logout } =
+    useAuth();
   const navigate = useNavigate();
 
   const isKn = locale === 'kn';
+  const [switchingAccount, setSwitchingAccount] = useState(false);
   const [accountType, setAccountType] = useState<'contractor' | 'site_role'>('contractor');
   const [inviteInput, setInviteInput] = useState('');
   const [inviteError, setInviteError] = useState<string | null>(null);
@@ -56,8 +60,56 @@ export default function RegisterPage() {
     );
   }
 
-  if (authenticated && !recoveryCodes) {
-    return <Navigate to="/app" replace />;
+  if (authenticated && user && !recoveryCodes) {
+    const activeRoleText = activeMembership
+      ? humanizeRole(activeMembership.roleCode, locale)
+      : user.isPlatformAdmin
+        ? t.shells.roles.admin
+        : isKn
+          ? 'ಖಾತೆ ಸದಸ್ಯರು'
+          : 'Member';
+    const identityLabel = user.email ?? user.phoneE164 ?? user.displayName;
+    const workspaceTarget = user.isPlatformAdmin
+      ? '/app/admin'
+      : routeForRole(activeMembership?.roleCode);
+
+    return (
+      <AuthPageShell purpose="register" title={t.auth.register}>
+        <div className="space-y-4 rounded-[8px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-surface)] p-4">
+          <p className="text-sm leading-relaxed text-[var(--gh-ink)]">
+            {isKn
+              ? `ಪ್ರಸ್ತುತ ${identityLabel} (${activeRoleText}) ಆಗಿ ಸೈನ್ ಇನ್ ಆಗಿದ್ದೀರಿ.`
+              : `Currently signed in as ${identityLabel} (${activeRoleText}).`}
+          </p>
+          <div className="flex flex-col gap-2.5 sm:flex-row">
+            <Button
+              type="button"
+              size="md"
+              variant="primary"
+              className="flex-1"
+              onClick={() => void navigate(workspaceTarget, { replace: true })}
+            >
+              {isKn ? 'ಕಾರ್ಯಕ್ಷೇತ್ರಕ್ಕೆ ಮುಂದುವರಿಯಿರಿ' : 'Continue to Workspace'}
+            </Button>
+            <Button
+              type="button"
+              size="md"
+              variant="secondary"
+              className="flex-1"
+              loading={switchingAccount}
+              leftIcon={<LogOut className="h-4 w-4" aria-hidden="true" />}
+              onClick={async () => {
+                setSwitchingAccount(true);
+                await logout();
+                setSwitchingAccount(false);
+              }}
+            >
+              {isKn ? 'ಖಾತೆ ಬದಲಿಸಲು ಸೈನ್ ಔಟ್ ಮಾಡಿ' : 'Sign Out to Switch Account'}
+            </Button>
+          </div>
+        </div>
+      </AuthPageShell>
+    );
   }
 
   async function handleCopyCodes() {

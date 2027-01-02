@@ -87,6 +87,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const refreshAuth = useCallback(async (): Promise<AuthMeResponse | null> => {
     try {
       const res = await fetchAuthMe();
+      if (!res.data.authenticated) {
+        clearApiCache();
+      }
       setAuthData(res.data);
       if (res.data.authenticated && res.data.user) {
         hydrateFromUserPreferences(res.data.user.preferredLocale, res.data.user.highContrastPref);

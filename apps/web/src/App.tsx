@@ -6,7 +6,17 @@ import { AuthProvider, useAuth } from './state/AuthContext.js';
 import { PreferencesProvider, usePreferences } from './state/PreferencesContext.js';
 import PublicLandingPage from './routes/PublicLandingPage.js';
 import ProductionBlockedPage from './routes/shells/ProductionBlockedPage.js';
-import { RequireAuth, RequirePlatformAdmin } from './routes/app/AppShellGuards.js';
+import { RequireAuth, RequirePlatformAdmin, RequireRole } from './routes/app/AppShellGuards.js';
+
+const CONTRACTOR_ROLES = ['contractor_owner', 'contractor_manager', 'contractor_admin'] as const;
+const BILLING_ROLES = ['contractor_owner', 'contractor_manager', 'contractor_admin', 'accountant'] as const;
+const EXPORT_ROLES = [
+  'contractor_owner',
+  'contractor_manager',
+  'contractor_admin',
+  'accountant',
+  'customer',
+] as const;
 
 const loadMotionFeatures = () => import('motion/react').then((mod) => mod.domAnimation);
 
@@ -181,6 +191,7 @@ export function AppRoutes() {
 
         {/* Auth & Onboarding */}
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/founder-login" element={<LoginPage founderPortal />} />
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/recover" element={<RecoverPage />} />
         <Route path="/founder-setup" element={<FounderSetupPage />} />
@@ -192,63 +203,90 @@ export function AppRoutes() {
         <Route element={<RequireAuth />}>
           <Route path="/app" element={<WorkspaceHubPage />} />
           <Route path="/app/hub" element={<WorkspaceHubPage />} />
-          <Route path="/app/contractor" element={<ContractorWorkspacePage />} />
-          <Route path="/app/contractor/simple" element={<ContractorWorkspacePage simpleMode />} />
-          <Route path="/app/contractor/voice" element={<VoiceOSPage />} />
-          <Route path="/app/contractor/accounts" element={<SaturdayAccountsPage />} />
-          <Route path="/app/contractor/customers" element={<ContractorCustomersPage />} />
-          <Route
-            path="/app/contractor/customers/:customerId"
-            element={<ContractorCustomersPage />}
-          />
-          <Route
-            path="/app/contractor/projects/:projectId"
-            element={<ContractorProjectDetailPage />}
-          />
-          <Route path="/app/contractor/quotes" element={<ContractorQuotesPage />} />
-          <Route path="/app/contractor/quotes/:quoteId" element={<ContractorQuotesPage />} />
-          <Route path="/app/contractor/contracts" element={<ContractorContractsPage />} />
-          <Route
-            path="/app/contractor/contracts/:contractId"
-            element={<ContractorContractsPage />}
-          />
-          <Route path="/app/contractor/expenses" element={<ContractorExpensesPage />} />
-          <Route path="/app/contractor/payments" element={<ContractorPaymentsPage />} />
-          <Route path="/app/contractor/labour" element={<ContractorLabourPage />} />
-          <Route path="/app/contractor/scopelock" element={<ContractorScopeLockPage />} />
-          <Route path="/app/contractor/scopelock/:crId" element={<ContractorScopeLockPage />} />
-          <Route
-            path="/app/contractor/projects/:projectId/scopelock"
-            element={<ContractorScopeLockPage />}
-          />
-          <Route path="/app/contractor/profitguard" element={<ContractorProfitGuardPage />} />
-          <Route
-            path="/app/contractor/projects/:projectId/profitguard"
-            element={<ContractorProfitGuardPage />}
-          />
-          <Route
-            path="/app/contractor/projects/:projectId/intelligence"
-            element={<ProjectIntelligencePage />}
-          />
-          <Route
-            path="/app/contractor/projects/:projectId/passport"
-            element={<BuildingPassportPage />}
-          />
-          <Route path="/app/contractor/leads" element={<ContractorLeadConnectPage />} />
-          <Route path="/app/customer" element={<CustomerWorkspacePage />} />
-          <Route path="/app/customer/projects" element={<CustomerProjectDetailPage />} />
-          <Route path="/app/customer/projects/:projectId" element={<CustomerProjectDetailPage />} />
-          <Route path="/app/customer/payments" element={<CustomerPaymentsPage />} />
           <Route path="/app/notifications" element={<NotificationsPage />} />
-          <Route path="/app/worker" element={<WorkerWorkspacePage />} />
-          <Route path="/app/supervisor" element={<SupervisorWorkspacePage />} />
-          <Route path="/app/supplier" element={<SupplierWorkspacePage />} />
-          <Route path="/app/accountant" element={<AccountantWorkspacePage />} />
           <Route path="/app/security" element={<SecuritySettingsRoute />} />
           <Route path="/app/profile" element={<UserProfileSettingsPage />} />
-          <Route path="/app/commercial-privacy" element={<CommercialPrivacyHubPage />} />
-          <Route path="/app/billing" element={<CommercialPrivacyHubPage />} />
-          <Route path="/app/exports" element={<DocumentExportCentrePage />} />
+
+          <Route element={<RequireRole allowedRoles={CONTRACTOR_ROLES} />}>
+            <Route path="/app/contractor" element={<ContractorWorkspacePage />} />
+            <Route path="/app/contractor/simple" element={<ContractorWorkspacePage simpleMode />} />
+            <Route path="/app/contractor/voice" element={<VoiceOSPage />} />
+            <Route path="/app/contractor/accounts" element={<SaturdayAccountsPage />} />
+            <Route path="/app/contractor/customers" element={<ContractorCustomersPage />} />
+            <Route
+              path="/app/contractor/customers/:customerId"
+              element={<ContractorCustomersPage />}
+            />
+            <Route
+              path="/app/contractor/projects/:projectId"
+              element={<ContractorProjectDetailPage />}
+            />
+            <Route path="/app/contractor/quotes" element={<ContractorQuotesPage />} />
+            <Route path="/app/contractor/quotes/:quoteId" element={<ContractorQuotesPage />} />
+            <Route path="/app/contractor/contracts" element={<ContractorContractsPage />} />
+            <Route
+              path="/app/contractor/contracts/:contractId"
+              element={<ContractorContractsPage />}
+            />
+            <Route path="/app/contractor/expenses" element={<ContractorExpensesPage />} />
+            <Route path="/app/contractor/payments" element={<ContractorPaymentsPage />} />
+            <Route path="/app/contractor/labour" element={<ContractorLabourPage />} />
+            <Route path="/app/contractor/scopelock" element={<ContractorScopeLockPage />} />
+            <Route path="/app/contractor/scopelock/:crId" element={<ContractorScopeLockPage />} />
+            <Route
+              path="/app/contractor/projects/:projectId/scopelock"
+              element={<ContractorScopeLockPage />}
+            />
+            <Route path="/app/contractor/profitguard" element={<ContractorProfitGuardPage />} />
+            <Route
+              path="/app/contractor/projects/:projectId/profitguard"
+              element={<ContractorProfitGuardPage />}
+            />
+            <Route
+              path="/app/contractor/projects/:projectId/intelligence"
+              element={<ProjectIntelligencePage />}
+            />
+            <Route
+              path="/app/contractor/projects/:projectId/passport"
+              element={<BuildingPassportPage />}
+            />
+            <Route path="/app/contractor/leads" element={<ContractorLeadConnectPage />} />
+          </Route>
+
+          <Route element={<RequireRole allowedRoles={['customer']} />}>
+            <Route path="/app/customer" element={<CustomerWorkspacePage />} />
+            <Route path="/app/customer/projects" element={<CustomerProjectDetailPage />} />
+            <Route
+              path="/app/customer/projects/:projectId"
+              element={<CustomerProjectDetailPage />}
+            />
+            <Route path="/app/customer/payments" element={<CustomerPaymentsPage />} />
+          </Route>
+
+          <Route element={<RequireRole allowedRoles={['worker_subcontractor']} />}>
+            <Route path="/app/worker" element={<WorkerWorkspacePage />} />
+          </Route>
+
+          <Route element={<RequireRole allowedRoles={['supervisor_engineer']} />}>
+            <Route path="/app/supervisor" element={<SupervisorWorkspacePage />} />
+          </Route>
+
+          <Route element={<RequireRole allowedRoles={['supplier']} />}>
+            <Route path="/app/supplier" element={<SupplierWorkspacePage />} />
+          </Route>
+
+          <Route element={<RequireRole allowedRoles={['accountant']} />}>
+            <Route path="/app/accountant" element={<AccountantWorkspacePage />} />
+          </Route>
+
+          <Route element={<RequireRole allowedRoles={BILLING_ROLES} />}>
+            <Route path="/app/commercial-privacy" element={<CommercialPrivacyHubPage />} />
+            <Route path="/app/billing" element={<CommercialPrivacyHubPage />} />
+          </Route>
+
+          <Route element={<RequireRole allowedRoles={EXPORT_ROLES} />}>
+            <Route path="/app/exports" element={<DocumentExportCentrePage />} />
+          </Route>
         </Route>
 
         {/* Isolated Founder Command Centre */}

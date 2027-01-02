@@ -35,6 +35,7 @@ export function routeForRole(roleCode: string | undefined): string {
   switch (roleCode) {
     case 'contractor_owner':
     case 'contractor_manager':
+    case 'contractor_admin':
       return '/app/contractor';
     case 'customer':
       return '/app/customer';
@@ -98,6 +99,39 @@ export function RequirePlatformAdmin() {
 
   if (!user?.isPlatformAdmin) {
     return <AccessDeniedPage />;
+  }
+
+  return <Outlet />;
+}
+
+export function RequireRole({ allowedRoles }: { allowedRoles: readonly string[] }) {
+  const { loading, authenticated, sessionExpired, user, activeMembership } = useAuth();
+  const { t } = usePreferences();
+  const location = useLocation();
+
+  if (loading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[var(--gh-bg)] p-6">
+        <LoadingState label={t.statusPage.loadingLabel} />
+      </div>
+    );
+  }
+
+  if (sessionExpired) {
+    return <Navigate to="/session-expired" replace />;
+  }
+
+  if (!authenticated) {
+    return <Navigate to="/login" state={{ from: location.pathname }} replace />;
+  }
+
+  if (!activeMembership || !allowedRoles.includes(activeMembership.roleCode)) {
+    const fallbackTarget = activeMembership
+      ? routeForRole(activeMembership.roleCode)
+      : user?.isPlatformAdmin
+        ? '/app/admin'
+        : '/app';
+    return <Navigate to={fallbackTarget} replace />;
   }
 
   return <Outlet />;

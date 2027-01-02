@@ -1119,5 +1119,57 @@ describe('Email + Password Authentication & Email OTP Recovery', () => {
     expect(badPwMismatchRole.status).toBe(401);
     const badPwJson = await badPwMismatchRole.json<{ error: { code: string } }>();
     expect(badPwJson.error.code).toBe('INVALID_CREDENTIALS');
+
+    // E. Logout revokes session in D1, clears cookie cleanly, and rejects subsequent authenticated API calls with 401
+    const supCookieHeader = (supOk.headers.get('set-cookie') ?? '').split(';')[0]!;
+    const supOkFull = supOkJson as {
+      data: { csrfToken?: string };
+    };
+    const supCsrfToken = supOkFull.data.csrfToken!;
+    expect(supCsrfToken).toBeTruthy();
+
+    const beforeLogoutMe = await app.request(
+      `${ORIGIN}/api/v1/auth/me`,
+      { method: 'GET', headers: { Origin: ORIGIN, Cookie: supCookieHeader } },
+      restrictedEnv,
+    );
+    expect(beforeLogoutMe.status).toBe(200);
+    const beforeLogoutJson = await beforeLogoutMe.json<{ data: { authenticated: boolean } }>();
+    expect(beforeLogoutJson.data.authenticated).toBe(true);
+
+    const logoutRes = await app.request(
+      `${ORIGIN}/api/v1/auth/logout`,
+      {
+        method: 'POST',
+        headers: {
+          Origin: ORIGIN,
+          Cookie: supCookieHeader,
+          'X-CSRF-Token': supCsrfToken,
+        },
+      },
+      restrictedEnv,
+    );
+    expect(logoutRes.status).toBe(200);
+    expect(logoutRes.headers.get('cache-control')).toBe('no-store, private');
+    expect(logoutRes.headers.get('set-cookie') ?? '').toContain('Max-Age=0');
+
+    const meAfterLogout = await app.request(
+      `${ORIGIN}/api/v1/auth/me`,
+      { method: 'GET', headers: { Origin: ORIGIN, Cookie: supCookieHeader } },
+      restrictedEnv,
+    );
+    expect(meAfterLogout.status).toBe(200);
+    const meAfterLogoutJson = await meAfterLogout.json<{
+      data: { authenticated: boolean; user: unknown };
+    }>();
+    expect(meAfterLogoutJson.data.authenticated).toBe(false);
+    expect(meAfterLogoutJson.data.user).toBeNull();
+
+    const projectsAfterLogout = await app.request(
+      `${ORIGIN}/api/v1/projects`,
+      { method: 'GET', headers: { Origin: ORIGIN, Cookie: supCookieHeader } },
+      restrictedEnv,
+    );
+    expect(projectsAfterLogout.status).toBe(401);
   });
 });

@@ -291,6 +291,7 @@ export function SiteCameraCapture({
   // Auto GPS Geo-Tag state
   const [gpsStatus, setGpsStatus] = useState<'locating' | 'locked' | 'unavailable'>('locating');
   const [gpsCoords, setGpsCoords] = useState<AcquiredGps | null>(null);
+  const [gpsErrorMsg, setGpsErrorMsg] = useState<string | null>(null);
 
   // Live Voice Mic state
   const [voiceLang, setVoiceLang] = useState<'en-IN' | 'kn-IN'>(isKn ? 'kn-IN' : 'en-IN');
@@ -298,35 +299,94 @@ export function SiteCameraCapture({
   const [isListening, setIsListening] = useState(false);
   const [voiceHint, setVoiceHint] = useState<string | null>(null);
 
+  const mapGpsErrorMessage = useCallback(
+    (code: number): string => {
+      if (code === 1) {
+        return isKn
+          ? 'ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಸ್ಥಳ ಅನುಮತಿ ನಿರ್ಬಂಧಿಸಲಾಗಿದೆ — ಅನುಮತಿಸಲು ವಿಳಾಸ ಪಟ್ಟಿಯ ಲಾಕ್/ಟ್ಯೂನ್ ಐಕಾನ್ ಒತ್ತಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.'
+          : 'Location permission blocked in browser — tap the lock/tune icon in the address bar to allow, then retry.';
+      }
+      if (code === 2) {
+        return isKn
+          ? 'ಇಲ್ಲಿ GPS ಸಿಗ್ನಲ್ ಲಭ್ಯವಿಲ್ಲ — ಕಿಟಕಿಯ ಹತ್ತಿರ ಬನ್ನಿ ಅಥವಾ ಸಾಧನದ Location ಆನ್ ಆಗಿದೆಯೇ ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.'
+          : 'GPS signal unavailable here — move near a window or check device Location is on, then retry.';
+      }
+      return isKn
+        ? 'GPS ಪ್ರತಿಕ್ರಿಯಿಸಲು ಹೆಚ್ಚು ಸಮಯ ತೆಗೆದುಕೊಂಡಿತು — ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಲು ಟ್ಯಾಪ್ ಮಾಡಿ.'
+        : 'GPS took too long to respond — tap to retry.';
+    },
+    [isKn],
+  );
+
   const acquireGps = useCallback(() => {
     if (typeof navigator === 'undefined' || !('geolocation' in navigator)) {
       setGpsStatus('unavailable');
+      setGpsErrorMsg(mapGpsErrorMessage(2));
       return;
     }
     setGpsStatus('locating');
+    setGpsErrorMsg(null);
+
+    const onSuccess = (pos: GeolocationPosition) => {
+      const latitude = pos.coords.latitude;
+      const longitude = pos.coords.longitude;
+      const geoAccuracyM = pos.coords.accuracy;
+      const geoLabel = formatGeoCoords(latitude, longitude);
+      setGpsCoords({ latitude, longitude, geoAccuracyM, geoLabel });
+      setGpsStatus('locked');
+      setGpsErrorMsg(null);
+    };
+
+    const failWithCode = (err: GeolocationPositionError) => {
+      setGpsStatus('unavailable');
+      setGpsErrorMsg(mapGpsErrorMessage(err.code));
+    };
+
     navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        const latitude = pos.coords.latitude;
-        const longitude = pos.coords.longitude;
-        const geoAccuracyM = pos.coords.accuracy;
-        const geoLabel = formatGeoCoords(latitude, longitude);
-        setGpsCoords({ latitude, longitude, geoAccuracyM, geoLabel });
-        setGpsStatus('locked');
-      },
-      () => {
-        setGpsStatus('unavailable');
+      onSuccess,
+      (err) => {
+        if (err.code === 2 || err.code === 3) {
+          navigator.geolocation.getCurrentPosition(onSuccess, failWithCode, {
+            enableHighAccuracy: false,
+            timeout: 15_000,
+            maximumAge: 300_000,
+          });
+          return;
+        }
+        failWithCode(err);
       },
       {
         enableHighAccuracy: true,
-        timeout: 10_000,
-        maximumAge: 30_000,
+        timeout: 8_000,
+        maximumAge: 60_000,
       },
     );
-  }, []);
+  }, [mapGpsErrorMessage]);
 
   useEffect(() => {
-    acquireGps();
+    let active = true;
+    const permApi = typeof navigator !== 'undefined' ? navigator.permissions : undefined;
+    if (permApi && typeof permApi.query === 'function') {
+      void permApi
+        .query({ name: 'geolocation' })
+        .then((status) => {
+          if (!active) return;
+          if (status.state === 'denied') {
+            setGpsStatus('unavailable');
+            setGpsErrorMsg(mapGpsErrorMessage(1));
+            return;
+          }
+          acquireGps();
+        })
+        .catch(() => {
+          if (active) acquireGps();
+        });
+    } else {
+      acquireGps();
+    }
+
     return () => {
+      active = false;
       if (recognitionRef.current) {
         try {
           recognitionRef.current.abort();
@@ -336,7 +396,7 @@ export function SiteCameraCapture({
         recognitionRef.current = null;
       }
     };
-  }, [acquireGps]);
+  }, [acquireGps, mapGpsErrorMessage]);
 
   useEffect(() => {
     setVoiceLang(isKn ? 'kn-IN' : 'en-IN');
@@ -546,32 +606,37 @@ export function SiteCameraCapture({
       />
 
       {/* Auto GPS Geo-Tag Status Pill */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        {gpsStatus === 'locked' && gpsCoords ? (
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#1E6B47]/35 bg-[#1E6B47]/10 px-3 py-1 text-xs font-semibold text-[#1E6B47]">
-            <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span className="font-mono">
-              {isKn ? 'GPS ಲಗತ್ತಿಸಲಾಗಿದೆ' : 'GPS Tagged'} ·{' '}
-              {formatGeoCoords(gpsCoords.latitude, gpsCoords.longitude, gpsCoords.geoAccuracyM)}
+      <div className="space-y-1.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          {gpsStatus === 'locked' && gpsCoords ? (
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#1E6B47]/35 bg-[#1E6B47]/10 px-3 py-1 text-xs font-semibold text-[#1E6B47]">
+              <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span className="font-mono">
+                {isKn ? 'GPS ಲಗತ್ತಿಸಲಾಗಿದೆ' : 'GPS Tagged'} ·{' '}
+                {formatGeoCoords(gpsCoords.latitude, gpsCoords.longitude, gpsCoords.geoAccuracyM)}
+              </span>
             </span>
-          </span>
-        ) : gpsStatus === 'locating' ? (
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--gh-hairline-strong)] bg-[var(--gh-bg)] px-3 py-1 text-xs font-medium text-[var(--gh-ink-soft)]">
-            <MapPin className="h-3.5 w-3.5 shrink-0 text-[var(--gh-accent)]" aria-hidden="true" />
-            <span>{isKn ? 'GPS ಸ್ಥಳ ಹುಡುಕುತ್ತಿದೆ...' : 'Locating GPS...'}</span>
-          </span>
-        ) : (
-          <button
-            type="button"
-            onClick={acquireGps}
-            className="inline-flex min-h-[32px] cursor-pointer items-center gap-1.5 rounded-full border border-[var(--gh-hairline-strong)] bg-[var(--gh-bg)] px-3 py-1 text-xs font-medium text-[var(--gh-ink-soft)] hover:border-[var(--gh-accent)] hover:text-[var(--gh-ink)]"
-          >
-            <MapPin className="h-3.5 w-3.5 shrink-0 text-[#8C5610]" aria-hidden="true" />
-            <span>
-              {isKn ? 'ಸ್ಥಳ ಆಫ್ ಆಗಿದೆ — GPS ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ' : 'Location off — Tap to retry GPS'}
+          ) : gpsStatus === 'locating' ? (
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--gh-hairline-strong)] bg-[var(--gh-bg)] px-3 py-1 text-xs font-medium text-[var(--gh-ink-soft)]">
+              <MapPin className="h-3.5 w-3.5 shrink-0 text-[var(--gh-accent)]" aria-hidden="true" />
+              <span>{isKn ? 'GPS ಸ್ಥಳ ಹುಡುಕುತ್ತಿದೆ...' : 'Locating GPS...'}</span>
             </span>
-          </button>
-        )}
+          ) : (
+            <button
+              type="button"
+              onClick={acquireGps}
+              className="inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-full border border-[var(--gh-hairline-strong)] bg-[var(--gh-bg)] px-3 py-1 text-xs font-medium text-[var(--gh-ink-soft)] hover:border-[var(--gh-accent)] hover:text-[var(--gh-ink)]"
+            >
+              <MapPin className="h-3.5 w-3.5 shrink-0 text-[#8C5610]" aria-hidden="true" />
+              <span>
+                {isKn ? 'ಸ್ಥಳ ಆಫ್ ಆಗಿದೆ — GPS ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ' : 'Location off — Tap to retry GPS'}
+              </span>
+            </button>
+          )}
+        </div>
+        {gpsStatus === 'unavailable' && gpsErrorMsg ? (
+          <p className="text-xs leading-relaxed text-[var(--gh-ink-muted)]">{gpsErrorMsg}</p>
+        ) : null}
       </div>
 
       {/* Camera + Gallery Buttons */}

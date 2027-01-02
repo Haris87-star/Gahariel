@@ -429,4 +429,37 @@ describe('Dedicated MEDIA_DB Binary BLOB & Full HD Site Media (0024 + media-0001
     }>();
     expect(afterDelJson.data.project.coverPhotoUrl).toBeNull();
   });
+
+  it('sets Permissions-Policy allowing geolocation=(self), camera=(self), and microphone=(self) on GET / and GET /api/v1/health', async () => {
+    const assetsStub = {
+      fetch: async () =>
+        new Response('<!doctype html><html><body>Gahariel</body></html>', {
+          status: 200,
+          headers: { 'Content-Type': 'text/html; charset=utf-8' },
+        }),
+    } as unknown as Fetcher;
+
+    const rootRes = await app.fetch(new Request(`${origin}/`), {
+      DB: proxy.env.DB,
+      MEDIA_DB: proxy.env.MEDIA_DB,
+      ASSETS: assetsStub,
+      APP_ENV: 'test',
+      ALLOWED_ORIGIN: origin,
+      EXPECTED_ORIGIN: origin,
+    });
+    expect(rootRes.status).toBe(200);
+    const rootPolicy = rootRes.headers.get('Permissions-Policy') ?? '';
+    expect(rootPolicy).toContain('geolocation=(self)');
+    expect(rootPolicy).toContain('camera=(self)');
+    expect(rootPolicy).toContain('microphone=(self)');
+    expect(rootPolicy).not.toContain('geolocation=()');
+    expect(rootPolicy).not.toContain('camera=()');
+
+    const healthRes = await api('GET', '/api/v1/health');
+    expect(healthRes.status).toBe(200);
+    const healthPolicy = healthRes.headers.get('Permissions-Policy') ?? '';
+    expect(healthPolicy).toContain('geolocation=(self)');
+    expect(healthPolicy).toContain('camera=(self)');
+    expect(healthPolicy).toContain('microphone=(self)');
+  });
 });
