@@ -233,7 +233,7 @@ export function AuthenticatedShell({ roleLabel, navItems, children }: Authentica
       headerActions={
         <>
           {memberships.length > 0 ? (
-            <label className="flex items-center gap-2 text-sm text-[var(--gh-ink-soft)]">
+            <label className="flex min-w-0 items-center gap-2 text-sm text-[var(--gh-ink-soft)]">
               <span className="sr-only">
                 {locale === 'kn' ? 'ಸಂಸ್ಥೆಯನ್ನು ಬದಲಿಸಿ' : 'Switch workspace'}
               </span>
@@ -241,7 +241,7 @@ export function AuthenticatedShell({ roleLabel, navItems, children }: Authentica
                 aria-label={locale === 'kn' ? 'ಸಂಸ್ಥೆಯನ್ನು ಬದಲಿಸಿ' : 'Switch workspace'}
                 value={activeMembership?.tenantId ?? ''}
                 onChange={(e) => void handleWorkspaceSwitch(e.target.value)}
-                className="min-h-[44px] rounded-[6px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-surface)] px-3 py-1.5 text-sm text-[var(--gh-ink)]"
+                className="min-h-[44px] min-w-0 max-w-[14rem] truncate rounded-[6px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-surface)] px-3 py-1.5 text-sm text-[var(--gh-ink)]"
               >
                 {memberships.map((m) => (
                   <option key={m.tenantId} value={m.tenantId}>

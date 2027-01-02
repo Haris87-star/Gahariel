@@ -195,13 +195,13 @@ className="pointer-events-none fixed inset-0 z-0 bg-[radial-gradient(ellipse_90%
       </div>
       <div className="relative z-10 flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 border-b border-[var(--gh-hairline)] bg-[var(--gh-surface)] pt-[env(safe-area-inset-top)]">
-          <div className="flex h-14 w-full flex-nowrap items-center justify-between gap-2 px-3 sm:px-6 lg:grid lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
+          <div className="flex h-14 w-full flex-nowrap items-center justify-between gap-2 px-3 sm:px-6 lg:grid lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:gap-4">
             {/* Zone 1 (left): wordmark on mobile; workspace switcher + role on desktop */}
             <div className="flex items-center gap-3 whitespace-nowrap max-lg:shrink-0 max-lg:overflow-visible lg:min-w-0">
               <NavLink to="/" className="shrink-0 rounded-[4px] lg:hidden">
                 <GaharielWordmark compact />
               </NavLink>
-              <span className="hidden truncate text-sm font-medium whitespace-nowrap text-[var(--gh-ink-soft)] lg:inline">
+              <span className="hidden shrink-0 text-sm font-medium whitespace-nowrap text-[var(--gh-ink-soft)] lg:inline">
                 {roleLabel}
               </span>
               <div className="hidden min-w-0 items-center gap-2 lg:flex">{headerActions}</div>
@@ -213,12 +213,12 @@ className="pointer-events-none fixed inset-0 z-0 bg-[radial-gradient(ellipse_90%
                 type="button"
                 onClick={() => setPaletteOpen(true)}
                 aria-label={commandPalette.isKannada ? 'ಕಮಾಂಡ್ ಪ್ಯಾಲೆಟ್ ತೆರೆಯಿರಿ' : 'Open command palette'}
-                className="hidden min-h-[40px] min-w-0 cursor-pointer items-center gap-2 rounded-full border border-[var(--gh-hairline)] bg-[var(--gh-bg)] px-4 text-sm whitespace-nowrap text-[var(--gh-ink-muted)] transition-colors hover:border-[var(--gh-accent)] hover:text-[var(--gh-ink)] lg:inline-flex"
+                className="hidden min-h-[40px] shrink-0 cursor-pointer items-center gap-3 rounded-full border border-[var(--gh-hairline)] bg-[var(--gh-bg)] py-1.5 pl-4 pr-2.5 text-sm whitespace-nowrap text-[var(--gh-ink-muted)] transition-colors hover:border-[var(--gh-accent)] hover:text-[var(--gh-ink)] lg:inline-flex"
               >
                 <Search className="h-4 w-4 shrink-0 text-[var(--gh-accent)]" aria-hidden="true" />
-                <span className="hidden xl:inline">Speak or search in EN / ಕನ್ನಡ</span>
-                <span className="xl:hidden">Search</span>
-                <kbd className="shrink-0 rounded-[4px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-surface)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--gh-ink-soft)]">
+                <span className="hidden pr-1 xl:inline">Speak or search in EN / ಕನ್ನಡ</span>
+                <span className="pr-1 xl:hidden">Search</span>
+                <kbd className="ml-1 shrink-0 rounded-full border border-[var(--gh-hairline-strong)] bg-[var(--gh-surface)] px-2.5 py-1 font-mono text-[11px] leading-none text-[var(--gh-ink-soft)]">
                   ⌘K
                 </kbd>
               </button>

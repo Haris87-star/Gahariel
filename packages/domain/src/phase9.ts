@@ -63,6 +63,7 @@ export interface EntitlementSnapshotInput {
   planCode: PlanCode;
   entitlementState: EntitlementState;
   isLifetimeComplimentary: boolean;
+  compTier?: string | null;
   activeProjectLimit: number | null;
   trialEndsAt: string | null;
   currentPeriodEnd: string | null;
@@ -83,6 +84,10 @@ export interface EffectiveEntitlementResult {
   canCreateOrReactivateProject: boolean;
   canReadAndExport: boolean;
   requiresRenewal: boolean;
+  compTier: string | null;
+  requiresPayment: boolean;
+  amountDuePaise: number;
+  expiresAt: string | null;
 }
 
 /**
@@ -107,6 +112,10 @@ export function resolveEffectiveEntitlement(
       canCreateOrReactivateProject: false,
       canReadAndExport: true,
       requiresRenewal: true,
+      compTier: null,
+      requiresPayment: true,
+      amountDuePaise: PHASE9_PLAN_CATALOG.individual_contractor.monthlyPricePaise,
+      expiresAt: null,
     };
   }
 
@@ -122,6 +131,29 @@ export function resolveEffectiveEntitlement(
       canCreateOrReactivateProject: false,
       canReadAndExport: true,
       requiresRenewal: false,
+      compTier: input.compTier ?? null,
+      requiresPayment: false,
+      amountDuePaise: 0,
+      expiresAt: null,
+    };
+  }
+
+  if (input.compTier === 'lifetime_premium') {
+    return {
+      effectiveState: 'complimentary',
+      planCode: 'complimentary_premium',
+      activeProjectLimit: null,
+      activeProjectCount,
+      remainingProjectSlots: null,
+      overLimitMode: false,
+      canWriteMutations: true,
+      canCreateOrReactivateProject: true,
+      canReadAndExport: true,
+      requiresRenewal: false,
+      compTier: 'lifetime_premium',
+      requiresPayment: false,
+      amountDuePaise: 0,
+      expiresAt: null,
     };
   }
 
@@ -165,6 +197,24 @@ export function resolveEffectiveEntitlement(
   const canCreateOrReactivateProject =
     canWriteMutations && (limit === null || activeProjectCount < limit);
 
+  const requiresRenewal =
+    effectiveState === 'unentitled' ||
+    effectiveState === 'grace' ||
+    effectiveState === 'expired_readonly';
+
+  const requiresPayment = requiresRenewal;
+  const amountDuePaise = requiresPayment
+    ? PHASE9_PLAN_CATALOG[input.planCode].monthlyPricePaise
+    : 0;
+  const expiresAt =
+    effectiveState === 'complimentary'
+      ? input.isLifetimeComplimentary
+        ? null
+        : input.currentPeriodEnd
+      : input.entitlementState === 'trial'
+        ? input.trialEndsAt
+        : (input.currentPeriodEnd ?? input.graceEndsAt ?? input.trialEndsAt);
+
   return {
     effectiveState,
     planCode: input.planCode,
@@ -175,10 +225,11 @@ export function resolveEffectiveEntitlement(
     canWriteMutations,
     canCreateOrReactivateProject,
     canReadAndExport: true,
-    requiresRenewal:
-      effectiveState === 'unentitled' ||
-      effectiveState === 'grace' ||
-      effectiveState === 'expired_readonly',
+    requiresRenewal,
+    compTier: input.compTier ?? null,
+    requiresPayment,
+    amountDuePaise,
+    expiresAt,
   };
 }
 

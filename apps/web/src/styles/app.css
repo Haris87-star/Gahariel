@@ -2,30 +2,6 @@
 @source "../../../../packages/ui/src";
 @import '@gahariel/ui/styles.css';
 
-/* Role banner photos: full-bleed inside the rounded container, vivid on the
-   right, directional frosted scrim only behind the left text. */
-section[class*='rounded-[10px]'] > div[class*='inset-y-0'] {
-  left: 0 !important;
-  right: 0 !important;
-  width: 100% !important;
-}
-section[class*='rounded-[10px]'] > div[class*='inset-y-0'] > img {
-  opacity: 1 !important;
-  object-position: center !important;
-}
-section[class*='rounded-[10px]'] > div[class*='inset-y-0'] > div[class*='color-mix'] {
-  background: linear-gradient(95deg, rgba(250, 247, 242, 0.94) 0%, rgba(250, 247, 242, 0.78) 46%, rgba(250, 247, 242, 0.12) 100%) !important;
-}
-html[data-theme='dusk'] section[class*='rounded-[10px]'] > div[class*='inset-y-0'] > div[class*='color-mix'] {
-  background: linear-gradient(95deg, rgba(28, 23, 20, 0.94) 0%, rgba(28, 23, 20, 0.78) 46%, rgba(28, 23, 20, 0.18) 100%) !important;
-}
-html[data-contrast='high'] section[class*='rounded-[10px]'] > div[class*='inset-y-0'] > img {
-  opacity: 0.55 !important;
-}
-html[data-contrast='high']:not([data-theme='dusk']) section[class*='rounded-[10px]'] > div[class*='inset-y-0'] > div[class*='color-mix'] {
-  background: linear-gradient(95deg, rgba(255, 255, 255, 0.97) 0%, rgba(255, 255, 255, 0.88) 46%, rgba(255, 255, 255, 0.45) 100%) !important;
-}
-
 /* 390px top bar: tighten the EN | ಕನ್ನಡ pill so the wordmark never clips. */
 @media (max-width: 767px) {
   header [role='group'] {

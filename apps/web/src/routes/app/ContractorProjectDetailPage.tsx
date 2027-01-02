@@ -32,7 +32,7 @@ import {
 import { z } from 'zod';
 import { formatIndiaDate } from '@gahariel/domain';
 import { localizeApiError, localizeApiErrorToast } from '../../i18n/errorMessages.js';
-import { ProgressRing } from '../../components/ReferenceBDossier.js';
+import { ProgressRing, SiteBlueprintBackdrop } from '../../components/ReferenceBDossier.js';
 import { Phase6MaterialPulsePanel } from './Phase6MaterialPulsePanel.js';
 import { ProjectLifecyclePanel } from './ProjectLifecyclePanel.js';
 import { apiRequest } from '../../lib/apiClient.js';
@@ -104,6 +104,7 @@ const projectDetailSchema = z.object({
     targetEndDate: z.string().nullable().optional(),
     estimatedCostPaise: z.number().optional(),
     agreedContractPaise: z.number().nullable().optional(),
+    coverPhotoUrl: z.string().nullable().optional(),
     version: z.number().optional(),
   }),
 });
@@ -617,19 +618,13 @@ export default function ContractorProjectDetailPage() {
           <>
             {/* Reference B Architectural Project Dossier Header */}
             <div className="relative overflow-hidden rounded-[10px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-surface)] p-5 sm:p-6">
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-y-0 right-0 w-full sm:w-[58%]"
-              >
-                <img
-                  src="/images/sunlit/site-construction.webp"
-                  alt=""
-                  loading="lazy"
-                  decoding="async"
-                  className="h-full w-full object-cover object-center opacity-40 sm:opacity-65 [data-contrast=high]:opacity-15"
-                />
-                <div className="absolute inset-0 bg-[linear-gradient(95deg,rgba(250,247,242,0.94)_0%,rgba(250,247,242,0.78)_46%,rgba(250,247,242,0.12)_100%)] [[data-theme=dusk]_&]:bg-[linear-gradient(95deg,rgba(28,23,20,0.94)_0%,rgba(28,23,20,0.78)_46%,rgba(28,23,20,0.18)_100%)]" />
-              </div>
+              <SiteBlueprintBackdrop
+                photoUrl={project.coverPhotoUrl}
+                alt={project.name}
+                placeholderLabel={
+                  locale === 'kn' ? 'ಸೈಟ್ ನೀಲನಕ್ಷೆ ಕಾರ್ಡ್' : 'Architectural blueprint view'
+                }
+              />
               <div className="relative z-10 flex flex-wrap items-start justify-between gap-6">
                 <div className="space-y-2">
                   <div className="flex flex-wrap items-center gap-2.5">
@@ -672,7 +667,11 @@ export default function ContractorProjectDetailPage() {
                   ) : null}
                 </div>
 
-                <div className="rounded-[8px] border border-[var(--gh-hairline)] bg-[var(--gh-surface)] p-4">
+                <div
+                  className={`rounded-[8px] border border-[var(--gh-hairline)] bg-[var(--gh-surface)] p-4 ${
+                    project.coverPhotoUrl ? 'sm:mr-[40%]' : ''
+                  }`}
+                >
                   <ProgressRing
                     percent={summaryData.progress.progressPercent}
                     hasMilestones={summaryData.progress.hasMilestones}

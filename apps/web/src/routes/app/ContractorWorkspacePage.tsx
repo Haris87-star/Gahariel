@@ -34,6 +34,7 @@ import {
   ConstructionStageTimeline,
   ProgressRing,
   RoleWorkspaceBanner,
+  SiteBlueprintBackdrop,
 } from '../../components/ReferenceBDossier.js';
 import { ContractorSubNav, useContractorNavItems } from './ContractorNav.js';
 import { ContractorSimpleGuidedView } from './ContractorSimpleGuidedFlows.js';
@@ -95,6 +96,7 @@ const dashboardResponseSchema = z.object({
       outstandingCustomerBalancePaise: z.number(),
       progressPercent: z.number(),
       hasMilestones: z.boolean(),
+      coverPhotoUrl: z.string().nullable().optional(),
     }),
   ),
   recentExpenses: z.array(
@@ -726,100 +728,119 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
                   </Link>
                 </div>
               </section>
-            ) : dashboard ? (
-              <section
-                aria-label={
-                  locale === 'kn' ? 'ವ್ಯವಹಾರದ ಹಣಕಾಸು ಸಾರಾಂಶ' : 'Business financial summary'
-                }
-                className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start"
-              >
-                <div className="space-y-4 lg:col-span-7">
-                  <div className="grid grid-cols-2 gap-x-6 gap-y-5 border-y border-[var(--gh-hairline)] py-5 sm:grid-cols-3">
-                    <div>
-                      <p className="text-xs font-semibold tracking-wider text-[var(--gh-accent)] uppercase">
-                        {locale === 'kn' ? 'ಬಂದ ಹಣ' : 'Payments Received'}
-                      </p>
-                      <p className="mt-1 font-editorial text-3xl font-semibold text-[var(--gh-ink)]">
-                        <MoneyAmount paise={dashboard.summary.paymentsReceivedPaise} />
-                      </p>
+            ) : dashboard ? (() => {
+              const hasFinancialMovement =
+                dashboard.summary.agreedContractValuePaise > 0 ||
+                dashboard.summary.paymentsReceivedPaise > 0 ||
+                dashboard.summary.expensesIncurredPaise > 0 ||
+                dashboard.summary.wagesEarnedPaise > 0;
+              return (
+                <section
+                  aria-label={
+                    locale === 'kn' ? 'ವ್ಯವಹಾರದ ಹಣಕಾಸು ಸಾರಾಂಶ' : 'Business financial summary'
+                  }
+                  className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start"
+                >
+                  <div
+                    className={
+                      hasFinancialMovement ? 'space-y-4 lg:col-span-7' : 'space-y-4 lg:col-span-12'
+                    }
+                  >
+                    <div
+                      className={
+                        hasFinancialMovement
+                          ? 'grid grid-cols-2 gap-x-6 gap-y-5 border-y border-[var(--gh-hairline)] py-5 sm:grid-cols-3'
+                          : 'grid grid-cols-2 gap-x-6 gap-y-5 border-y border-[var(--gh-hairline)] py-5 sm:grid-cols-3 lg:grid-cols-6'
+                      }
+                    >
+                      <div>
+                        <p className="text-xs font-semibold tracking-wider text-[var(--gh-accent)] uppercase">
+                          {locale === 'kn' ? 'ಬಂದ ಹಣ' : 'Payments Received'}
+                        </p>
+                        <p className="mt-1 font-editorial text-3xl font-semibold text-[var(--gh-ink)]">
+                          <MoneyAmount paise={dashboard.summary.paymentsReceivedPaise} />
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-xs font-semibold tracking-wider text-[var(--gh-accent)] uppercase">
+                          {locale === 'kn' ? 'ಖರ್ಚು' : 'Expenses Incurred'}
+                        </p>
+                        <p className="mt-1 font-editorial text-3xl font-semibold text-[var(--gh-ink)]">
+                          <MoneyAmount paise={dashboard.summary.expensesIncurredPaise} />
+                        </p>
+                        <p className="text-xs text-[var(--gh-ink-muted)]">
+                          {locale === 'kn' ? 'ಪಾವತಿಸಿದ್ದು:' : 'Paid:'}{' '}
+                          <MoneyAmount paise={dashboard.summary.expensesPaidPaise} />
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-xs font-semibold tracking-wider text-[var(--gh-accent)] uppercase">
+                          {locale === 'kn' ? 'ಬಾಕಿ ಕೂಲಿ' : 'Wages Payable'}
+                        </p>
+                        <p className="mt-1 font-editorial text-3xl font-semibold text-[#8C5610]">
+                          <MoneyAmount paise={dashboard.summary.outstandingWagesPaise} />
+                        </p>
+                        <p className="text-xs text-[var(--gh-ink-muted)]">
+                          {locale === 'kn' ? 'ಗಳಿಸಿದ್ದು:' : 'Earned:'}{' '}
+                          <MoneyAmount paise={dashboard.summary.wagesEarnedPaise} />
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-xs font-semibold tracking-wider text-[var(--gh-accent)] uppercase">
+                          {locale === 'kn' ? 'ಒಪ್ಪಂದ ಮೌಲ್ಯ' : 'Agreed Contracts'}
+                        </p>
+                        <p className="mt-1 font-editorial text-2xl font-semibold text-[var(--gh-ink)]">
+                          <MoneyAmount paise={dashboard.summary.agreedContractValuePaise} />
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-xs font-semibold tracking-wider text-[var(--gh-accent)] uppercase">
+                          {locale === 'kn' ? 'ಗ್ರಾಹಕ ಬಾಕಿ' : 'Customer Balance'}
+                        </p>
+                        <p className="mt-1 font-editorial text-2xl font-semibold text-[var(--gh-ink)]">
+                          <MoneyAmount paise={dashboard.summary.outstandingCustomerBalancePaise} />
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-xs font-semibold tracking-wider text-[var(--gh-accent)] uppercase">
+                          {locale === 'kn' ? 'ಇಂದಿನ ಹಾಜರಾತಿ' : "Today's Crew"}
+                        </p>
+                        <p className="mt-1 font-editorial text-2xl font-semibold tabular-nums text-[var(--gh-ink)]">
+                          {dashboard.todayAttendance.present} {locale === 'kn' ? 'ಪೂರ್ಣ' : 'full'} ·{' '}
+                          {dashboard.todayAttendance.halfDay} {locale === 'kn' ? 'ಅರ್ಧ' : 'half'}
+                        </p>
+                      </div>
                     </div>
-                    <div>
-                      <p className="text-xs font-semibold tracking-wider text-[var(--gh-accent)] uppercase">
-                        {locale === 'kn' ? 'ಖರ್ಚು' : 'Expenses Incurred'}
-                      </p>
-                      <p className="mt-1 font-editorial text-3xl font-semibold text-[var(--gh-ink)]">
-                        <MoneyAmount paise={dashboard.summary.expensesIncurredPaise} />
-                      </p>
-                      <p className="text-xs text-[var(--gh-ink-muted)]">
-                        {locale === 'kn' ? 'ಪಾವತಿಸಿದ್ದು:' : 'Paid:'}{' '}
-                        <MoneyAmount paise={dashboard.summary.expensesPaidPaise} />
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-xs font-semibold tracking-wider text-[var(--gh-accent)] uppercase">
-                        {locale === 'kn' ? 'ಬಾಕಿ ಕೂಲಿ' : 'Wages Payable'}
-                      </p>
-                      <p className="mt-1 font-editorial text-3xl font-semibold text-[#8C5610]">
-                        <MoneyAmount paise={dashboard.summary.outstandingWagesPaise} />
-                      </p>
-                      <p className="text-xs text-[var(--gh-ink-muted)]">
-                        {locale === 'kn' ? 'ಗಳಿಸಿದ್ದು:' : 'Earned:'}{' '}
-                        <MoneyAmount paise={dashboard.summary.wagesEarnedPaise} />
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-xs font-semibold tracking-wider text-[var(--gh-accent)] uppercase">
-                        {locale === 'kn' ? 'ಒಪ್ಪಂದ ಮೌಲ್ಯ' : 'Agreed Contracts'}
-                      </p>
-                      <p className="mt-1 font-editorial text-2xl font-semibold text-[var(--gh-ink)]">
-                        <MoneyAmount paise={dashboard.summary.agreedContractValuePaise} />
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-xs font-semibold tracking-wider text-[var(--gh-accent)] uppercase">
-                        {locale === 'kn' ? 'ಗ್ರಾಹಕ ಬಾಕಿ' : 'Customer Balance'}
-                      </p>
-                      <p className="mt-1 font-editorial text-2xl font-semibold text-[var(--gh-ink)]">
-                        <MoneyAmount paise={dashboard.summary.outstandingCustomerBalancePaise} />
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-xs font-semibold tracking-wider text-[var(--gh-accent)] uppercase">
-                        {locale === 'kn' ? 'ಇಂದಿನ ಹಾಜರಾತಿ' : "Today's Crew"}
-                      </p>
-                      <p className="mt-1 font-editorial text-2xl font-semibold tabular-nums text-[var(--gh-ink)]">
-                        {dashboard.todayAttendance.present} {locale === 'kn' ? 'ಪೂರ್ಣ' : 'full'} ·{' '}
-                        {dashboard.todayAttendance.halfDay} {locale === 'kn' ? 'ಅರ್ಧ' : 'half'}
-                      </p>
-                    </div>
+                    <p className="text-xs text-[var(--gh-ink-muted)]">
+                      {locale === 'kn'
+                        ? 'ನಿವ್ವಳ ನಗದು ಚಲನೆ (ಒಳಹರಿವು − ಪಾವತಿಸಿದ ಖರ್ಚು − ಪಾವತಿಸಿದ ಕೂಲಿ): '
+                        : 'Net operating cash movement (Inflow − Paid Expenses − Paid Wages): '}
+                      <strong className="text-[var(--gh-ink)]">
+                        <MoneyAmount
+                          paise={dashboard.summary.netOperatingCashMovementPaise}
+                          showSign
+                        />
+                      </strong>{' '}
+                      {locale === 'kn'
+                        ? '(ನಗದು ಸ್ಥಿತಿ ಮಾತ್ರ — ಪಾವತಿಸದ ವ್ಯಾಪಾರಿ ಬಾಕಿ ಮತ್ತು ಬಾಕಿ ಕೂಲಿ ಹೊರತುಪಡಿಸಿದೆ).'
+                        : '(cash position only — excludes unpaid supplier liabilities and accrued unpaid wages).'}
+                    </p>
                   </div>
-                  <p className="text-xs text-[var(--gh-ink-muted)]">
-                    {locale === 'kn'
-                      ? 'ನಿವ್ವಳ ನಗದು ಚಲನೆ (ಒಳಹರಿವು − ಪಾವತಿಸಿದ ಖರ್ಚು − ಪಾವತಿಸಿದ ಕೂಲಿ): '
-                      : 'Net operating cash movement (Inflow − Paid Expenses − Paid Wages): '}
-                    <strong className="text-[var(--gh-ink)]">
-                      <MoneyAmount
-                        paise={dashboard.summary.netOperatingCashMovementPaise}
-                        showSign
-                      />
-                    </strong>{' '}
-                    {locale === 'kn'
-                      ? '(ನಗದು ಸ್ಥಿತಿ ಮಾತ್ರ — ಪಾವತಿಸದ ವ್ಯಾಪಾರಿ ಬಾಕಿ ಮತ್ತು ಬಾಕಿ ಕೂಲಿ ಹೊರತುಪಡಿಸಿದೆ).'
-                      : '(cash position only — excludes unpaid supplier liabilities and accrued unpaid wages).'}
-                  </p>
-                </div>
 
-                <div className="lg:col-span-5">
-                  <FinancialFlowBar
-                    locale={locale}
-                    agreedContractPaise={dashboard.summary.agreedContractValuePaise}
-                    paymentsReceivedPaise={dashboard.summary.paymentsReceivedPaise}
-                    expensesIncurredPaise={dashboard.summary.expensesIncurredPaise}
-                    wagesEarnedPaise={dashboard.summary.wagesEarnedPaise}
-                  />
-                </div>
-              </section>
-            ) : null}
+                  {hasFinancialMovement ? (
+                    <div className="lg:col-span-5">
+                      <FinancialFlowBar
+                        locale={locale}
+                        agreedContractPaise={dashboard.summary.agreedContractValuePaise}
+                        paymentsReceivedPaise={dashboard.summary.paymentsReceivedPaise}
+                        expensesIncurredPaise={dashboard.summary.expensesIncurredPaise}
+                        wagesEarnedPaise={dashboard.summary.wagesEarnedPaise}
+                      />
+                    </div>
+                  ) : null}
+                </section>
+              );
+            })() : null}
 
             {/* Architectural Underline Command Tabs */}
             <div
@@ -881,41 +902,55 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
 
             {commandTab === 'portfolio' ? (
               <>
-                {dashboard && dashboard.sites.length > 0 ? (
-                  <section
-                    aria-label={locale === 'kn' ? 'ಪ್ರಮುಖ ಸಕ್ರಿಯ ಸೈಟ್' : 'Featured active site'}
-                    className="grid grid-cols-1 gap-6 lg:grid-cols-12"
-                  >
-                    {(() => {
-                      const featured = dashboard.sites[0]!;
-                      return (
-                        <div className="gh-glass-strong relative overflow-hidden rounded-[10px] border border-[var(--gh-hairline-strong)] p-5 sm:p-6 lg:col-span-7">
-                          <div
-                            aria-hidden="true"
-                            className="pointer-events-none absolute inset-y-0 right-0 w-full"
-                          >
-                            <img
-                              src="/images/sunlit/site-construction.webp"
-                              alt=""
-                              loading="lazy"
-                              decoding="async"
-                              className="h-full w-full object-cover object-center opacity-100 [data-contrast=high]:opacity-55"
-                            />
-                            <div className="absolute inset-0 bg-[linear-gradient(95deg,rgba(250,247,242,0.94)_0%,rgba(250,247,242,0.78)_46%,rgba(250,247,242,0.12)_100%)] [[data-theme=dusk]_&]:bg-[linear-gradient(95deg,rgba(28,23,20,0.94)_0%,rgba(28,23,20,0.78)_46%,rgba(28,23,20,0.18)_100%)]" />
-                          </div>
-                          <div className="relative z-10 flex flex-wrap items-center justify-between gap-4">
-                            <div className="space-y-1.5">
-                              <span className="font-mono text-xs text-[var(--gh-accent)]">
+                {dashboard && dashboard.sites.length > 0 ? (() => {
+                  const featured = dashboard.sites[0]!;
+                  const featuredStatus = humanizeStatus(featured.status, locale);
+                  const showPortfolioTimeline = dashboard.sites.length > 1;
+                  return (
+                    <section
+                      aria-label={locale === 'kn' ? 'ಪ್ರಮುಖ ಸಕ್ರಿಯ ಸೈಟ್' : 'Featured active site'}
+                      className="grid grid-cols-1 gap-6 lg:grid-cols-12"
+                    >
+                      <div
+                        className={`relative overflow-hidden rounded-[10px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-elevated)] p-5 shadow-[var(--gh-glass-shadow)] sm:p-6 ${
+                          showPortfolioTimeline ? 'lg:col-span-7' : 'lg:col-span-12'
+                        }`}
+                      >
+                        <SiteBlueprintBackdrop
+                          photoUrl={featured.coverPhotoUrl}
+                          alt={featured.name}
+                          placeholderLabel={
+                            locale === 'kn'
+                              ? 'ಸೈಟ್ ಫೋಟೋ ಅಪ್‌ಲೋಡ್ ಬಾಕಿ'
+                              : 'Architectural blueprint view'
+                          }
+                        />
+                        <div className="relative z-10 flex flex-wrap items-center justify-between gap-4">
+                          <div className="space-y-1.5">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="inline-flex items-center rounded-[4px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-surface)] px-2 py-0.5 font-mono text-xs text-[var(--gh-accent)]">
                                 {featured.code}
                               </span>
-                              <h2 className="font-editorial text-2xl font-semibold text-[var(--gh-ink)]">
-                                {featured.name}
-                              </h2>
-                              <p className="text-sm text-[var(--gh-ink-soft)]">
-                                {featured.city}
-                                {featured.customerName ? ` · ${featured.customerName}` : ''}
-                              </p>
+                              <StatusIndicator
+                                tone={featuredStatus.tone}
+                                label={featuredStatus.label}
+                              />
                             </div>
+                            <h2 className="font-editorial text-2xl font-semibold text-[var(--gh-ink)]">
+                              {featured.name}
+                            </h2>
+                            <p className="text-sm text-[var(--gh-ink-soft)]">
+                              {featured.city}
+                              {featured.customerName ? ` · ${featured.customerName}` : ''}
+                            </p>
+                          </div>
+                          <div
+                            className={
+                              featured.coverPhotoUrl
+                                ? 'rounded-[8px] border border-[var(--gh-hairline)] bg-[var(--gh-surface)] p-3 sm:mr-[36%]'
+                                : ''
+                            }
+                          >
                             <ProgressRing
                               percent={featured.progressPercent}
                               hasMilestones={featured.hasMilestones}
@@ -923,47 +958,51 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
                               size={76}
                             />
                           </div>
-                          <div className="relative z-10 mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--gh-hairline)] pt-4">
-                            <p className="text-xs text-[var(--gh-ink-muted)]">
-                              {locale === 'kn' ? 'ಗ್ರಾಹಕ ಬಾಕಿ:' : 'Customer balance:'}{' '}
-                              <strong className="text-[var(--gh-ink)]">
-                                <MoneyAmount paise={featured.outstandingCustomerBalancePaise} />
-                              </strong>
-                            </p>
-                            <Link
-                              to={`/app/contractor/projects/${featured.id}`}
-                              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full bg-[#B3482C] px-4 py-1.5 text-xs font-bold text-[#FAF7F2] transition-colors hover:bg-[#9A3C23]"
-                            >
-                              {locale === 'kn' ? 'ಯೋಜನಾ ಕಡತ ತೆರೆಯಿರಿ' : 'Open Project Dossier'}
-                            </Link>
-                          </div>
                         </div>
-                      );
-                    })()}
+                        <div className="relative z-10 mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--gh-hairline)] pt-4">
+                          <p className="text-xs text-[var(--gh-ink-muted)]">
+                            {locale === 'kn' ? 'ಗ್ರಾಹಕ ಬಾಕಿ:' : 'Customer balance:'}{' '}
+                            <strong className="text-[var(--gh-ink)]">
+                              <MoneyAmount paise={featured.outstandingCustomerBalancePaise} />
+                            </strong>
+                          </p>
+                          <Link
+                            to={`/app/contractor/projects/${featured.id}`}
+                            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full bg-[#B3482C] px-4 py-1.5 text-xs font-bold text-[#FAF7F2] transition-colors hover:bg-[#9A3C23]"
+                          >
+                            {locale === 'kn' ? 'ಯೋಜನಾ ಕಡತ ತೆರೆಯಿರಿ' : 'Open Project Dossier'}
+                          </Link>
+                        </div>
+                      </div>
 
-                    <SurfaceCard className="lg:col-span-5">
-                      <h2 className="mb-3 font-editorial text-xl font-semibold text-[var(--gh-ink)]">
-                        {locale === 'kn' ? 'ಸೈಟ್ ಪ್ರಗತಿ ಹಂತಗಳು' : 'Portfolio Progress'}
-                      </h2>
-                      <ConstructionStageTimeline
-                        emptyLabel={locale === 'kn' ? 'ಯಾವುದೇ ಸಕ್ರಿಯ ಸೈಟ್‌ಗಳಿಲ್ಲ' : 'No active sites'}
-                        stages={dashboard.sites.slice(0, 4).map((s) => ({
-                          id: s.id,
-                          label: s.name,
-                          status:
-                            s.progressPercent >= 100
-                              ? 'completed'
-                              : s.progressPercent > 0 || s.status === 'active'
-                                ? 'in_progress'
-                                : 'pending',
-                          meta: s.hasMilestones
-                            ? `${s.city} · ${s.progressPercent}%`
-                            : `${s.city} · ${locale === 'kn' ? 'ಹಂತಗಳು ಬಾಕಿ' : 'Milestones pending'}`,
-                        }))}
-                      />
-                    </SurfaceCard>
-                  </section>
-                ) : null}
+                      {showPortfolioTimeline ? (
+                        <SurfaceCard className="lg:col-span-5">
+                          <h2 className="mb-3 font-editorial text-xl font-semibold text-[var(--gh-ink)]">
+                            {locale === 'kn' ? 'ಸೈಟ್ ಪ್ರಗತಿ ಹಂತಗಳು' : 'Portfolio Progress'}
+                          </h2>
+                          <ConstructionStageTimeline
+                            emptyLabel={
+                              locale === 'kn' ? 'ಯಾವುದೇ ಸಕ್ರಿಯ ಸೈಟ್‌ಗಳಿಲ್ಲ' : 'No active sites'
+                            }
+                            stages={dashboard.sites.slice(0, 4).map((s) => ({
+                              id: s.id,
+                              label: s.name,
+                              status:
+                                s.progressPercent >= 100
+                                  ? 'completed'
+                                  : s.progressPercent > 0 || s.status === 'active'
+                                    ? 'in_progress'
+                                    : 'pending',
+                              meta: s.hasMilestones
+                                ? `${s.city} · ${s.progressPercent}%`
+                                : `${s.city} · ${locale === 'kn' ? 'ಹಂತಗಳು ಬಾಕಿ' : 'Milestones pending'}`,
+                            }))}
+                          />
+                        </SurfaceCard>
+                      ) : null}
+                    </section>
+                  );
+                })() : null}
 
                 {/* Construction Sites Section */}
                 <section aria-labelledby="projects-heading" className="space-y-4">
@@ -1270,7 +1309,11 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
                       />
                     )}
                   </div>
-                  <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                  <div
+                    className={`grid grid-cols-1 gap-3 ${
+                      dailyMonitoring.sites.length > 1 ? 'md:grid-cols-2' : ''
+                    }`}
+                  >
                     {dailyMonitoring.sites.map((site) => (
                       <SurfaceCard key={site.projectId}>
                         <div className="flex flex-wrap items-center justify-between gap-2">

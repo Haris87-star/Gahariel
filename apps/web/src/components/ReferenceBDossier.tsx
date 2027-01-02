@@ -182,6 +182,77 @@ export function ConstructionStageTimeline({
   );
 }
 
+export function SiteBlueprintBackdrop({
+  photoUrl,
+  alt,
+  placeholderLabel,
+}: {
+  photoUrl?: string | null | undefined;
+  alt: string;
+  placeholderLabel?: string;
+}) {
+  if (photoUrl) {
+    return (
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-y-0 right-0 hidden w-[38%] overflow-hidden border-l border-[var(--gh-hairline)] sm:block [data-contrast=high]:hidden"
+      >
+        <img
+          src={photoUrl}
+          alt={alt}
+          loading="lazy"
+          decoding="async"
+          className="h-full w-full object-cover object-center"
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 overflow-hidden bg-[linear-gradient(135deg,var(--gh-surface)_0%,var(--gh-bg-soft)_100%)] [data-contrast=high]:bg-none"
+    >
+      <svg
+        viewBox="0 0 480 220"
+        fill="none"
+        preserveAspectRatio="xMaxYMid slice"
+        className="absolute inset-y-0 right-0 h-full w-72 text-[var(--gh-hairline-strong)] opacity-60 sm:w-96 [data-contrast=high]:opacity-20"
+      >
+        <path d="M90 192H448" stroke="currentColor" strokeWidth="1" />
+        <path d="M132 192V84L268 48L404 84V192" stroke="currentColor" strokeWidth="1.15" />
+        <path d="M268 48V192" stroke="currentColor" strokeWidth="0.9" strokeDasharray="4 4" />
+        <path
+          d="M168 118H236M168 152H236M300 118H368M300 152H368"
+          stroke="currentColor"
+          strokeWidth="0.9"
+        />
+        <rect
+          x="242"
+          y="138"
+          width="52"
+          height="54"
+          stroke="var(--gh-accent)"
+          strokeWidth="1.1"
+          opacity="0.55"
+        />
+        <path
+          d="M116 84L268 38L420 84"
+          stroke="var(--gh-accent)"
+          strokeWidth="1.1"
+          opacity="0.45"
+        />
+        <circle cx="268" cy="38" r="2.5" fill="var(--gh-accent)" opacity="0.6" />
+      </svg>
+      {placeholderLabel ? (
+        <span className="absolute right-4 bottom-3 hidden font-mono text-[10px] tracking-[0.14em] text-[var(--gh-ink-muted)] uppercase opacity-80 sm:inline">
+          {placeholderLabel}
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
 export function RoleWorkspaceBanner({
   eyebrow,
   title,

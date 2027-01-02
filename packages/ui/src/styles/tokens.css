@@ -217,8 +217,8 @@
   border: 1px solid var(--gh-hairline-strong);
   box-shadow: var(--gh-glass-shadow), var(--gh-glass-inset);
 }
-.gh-glass > *,
-.gh-glass-strong > * {
+.gh-glass > :not(.absolute),
+.gh-glass-strong > :not(.absolute) {
   position: relative;
   z-index: 1;
 }
