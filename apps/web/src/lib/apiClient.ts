@@ -65,10 +65,20 @@ const getCache = new Map<
   { freshUntil: number; staleUntil: number; requestId: string; rawData: unknown }
 >();
 const inFlightGets = new Map<string, Promise<{ requestId: string; rawData: unknown }>>();
+const sessionInviteUrls = new Map<string, string>();
+
+export function setSessionInviteUrl(tenantId: string, invitationId: string, url: string): void {
+  sessionInviteUrls.set(`${tenantId}:${invitationId}`, url);
+}
+
+export function getSessionInviteUrl(tenantId: string, invitationId: string): string | null {
+  return sessionInviteUrls.get(`${tenantId}:${invitationId}`) ?? null;
+}
 
 export function clearApiCache(): void {
   getCache.clear();
   inFlightGets.clear();
+  sessionInviteUrls.clear();
 }
 
 export async function apiRequest<TOutput>(

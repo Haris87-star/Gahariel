@@ -15,6 +15,7 @@ import {
   ReceiptText,
   Share2,
   Trash2,
+  UserPlus,
   UserX,
 } from 'lucide-react';
 import {
@@ -33,6 +34,7 @@ import {
 import { z } from 'zod';
 import { formatIndiaDate } from '@gahariel/domain';
 import { localizeApiError, localizeApiErrorToast } from '../../i18n/errorMessages.js';
+import { InviteMemberDrawer } from '../../components/InviteMemberDrawer.js';
 import { ProgressRing, SiteBlueprintBackdrop } from '../../components/ReferenceBDossier.js';
 import {
   formatIstCaptureTimestamp,
@@ -235,10 +237,11 @@ const siteMediaListSchema = z.object({
 export default function ContractorProjectDetailPage() {
   const { projectId } = useParams();
   const navigate = useNavigate();
-  const { csrfToken } = useAuth();
-  const { locale, t } = usePreferences();
+  const { csrfToken, activeMembership } = useAuth();
+  const { locale, isOnline, t } = usePreferences();
   const { pushToast } = useToast();
   const navItems = useContractorNavItems(locale);
+  const [inviteDrawerOpen, setInviteDrawerOpen] = useState(false);
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -821,6 +824,16 @@ export default function ContractorProjectDetailPage() {
                       {locale === 'kn' ? 'ಮುಖಪುಟ ಚಿತ್ರ ನೋಡಿ' : 'View Cover'}
                     </Button>
                   ) : null}
+                  <Button
+                    type="button"
+                    size="accessible"
+                    variant="secondary"
+                    disabled={!isOnline}
+                    leftIcon={<UserPlus className="h-4 w-4" aria-hidden="true" />}
+                    onClick={() => setInviteDrawerOpen(true)}
+                  >
+                    {locale === 'kn' ? '+ ಸೈಟ್‌ಗೆ ಆಹ್ವಾನಿಸಿ' : '+ Invite to Site'}
+                  </Button>
                   <Button
                     type="button"
                     size="accessible"
@@ -1508,18 +1521,30 @@ export default function ContractorProjectDetailPage() {
                         <p className="text-sm font-semibold text-[var(--gh-ink)]">
                           {locale === 'kn' ? 'ಯೋಜನೆಯ ಗ್ರಾಹಕರು ಮತ್ತು ತಂಡ' : 'Project Access & Sharing'}
                         </p>
-                        <a
-                          href={buildManualWhatsAppShareUrl(
-                            `${project.name} — ClientConnect Portal`,
-                            `/app/customer/projects/${project.id}`,
-                          )}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[6px] border border-[var(--gh-accent)] px-3 py-1.5 text-sm font-semibold text-[var(--gh-accent)] hover:bg-[var(--gh-surface)]"
-                        >
-                          <Share2 className="h-4 w-4" aria-hidden="true" />
-                          <span>{locale === 'kn' ? 'WhatsApp ಲಿಂಕ್ ಹಂಚಿ' : 'Share Portal Link'}</span>
-                        </a>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Button
+                            type="button"
+                            size="md"
+                            variant="secondary"
+                            disabled={!isOnline}
+                            leftIcon={<UserPlus className="h-4 w-4" aria-hidden="true" />}
+                            onClick={() => setInviteDrawerOpen(true)}
+                          >
+                            {locale === 'kn' ? '+ ಸೈಟ್‌ಗೆ ಆಹ್ವಾನಿಸಿ' : '+ Invite to Site'}
+                          </Button>
+                          <a
+                            href={buildManualWhatsAppShareUrl(
+                              `${project.name} — ClientConnect Portal`,
+                              `/app/customer/projects/${project.id}`,
+                            )}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[6px] border border-[var(--gh-accent)] px-3 py-1.5 text-sm font-semibold text-[var(--gh-accent)] hover:bg-[var(--gh-surface)]"
+                          >
+                            <Share2 className="h-4 w-4" aria-hidden="true" />
+                            <span>{locale === 'kn' ? 'WhatsApp ಲಿಂಕ್ ಹಂಚಿ' : 'Share Portal Link'}</span>
+                          </a>
+                        </div>
                       </div>
                       {members.map((m) => (
                         <div
@@ -1655,6 +1680,19 @@ export default function ContractorProjectDetailPage() {
         photo={lightboxPhoto}
         locale={locale}
         onClose={() => setLightboxPhoto(null)}
+      />
+      <InviteMemberDrawer
+        open={inviteDrawerOpen}
+        onClose={() => setInviteDrawerOpen(false)}
+        projects={project ? [{ id: project.id, code: project.code, name: project.name }] : []}
+        defaultProjectId={project?.id ?? ''}
+        lockProject
+        tenantId={activeMembership?.tenantId}
+        businessName={activeMembership?.tenantName ?? 'Gahariel'}
+        csrfToken={csrfToken}
+        locale={locale}
+        isOnline={isOnline}
+        onInvited={() => void loadProjectWorkspace()}
       />
     </AuthenticatedShell>
   );

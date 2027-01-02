@@ -240,8 +240,10 @@ export function buildCommandPaletteItems(
         break;
       case 'contractor_owner':
       case 'contractor_manager':
+      case 'contractor_admin':
         roleItems = [
           { label: isKn ? 'ಸೈಟ್‌ಗಳು' : 'Sites', to: '/app/contractor' },
+          { label: isKn ? 'ತಂಡ ಮತ್ತು ಪ್ರವೇಶ' : 'Team & Access', to: '/app/contractor/team' },
           { label: isKn ? 'ಕೊಟೇಷನ್‌ಗಳು' : 'Quotations', to: '/app/contractor/quotes' },
           { label: isKn ? 'ಒಪ್ಪಂದಗಳು' : 'Agreements', to: '/app/contractor/contracts' },
           { label: 'ScopeLock', to: '/app/contractor/scopelock' },

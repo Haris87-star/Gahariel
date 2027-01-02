@@ -1,0 +1,743 @@
+import { useCallback, useEffect, useState } from 'react';
+import {
+  Check,
+  Copy,
+  MessageCircle,
+  RefreshCw,
+  ShieldAlert,
+  UserPlus,
+  Users,
+  UserX,
+} from 'lucide-react';
+import {
+  Button,
+  Dialog,
+  EmptyState,
+  LoadingState,
+  StatusIndicator,
+  SurfaceCard,
+  useToast,
+} from '@gahariel/ui';
+import { z } from 'zod';
+import { formatIndiaDate } from '@gahariel/domain';
+import { localizeApiErrorToast } from '../../i18n/errorMessages.js';
+import { humanizeRole, humanizeStatus } from '../../i18n/statusLabels.js';
+import {
+  apiRequest,
+  clearApiCache,
+  getSessionInviteUrl,
+  setSessionInviteUrl,
+} from '../../lib/apiClient.js';
+import { useAuth } from '../../state/AuthContext.js';
+import { usePreferences } from '../../state/PreferencesContext.js';
+import {
+  buildInviteWhatsAppHref,
+  InviteMemberDrawer,
+  type CreatedInviteSummary,
+} from '../../components/InviteMemberDrawer.js';
+import { AuthenticatedShell } from './AppShellGuards.js';
+import { ContractorSubNav, useContractorNavItems } from './ContractorNav.js';
+
+const workspaceMemberSchema = z.object({
+  id: z.string(),
+  userId: z.string(),
+  displayName: z.string(),
+  email: z.string().nullable(),
+  roleCode: z.string(),
+  status: z.string(),
+  joinedAt: z.string(),
+  assignedSites: z.array(
+    z.object({
+      membershipId: z.string(),
+      projectId: z.string(),
+      projectCode: z.string(),
+      projectName: z.string(),
+      projectRole: z.string(),
+    }),
+  ),
+});
+
+const workspaceMembersResponseSchema = z.object({
+  members: z.array(workspaceMemberSchema),
+});
+
+const invitationRowSchema = z.object({
+  id: z.string(),
+  role_code: z.string(),
+  project_id: z.string().nullable(),
+  project_name: z.string().nullable().optional(),
+  project_code: z.string().nullable().optional(),
+  customer_id: z.string().nullable(),
+  target_email: z.string().nullable(),
+  recipient_name: z.string().nullable(),
+  expires_at: z.string(),
+  accepted_at: z.string().nullable(),
+  revoked_at: z.string().nullable(),
+  created_at: z.string(),
+});
+
+const invitationsListResponseSchema = z.object({
+  invitations: z.array(invitationRowSchema),
+});
+
+const projectListResponseSchema = z.object({
+  projects: z.array(
+    z.object({
+      id: z.string(),
+      code: z.string(),
+      name: z.string(),
+      status: z.string(),
+    }),
+  ),
+});
+
+const revokeResponseSchema = z.object({
+  revoked: z.boolean(),
+});
+
+const reissueResponseSchema = z.object({
+  id: z.string(),
+  roleCode: z.string(),
+  projectId: z.string().nullable().optional(),
+  projectName: z.string().nullable().optional(),
+  recipientName: z.string().nullable().optional(),
+  targetEmail: z.string().nullable(),
+  expiresAt: z.string(),
+  invitePath: z.string(),
+  inviteToken: z.string(),
+});
+
+export default function ContractorTeamAccessPage() {
+  const { user, activeMembership, csrfToken } = useAuth();
+  const { locale, isOnline, t } = usePreferences();
+  const { pushToast } = useToast();
+  const navItems = useContractorNavItems(locale);
+
+  const [members, setMembers] = useState<z.infer<typeof workspaceMemberSchema>[]>([]);
+  const [invitations, setInvitations] = useState<z.infer<typeof invitationRowSchema>[]>([]);
+  const [projects, setProjects] = useState<z.infer<typeof projectListResponseSchema>['projects']>(
+    [],
+  );
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [inviteDrawerOpen, setInviteDrawerOpen] = useState(false);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [revokingInviteId, setRevokingInviteId] = useState<string | null>(null);
+  const [reissuingInviteId, setReissuingInviteId] = useState<string | null>(null);
+  const [memberToRevoke, setMemberToRevoke] = useState<z.infer<
+    typeof workspaceMemberSchema
+  > | null>(null);
+  const [revokingMember, setRevokingMember] = useState(false);
+
+  const tenantId = activeMembership?.tenantId ?? '';
+  const businessName = activeMembership?.tenantName ?? 'Gahariel';
+
+  const loadTeamData = useCallback(async () => {
+    setLoadError(null);
+    try {
+      const [memRes, invRes, projRes] = await Promise.all([
+        apiRequest('/api/v1/workspaces/members', workspaceMembersResponseSchema),
+        apiRequest('/api/v1/tenants/invitations', invitationsListResponseSchema),
+        apiRequest('/api/v1/projects?limit=50', projectListResponseSchema),
+      ]);
+      setMembers(memRes.data.members);
+      setInvitations(invRes.data.invitations);
+      setProjects(projRes.data.projects);
+    } catch (err) {
+      const info = localizeApiErrorToast(
+        err,
+        'Unable to load Team & Access',
+        'ತಂಡ ಮತ್ತು ಪ್ರವೇಶ ಮಾಹಿತಿಯನ್ನು ಲೋಡ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ',
+      );
+      setLoadError(locale === 'kn' ? info.titleKn ?? info.title : info.title);
+    } finally {
+      setLoading(false);
+    }
+  }, [locale]);
+
+  useEffect(() => {
+    void loadTeamData();
+  }, [loadTeamData]);
+
+  function handleInviteCreated(_created: CreatedInviteSummary) {
+    void loadTeamData();
+  }
+
+  async function handleCopyRowLink(invitationId: string, url: string) {
+    if (typeof navigator === 'undefined' || !navigator.clipboard) return;
+    await navigator.clipboard.writeText(url);
+    setCopiedId(invitationId);
+    window.setTimeout(() => {
+      setCopiedId((current) => (current === invitationId ? null : current));
+    }, 2500);
+  }
+
+  async function handleRevokeInvitation(invitationId: string) {
+    setRevokingInviteId(invitationId);
+    try {
+      await apiRequest(`/api/v1/tenants/invitations/${invitationId}/revoke`, revokeResponseSchema, {
+        method: 'POST',
+        body: {},
+        csrfToken,
+      });
+      clearApiCache();
+      pushToast({
+        title: 'Invitation revoked',
+        titleKn: 'ಆಹ್ವಾನ ರದ್ದುಗೊಳಿಸಲಾಗಿದೆ',
+        tone: 'verified',
+      });
+      await loadTeamData();
+    } catch (err) {
+      pushToast({
+        ...localizeApiErrorToast(
+          err,
+          'Unable to revoke invitation',
+          'ಆಹ್ವಾನ ರದ್ದುಗೊಳಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ',
+        ),
+        tone: 'critical',
+      });
+    } finally {
+      setRevokingInviteId(null);
+    }
+  }
+
+  async function handleReissueInvitation(inv: z.infer<typeof invitationRowSchema>) {
+    setReissuingInviteId(inv.id);
+    try {
+      const created = await apiRequest('/api/v1/tenants/invitations', reissueResponseSchema, {
+        method: 'POST',
+        body: {
+          roleCode: inv.role_code,
+          ...(inv.project_id ? { projectId: inv.project_id } : {}),
+          ...(inv.customer_id ? { customerId: inv.customer_id } : {}),
+          ...(inv.recipient_name ? { recipientName: inv.recipient_name } : {}),
+          ...(inv.target_email ? { targetEmail: inv.target_email } : {}),
+          expiresInHours: 72,
+        },
+        csrfToken,
+      });
+      await apiRequest(`/api/v1/tenants/invitations/${inv.id}/revoke`, revokeResponseSchema, {
+        method: 'POST',
+        body: {},
+        csrfToken,
+      }).catch(() => undefined);
+
+      clearApiCache();
+      const origin =
+        typeof window !== 'undefined' && window.location?.origin
+          ? window.location.origin
+          : 'https://gahariel.gahariel-api.workers.dev';
+      const inviteUrl = `${origin}${created.data.invitePath}`;
+      if (tenantId) {
+        setSessionInviteUrl(tenantId, created.data.id, inviteUrl);
+      }
+      pushToast({
+        title: 'Fresh invite link ready to copy or share on WhatsApp',
+        titleKn: 'ಹೊಸ ಆಹ್ವಾನ ಲಿಂಕ್ ನಕಲಿಸಲು ಅಥವಾ WhatsApp ಹಂಚಲು ಸಿದ್ಧವಾಗಿದೆ',
+        tone: 'verified',
+      });
+      await loadTeamData();
+    } catch (err) {
+      pushToast({
+        ...localizeApiErrorToast(
+          err,
+          'Unable to refresh invitation link',
+          'ಹೊಸ ಆಹ್ವಾನ ಲಿಂಕ್ ರಚಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ',
+        ),
+        tone: 'critical',
+      });
+    } finally {
+      setReissuingInviteId(null);
+    }
+  }
+
+  async function handleConfirmRevokeMember() {
+    if (!memberToRevoke) return;
+    setRevokingMember(true);
+    try {
+      await apiRequest(
+        `/api/v1/workspaces/members/${memberToRevoke.id}/revoke`,
+        revokeResponseSchema,
+        {
+          method: 'POST',
+          body: {},
+          csrfToken,
+        },
+      );
+      clearApiCache();
+      pushToast({
+        title: 'Team member access removed',
+        titleKn: 'ತಂಡದ ಸದಸ್ಯರ ಪ್ರವೇಶ ತೆಗೆದುಹಾಕಲಾಗಿದೆ',
+        tone: 'verified',
+      });
+      setMemberToRevoke(null);
+      await loadTeamData();
+    } catch (err) {
+      pushToast({
+        ...localizeApiErrorToast(
+          err,
+          'Unable to revoke member access',
+          'ಸದಸ್ಯರ ಪ್ರವೇಶ ರದ್ದುಗೊಳಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ',
+        ),
+        tone: 'critical',
+      });
+    } finally {
+      setRevokingMember(false);
+    }
+  }
+
+  const nowIso = new Date().toISOString();
+  const activeMembers = members.filter((m) => m.status === 'active');
+  const pendingInvitations = invitations.filter(
+    (inv) => !inv.revoked_at && !inv.accepted_at && inv.expires_at > nowIso,
+  );
+  const pastInvitations = invitations.filter(
+    (inv) => Boolean(inv.revoked_at || inv.accepted_at) || inv.expires_at <= nowIso,
+  );
+  const assignedSitesCount = new Set(
+    activeMembers.flatMap((m) => m.assignedSites.map((s) => s.projectId)),
+  ).size;
+
+  return (
+    <AuthenticatedShell roleLabel={t.shells.roles.contractor} navItems={navItems}>
+      <div className="space-y-6">
+        <ContractorSubNav locale={locale} />
+
+        {/* Sunlit Header */}
+        <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--gh-hairline)] pb-5">
+          <div className="space-y-1.5">
+            <p className="text-xs font-semibold tracking-wider text-[var(--gh-accent)] uppercase">
+              {businessName}
+            </p>
+            <h1 className="font-editorial text-3xl font-semibold text-[var(--gh-ink)] sm:text-4xl">
+              {locale === 'kn' ? 'ತಂಡ ಮತ್ತು ಪ್ರವೇಶ' : 'Team & Access'}
+            </h1>
+            <p className="max-w-2xl text-sm text-[var(--gh-ink-soft)]">
+              {locale === 'kn'
+                ? 'ಮೇಲ್ವಿಚಾರಕರು, ಮನೆ ಮಾಲೀಕರು, ಕಾರ್ಮಿಕರು ಮತ್ತು ಪೂರೈಕೆದಾರರನ್ನು ಸುರಕ್ಷಿತ ಲಿಂಕ್ ಮೂಲಕ ಸೈಟ್‌ಗೆ ಸೇರಿಸಿ.'
+                : 'Invite site supervisors, homeowners, crew, suppliers, or managers with 1-tap role & site links.'}
+            </p>
+          </div>
+          <Button
+            type="button"
+            variant="primary"
+            size="accessible"
+            disabled={!isOnline}
+            leftIcon={<UserPlus className="h-4 w-4" aria-hidden="true" />}
+            onClick={() => setInviteDrawerOpen(true)}
+          >
+            {locale === 'kn' ? '+ ಸದಸ್ಯರನ್ನು ಆಹ್ವಾನಿಸಿ' : '+ Invite Member'}
+          </Button>
+        </header>
+
+        {/* Compact Team Telemetry Strip */}
+        <div className="grid grid-cols-3 divide-x divide-[var(--gh-hairline)] rounded-[10px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-surface)]">
+          <div className="px-4 py-3.5">
+            <p className="text-xs font-semibold text-[var(--gh-ink-muted)] uppercase">
+              {locale === 'kn' ? 'ಸಕ್ರಿಯ ತಂಡ' : 'Active Team'}
+            </p>
+            <p className="mt-1 font-mono text-2xl font-semibold tabular-nums text-[var(--gh-ink)]">
+              {activeMembers.length}
+            </p>
+          </div>
+          <div className="px-4 py-3.5">
+            <p className="text-xs font-semibold text-[var(--gh-ink-muted)] uppercase">
+              {locale === 'kn' ? 'ಬಾಕಿ ಆಹ್ವಾನಗಳು' : 'Pending Invites'}
+            </p>
+            <p className="mt-1 font-mono text-2xl font-semibold tabular-nums text-[var(--gh-ink)]">
+              {pendingInvitations.length}
+            </p>
+          </div>
+          <div className="px-4 py-3.5">
+            <p className="text-xs font-semibold text-[var(--gh-ink-muted)] uppercase">
+              {locale === 'kn' ? 'ಸಂಪರ್ಕಿತ ಸೈಟ್‌ಗಳು' : 'Sites Linked'}
+            </p>
+            <p className="mt-1 font-mono text-2xl font-semibold tabular-nums text-[var(--gh-ink)]">
+              {assignedSitesCount}
+            </p>
+          </div>
+        </div>
+
+        {loading ? (
+          <LoadingState label={t.statusPage.loadingLabel} />
+        ) : loadError ? (
+          <SurfaceCard>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2 text-sm font-medium text-[var(--gh-danger)]">
+                <ShieldAlert className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>{loadError}</span>
+              </div>
+              <Button type="button" variant="secondary" onClick={() => void loadTeamData()}>
+                {locale === 'kn' ? 'ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ' : 'Retry'}
+              </Button>
+            </div>
+          </SurfaceCard>
+        ) : (
+          <div className="space-y-6">
+            {/* Section 1: Active Site Team */}
+            <SurfaceCard elevated>
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--gh-hairline)] pb-4">
+                <div className="flex items-center gap-2.5">
+                  <Users className="h-5 w-5 text-[var(--gh-accent)]" aria-hidden="true" />
+                  <div>
+                    <h2 className="font-editorial text-xl font-semibold text-[var(--gh-ink)]">
+                      {locale === 'kn' ? 'ಸಕ್ರಿಯ ತಂಡದ ಸದಸ್ಯರು' : 'Active Site Team'}
+                    </h2>
+                    <p className="text-xs text-[var(--gh-ink-muted)]">
+                      {locale === 'kn'
+                        ? 'ಈಗಾಗಲೇ ನಿಮ್ಮ ವ್ಯಾಪಾರ ಮತ್ತು ಸೈಟ್ ಪ್ರವೇಶ ಹೊಂದಿರುವವರು'
+                        : 'Accounts with verified access to this business or specific construction sites'}
+                    </p>
+                  </div>
+                </div>
+                <span className="font-mono text-xs tabular-nums text-[var(--gh-ink-muted)]">
+                  {members.length} {locale === 'kn' ? 'ದಾಖಲೆಗಳು' : members.length === 1 ? 'member' : 'members'}
+                </span>
+              </div>
+
+              {members.length === 0 ? (
+                <div className="pt-4">
+                  <EmptyState
+                    title={locale === 'kn' ? 'ಇನ್ನೂ ಸದಸ್ಯರಿಲ್ಲ' : 'No team members yet'}
+                    description={
+                      locale === 'kn'
+                        ? 'ಮೇಲ್ವಿಚಾರಕರು, ಗ್ರಾಹಕರು ಅಥವಾ ಕಾರ್ಮಿಕರನ್ನು ಸೇರಿಸಲು "+ ಸದಸ್ಯರನ್ನು ಆಹ್ವಾನಿಸಿ" ಒತ್ತಿ.'
+                        : 'Use "+ Invite Member" to share a role-scoped onboarding link.'
+                    }
+                  />
+                </div>
+              ) : (
+                <div className="overflow-x-auto pt-3">
+                  <table className="w-full min-w-[640px] border-collapse text-left text-sm">
+                    <thead>
+                      <tr className="border-b border-[var(--gh-hairline)] text-xs font-semibold tracking-wider text-[var(--gh-ink-muted)] uppercase">
+                        <th className="py-2.5 pr-4">{locale === 'kn' ? 'ಹೆಸರು' : 'Name'}</th>
+                        <th className="py-2.5 pr-4">{locale === 'kn' ? 'ಇಮೇಲ್' : 'Email'}</th>
+                        <th className="py-2.5 pr-4">{locale === 'kn' ? 'ಪಾತ್ರ' : 'Role'}</th>
+                        <th className="py-2.5 pr-4">
+                          {locale === 'kn' ? 'ಸಂಪರ್ಕಿತ ಸೈಟ್‌ಗಳು' : 'Assigned Site(s)'}
+                        </th>
+                        <th className="py-2.5 pr-4">{locale === 'kn' ? 'ಸ್ಥಿತಿ' : 'Status'}</th>
+                        <th className="py-2.5 text-right">{locale === 'kn' ? 'ಕ್ರಿಯೆ' : 'Action'}</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[var(--gh-hairline)]">
+                      {members.map((m) => {
+                        const statusInfo = humanizeStatus(m.status, locale);
+                        const canRemove =
+                          m.status === 'active' &&
+                          m.roleCode !== 'contractor_owner' &&
+                          m.userId !== user?.id;
+                        return (
+                          <tr key={m.id}>
+                            <td className="py-3 pr-4 font-semibold text-[var(--gh-ink)]">
+                              {m.displayName}
+                              {m.userId === user?.id ? (
+                                <span className="ml-2 text-xs font-normal text-[var(--gh-ink-muted)]">
+                                  ({locale === 'kn' ? 'ನೀವು' : 'You'})
+                                </span>
+                              ) : null}
+                            </td>
+                            <td className="py-3 pr-4 text-[var(--gh-ink-soft)]">
+                              {m.email ?? (locale === 'kn' ? 'ಇಮೇಲ್ ಇಲ್ಲ' : 'Phone account')}
+                            </td>
+                            <td className="py-3 pr-4">
+                              <span className="inline-flex items-center rounded-[5px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-bg-soft)] px-2 py-0.5 text-xs font-semibold text-[var(--gh-ink)]">
+                                {humanizeRole(m.roleCode, locale)}
+                              </span>
+                            </td>
+                            <td className="py-3 pr-4">
+                              {m.assignedSites.length > 0 ? (
+                                <div className="flex flex-wrap gap-1.5">
+                                  {m.assignedSites.map((s) => (
+                                    <span
+                                      key={s.membershipId}
+                                      className="inline-flex items-center rounded-[4px] border border-[var(--gh-hairline)] bg-[var(--gh-bg)] px-2 py-0.5 text-xs text-[var(--gh-ink-soft)]"
+                                    >
+                                      <span className="mr-1 font-mono text-[var(--gh-accent)]">
+                                        {s.projectCode}
+                                      </span>
+                                      {s.projectName}
+                                    </span>
+                                  ))}
+                                </div>
+                              ) : (
+                                <span className="text-xs text-[var(--gh-ink-muted)]">
+                                  {m.roleCode === 'contractor_owner' ||
+                                  m.roleCode === 'contractor_manager' ||
+                                  m.roleCode === 'accountant'
+                                    ? locale === 'kn'
+                                      ? 'ಎಲ್ಲಾ ಸೈಟ್‌ಗಳು'
+                                      : 'All business sites'
+                                    : locale === 'kn'
+                                      ? 'ನಿರ್ದಿಷ್ಟ ಸೈಟ್ ಇಲ್ಲ'
+                                      : 'No site lock'}
+                                </span>
+                              )}
+                            </td>
+                            <td className="py-3 pr-4">
+                              <StatusIndicator tone={statusInfo.tone} label={statusInfo.label} />
+                            </td>
+                            <td className="py-3 text-right">
+                              {canRemove ? (
+                                <Button
+                                  type="button"
+                                  size="md"
+                                  variant="ghost"
+                                  leftIcon={<UserX className="h-4 w-4" aria-hidden="true" />}
+                                  onClick={() => setMemberToRevoke(m)}
+                                >
+                                  {locale === 'kn' ? 'ರದ್ದು' : 'Remove'}
+                                </Button>
+                              ) : (
+                                <span className="text-xs text-[var(--gh-ink-muted)]">—</span>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </SurfaceCard>
+
+            {/* Section 2: Pending Invitations */}
+            <SurfaceCard>
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--gh-hairline)] pb-4">
+                <div>
+                  <h2 className="font-editorial text-xl font-semibold text-[var(--gh-ink)]">
+                    {locale === 'kn' ? 'ಬಾಕಿ ಇರುವ ಆಹ್ವಾನಗಳು' : 'Pending Invitations'}
+                  </h2>
+                  <p className="text-xs text-[var(--gh-ink-muted)]">
+                    {locale === 'kn'
+                      ? 'ಇನ್ನೂ ಸ್ವೀಕರಿಸದ ಏಕ-ಬಳಕೆಯ ಆಹ್ವಾನ ಲಿಂಕ್‌ಗಳು'
+                      : 'Active invite links awaiting sign-up or acceptance (single-use, 72-hour expiry)'}
+                  </p>
+                </div>
+                <span className="font-mono text-xs tabular-nums text-[var(--gh-ink-muted)]">
+                  {pendingInvitations.length}{' '}
+                  {locale === 'kn'
+                    ? 'ಬಾಕಿ'
+                    : pendingInvitations.length === 1
+                      ? 'pending'
+                      : 'pending'}
+                </span>
+              </div>
+
+              {pendingInvitations.length === 0 ? (
+                <div className="pt-4">
+                  <EmptyState
+                    title={locale === 'kn' ? 'ಬಾಕಿ ಆಹ್ವಾನಗಳಿಲ್ಲ' : 'No pending invitations'}
+                    description={
+                      locale === 'kn'
+                        ? 'ಹೊಸ ಸದಸ್ಯರಿಗೆ ಲಿಂಕ್ ಕಳುಹಿಸಲು "+ ಸದಸ್ಯರನ್ನು ಆಹ್ವಾನಿಸಿ" ಬಳಸಿ.'
+                        : 'Click "+ Invite Member" above to issue a WhatsApp or email onboarding link.'
+                    }
+                    actionLabel={locale === 'kn' ? '+ ಸದಸ್ಯರನ್ನು ಆಹ್ವಾನಿಸಿ' : '+ Invite Member'}
+                    onAction={() => setInviteDrawerOpen(true)}
+                  />
+                </div>
+              ) : (
+                <ul className="divide-y divide-[var(--gh-hairline)] pt-2">
+                  {pendingInvitations.map((inv) => {
+                    const sessionUrl = tenantId ? getSessionInviteUrl(tenantId, inv.id) : null;
+                    const siteText = inv.project_name
+                      ? `${inv.project_code ? `${inv.project_code} — ` : ''}${inv.project_name}`
+                      : locale === 'kn'
+                        ? 'ಕಂಪನಿ ಮಟ್ಟದ ಪ್ರವೇಶ'
+                        : 'Company-wide';
+                    return (
+                      <li
+                        key={inv.id}
+                        className="flex flex-wrap items-center justify-between gap-4 py-4"
+                      >
+                        <div className="min-w-0 space-y-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-sm font-semibold text-[var(--gh-ink)]">
+                              {inv.recipient_name ??
+                                inv.target_email ??
+                                (locale === 'kn' ? 'ಮುಕ್ತ ಆಹ್ವಾನ ಲಿಂಕ್' : 'Open Invite Link')}
+                            </span>
+                            <span className="inline-flex items-center rounded-[5px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-bg-soft)] px-2 py-0.5 text-xs font-semibold text-[var(--gh-accent)]">
+                              {humanizeRole(inv.role_code, locale)}
+                            </span>
+                          </div>
+                          <p className="text-xs text-[var(--gh-ink-soft)]">
+                            {locale === 'kn' ? 'ಸೈಟ್:' : 'Site:'} {siteText}
+                            {' · '}
+                            {inv.target_email
+                              ? inv.target_email
+                              : locale === 'kn'
+                                ? 'ಮುಕ್ತ ಲಿಂಕ್ (ಯಾವುದೇ ಇಮೇಲ್)'
+                                : 'Open link (no email lock)'}
+                            {' · '}
+                            {locale === 'kn' ? 'ಮುಕ್ತಾಯ:' : 'Expires:'}{' '}
+                            {formatIndiaDate(inv.expires_at, locale)}
+                          </p>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2">
+                          {sessionUrl ? (
+                            <>
+                              <Button
+                                type="button"
+                                size="md"
+                                variant="secondary"
+                                leftIcon={
+                                  copiedId === inv.id ? (
+                                    <Check
+                                      className="h-4 w-4 text-[#1E6B47]"
+                                      aria-hidden="true"
+                                    />
+                                  ) : (
+                                    <Copy className="h-4 w-4" aria-hidden="true" />
+                                  )
+                                }
+                                onClick={() => void handleCopyRowLink(inv.id, sessionUrl)}
+                              >
+                                {copiedId === inv.id
+                                  ? locale === 'kn'
+                                    ? 'ನಕಲಿಸಲಾಗಿದೆ'
+                                    : 'Copied'
+                                  : locale === 'kn'
+                                    ? 'ಲಿಂಕ್ ನಕಲಿಸಿ'
+                                    : 'Copy Link'}
+                              </Button>
+                              <a
+                                href={buildInviteWhatsAppHref({
+                                  businessName,
+                                  roleCode: inv.role_code,
+                                  projectName: inv.project_name ?? null,
+                                  inviteUrl: sessionUrl,
+                                  locale,
+                                })}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[8px] border border-[#B3482C] bg-[var(--gh-surface)] px-3.5 py-2 text-sm font-semibold text-[#B3482C] hover:bg-[var(--gh-bg-soft)]"
+                              >
+                                <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                                <span>WhatsApp</span>
+                              </a>
+                            </>
+                          ) : (
+                            <Button
+                              type="button"
+                              size="md"
+                              variant="secondary"
+                              loading={reissuingInviteId === inv.id}
+                              leftIcon={<RefreshCw className="h-4 w-4" aria-hidden="true" />}
+                              onClick={() => void handleReissueInvitation(inv)}
+                            >
+                              {locale === 'kn' ? 'ಹೊಸ ಲಿಂಕ್ ರಚಿಸಿ' : 'Refresh Link'}
+                            </Button>
+                          )}
+
+                          <Button
+                            type="button"
+                            size="md"
+                            variant="danger"
+                            loading={revokingInviteId === inv.id}
+                            onClick={() => void handleRevokeInvitation(inv.id)}
+                          >
+                            {locale === 'kn' ? 'ರದ್ದು' : 'Revoke'}
+                          </Button>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+
+              {pastInvitations.length > 0 ? (
+                <details className="mt-4 border-t border-[var(--gh-hairline)] pt-3">
+                  <summary className="cursor-pointer text-xs font-semibold text-[var(--gh-ink-muted)] hover:text-[var(--gh-ink)]">
+                    {locale === 'kn'
+                      ? `ಹಳೆಯ / ಸ್ವೀಕರಿಸಿದ ಆಹ್ವಾನಗಳು (${pastInvitations.length})`
+                      : `Accepted, Expired & Cancelled History (${pastInvitations.length})`}
+                  </summary>
+                  <ul className="divide-y divide-[var(--gh-hairline)] pt-2">
+                    {pastInvitations.map((inv) => {
+                      const rawState = inv.revoked_at
+                        ? 'revoked'
+                        : inv.accepted_at
+                          ? 'accepted'
+                          : 'expired';
+                      const statusInfo = humanizeStatus(rawState, locale);
+                      return (
+                        <li
+                          key={inv.id}
+                          className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-xs"
+                        >
+                          <div>
+                            <span className="font-semibold text-[var(--gh-ink)]">
+                              {inv.recipient_name ??
+                                inv.target_email ??
+                                humanizeRole(inv.role_code, locale)}
+                            </span>
+                            <span className="ml-2 text-[var(--gh-ink-muted)]">
+                              {humanizeRole(inv.role_code, locale)}
+                              {inv.project_name ? ` · ${inv.project_name}` : ''}
+                            </span>
+                          </div>
+                          <StatusIndicator tone={statusInfo.tone} label={statusInfo.label} />
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </details>
+              ) : null}
+            </SurfaceCard>
+          </div>
+        )}
+      </div>
+
+      <InviteMemberDrawer
+        open={inviteDrawerOpen}
+        onClose={() => setInviteDrawerOpen(false)}
+        projects={projects}
+        tenantId={tenantId}
+        businessName={businessName}
+        csrfToken={csrfToken}
+        locale={locale}
+        isOnline={isOnline}
+        onInvited={handleInviteCreated}
+      />
+
+      <Dialog
+        open={Boolean(memberToRevoke)}
+        onClose={() => setMemberToRevoke(null)}
+        title={locale === 'kn' ? 'ಸದಸ್ಯರ ಪ್ರವೇಶ ತೆಗೆದುಹಾಕಬೇಕೇ?' : 'Remove Workspace Access?'}
+        closeLabel={locale === 'kn' ? 'ರದ್ದು' : 'Cancel'}
+        footer={
+          <>
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={revokingMember}
+              onClick={() => setMemberToRevoke(null)}
+            >
+              {locale === 'kn' ? 'ರದ್ದು' : 'Cancel'}
+            </Button>
+            <Button
+              type="button"
+              variant="danger"
+              loading={revokingMember}
+              onClick={() => void handleConfirmRevokeMember()}
+            >
+              {locale === 'kn' ? 'ಪ್ರವೇಶ ರದ್ದುಗೊಳಿಸಿ' : 'Remove Access'}
+            </Button>
+          </>
+        }
+      >
+        <p>
+          {memberToRevoke
+            ? locale === 'kn'
+              ? `${memberToRevoke.displayName} ಅವರ ಸೈಟ್ ಮತ್ತು ವ್ಯಾಪಾರ ಪ್ರವೇಶವನ್ನು ತಕ್ಷಣ ರದ್ದುಗೊಳಿಸಲಾಗುತ್ತದೆ.`
+              : `${memberToRevoke.displayName} (${humanizeRole(memberToRevoke.roleCode, locale)}) will immediately lose access to this workspace and all assigned sites.`
+            : ''}
+        </p>
+      </Dialog>
+    </AuthenticatedShell>
+  );
+}

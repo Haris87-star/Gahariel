@@ -52,6 +52,7 @@ const SessionExpiredPage = lazy(() =>
 const WorkspaceHubPage = lazy(routeLoaders.workspaceHub);
 const ContractorWorkspacePage = lazy(routeLoaders.contractorWorkspace);
 const ContractorCustomersPage = lazy(routeLoaders.contractorCustomers);
+const ContractorTeamAccessPage = lazy(routeLoaders.contractorTeam);
 const ContractorProjectDetailPage = lazy(routeLoaders.contractorProjectDetail);
 const ContractorQuotesPage = lazy(() =>
   routeLoaders.contractorQuotesContracts().then((m) => ({
@@ -334,6 +335,7 @@ export function AppRoutes() {
               element={<BuildingPassportPage />}
             />
             <Route path="/app/contractor/leads" element={<ContractorLeadConnectPage />} />
+            <Route path="/app/contractor/team" element={<ContractorTeamAccessPage />} />
           </Route>
 
           <Route element={<RequireRole allowedRoles={['customer']} />}>

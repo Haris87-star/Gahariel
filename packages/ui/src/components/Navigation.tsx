@@ -414,6 +414,25 @@ className="pointer-events-none fixed inset-0 z-0 bg-[radial-gradient(ellipse_90%
                       High Contrast{highContrast ? ' ✓' : ''}
                     </button>
                   ) : null}
+                  {navItems
+                    .slice(4)
+                    .filter((item) => item.to !== '/app/profile' && item.to !== '/app/admin/security')
+                    .map((item) => (
+                      <NavLink
+                        key={item.to}
+                        to={item.to}
+                        end={item.end ?? false}
+                        onMouseEnter={item.onPrefetch}
+                        onFocus={item.onPrefetch}
+                        onClick={() => setMobileMenuOpen(false)}
+                        className="flex min-h-[48px] items-center gap-2.5 rounded-[6px] px-3 py-2 text-sm font-medium whitespace-nowrap text-[var(--gh-ink)] hover:bg-[var(--gh-bg-soft)]"
+                      >
+                        <span className="shrink-0 text-[var(--gh-accent)]" aria-hidden="true">
+                          {item.icon}
+                        </span>
+                        <span>{item.label}</span>
+                      </NavLink>
+                    ))}
                   <NavLink
                     to="/app/profile"
                     onClick={() => setMobileMenuOpen(false)}

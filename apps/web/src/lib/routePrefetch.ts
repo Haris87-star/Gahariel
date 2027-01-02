@@ -52,6 +52,7 @@ export const routeLoaders = {
   contractorWorkspace: () => import('../routes/app/ContractorWorkspacePage.js'),
   contractorCustomers: () => import('../routes/app/ContractorCustomersPage.js'),
   contractorProjectDetail: () => import('../routes/app/ContractorProjectDetailPage.js'),
+  contractorTeam: () => import('../routes/app/ContractorTeamAccessPage.js'),
   contractorQuotesContracts: () => import('../routes/app/ContractorQuotesContractsPage.js'),
   contractorExpensesPayments: () => import('../routes/app/ContractorExpensesPaymentsPage.js'),
   contractorLabour: () => import('../routes/app/ContractorLabourPage.js'),
@@ -96,6 +97,7 @@ function resolveLoaderKeyForPath(to: string): LoaderKey | null {
     return 'contractorWorkspace';
   }
   if (path.startsWith('/app/contractor/customers')) return 'contractorCustomers';
+  if (path.startsWith('/app/contractor/team')) return 'contractorTeam';
   if (path.startsWith('/app/contractor/quotes') || path.startsWith('/app/contractor/contracts')) {
     return 'contractorQuotesContracts';
   }
@@ -149,6 +151,7 @@ export function warmRoleRoutes(role: 'contractor' | 'customer'): () => void {
       ? [
           'contractorWorkspace',
           'contractorCustomers',
+          'contractorTeam',
           'contractorQuotesContracts',
           'contractorExpensesPayments',
           'contractorLabour',

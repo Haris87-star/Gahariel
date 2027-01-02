@@ -10,6 +10,7 @@ import {
   Megaphone,
   Mic,
   ReceiptText,
+  UserPlus,
   Users,
 } from 'lucide-react';
 import { NavLink } from 'react-router';
@@ -48,6 +49,12 @@ export function useContractorNavItems(locale: Locale): NavItem[] {
       label: locale === 'kn' ? 'ಸುಲಭ ಮೋಡ್' : 'Simple',
       icon: <Mic className="h-5 w-5" aria-hidden="true" />,
       onPrefetch: () => prefetchRoute('/app/contractor/simple'),
+    },
+    {
+      to: '/app/contractor/team',
+      label: locale === 'kn' ? 'ತಂಡ ಮತ್ತು ಪ್ರವೇಶ' : 'Team & Access',
+      icon: <UserPlus className="h-5 w-5" aria-hidden="true" />,
+      onPrefetch: () => prefetchRoute('/app/contractor/team'),
     },
   ];
 }
@@ -110,6 +117,12 @@ export function ContractorSubNav({ locale }: { locale: Locale }) {
       en: 'LeadConnect',
       kn: 'ವಿಚಾರಣೆ-ಪುಟ',
       icon: <Megaphone className="h-4 w-4" aria-hidden="true" />,
+    },
+    {
+      to: '/app/contractor/team',
+      en: 'Team & Access',
+      kn: 'ತಂಡ ಮತ್ತು ಪ್ರವೇಶ',
+      icon: <UserPlus className="h-4 w-4" aria-hidden="true" />,
     },
   ];
 

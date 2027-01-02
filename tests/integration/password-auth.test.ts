@@ -1172,4 +1172,245 @@ describe('Email + Password Authentication & Email OTP Recovery', () => {
     );
     expect(projectsAfterLogout.status).toBe(401);
   });
+
+  it('allows contractors to create site invites, list active workspace members + pending invites, revoke pending invites, and blocks non-contractors with 403', async () => {
+    const app = createApp();
+    const openEnv = makeEnv({ REGISTRATION_MODE: 'open' });
+    const regRes = await app.request(
+      `${ORIGIN}/api/v1/auth/password/register`,
+      {
+        method: 'POST',
+        headers: {
+          Origin: ORIGIN,
+          'Content-Type': 'application/json',
+          'CF-Connecting-IP': '198.51.100.91',
+        },
+        body: JSON.stringify({
+          email: 'team-hub-owner@example.com',
+          password: 'OwnerPass!2027',
+          displayName: 'Kavya Contractor',
+          businessName: 'Kavya Homes',
+          businessCity: 'Bengaluru',
+        }),
+      },
+      openEnv,
+    );
+    expect(regRes.status).toBe(201);
+    const ownerCookie = (regRes.headers.get('set-cookie') ?? '').split(';')[0]!;
+    const regJson = await regRes.json<{ data: { activeTenantId: string; csrfToken: string } }>();
+    const ownerCsrf = regJson.data.csrfToken;
+    const tenantId = regJson.data.activeTenantId;
+
+    const projRes = await app.request(
+      `${ORIGIN}/api/v1/projects`,
+      {
+        method: 'POST',
+        headers: {
+          Origin: ORIGIN,
+          Cookie: ownerCookie,
+          'X-CSRF-Token': ownerCsrf,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          name: 'Jayanagar Courtyard',
+          constructionCategory: 'residential_new',
+        }),
+      },
+      openEnv,
+    );
+    expect(projRes.status).toBe(201);
+    const projectId = (await projRes.json<{ data: { id: string } }>()).data.id;
+
+    // Issue one site-bound open invite (no targetEmail) and one email-bound invite to revoke
+    const openInvRes = await app.request(
+      `${ORIGIN}/api/v1/tenants/invitations`,
+      {
+        method: 'POST',
+        headers: {
+          Origin: ORIGIN,
+          Cookie: ownerCookie,
+          'X-CSRF-Token': ownerCsrf,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          roleCode: 'supervisor_engineer',
+          projectId,
+          recipientName: 'Mahesh Site Lead',
+        }),
+      },
+      openEnv,
+    );
+    expect(openInvRes.status).toBe(201);
+    const openInvJson = await openInvRes.json<{
+      data: { id: string; inviteToken: string; projectName: string | null };
+    }>();
+    expect(openInvJson.data.projectName).toBe('Jayanagar Courtyard');
+
+    const toRevokeRes = await app.request(
+      `${ORIGIN}/api/v1/tenants/invitations`,
+      {
+        method: 'POST',
+        headers: {
+          Origin: ORIGIN,
+          Cookie: ownerCookie,
+          'X-CSRF-Token': ownerCsrf,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          roleCode: 'customer',
+          projectId,
+          targetEmail: 'revoke-client@example.com',
+        }),
+      },
+      openEnv,
+    );
+    expect(toRevokeRes.status).toBe(201);
+    const revokeInvId = (await toRevokeRes.json<{ data: { id: string } }>()).data.id;
+
+    // Invited supervisor signs up using the open invite link
+    const supJoinRes = await app.request(
+      `${ORIGIN}/api/v1/auth/password/register`,
+      {
+        method: 'POST',
+        headers: {
+          Origin: ORIGIN,
+          'Content-Type': 'application/json',
+          'CF-Connecting-IP': '198.51.100.92',
+        },
+        body: JSON.stringify({
+          email: 'mahesh-sup@example.com',
+          password: 'SupPass!2027',
+          displayName: 'Mahesh Site Lead',
+          inviteToken: openInvJson.data.inviteToken,
+        }),
+      },
+      openEnv,
+    );
+    expect(supJoinRes.status).toBe(201);
+    const supCookie = (supJoinRes.headers.get('set-cookie') ?? '').split(';')[0]!;
+    const supCsrf = (await supJoinRes.json<{ data: { csrfToken: string } }>()).data.csrfToken;
+
+    // Contractor lists active workspace members and sees Owner + Supervisor assigned to Jayanagar Courtyard
+    const membersRes = await app.request(
+      `${ORIGIN}/api/v1/workspaces/members`,
+      { method: 'GET', headers: { Origin: ORIGIN, Cookie: ownerCookie } },
+      openEnv,
+    );
+    expect(membersRes.status).toBe(200);
+    const membersJson = await membersRes.json<{
+      data: {
+        members: Array<{
+          email: string | null;
+          roleCode: string;
+          status: string;
+          assignedSites: Array<{ projectId: string; projectName: string }>;
+        }>;
+      };
+    }>();
+    expect(membersJson.data.members).toHaveLength(2);
+    const supMember = membersJson.data.members.find((m) => m.roleCode === 'supervisor_engineer');
+    expect(supMember?.email).toBe('mahesh-sup@example.com');
+    expect(supMember?.assignedSites[0]?.projectName).toBe('Jayanagar Courtyard');
+
+    // Contractor revokes the pending customer invitation
+    const revokeRes = await app.request(
+      `${ORIGIN}/api/v1/tenants/invitations/${revokeInvId}/revoke`,
+      {
+        method: 'POST',
+        headers: { Origin: ORIGIN, Cookie: ownerCookie, 'X-CSRF-Token': ownerCsrf },
+        body: '{}',
+      },
+      openEnv,
+    );
+    expect(revokeRes.status).toBe(200);
+
+    // Contractor lists pending/issued invitations and verifies project_name + revoked_at + accepted_at
+    const invListRes = await app.request(
+      `${ORIGIN}/api/v1/tenants/invitations`,
+      { method: 'GET', headers: { Origin: ORIGIN, Cookie: ownerCookie } },
+      openEnv,
+    );
+    expect(invListRes.status).toBe(200);
+    const invListJson = await invListRes.json<{
+      data: {
+        invitations: Array<{
+          id: string;
+          project_name: string | null;
+          accepted_at: string | null;
+          revoked_at: string | null;
+        }>;
+      };
+    }>();
+    const revokedRow = invListJson.data.invitations.find((i) => i.id === revokeInvId);
+    expect(revokedRow?.revoked_at).toBeTruthy();
+    expect(revokedRow?.project_name).toBe('Jayanagar Courtyard');
+    const acceptedRow = invListJson.data.invitations.find((i) => i.id === openInvJson.data.id);
+    expect(acceptedRow?.accepted_at).toBeTruthy();
+
+    // Non-contractor (supervisor_engineer) gets 403 on all team/invitation endpoints
+    const nonContractorChecks = await Promise.all([
+      app.request(
+        `${ORIGIN}/api/v1/workspaces/members`,
+        { method: 'GET', headers: { Origin: ORIGIN, Cookie: supCookie } },
+        openEnv,
+      ),
+      app.request(
+        `${ORIGIN}/api/v1/tenants/invitations`,
+        { method: 'GET', headers: { Origin: ORIGIN, Cookie: supCookie } },
+        openEnv,
+      ),
+      app.request(
+        `${ORIGIN}/api/v1/tenants/invitations`,
+        {
+          method: 'POST',
+          headers: {
+            Origin: ORIGIN,
+            Cookie: supCookie,
+            'X-CSRF-Token': supCsrf,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ roleCode: 'worker_subcontractor', projectId }),
+        },
+        openEnv,
+      ),
+      app.request(
+        `${ORIGIN}/api/v1/tenants/invitations/${revokeInvId}/revoke`,
+        {
+          method: 'POST',
+          headers: { Origin: ORIGIN, Cookie: supCookie, 'X-CSRF-Token': supCsrf },
+          body: '{}',
+        },
+        openEnv,
+      ),
+    ]);
+    for (const denied of nonContractorChecks) {
+      expect(denied.status).toBe(403);
+    }
+
+    // Expired/unentitled tenant is blocked by assertTenantWriteEntitled when creating invitations
+    await db
+      .prepare(
+        `UPDATE subscription_entitlements SET entitlement_state = 'expired_readonly', trial_ends_at = '2020-01-01T00:00:00.000Z' WHERE tenant_id = ?1`,
+      )
+      .bind(tenantId)
+      .run();
+    const expiredInvRes = await app.request(
+      `${ORIGIN}/api/v1/tenants/invitations`,
+      {
+        method: 'POST',
+        headers: {
+          Origin: ORIGIN,
+          Cookie: ownerCookie,
+          'X-CSRF-Token': ownerCsrf,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ roleCode: 'customer', projectId }),
+      },
+      openEnv,
+    );
+    expect(expiredInvRes.status).toBe(403);
+    expect((await expiredInvRes.json<{ error: { code: string } }>()).error.code).toBe(
+      'FEATURE_NOT_ENTITLED',
+    );
+  });
 });
