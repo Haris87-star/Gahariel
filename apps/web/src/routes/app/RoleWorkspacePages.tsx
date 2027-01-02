@@ -622,7 +622,7 @@ export function SupervisorWorkspacePage() {
         projects={projects.map((p) => ({ id: p.id, code: p.code, name: p.name }))}
         initialProjectId={cameraProjectId}
         defaultCategory="daily_progress"
-        allowedCategories={['daily_progress', 'site_cover']}
+        allowedCategories={['daily_progress', 'delivery_challan', 'expense_bill', 'site_cover']}
         csrfToken={csrfToken}
         locale={locale}
         onUploaded={() => {

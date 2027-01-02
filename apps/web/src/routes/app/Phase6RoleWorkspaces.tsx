@@ -856,6 +856,12 @@ export function SupervisorWorkspaceContent({
               <SiteCameraCapture
                 projectId={effectiveSnapProjectId}
                 category="daily_progress"
+                allowedCategories={[
+                  'daily_progress',
+                  'delivery_challan',
+                  'expense_bill',
+                  'site_cover',
+                ]}
                 csrfToken={csrfToken}
                 locale={locale}
                 onUploaded={(item) => {
@@ -974,6 +980,12 @@ export function SupervisorWorkspaceContent({
                           compact
                           projectId={po.project_id}
                           category="delivery_challan"
+                          allowedCategories={[
+                            'delivery_challan',
+                            'daily_progress',
+                            'expense_bill',
+                            'site_cover',
+                          ]}
                           entityId={po.id}
                           csrfToken={csrfToken}
                           locale={locale}
@@ -1062,6 +1074,12 @@ export function SupervisorWorkspaceContent({
                             compact
                             projectId={po.project_id}
                             category="delivery_challan"
+                            allowedCategories={[
+                              'delivery_challan',
+                              'daily_progress',
+                              'expense_bill',
+                              'site_cover',
+                            ]}
                             entityId={po.id}
                             csrfToken={csrfToken}
                             locale={locale}
@@ -1449,6 +1467,7 @@ export function SupplierWorkspaceContent({
                       compact
                       projectId={po.project_id}
                       category="delivery_challan"
+                      allowedCategories={['delivery_challan']}
                       entityId={po.id}
                       csrfToken={csrfToken}
                       locale={locale}
@@ -1624,6 +1643,7 @@ export function SupplierWorkspaceContent({
                         compact
                         projectId={po.project_id}
                         category="delivery_challan"
+                        allowedCategories={['delivery_challan']}
                         entityId={po.id}
                         csrfToken={csrfToken}
                         locale={locale}

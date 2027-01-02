@@ -7,6 +7,7 @@ import {
   MapPin,
   Mic,
   MicOff,
+  RefreshCw,
   Upload,
   X,
 } from 'lucide-react';
@@ -252,6 +253,7 @@ interface AcquiredGps {
 export function SiteCameraCapture({
   projectId,
   category,
+  allowedCategories,
   entityId,
   csrfToken,
   locale,
@@ -263,6 +265,7 @@ export function SiteCameraCapture({
 }: {
   projectId: string;
   category: SiteMediaCategory;
+  allowedCategories?: readonly SiteMediaCategory[] | undefined;
   entityId?: string | undefined;
   csrfToken: string | null;
   locale: 'en' | 'kn';
@@ -278,15 +281,24 @@ export function SiteCameraCapture({
   const detailsInputId = useId();
   const cameraRef = useRef<HTMLInputElement>(null);
   const galleryRef = useRef<HTMLInputElement>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const baseCaptionBeforeMicRef = useRef('');
 
+  const [activeCategory, setActiveCategory] = useState<SiteMediaCategory>(category);
   const [compressing, setCompressing] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [compressed, setCompressed] = useState<CompressedSitePhoto | null>(null);
   const [capturedAtIso, setCapturedAtIso] = useState<string | null>(null);
   const [caption, setCaption] = useState('');
   const [error, setError] = useState<string | null>(null);
+
+  // Live in-app getUserMedia camera state
+  const [viewfinderOpen, setViewfinderOpen] = useState(false);
+  const [startingCamera, setStartingCamera] = useState(false);
+  const [facingMode, setFacingMode] = useState<'environment' | 'user'>('environment');
+  const [cameraNotice, setCameraNotice] = useState<string | null>(null);
 
   // Auto GPS Geo-Tag state
   const [gpsStatus, setGpsStatus] = useState<'locating' | 'locked' | 'unavailable'>('locating');
@@ -363,6 +375,29 @@ export function SiteCameraCapture({
     );
   }, [mapGpsErrorMessage]);
 
+  const stopCameraStream = useCallback(() => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+    }
+    if (videoRef.current) {
+      videoRef.current.srcObject = null;
+    }
+    setViewfinderOpen(false);
+    setStartingCamera(false);
+  }, []);
+
+  useEffect(() => {
+    setActiveCategory(category);
+  }, [category]);
+
+  useEffect(() => {
+    if (viewfinderOpen && videoRef.current && streamRef.current) {
+      videoRef.current.srcObject = streamRef.current;
+      void videoRef.current.play().catch(() => undefined);
+    }
+  }, [viewfinderOpen, facingMode]);
+
   useEffect(() => {
     let active = true;
     const permApi = typeof navigator !== 'undefined' ? navigator.permissions : undefined;
@@ -387,6 +422,7 @@ export function SiteCameraCapture({
 
     return () => {
       active = false;
+      stopCameraStream();
       if (recognitionRef.current) {
         try {
           recognitionRef.current.abort();
@@ -396,7 +432,7 @@ export function SiteCameraCapture({
         recognitionRef.current = null;
       }
     };
-  }, [acquireGps, mapGpsErrorMessage]);
+  }, [acquireGps, mapGpsErrorMessage, stopCameraStream]);
 
   useEffect(() => {
     setVoiceLang(isKn ? 'kn-IN' : 'en-IN');
@@ -492,16 +528,107 @@ export function SiteCameraCapture({
     }
   }
 
+  async function openLiveCamera(targetFacing: 'environment' | 'user' = facingMode) {
+    setError(null);
+    setCameraNotice(null);
+    const isTouch =
+      typeof window !== 'undefined' &&
+      ('ontouchstart' in window || navigator.maxTouchPoints > 0);
+
+    if (
+      typeof navigator === 'undefined' ||
+      !navigator.mediaDevices ||
+      typeof navigator.mediaDevices.getUserMedia !== 'function'
+    ) {
+      if (isTouch) {
+        cameraRef.current?.click();
+      } else {
+        setCameraNotice(
+          isKn
+            ? 'ಕ್ಯಾಮೆರಾ ಅನುಮತಿ ನಿರ್ಬಂಧಿಸಲಾಗಿದೆ ಅಥವಾ ವೆಬ್‌ಕ್ಯಾಮ್ ಕಂಡುಬಂದಿಲ್ಲ — ಫೈಲ್‌ನಿಂದ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ.'
+            : 'Camera permission blocked or no webcam detected — use Upload from Files instead.',
+        );
+      }
+      return;
+    }
+
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+    }
+
+    setStartingCamera(true);
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: {
+          facingMode: { ideal: targetFacing },
+          width: { ideal: 1920 },
+          height: { ideal: 1080 },
+        },
+        audio: false,
+      });
+      streamRef.current = stream;
+      setViewfinderOpen(true);
+    } catch {
+      stopCameraStream();
+      if (isTouch) {
+        setCameraNotice(
+          isKn
+            ? 'ಲೈವ್ ಕ್ಯಾಮೆರಾ ಲಭ್ಯವಿಲ್ಲ — ಫೋನ್‌ನ ಸ್ಥಳೀಯ ಕ್ಯಾಮೆರಾ ಅಥವಾ ಫೈಲ್ ಅಪ್‌ಲೋಡ್ ಬಳಸಿ.'
+            : 'Live camera unavailable — use native phone camera or Upload from Files.',
+        );
+        cameraRef.current?.click();
+      } else {
+        setCameraNotice(
+          isKn
+            ? 'ಕ್ಯಾಮೆರಾ ಅನುಮತಿ ನಿರ್ಬಂಧಿಸಲಾಗಿದೆ ಅಥವಾ ವೆಬ್‌ಕ್ಯಾಮ್ ಕಂಡುಬಂದಿಲ್ಲ — ಫೈಲ್‌ನಿಂದ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ.'
+            : 'Camera permission blocked or no webcam detected — use Upload from Files instead.',
+        );
+      }
+    } finally {
+      setStartingCamera(false);
+    }
+  }
+
+  async function captureFrameFromVideo() {
+    const video = videoRef.current;
+    if (!video) return;
+    const width = video.videoWidth || 1920;
+    const height = video.videoHeight || 1080;
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+      stopCameraStream();
+      return;
+    }
+    ctx.drawImage(video, 0, 0, width, height);
+    const blob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob((b) => resolve(b), 'image/jpeg', 0.92),
+    );
+    stopCameraStream();
+    if (!blob) {
+      setError(
+        isKn ? 'ಕ್ಯಾಮೆರಾ ಚಿತ್ರವನ್ನು ಸೆರೆಹಿಡಿಯಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.' : 'Could not capture frame from camera.',
+      );
+      return;
+    }
+    const file = new File([blob], `site-${Date.now()}.jpg`, { type: 'image/jpeg' });
+    await handleFilePicked(file);
+  }
+
   async function handleFilePicked(file: File | null | undefined) {
     if (!file) return;
     setError(null);
+    setCameraNotice(null);
     setCompressing(true);
     setCapturedAtIso(new Date().toISOString());
     if (gpsStatus !== 'locked') {
       acquireGps();
     }
     try {
-      const next = await compressSitePhoto(file, category);
+      const next = await compressSitePhoto(file, activeCategory);
       if (next.sizeBytes > MAX_CLIENT_UPLOAD_BYTES) {
         setError(
           isKn
@@ -539,7 +666,7 @@ export function SiteCameraCapture({
           method: 'POST',
           csrfToken,
           body: {
-            category,
+            category: activeCategory,
             ...(entityId ? { entityId } : {}),
             ...(caption.trim() ? { caption: caption.trim() } : {}),
             mimeType: compressed.mimeType,
@@ -605,6 +732,48 @@ export function SiteCameraCapture({
         onChange={(e) => void handleFilePicked(e.target.files?.[0])}
       />
 
+      {/* Always-Visible Photo Category Selector */}
+      {allowedCategories && allowedCategories.length > 1 ? (
+        <div className="space-y-1.5">
+          <p className="text-xs font-semibold text-[var(--gh-ink-soft)]">
+            {isKn ? 'ಫೋಟೋ ವಿಧ' : 'Photo Category'}
+          </p>
+          <div
+            role="group"
+            aria-label={isKn ? 'ಫೋಟೋ ವಿಧ ಆಯ್ಕೆ' : 'Select photo category'}
+            className="grid grid-cols-2 gap-2"
+          >
+            {allowedCategories.map((cat) => {
+              const selected = activeCategory === cat;
+              return (
+                <button
+                  key={cat}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => setActiveCategory(cat)}
+                  className={`min-h-[42px] cursor-pointer rounded-[6px] border px-3 py-1.5 text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gh-accent)] ${
+                    selected
+                      ? 'border-[#B3482C] bg-[#B3482C] text-[#FAF7F2]'
+                      : 'border-[var(--gh-hairline-strong)] bg-[var(--gh-bg)] text-[var(--gh-ink)] hover:border-[var(--gh-accent)]'
+                  }`}
+                >
+                  {categoryLabel(cat, locale)}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ) : allowedCategories && allowedCategories.length === 1 ? (
+        <div className="flex items-center gap-2">
+          <span className="text-xs font-semibold text-[var(--gh-ink-soft)]">
+            {isKn ? 'ಫೋಟೋ ವಿಧ:' : 'Category:'}
+          </span>
+          <span className="inline-flex items-center rounded-full border border-[#B3482C] bg-[#B3482C] px-3 py-0.5 text-xs font-semibold text-[#FAF7F2]">
+            {categoryLabel(allowedCategories[0]!, locale)}
+          </span>
+        </div>
+      ) : null}
+
       {/* Auto GPS Geo-Tag Status Pill */}
       <div className="space-y-1.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -639,34 +808,108 @@ export function SiteCameraCapture({
         ) : null}
       </div>
 
-      {/* Camera + Gallery Buttons */}
-      <div className="flex flex-wrap items-center gap-2">
-        <Button
-          type="button"
-          size={compact ? 'md' : 'accessible'}
-          variant="primary"
-          disabled={compressing || uploading}
-          leftIcon={<Camera className="h-4 w-4" aria-hidden="true" />}
-          onClick={() => cameraRef.current?.click()}
-        >
-          {takePhotoLabel ?? (isKn ? 'ಫೋಟೋ ತೆಗೆಯಿರಿ' : 'Take Photo')}
-        </Button>
-        <Button
-          type="button"
-          size={compact ? 'md' : 'accessible'}
-          variant="secondary"
-          disabled={compressing || uploading}
-          leftIcon={<ImagePlus className="h-4 w-4" aria-hidden="true" />}
-          onClick={() => galleryRef.current?.click()}
-        >
-          {galleryLabel ?? (isKn ? 'ಗ್ಯಾಲರಿ' : 'Gallery')}
-        </Button>
-        {compressing ? (
-          <span className="text-xs text-[var(--gh-ink-muted)]">
-            {isKn ? 'HD ಫೋಟೋ ಸಂಕುಚಿತಗೊಳ್ಳುತ್ತಿದೆ...' : 'Compressing HD photo...'}
-          </span>
-        ) : null}
-      </div>
+      {/* Live Viewfinder OR Camera + File Picker Buttons */}
+      {viewfinderOpen ? (
+        <div className="space-y-2.5 overflow-hidden rounded-[8px] border border-[var(--gh-accent)] bg-[#101113] p-2.5">
+          <div className="relative overflow-hidden rounded-[6px] bg-black">
+            <video
+              ref={videoRef}
+              autoPlay
+              playsInline
+              muted
+              className="max-h-[320px] w-full rounded-[6px] object-cover"
+            />
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <Button
+              type="button"
+              size="accessible"
+              variant="primary"
+              leftIcon={<Camera className="h-4 w-4" aria-hidden="true" />}
+              onClick={() => void captureFrameFromVideo()}
+            >
+              {isKn ? 'ಫೋಟೋ ಸೆರೆಹಿಡಿಯಿರಿ' : 'Capture Photo'}
+            </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  const next = facingMode === 'environment' ? 'user' : 'environment';
+                  setFacingMode(next);
+                  void openLiveCamera(next);
+                }}
+                className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-[6px] border border-[rgba(198,164,119,0.45)] bg-[#242528] px-3 py-1.5 text-xs font-semibold text-[#F1EDE6] hover:bg-[#34363B]"
+              >
+                <RefreshCw className="h-3.5 w-3.5 text-[#C6A477]" aria-hidden="true" />
+                <span>{isKn ? 'ಕ್ಯಾಮೆರಾ ಬದಲಿಸಿ' : 'Flip Camera'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={stopCameraStream}
+                className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-[6px] border border-[rgba(241,237,230,0.28)] bg-[#242528] px-3 py-1.5 text-xs font-semibold text-[#F1EDE6] hover:bg-[#34363B]"
+              >
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{isKn ? 'ರದ್ದು' : 'Cancel'}</span>
+              </button>
+            </div>
+          </div>
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={() => {
+                stopCameraStream();
+                cameraRef.current?.click();
+              }}
+              className="cursor-pointer text-xs text-[#C6A477] underline-offset-4 hover:underline"
+            >
+              {isKn ? 'ಫೋನ್‌ನ ಸ್ಥಳೀಯ ಕ್ಯಾಮೆರಾ ಬಳಸಿ' : 'Use native phone camera'}
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              size={compact ? 'md' : 'accessible'}
+              variant="primary"
+              loading={startingCamera}
+              disabled={compressing || uploading}
+              leftIcon={<Camera className="h-4 w-4" aria-hidden="true" />}
+              onClick={() => void openLiveCamera(facingMode)}
+            >
+              {takePhotoLabel ?? (isKn ? 'ಫೋಟೋ ತೆಗೆಯಿರಿ' : 'Take Photo')}
+            </Button>
+            <Button
+              type="button"
+              size={compact ? 'md' : 'accessible'}
+              variant="secondary"
+              disabled={compressing || uploading || startingCamera}
+              leftIcon={<ImagePlus className="h-4 w-4" aria-hidden="true" />}
+              onClick={() => galleryRef.current?.click()}
+            >
+              {galleryLabel ?? (isKn ? 'ಫೈಲ್ / ಗ್ಯಾಲರಿಯಿಂದ ಅಪ್‌ಲೋಡ್' : 'Upload from Files')}
+            </Button>
+            {compressing ? (
+              <span className="text-xs text-[var(--gh-ink-muted)]">
+                {isKn ? 'HD ಫೋಟೋ ಸಂಕುಚಿತಗೊಳ್ಳುತ್ತಿದೆ...' : 'Compressing HD photo...'}
+              </span>
+            ) : null}
+          </div>
+          {cameraNotice ? (
+            <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--gh-ink-muted)]">
+              <span>{cameraNotice}</span>
+              <button
+                type="button"
+                onClick={() => cameraRef.current?.click()}
+                className="cursor-pointer font-semibold text-[var(--gh-accent)] underline-offset-4 hover:underline"
+              >
+                {isKn ? 'ಸ್ಥಳೀಯ ಕ್ಯಾಮೆರಾ ತೆರೆಯಿರಿ' : 'Try native camera'}
+              </button>
+            </div>
+          ) : null}
+        </div>
+      )}
 
       {/* Preview + Live Voice Mic + Details Box */}
       {compressed ? (
@@ -815,6 +1058,7 @@ const DEFAULT_MODAL_CATEGORIES: readonly SiteMediaCategory[] = [
   'daily_progress',
   'site_cover',
   'expense_bill',
+  'delivery_challan',
 ];
 
 function categoryLabel(cat: SiteMediaCategory, locale: 'en' | 'kn'): string {
@@ -858,14 +1102,12 @@ export function QuickSiteCameraModal({
   const [selectedProjectId, setSelectedProjectId] = useState(
     initialProjectId || projects[0]?.id || '',
   );
-  const [selectedCategory, setSelectedCategory] = useState<SiteMediaCategory>(defaultCategory);
 
   useEffect(() => {
     if (open) {
       setSelectedProjectId(initialProjectId || projects[0]?.id || '');
-      setSelectedCategory(defaultCategory);
     }
-  }, [open, initialProjectId, projects, defaultCategory]);
+  }, [open, initialProjectId, projects]);
 
   const activeProjectId = selectedProjectId || projects[0]?.id || '';
   const activeProject = projects.find((p) => p.id === activeProjectId);
@@ -884,7 +1126,7 @@ export function QuickSiteCameraModal({
       }
       closeLabel={isKn ? 'ಮುಚ್ಚಿ' : 'Close camera'}
     >
-      <div className="space-y-4">
+      <div className="max-h-[85dvh] space-y-4 overflow-y-auto pb-6">
         {projects.length > 1 ? (
           <SelectField
             label={isKn ? 'ಸೈಟ್ ಆಯ್ಕೆಮಾಡಿ' : 'Construction Site'}
@@ -899,37 +1141,11 @@ export function QuickSiteCameraModal({
           </div>
         ) : null}
 
-        {allowedCategories.length > 1 ? (
-          <div className="space-y-1.5">
-            <p className="text-xs font-semibold text-[var(--gh-ink-soft)]">
-              {isKn ? 'ಫೋಟೋ ವಿಧ' : 'Photo Purpose'}
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {allowedCategories.map((cat) => {
-                const active = selectedCategory === cat;
-                return (
-                  <button
-                    key={cat}
-                    type="button"
-                    onClick={() => setSelectedCategory(cat)}
-                    className={`min-h-[38px] cursor-pointer rounded-[6px] border px-3 py-1.5 text-xs font-semibold transition-colors ${
-                      active
-                        ? 'border-[#B3482C] bg-[#B3482C] text-[#FAF7F2]'
-                        : 'border-[var(--gh-hairline-strong)] bg-[var(--gh-bg)] text-[var(--gh-ink)] hover:border-[var(--gh-accent)]'
-                    }`}
-                  >
-                    {categoryLabel(cat, locale)}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        ) : null}
-
         {activeProjectId ? (
           <SiteCameraCapture
             projectId={activeProjectId}
-            category={selectedCategory}
+            category={defaultCategory}
+            allowedCategories={allowedCategories}
             entityId={entityId}
             csrfToken={csrfToken}
             locale={locale}

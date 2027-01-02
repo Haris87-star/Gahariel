@@ -1882,6 +1882,7 @@ export default function ContractorWorkspacePage({ simpleMode = false }: { simple
         projects={projects.map((p) => ({ id: p.id, code: p.code, name: p.name }))}
         initialProjectId={cameraProjectId}
         defaultCategory="daily_progress"
+        allowedCategories={['daily_progress', 'site_cover', 'expense_bill', 'delivery_challan']}
         csrfToken={csrfToken}
         locale={locale}
         onUploaded={() => {

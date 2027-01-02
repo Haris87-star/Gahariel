@@ -1295,6 +1295,12 @@ export default function ContractorProjectDetailPage() {
                       <SiteCameraCapture
                         projectId={project.id}
                         category="daily_progress"
+                        allowedCategories={[
+                          'daily_progress',
+                          'site_cover',
+                          'expense_bill',
+                          'delivery_challan',
+                        ]}
                         csrfToken={csrfToken}
                         locale={locale}
                         onUploaded={() => {
@@ -1628,7 +1634,8 @@ export default function ContractorProjectDetailPage() {
         onClose={() => setCoverCaptureOpen(false)}
         projects={project ? [{ id: project.id, code: project.code, name: project.name }] : []}
         initialProjectId={project?.id}
-        defaultCategory="daily_progress"
+        defaultCategory="site_cover"
+        allowedCategories={['daily_progress', 'site_cover', 'expense_bill', 'delivery_challan']}
         csrfToken={csrfToken}
         locale={locale}
         onUploaded={(item: UploadedSiteMediaItem) => {
