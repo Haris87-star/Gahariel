@@ -1,10 +1,11 @@
 import 'dart:async';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
+import '../auth/auth_helpers.dart';
 import '../auth/credential_manager_service.dart';
 import '../i18n/app_strings.dart';
 import '../models/auth_models.dart';
@@ -320,29 +321,44 @@ class AuthController extends StateNotifier<AuthSessionState> {
     }
   }
 
-  Future<void> signInWithPassword({
-    required String email,
+  Future<String> signInWithPassword({
+    required String identifier,
     required String password,
+    required String selectedRole,
   }) async {
-    await _api.post(
+    final res = await _api.post(
       '/api/v1/auth/password/login',
-      body: {'email': email.trim(), 'password': password},
+      body: {
+        'identifier': identifier.trim(),
+        'password': password,
+        'selectedRole': selectedRole,
+      },
     );
     await refreshSession();
+    return (res['redirectTo'] as String?) ??
+        routeForRoleCode(
+          state.activeMembership?.roleCode,
+          selectedLoginRole: selectedRole,
+        );
   }
 
-  Future<void> registerWithPassword({
-    required String email,
+  Future<String> registerWithPassword({
+    String? email,
+    String? phone,
     required String password,
     required String displayName,
     String? businessName,
     String? businessCity,
     String? accessCode,
+    String? inviteToken,
+    String? tradeCode,
+    String? tradeCustomLabel,
   }) async {
-    await _api.post(
+    final res = await _api.post(
       '/api/v1/auth/password/register',
       body: {
-        'email': email.trim(),
+        if (email != null && email.trim().isNotEmpty) 'email': email.trim(),
+        if (phone != null && phone.trim().isNotEmpty) 'phone': phone.trim(),
         'password': password,
         'displayName': displayName.trim(),
         if (businessName != null && businessName.trim().isNotEmpty)
@@ -351,9 +367,38 @@ class AuthController extends StateNotifier<AuthSessionState> {
           'businessCity': businessCity.trim(),
         if (accessCode != null && accessCode.trim().isNotEmpty)
           'testerAccessCode': accessCode.trim(),
+        if (inviteToken != null && inviteToken.trim().isNotEmpty)
+          'inviteToken': inviteToken.trim(),
+        if (tradeCode != null && tradeCode.trim().isNotEmpty)
+          'tradeCode': tradeCode.trim(),
+        if (tradeCustomLabel != null && tradeCustomLabel.trim().isNotEmpty)
+          'tradeCustomLabel': tradeCustomLabel.trim(),
       },
     );
     await refreshSession();
+    return routeForRoleCode(
+      (res['roleCode'] as String?) ?? state.activeMembership?.roleCode,
+    );
+  }
+
+  Future<String> acceptInvitation({
+    required String token,
+    String? tradeCode,
+    String? tradeCustomLabel,
+  }) async {
+    final res = await _api.post(
+      '/api/v1/invitations/${Uri.encodeComponent(token)}/accept',
+      body: {
+        if (tradeCode != null && tradeCode.trim().isNotEmpty)
+          'tradeCode': tradeCode.trim(),
+        if (tradeCustomLabel != null && tradeCustomLabel.trim().isNotEmpty)
+          'tradeCustomLabel': tradeCustomLabel.trim(),
+      },
+    );
+    await refreshSession();
+    return routeForRoleCode(
+      (res['roleCode'] as String?) ?? state.activeMembership?.roleCode,
+    );
   }
 
   Future<Map<String, dynamic>> requestPasswordReset({
@@ -413,7 +458,10 @@ class AuthController extends StateNotifier<AuthSessionState> {
     await refreshSession();
   }
 
-  Future<void> signInWithPasskey({String? email}) async {
+  Future<String> signInWithPasskey({
+    String? email,
+    String? selectedRole,
+  }) async {
     final opt = await _api.post(
       '/api/v1/auth/login/options',
       body: {
@@ -423,11 +471,21 @@ class AuthController extends StateNotifier<AuthSessionState> {
     final challengeId = opt['challengeId'] as String;
     final options = opt['options'] as Map<String, dynamic>;
     final assertion = await _cred.getPasskey(options);
-    await _api.post(
+    final res = await _api.post(
       '/api/v1/auth/login/verify',
-      body: {'challengeId': challengeId, 'credential': assertion},
+      body: {
+        'challengeId': challengeId,
+        'credential': assertion,
+        if (selectedRole != null && selectedRole.trim().isNotEmpty)
+          'selectedRole': selectedRole.trim(),
+      },
     );
     await refreshSession();
+    return (res['redirectTo'] as String?) ??
+        routeForRoleCode(
+          state.activeMembership?.roleCode,
+          selectedLoginRole: selectedRole,
+        );
   }
 
   Future<List<String>> registerWithPasskey({

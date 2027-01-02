@@ -1,7 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/auth/auth_helpers.dart';
 import '../../core/i18n/app_strings.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/theme/gahariel_theme.dart';
@@ -152,35 +153,11 @@ class WorkspaceHubScreen extends ConsumerWidget {
               title: active?.tenantName ?? (isKn ? 'ಗಹಾರಿಯೆಲ್' : 'Gahariel'),
               subtitle: humanizeStatus(active?.roleCode ?? '', locale),
               actionLabel: isKn ? 'ಕಾರ್ಯಕ್ಷೇತ್ರ' : 'Open',
-              onTap: () {
-                final role = active?.roleCode ?? 'contractor_owner';
-                final target = switch (role) {
-                  'customer' => '/app/customer',
-                  'worker_subcontractor' => '/app/worker',
-                  'supervisor_engineer' => '/app/supervisor',
-                  'supplier' => '/app/supplier',
-                  'accountant' => '/app/accountant',
-                  'platform_admin' => '/app/admin',
-                  _ => '/app/contractor',
-                };
-                context.go(target);
-              },
+              onTap: () => context.go(routeForRoleCode(active?.roleCode)),
             ),
             const SizedBox(height: 16),
             ElevatedButton.icon(
-              onPressed: () {
-                final role = active?.roleCode ?? 'contractor_owner';
-                final target = switch (role) {
-                  'customer' => '/app/customer',
-                  'worker_subcontractor' => '/app/worker',
-                  'supervisor_engineer' => '/app/supervisor',
-                  'supplier' => '/app/supplier',
-                  'accountant' => '/app/accountant',
-                  'platform_admin' => '/app/admin',
-                  _ => '/app/contractor',
-                };
-                context.go(target);
-              },
+              onPressed: () => context.go(routeForRoleCode(active?.roleCode)),
               icon: const Icon(Icons.arrow_forward_rounded, size: 19),
               label: Text(
                 isKn ? 'ಕಾರ್ಯಕ್ಷೇತ್ರ ತೆರೆಯಿರಿ' : 'Open Authorized Workspace',

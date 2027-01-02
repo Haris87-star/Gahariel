@@ -1,11 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../core/auth/auth_error_messages.dart';
 import '../../core/i18n/app_strings.dart';
 import '../../core/models/entitlement_models.dart';
-import '../../core/network/api_client.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/theme/gahariel_theme.dart';
 import '../../core/ui/state_views.dart';
@@ -570,85 +568,6 @@ class _CommercialPrivacyScreenState
                 ],
               ],
             ),
-    );
-  }
-}
-
-class InviteAcceptScreen extends ConsumerStatefulWidget {
-  const InviteAcceptScreen({super.key, required this.token});
-
-  final String token;
-
-  @override
-  ConsumerState<InviteAcceptScreen> createState() => _InviteAcceptScreenState();
-}
-
-class _InviteAcceptScreenState extends ConsumerState<InviteAcceptScreen> {
-  bool _busy = false;
-  String? _error;
-
-  Future<void> _accept() async {
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    try {
-      await ref
-          .read(apiClientProvider)
-          .post('/api/v1/invitations/${widget.token}/accept', body: {});
-      await ref.read(authControllerProvider.notifier).refreshSession();
-      if (mounted) context.go('/app');
-    } catch (e) {
-      if (mounted) {
-        setState(
-          () => _error = e is ApiException
-              ? formatAuthError(e, ref.read(localeProvider))
-              : formatAuthError(e, ref.read(localeProvider)),
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final isKn = ref.watch(localeProvider) == AppLocale.kn;
-    final tokens = context.gTokens;
-    final tt = Theme.of(context).textTheme;
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(isKn ? 'ಆಹ್ವಾನ ಸ್ವೀಕರಿಸಿ' : 'Accept Invitation'),
-      ),
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(22),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                isKn
-                    ? 'ನೀವು ಗಹಾರಿಯೆಲ್ ನಿರ್ಮಾಣ ತಂಡದ ಆಹ್ವಾನವನ್ನು ಸ್ವೀಕರಿಸಲು ಸಿದ್ಧರಿದ್ದೀರಾ?'
-                    : 'Join this authorized Gahariel construction workspace.',
-                style: tt.bodyLarge?.copyWith(color: tokens.textPrimary),
-              ),
-              const SizedBox(height: 18),
-              if (_error != null)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: Text(
-                    _error!,
-                    style: tt.bodyMedium?.copyWith(color: tokens.danger),
-                  ),
-                ),
-              ElevatedButton(
-                onPressed: _busy ? null : _accept,
-                child: Text(isKn ? 'ಆಹ್ವಾನ ಸ್ವೀಕರಿಸಿ' : 'Accept Invitation'),
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }

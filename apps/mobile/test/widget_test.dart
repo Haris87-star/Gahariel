@@ -1,9 +1,11 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:gahariel_mobile/core/auth/auth_error_messages.dart';
+import 'package:gahariel_mobile/core/auth/auth_helpers.dart';
 import 'package:gahariel_mobile/core/i18n/app_strings.dart';
 import 'package:gahariel_mobile/core/network/api_client.dart';
 import 'package:gahariel_mobile/core/providers/app_providers.dart';
@@ -42,7 +44,7 @@ void main() {
     );
     expect(
       AppEnvironment.stagingOrigin,
-      'https://nirmaan-nexus-staging.gahariel-api.workers.dev',
+      'https://gahariel-staging.gahariel-api.workers.dev',
     );
     expect(
       formatAuthError(
@@ -70,8 +72,13 @@ void main() {
   });
 
   testWidgets(
-    'LoginScreen renders approved GH emblem and Email + Password primary login with Passkey alternative',
+    'LoginScreen renders approved GH emblem, 5 public roles, disabled Sign in until role picked, +91 login & Passkey mode',
     (tester) async {
+      tester.view.physicalSize = const Size(1080, 2200);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
       await tester.pumpWidget(
         ProviderScope(
           child: MaterialApp(
@@ -81,11 +88,31 @@ void main() {
         ),
       );
       expect(find.text('ಗಹಾರಿಯೆಲ್'), findsWidgets);
-      expect(find.byType(Image), findsOneWidget);
+      expect(find.byType(GaharielEmblem), findsOneWidget);
       await tester.tap(find.text('EN'));
       await tester.pump();
-      expect(find.text('Sign in'), findsOneWidget);
-      expect(find.text('Email & Password'), findsOneWidget);
+
+      expect(find.text('Contractor / Ops Manager'), findsOneWidget);
+      expect(find.text('Site Supervisor'), findsOneWidget);
+      expect(find.text('Customer / Homeowner'), findsOneWidget);
+      expect(find.text('Worker / Crew'), findsOneWidget);
+      expect(find.text('Material Supplier'), findsOneWidget);
+      expect(find.textContaining('Founder'), findsNothing);
+
+      final signInFinder = find.widgetWithText(ElevatedButton, 'Sign in');
+      expect(signInFinder, findsOneWidget);
+      expect(tester.widget<ElevatedButton>(signInFinder).onPressed, isNull);
+
+      await tester.ensureVisible(find.text('Site Supervisor'));
+      await tester.pump();
+      await tester.tap(find.text('Site Supervisor'));
+      await tester.pump();
+      expect(tester.widget<ElevatedButton>(signInFinder).onPressed, isNotNull);
+      expect(find.text('Mobile Number (+91) or Email'), findsOneWidget);
+      expect(find.text('Have an Invite Link?'), findsOneWidget);
+
+      await tester.ensureVisible(find.text('Passkey'));
+      await tester.pump();
       await tester.tap(find.text('Passkey'));
       await tester.pump();
       expect(find.text('Sign in with Passkey'), findsOneWidget);
@@ -722,6 +749,237 @@ void main() {
       expect(find.text('Indiranagar Annex'), findsOneWidget);
     },
   );
+
+  test(
+    'normalizePhoneToE164, extractInviteToken, routeForRoleCode, and new auth error codes work across EN/KN',
+    () {
+      expect(normalizePhoneToE164('98765 43210'), '+919876543210');
+      expect(normalizePhoneToE164('09876543210'), '+919876543210');
+      expect(normalizePhoneToE164('+91-98765-43210'), '+919876543210');
+      expect(normalizePhoneToE164('12345'), isNull);
+
+      expect(
+        extractInviteToken(
+          'https://gahariel.gahariel-api.workers.dev/invite/tok_abc123456789?utm=wa',
+        ),
+        'tok_abc123456789',
+      );
+      expect(extractInviteToken('tok_raw_1234567890'), 'tok_raw_1234567890');
+      expect(extractInviteToken('short'), isNull);
+
+      expect(routeForRoleCode('contractor_manager'), '/app/contractor');
+      expect(routeForRoleCode('supervisor_engineer'), '/app/supervisor');
+      expect(routeForRoleCode('customer'), '/app/customer');
+      expect(routeForRoleCode('worker_subcontractor'), '/app/worker');
+      expect(routeForRoleCode('supplier'), '/app/supplier');
+
+      expect(
+        formatAuthError(
+          ApiException(statusCode: 403, code: 'ROLE_MISMATCH', message: ''),
+          AppLocale.en,
+        ),
+        contains('assigned role'),
+      );
+      expect(
+        formatAuthError(
+          ApiException(
+            statusCode: 409,
+            code: 'PHONE_ALREADY_REGISTERED',
+            message: '',
+          ),
+          AppLocale.kn,
+        ),
+        contains('ಮೊಬೈಲ್ ಸಂಖ್ಯೆಯಿಂದ'),
+      );
+      expect(
+        formatAuthError(
+          ApiException(statusCode: 400, code: 'INVALID_PHONE', message: ''),
+          AppLocale.en,
+        ),
+        contains('+91'),
+      );
+    },
+  );
+
+  testWidgets(
+    'Role-gated +91 login sends identifier + selectedRole and routes straight to Supervisor workspace',
+    (tester) async {
+      tester.view.physicalSize = const Size(1080, 2200);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      String? postedPath;
+      Object? postedBody;
+      final fakeApi = _RoleFakeApiClient(
+        onGet: (path) async => {'authenticated': false, 'user': null},
+        onPost: (path, body) async {
+          postedPath = path;
+          postedBody = body;
+          return {
+            'authenticated': true,
+            'redirectTo': '/app/supervisor',
+            'selectedRole': 'supervisor_engineer',
+          };
+        },
+      );
+
+      final router = GoRouter(
+        initialLocation: '/login',
+        routes: [
+          GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
+          GoRoute(
+            path: '/app/supervisor',
+            builder: (_, _) => const Scaffold(body: Text('SUPERVISOR_DEST')),
+          ),
+        ],
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            apiClientProvider.overrideWithValue(fakeApi),
+            isOnlineProvider.overrideWith((ref) => Stream.value(true)),
+            localeProvider.overrideWith(
+              (ref) => PersistedLocaleNotifier(
+                ref.watch(secureStorageProvider),
+                initial: AppLocale.en,
+              ),
+            ),
+          ],
+          child: MaterialApp.router(
+            theme: buildImperialLightTheme(),
+            routerConfig: router,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(find.text('Site Supervisor'));
+      await tester.pump();
+      await tester.tap(find.text('Site Supervisor'));
+      await tester.pump();
+
+      final fields = find.byType(TextField);
+      await tester.enterText(fields.at(0), '9876543210');
+      await tester.enterText(fields.at(1), 'SecretPass!2027');
+
+      final signInBtn = find.widgetWithText(ElevatedButton, 'Sign in');
+      await tester.ensureVisible(signInBtn);
+      await tester.pump();
+      await tester.tap(signInBtn);
+      await tester.pumpAndSettle();
+
+      expect(postedPath, '/api/v1/auth/password/login');
+      expect(postedBody, {
+        'identifier': '+919876543210',
+        'password': 'SecretPass!2027',
+        'selectedRole': 'supervisor_engineer',
+      });
+      expect(find.text('SUPERVISOR_DEST'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'InviteAcceptScreen loads worker invite, renders trade picker, and submits +91 signup + tradeCode',
+    (tester) async {
+      tester.view.physicalSize = const Size(1080, 2200);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      String? registerPath;
+      Object? registerBody;
+      final fakeApi = _RoleFakeApiClient(
+        onGet: (path) async {
+          if (path.startsWith('/api/v1/invitations/')) {
+            return {
+              'tenantName': 'Basava Builders',
+              'projectName': 'Jayanagar Site',
+              'roleCode': 'worker_subcontractor',
+              'recipientName': 'Ramesh',
+              'tradeCode': null,
+              'requiresEmailMatch': false,
+              'requiresPhoneMatch': false,
+            };
+          }
+          return {'authenticated': false, 'user': null};
+        },
+        onPost: (path, body) async {
+          registerPath = path;
+          registerBody = body;
+          return {'userId': 'usr_w1', 'roleCode': 'worker_subcontractor'};
+        },
+      );
+
+      final router = GoRouter(
+        initialLocation: '/invite/tok_worker_123456',
+        routes: [
+          GoRoute(
+            path: '/invite/:token',
+            builder: (_, state) =>
+                InviteAcceptScreen(token: state.pathParameters['token'] ?? ''),
+          ),
+          GoRoute(
+            path: '/app/worker',
+            builder: (_, _) => const Scaffold(body: Text('WORKER_DEST')),
+          ),
+        ],
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            apiClientProvider.overrideWithValue(fakeApi),
+            isOnlineProvider.overrideWith((ref) => Stream.value(true)),
+            localeProvider.overrideWith(
+              (ref) => PersistedLocaleNotifier(
+                ref.watch(secureStorageProvider),
+                initial: AppLocale.en,
+              ),
+            ),
+          ],
+          child: MaterialApp.router(
+            theme: buildImperialLightTheme(),
+            routerConfig: router,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Basava Builders'), findsOneWidget);
+      expect(find.text('Your Trade / Craft Specialization'), findsOneWidget);
+
+      await tester.tap(find.byType(DropdownButtonFormField<String>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Bar Bender / Steel Fixer').last);
+      await tester.pumpAndSettle();
+
+      final textFields = find.byType(TextField);
+      await tester.enterText(textFields.at(1), '9844112233');
+      await tester.enterText(textFields.at(2), 'WorkerPass!2027');
+      await tester.enterText(textFields.at(3), 'WorkerPass!2027');
+
+      final submitBtn = find.widgetWithText(
+        ElevatedButton,
+        'Create Account & Join Workspace',
+      );
+      await tester.ensureVisible(submitBtn);
+      await tester.pumpAndSettle();
+      await tester.tap(submitBtn);
+      await tester.pumpAndSettle();
+
+      expect(registerPath, '/api/v1/auth/password/register');
+      expect(registerBody, {
+        'phone': '+919844112233',
+        'password': 'WorkerPass!2027',
+        'displayName': 'Ramesh',
+        'inviteToken': 'tok_worker_123456',
+        'tradeCode': 'bar_bender',
+      });
+      expect(find.text('WORKER_DEST'), findsOneWidget);
+    },
+  );
 }
 
 class _RoleFakeApiClient extends ApiClient {
@@ -730,6 +988,12 @@ class _RoleFakeApiClient extends ApiClient {
 
   final Future<Map<String, dynamic>> Function(String path) onGet;
   final Future<Map<String, dynamic>> Function(String path, Object? body) onPost;
+
+  @override
+  Future<bool> hasSessionCookie() async => false;
+
+  @override
+  Future<void> clearAuthStorage() async {}
 
   @override
   Future<Map<String, dynamic>> get(

@@ -5,14 +5,21 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 class AppEnvironment {
   static const String stagingOrigin =
-      'https://nirmaan-nexus-staging.gahariel-api.workers.dev';
-  static const String brandedOrigin =
+      'https://gahariel-staging.gahariel-api.workers.dev';
+  static const String productionOrigin =
       'https://gahariel.gahariel-api.workers.dev';
+  static const String brandedOrigin = productionOrigin;
 
-  static const String defaultBaseUrl = String.fromEnvironment(
-    'GAHARIEL_API_ORIGIN',
-    defaultValue: brandedOrigin,
+  static const String _apiBaseUrlDefine = String.fromEnvironment(
+    'API_BASE_URL',
   );
+  static const String _legacyOriginDefine = String.fromEnvironment(
+    'GAHARIEL_API_ORIGIN',
+  );
+
+  static const String defaultBaseUrl = _apiBaseUrlDefine != ''
+      ? _apiBaseUrlDefine
+      : (_legacyOriginDefine != '' ? _legacyOriginDefine : productionOrigin);
 }
 
 class ApiException implements Exception {

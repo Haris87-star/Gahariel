@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -186,11 +186,11 @@ class _SimpleModeScreenState extends ConsumerState<SimpleModeScreen> {
     });
 
     await _stt.listen(
-      listenFor: const Duration(seconds: 15),
-      pauseFor: const Duration(seconds: 3),
       listenOptions: SpeechListenOptions(
         localeId: chosenLocaleId,
         listenMode: ListenMode.dictation,
+        listenFor: const Duration(seconds: 15),
+        pauseFor: const Duration(seconds: 3),
       ),
       onResult: (res) {
         debugPrint(

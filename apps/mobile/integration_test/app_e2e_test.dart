@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,6 +9,7 @@ import 'package:integration_test/integration_test.dart';
 import 'package:gahariel_mobile/core/network/api_client.dart';
 import 'package:gahariel_mobile/core/storage/local_db.dart';
 import 'package:gahariel_mobile/core/sync/sync_service.dart';
+import 'package:gahariel_mobile/core/theme/gahariel_theme.dart';
 import 'package:gahariel_mobile/features/contractor/simple_mode_screen.dart';
 import 'package:gahariel_mobile/main.dart';
 
@@ -99,13 +100,13 @@ void main() {
       // 2. Unauthenticated boot -> verify GH monogram + Kannada & English LoginScreen
       await tester.pumpWidget(const ProviderScope(child: GaharielApp()));
       await tester.pumpAndSettle(const Duration(seconds: 2));
-      expect(find.byType(Image), findsWidgets);
+      expect(find.byType(GaharielEmblem), findsWidgets);
       expect(find.text('ಗಹಾರಿಯೆಲ್'), findsWidgets);
 
       final enBtn = find.text('EN');
       if (enBtn.evaluate().isNotEmpty) {
         await _tapClean(tester, enBtn);
-        expect(find.text('Sign in with Passkey'), findsOneWidget);
+        expect(find.text('Sign in'), findsOneWidget);
       }
 
       if (testSession.isEmpty) {
