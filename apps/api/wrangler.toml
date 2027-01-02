@@ -42,7 +42,7 @@ assets = { directory = "../web/dist", binding = "ASSETS", not_found_handling = "
 
 [env.staging.vars]
 APP_ENV = "staging"
-APP_VERSION = "0.14.0-sprint6-staging"
+APP_VERSION = "1.0.0-staging"
 STORAGE_MODE = "deferred"
 PUBLIC_PROFILES_ENABLED = "true"
 ALLOWED_ORIGIN = "https://gahariel-staging.gahariel-api.workers.dev"
@@ -71,8 +71,8 @@ workers_dev = true
 assets = { directory = "../web/dist", binding = "ASSETS", not_found_handling = "single-page-application", run_worker_first = ["/api/*", "/", "/about", "/login", "/register", "/invite/*", "/b/*", "/app/*", "/system-status", "/.well-known/*"] }
 
 [env.gahariel.vars]
-APP_ENV = "staging"
-APP_VERSION = "0.14.0-sprint7"
+APP_ENV = "production"
+APP_VERSION = "1.0.0-web"
 STORAGE_MODE = "deferred"
 PUBLIC_PROFILES_ENABLED = "true"
 ALLOWED_ORIGIN = "https://gahariel.gahariel-api.workers.dev"

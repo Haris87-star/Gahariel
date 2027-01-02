@@ -2020,4 +2020,103 @@ describe('Email + Password Authentication & Email OTP Recovery', () => {
     );
     expect(newPwLogin.status).toBe(200);
   });
+
+  it('supports registration, login, Secure cookies, strict origin CSRF, and blocks dev OTP sinks under APP_ENV="production"', async () => {
+    const app = createApp();
+    const prodEnv = makeEnv({
+      APP_ENV: 'production',
+      APP_VERSION: '1.0.0-web',
+      REGISTRATION_MODE: 'open',
+      LOCAL_DEV_OTP_CONSOLE: 'true',
+      OTP_CHANNEL_MODE: 'isolated_test',
+    });
+
+    const regRes = await app.request(
+      `${ORIGIN}/api/v1/auth/password/register`,
+      {
+        method: 'POST',
+        headers: {
+          Origin: ORIGIN,
+          'Content-Type': 'application/json',
+          'CF-Connecting-IP': '198.51.100.145',
+        },
+        body: JSON.stringify({
+          displayName: 'Prod Cutover Contractor',
+          businessName: 'Cutover Builders',
+          phone: '+919886677889',
+          password: 'ProdCutover!2027',
+        }),
+      },
+      prodEnv,
+    );
+    expect(regRes.status).toBe(201);
+    const setCookieHeader = regRes.headers.get('set-cookie') ?? '';
+    expect(setCookieHeader).toContain('__Host-nn_session=');
+    expect(setCookieHeader).toContain('; Secure');
+
+    const loginRes = await app.request(
+      `${ORIGIN}/api/v1/auth/password/login`,
+      {
+        method: 'POST',
+        headers: {
+          Origin: ORIGIN,
+          'Content-Type': 'application/json',
+          'CF-Connecting-IP': '198.51.100.146',
+        },
+        body: JSON.stringify({
+          identifier: '9886677889',
+          password: 'ProdCutover!2027',
+          selectedRole: 'contractor',
+        }),
+      },
+      prodEnv,
+    );
+    expect(loginRes.status).toBe(200);
+    const loginSetCookie = loginRes.headers.get('set-cookie') ?? '';
+    expect(loginSetCookie).toContain('__Host-nn_session=');
+    expect(loginSetCookie).toContain('; Secure');
+    const cookie = loginSetCookie.split(';')[0]!;
+    const loginJson = await loginRes.json<{ data: { csrfToken: string } }>();
+
+    const meRes = await app.request(
+      `${ORIGIN}/api/v1/auth/me`,
+      {
+        method: 'GET',
+        headers: { Origin: ORIGIN, Cookie: cookie },
+      },
+      prodEnv,
+    );
+    expect(meRes.status).toBe(200);
+    const meJson = await meRes.json<{ data: { authChannels: { emailRecovery: boolean } } }>();
+    expect(meJson.data.authChannels.emailRecovery).toBe(false);
+
+    const devOriginMutation = await app.request(
+      `${ORIGIN}/api/v1/auth/logout`,
+      {
+        method: 'POST',
+        headers: {
+          Origin: 'http://localhost:5173',
+          Cookie: cookie,
+          'X-CSRF-Token': loginJson.data.csrfToken,
+        },
+      },
+      prodEnv,
+    );
+    expect(devOriginMutation.status).toBe(403);
+
+    const resetReq = await app.request(
+      `${ORIGIN}/api/v1/auth/password/reset/request`,
+      {
+        method: 'POST',
+        headers: {
+          Origin: ORIGIN,
+          'Content-Type': 'application/json',
+          'CF-Connecting-IP': '198.51.100.147',
+        },
+        body: JSON.stringify({ email: 'prod-cutover@example.com' }),
+      },
+      prodEnv,
+    );
+    expect(resetReq.status).toBe(503);
+  });
 });

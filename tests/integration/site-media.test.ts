@@ -493,4 +493,82 @@ describe('Dedicated MEDIA_DB Binary BLOB & Full HD Site Media (0024 + media-0001
     expect(healthPolicy).toContain('camera=(self)');
     expect(healthPolicy).toContain('microphone=(self)');
   });
+
+  it('reports production health/version and serves routes without noindex tags when APP_ENV="production"', async () => {
+    const assetsStub = {
+      fetch: async () =>
+        new Response('<!doctype html><html><body>Gahariel Production</body></html>', {
+          status: 200,
+          headers: { 'Content-Type': 'text/html; charset=utf-8' },
+        }),
+    } as unknown as Fetcher;
+
+    const prodEnv = {
+      DB: proxy.env.DB,
+      MEDIA_DB: proxy.env.MEDIA_DB,
+      ASSETS: assetsStub,
+      APP_ENV: 'production',
+      APP_VERSION: '1.0.0-web',
+      STORAGE_MODE: 'deferred',
+      ALLOWED_ORIGIN: origin,
+      EXPECTED_ORIGIN: origin,
+    };
+
+    const healthRes = await app.fetch(new Request(`${origin}/api/v1/health`), prodEnv);
+    expect(healthRes.status).toBe(200);
+    expect(healthRes.headers.get('Strict-Transport-Security')).toContain('max-age=31536000');
+    const healthJson = await healthRes.json<{
+      ok: boolean;
+      data: { environment: string; status: string };
+    }>();
+    expect(healthJson.ok).toBe(true);
+    expect(healthJson.data.environment).toBe('production');
+    expect(healthJson.data.status).toBe('ok');
+
+    const versionRes = await app.fetch(new Request(`${origin}/api/v1/version`), prodEnv);
+    expect(versionRes.status).toBe(200);
+    const versionJson = await versionRes.json<{
+      data: { version: string; environment: string };
+    }>();
+    expect(versionJson.data.version).toBe('1.0.0-web');
+    expect(versionJson.data.environment).toBe('production');
+
+    const rootRes = await app.fetch(new Request(`${origin}/`), prodEnv);
+    expect(rootRes.status).toBe(200);
+    expect(rootRes.headers.get('X-Robots-Tag')).toBeNull();
+    expect(rootRes.headers.get('Strict-Transport-Security')).toContain('max-age=31536000');
+
+    const prodBytes = new Uint8Array([82, 73, 70, 70, 12, 0, 0, 0, 87, 69, 66, 80]);
+    const uploadRes = await app.fetch(
+      new Request(`${origin}/api/v1/projects/${tenantAProjectId}/media`, {
+        method: 'POST',
+        headers: {
+          Origin: origin,
+          Cookie: tenantACookie,
+          'X-CSRF-Token': tenantACsrf,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          category: 'daily_progress',
+          mimeType: 'image/webp',
+          dataBase64: encodeBytesBase64(prodBytes),
+          width: 1920,
+          height: 1080,
+          caption: 'Production mode verification photo',
+        }),
+      }),
+      prodEnv,
+    );
+    expect(uploadRes.status).toBe(201);
+    const uploadJson = await uploadRes.json<{ data: { id: string; url: string } }>();
+
+    const readRes = await app.fetch(
+      new Request(`${origin}${uploadJson.data.url}`, {
+        headers: { Origin: origin, Cookie: tenantACookie },
+      }),
+      prodEnv,
+    );
+    expect(readRes.status).toBe(200);
+    expect(new Uint8Array(await readRes.arrayBuffer())).toEqual(prodBytes);
+  });
 });

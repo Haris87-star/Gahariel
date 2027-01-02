@@ -150,35 +150,42 @@ export default function ContractorTeamAccessPage() {
   const tenantId = activeMembership?.tenantId ?? '';
   const businessName = activeMembership?.tenantName ?? 'Gahariel';
 
-  const loadTeamData = useCallback(async () => {
-    setLoadError(null);
-    try {
-      const [memRes, invRes, projRes] = await Promise.all([
-        apiRequest('/api/v1/workspaces/members', workspaceMembersResponseSchema),
-        apiRequest('/api/v1/tenants/invitations', invitationsListResponseSchema),
-        apiRequest('/api/v1/projects?limit=50', projectListResponseSchema),
-      ]);
-      setMembers(memRes.data.members);
-      setInvitations(invRes.data.invitations);
-      setProjects(projRes.data.projects);
-    } catch (err) {
-      const info = localizeApiErrorToast(
-        err,
-        'Unable to load Team & Access',
-        'ತಂಡ ಮತ್ತು ಪ್ರವೇಶ ಮಾಹಿತಿಯನ್ನು ಲೋಡ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ',
-      );
-      setLoadError(locale === 'kn' ? info.titleKn ?? info.title : info.title);
-    } finally {
-      setLoading(false);
-    }
-  }, [locale]);
+  const loadTeamData = useCallback(
+    async (options?: { silent?: boolean }) => {
+      if (!options?.silent) {
+        setLoadError(null);
+      }
+      try {
+        const [memRes, invRes, projRes] = await Promise.all([
+          apiRequest('/api/v1/workspaces/members', workspaceMembersResponseSchema),
+          apiRequest('/api/v1/tenants/invitations', invitationsListResponseSchema),
+          apiRequest('/api/v1/projects?limit=50', projectListResponseSchema),
+        ]);
+        setMembers(memRes.data.members);
+        setInvitations(invRes.data.invitations);
+        setProjects(projRes.data.projects);
+      } catch (err) {
+        if (!options?.silent) {
+          const info = localizeApiErrorToast(
+            err,
+            'Unable to load Team & Access',
+            'ತಂಡ ಮತ್ತು ಪ್ರವೇಶ ಮಾಹಿತಿಯನ್ನು ಲೋಡ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ',
+          );
+          setLoadError(locale === 'kn' ? info.titleKn ?? info.title : info.title);
+        }
+      } finally {
+        setLoading(false);
+      }
+    },
+    [locale],
+  );
 
   useEffect(() => {
     void loadTeamData();
   }, [loadTeamData]);
 
   function handleInviteCreated(_created: CreatedInviteSummary) {
-    void loadTeamData();
+    void loadTeamData({ silent: true });
   }
 
   async function handleCopyRowLink(invitationId: string, url: string) {

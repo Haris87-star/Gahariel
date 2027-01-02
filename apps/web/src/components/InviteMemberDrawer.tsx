@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   Briefcase,
   Check,
@@ -178,24 +178,31 @@ export function InviteMemberDrawer({
   const [createdInvite, setCreatedInvite] = useState<CreatedInviteSummary | null>(null);
   const [copied, setCopied] = useState(false);
 
+  const wasOpenRef = useRef(false);
+
   const siteRequired =
     roleCode === 'supervisor_engineer' ||
     roleCode === 'customer' ||
     roleCode === 'worker_subcontractor';
 
   useEffect(() => {
-    if (!open) return;
+    const justOpened = open && !wasOpenRef.current;
+    wasOpenRef.current = open;
+    if (!justOpened) return;
     setProjectId(defaultProjectId || projects[0]?.id || '');
+    setRecipientName('');
+    setTargetPhone('');
+    setTargetEmail('');
     setError(null);
     setCreatedInvite(null);
     setCopied(false);
   }, [open, defaultProjectId, projects]);
 
   useEffect(() => {
-    if (siteRequired && !projectId && projects[0]) {
+    if (open && !createdInvite && siteRequired && !projectId && projects[0]) {
       setProjectId(projects[0].id);
     }
-  }, [siteRequired, projectId, projects]);
+  }, [open, createdInvite, siteRequired, projectId, projects]);
 
   const selectedProject = projects.find((p) => p.id === projectId) ?? null;
   const missingRequiredSite = siteRequired && !projectId;

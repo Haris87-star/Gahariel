@@ -292,7 +292,7 @@ export default function ContractorProjectDetailPage() {
   const [deletingMediaId, setDeletingMediaId] = useState<string | null>(null);
   const [lightboxPhoto, setLightboxPhoto] = useState<SiteLightboxPhoto | null>(null);
 
-  async function loadProjectWorkspace() {
+  async function loadProjectWorkspace(options?: { silent?: boolean }) {
     if (!projectId) return;
     try {
       const [projRes, sumRes, msRes, updRes, prRes, memRes, mediaRes] = await Promise.all([
@@ -323,14 +323,16 @@ export default function ContractorProjectDetailPage() {
       setMembers(memRes.data.members);
       setSiteMedia(mediaRes.data.media);
     } catch (err) {
-      setError(
-        localizeApiError(
-          err,
-          locale,
-          'Unable to load project workspace.',
-          'ಸೈಟ್ ಮಾಹಿತಿಯನ್ನು ಲೋಡ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.',
-        ),
-      );
+      if (!options?.silent) {
+        setError(
+          localizeApiError(
+            err,
+            locale,
+            'Unable to load project workspace.',
+            'ಸೈಟ್ ಮಾಹಿತಿಯನ್ನು ಲೋಡ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.',
+          ),
+        );
+      }
     } finally {
       setLoading(false);
     }
@@ -1711,7 +1713,7 @@ export default function ContractorProjectDetailPage() {
         csrfToken={csrfToken}
         locale={locale}
         isOnline={isOnline}
-        onInvited={() => void loadProjectWorkspace()}
+        onInvited={() => void loadProjectWorkspace({ silent: true })}
       />
     </AuthenticatedShell>
   );
