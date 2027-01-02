@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { CalendarCheck, CheckCircle2, PackageCheck, Send, Truck, XCircle } from 'lucide-react';
+import { CalendarCheck, Camera, CheckCircle2, PackageCheck, Send, Truck, XCircle } from 'lucide-react';
 import {
   Button,
   DataTable,
@@ -16,7 +16,13 @@ import { z } from 'zod';
 import { formatIndiaDate } from '@gahariel/domain';
 import { localizeApiError, localizeApiErrorToast } from '../../i18n/errorMessages.js';
 import { humanizeStatus } from '../../i18n/statusLabels.js';
-import { apiRequest } from '../../lib/apiClient.js';
+import {
+  SiteCameraCapture,
+  SitePhotoLightbox,
+  type SiteLightboxPhoto,
+  type UploadedSiteMediaItem,
+} from '../../components/SiteCameraCapture.js';
+import { apiRequest, clearApiCache } from '../../lib/apiClient.js';
 import { createMutationId, todayIsoIst } from '../../lib/moneyInput.js';
 
 const workerOverviewSchema = z.object({
@@ -451,7 +457,7 @@ export function WorkerWorkspaceContent({
             <p className="text-xs font-semibold tracking-wider text-[var(--gh-accent)] uppercase">
               {locale === 'kn' ? 'ರಜೆ ವಿನಂತಿಗಳ ಸ್ಥಿತಿ' : 'Your Leave Requests'}
             </p>
-            <ul className="divide-y divide-[rgba(241,237,230,0.08)]">
+            <ul className="divide-y divide-[var(--gh-hairline)]">
               {overview.leaves.slice(0, 5).map((lv) => {
                 const st = humanizeStatus(lv.status, locale);
                 return (
@@ -478,7 +484,7 @@ export function WorkerWorkspaceContent({
           <h2 className="font-editorial text-xl font-semibold text-[var(--gh-ink)]">
             {locale === 'kn' ? 'ಇತ್ತೀಚಿನ ಕೂಲಿ ಪಾವತಿಗಳು' : 'Recent Wage Payouts'}
           </h2>
-          <ul className="mt-3 divide-y divide-[rgba(241,237,230,0.08)]">
+          <ul className="mt-3 divide-y divide-[var(--gh-hairline)]">
             {overview.settlements.slice(0, 6).map((stl) => (
               <li
                 key={stl.id}
@@ -531,7 +537,7 @@ export function WorkerWorkspaceContent({
                   className="font-semibold text-[var(--gh-ink)]"
                 />
               </div>
-              <div className="flex items-center justify-between border-t border-[rgba(241,237,230,0.08)] pt-2">
+              <div className="flex items-center justify-between border-t border-[var(--gh-hairline)] pt-2">
                 <StatusIndicator
                   tone={humanizeStatus(a.attendance_status, locale).tone}
                   label={humanizeStatus(a.attendance_status, locale).label}
@@ -601,6 +607,7 @@ export function WorkerWorkspaceContent({
 
 const supervisorPoSchema = z.object({
   id: z.string(),
+  project_id: z.string(),
   po_number: z.string(),
   project_name: z.string().optional(),
   status: z.string(),
@@ -611,6 +618,20 @@ const supervisorPoSchema = z.object({
       delivered_qty_milli: z.number(),
     }),
   ),
+});
+
+const workspaceMediaItemSchema = z.object({
+  id: z.string(),
+  url: z.string(),
+  category: z.enum(['site_cover', 'daily_progress', 'delivery_challan', 'expense_bill']),
+  entityId: z.string().nullable().optional(),
+  caption: z.string().nullable().optional(),
+  mimeType: z.string().optional(),
+  sizeBytes: z.number(),
+  width: z.number().nullable().optional(),
+  height: z.number().nullable().optional(),
+  uploadedByName: z.string().nullable().optional(),
+  createdAt: z.string(),
 });
 
 export function SupervisorWorkspaceContent({
@@ -629,6 +650,31 @@ export function SupervisorWorkspaceContent({
   const [reqUnit, setReqUnit] = useState('bags');
   const [reqQty, setReqQty] = useState('25');
   const [saving, setSaving] = useState(false);
+  const [snapOpen, setSnapOpen] = useState(false);
+  const [snapProjectId, setSnapProjectId] = useState(projects[0]?.id ?? '');
+  const [challanPoId, setChallanPoId] = useState<string | null>(null);
+  const [uploadedCount, setUploadedCount] = useState(0);
+  const [sitePhotos, setSitePhotos] = useState<UploadedSiteMediaItem[]>([]);
+  const [lightboxPhoto, setLightboxPhoto] = useState<SiteLightboxPhoto | null>(null);
+
+  const effectiveReqProjectId = reqProjectId || projects[0]?.id || '';
+  const effectiveSnapProjectId = snapProjectId || projects[0]?.id || '';
+
+  async function loadSupervisorMedia(projectId: string) {
+    if (!projectId) {
+      setSitePhotos([]);
+      return;
+    }
+    try {
+      const res = await apiRequest(
+        `/api/v1/projects/${encodeURIComponent(projectId)}/media`,
+        z.object({ media: z.array(workspaceMediaItemSchema) }),
+      );
+      setSitePhotos(res.data.media);
+    } catch {
+      // Non-fatal if media query fails or project has none
+    }
+  }
 
   async function loadSupervisorData() {
     try {
@@ -646,7 +692,11 @@ export function SupervisorWorkspaceContent({
     void Promise.resolve().then(() => loadSupervisorData());
   }, []);
 
-  const effectiveReqProjectId = reqProjectId || projects[0]?.id || '';
+  useEffect(() => {
+    if (effectiveSnapProjectId) {
+      void loadSupervisorMedia(effectiveSnapProjectId);
+    }
+  }, [effectiveSnapProjectId]);
 
   async function handleRequestMaterial(event: FormEvent) {
     event.preventDefault();
@@ -758,6 +808,98 @@ export function SupervisorWorkspaceContent({
         </div>
       </div>
 
+      {/* Snap Site Update Camera */}
+      {effectiveSnapProjectId ? (
+        <SurfaceCard>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="font-editorial text-xl font-semibold text-[var(--gh-ink)]">
+                {locale === 'kn' ? 'ಸೈಟ್ ಪ್ರಗತಿ ಫೋಟೋ' : 'Site Photo Update'}
+              </h2>
+              <p className="text-xs text-[var(--gh-ink-muted)]">
+                {locale === 'kn'
+                  ? 'ನಿಯೋಜಿತ ಸೈಟ್‌ನ ತಾಜಾ ಪ್ರಗತಿ ಫೋಟೋವನ್ನು ತಕ್ಷಣ ಸೆರೆಹಿಡಿಯಿರಿ.'
+                  : 'Capture a compressed site progress photo directly from your phone camera.'}
+                {uploadedCount > 0
+                  ? ` · ${uploadedCount} ${locale === 'kn' ? 'ಫೋಟೋ ಅಪ್‌ಲೋಡ್ ಆಗಿದೆ' : 'uploaded today'}`
+                  : ''}
+              </p>
+            </div>
+            <Button
+              type="button"
+              size="accessible"
+              variant="secondary"
+              leftIcon={<Camera className="h-4 w-4 text-[var(--gh-accent)]" aria-hidden="true" />}
+              onClick={() => setSnapOpen((prev) => !prev)}
+            >
+              {locale === 'kn' ? 'ಸೈಟ್ ಅಪ್‌ಡೇಟ್ ಫೋಟೋ' : 'Snap Site Update'}
+            </Button>
+          </div>
+          {snapOpen ? (
+            <div className="mt-3 space-y-3">
+              {projects.length > 1 ? (
+                <SelectField
+                  label={locale === 'kn' ? 'ಸೈಟ್ ಆಯ್ಕೆ' : 'Site'}
+                  value={effectiveSnapProjectId}
+                  onChange={(e) => setSnapProjectId(e.target.value)}
+                  options={projects.map((p) => ({ value: p.id, label: `${p.code} · ${p.name}` }))}
+                />
+              ) : null}
+              <SiteCameraCapture
+                projectId={effectiveSnapProjectId}
+                category="daily_progress"
+                csrfToken={csrfToken}
+                locale={locale}
+                onUploaded={(item) => {
+                  clearApiCache();
+                  setUploadedCount((c) => c + 1);
+                  setSnapOpen(false);
+                  setSitePhotos((prev) => [item, ...prev.filter((p) => p.id !== item.id)]);
+                  pushToast({
+                    title: 'Site update photo uploaded',
+                    titleKn: 'ಸೈಟ್ ಪ್ರಗತಿ ಫೋಟೋ ಅಪ್‌ಲೋಡ್ ಆಗಿದೆ',
+                    tone: 'verified',
+                  });
+                }}
+              />
+            </div>
+          ) : null}
+          {sitePhotos.length > 0 ? (
+            <div className="mt-4 grid grid-cols-3 gap-2.5 sm:grid-cols-6">
+              {sitePhotos.slice(0, 6).map((photo) => (
+                <button
+                  key={photo.id}
+                  type="button"
+                  onClick={() =>
+                    setLightboxPhoto({
+                      url: photo.url,
+                      caption: photo.caption,
+                      uploadedByName: photo.uploadedByName,
+                      createdAt: photo.createdAt,
+                      width: photo.width,
+                      height: photo.height,
+                      sizeBytes: photo.sizeBytes,
+                    })
+                  }
+                  aria-label={
+                    photo.caption ?? (locale === 'kn' ? 'ಫೋಟೋ ದೊಡ್ಡದಾಗಿ ನೋಡಿ' : 'Open site photo')
+                  }
+                  className="group relative aspect-square cursor-zoom-in overflow-hidden rounded-[6px] border border-[var(--gh-hairline)] bg-[var(--gh-bg)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gh-accent)]"
+                >
+                  <img
+                    src={photo.url}
+                    alt={photo.caption ?? photo.category}
+                    loading="lazy"
+                    decoding="async"
+                    className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.03]"
+                  />
+                </button>
+              ))}
+            </div>
+          ) : null}
+        </SurfaceCard>
+      ) : null}
+
       {/* Pending Site Deliveries — First for immediate on-site verification */}
       {pos.length > 0 ? (
         <SurfaceCard elevated={pendingDeliveries.length > 0}>
@@ -786,14 +928,51 @@ export function SupervisorWorkspaceContent({
                     <StatusIndicator tone={s.tone} label={s.label} />
                   </div>
                   {po.status !== 'delivered' && po.status !== 'cancelled' ? (
-                    <Button
-                      size="accessible"
-                      loading={saving}
-                      leftIcon={<PackageCheck className="h-4 w-4" aria-hidden="true" />}
-                      onClick={() => void handleVerifyDelivery(po)}
-                    >
-                      {locale === 'kn' ? 'ಸ್ವೀಕೃತಿ ದೃಢೀಕರಿಸಿ' : 'Verify Receipt'}
-                    </Button>
+                    <div className="space-y-2">
+                      <div className="flex flex-wrap gap-2">
+                        <Button
+                          size="accessible"
+                          loading={saving}
+                          leftIcon={<PackageCheck className="h-4 w-4" aria-hidden="true" />}
+                          onClick={() => void handleVerifyDelivery(po)}
+                        >
+                          {locale === 'kn' ? 'ಸ್ವೀಕೃತಿ ದೃಢೀಕರಿಸಿ' : 'Verify Receipt'}
+                        </Button>
+                        <Button
+                          type="button"
+                          size="md"
+                          variant="secondary"
+                          leftIcon={<Camera className="h-4 w-4 text-[var(--gh-accent)]" aria-hidden="true" />}
+                          onClick={() =>
+                            setChallanPoId((cur) => (cur === po.id ? null : po.id))
+                          }
+                        >
+                          {locale === 'kn' ? 'ಚಲನ್ ಫೋಟೋ' : 'Attach Challan Photo'}
+                        </Button>
+                      </div>
+                      {challanPoId === po.id ? (
+                        <SiteCameraCapture
+                          compact
+                          projectId={po.project_id}
+                          category="delivery_challan"
+                          entityId={po.id}
+                          csrfToken={csrfToken}
+                          locale={locale}
+                          onUploaded={(item) => {
+                            clearApiCache();
+                            setChallanPoId(null);
+                            if (po.project_id === effectiveSnapProjectId) {
+                              setSitePhotos((prev) => [item, ...prev.filter((p) => p.id !== item.id)]);
+                            }
+                            pushToast({
+                              title: 'Challan photo attached',
+                              titleKn: 'ಚಲನ್ ಫೋಟೋ ಲಗತ್ತಿಸಲಾಗಿದೆ',
+                              tone: 'verified',
+                            });
+                          }}
+                        />
+                      ) : null}
+                    </div>
                   ) : null}
                 </div>
               );
@@ -835,14 +1014,56 @@ export function SupervisorWorkspaceContent({
                   header: locale === 'kn' ? 'ದೃಢೀಕರಣ' : 'Verify',
                   render: (po) =>
                     po.status !== 'delivered' && po.status !== 'cancelled' ? (
-                      <Button
-                        size="md"
-                        loading={saving}
-                        leftIcon={<PackageCheck className="h-4 w-4" aria-hidden="true" />}
-                        onClick={() => void handleVerifyDelivery(po)}
-                      >
-                        {locale === 'kn' ? 'ಸ್ವೀಕೃತಿ ದೃಢೀಕರಿಸಿ' : 'Verify Receipt'}
-                      </Button>
+                      <div className="space-y-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Button
+                            size="md"
+                            loading={saving}
+                            leftIcon={<PackageCheck className="h-4 w-4" aria-hidden="true" />}
+                            onClick={() => void handleVerifyDelivery(po)}
+                          >
+                            {locale === 'kn' ? 'ಸ್ವೀಕೃತಿ ದೃಢೀಕರಿಸಿ' : 'Verify Receipt'}
+                          </Button>
+                          <Button
+                            type="button"
+                            size="md"
+                            variant="secondary"
+                            leftIcon={
+                              <Camera className="h-4 w-4 text-[var(--gh-accent)]" aria-hidden="true" />
+                            }
+                            onClick={() =>
+                              setChallanPoId((cur) => (cur === po.id ? null : po.id))
+                            }
+                          >
+                            {locale === 'kn' ? 'ಚಲನ್ ಫೋಟೋ' : 'Attach Challan Photo'}
+                          </Button>
+                        </div>
+                        {challanPoId === po.id ? (
+                          <SiteCameraCapture
+                            compact
+                            projectId={po.project_id}
+                            category="delivery_challan"
+                            entityId={po.id}
+                            csrfToken={csrfToken}
+                            locale={locale}
+                            onUploaded={(item) => {
+                              clearApiCache();
+                              setChallanPoId(null);
+                              if (po.project_id === effectiveSnapProjectId) {
+                                setSitePhotos((prev) => [
+                                  item,
+                                  ...prev.filter((p) => p.id !== item.id),
+                                ]);
+                              }
+                              pushToast({
+                                title: 'Challan photo attached',
+                                titleKn: 'ಚಲನ್ ಫೋಟೋ ಲಗತ್ತಿಸಲಾಗಿದೆ',
+                                tone: 'verified',
+                              });
+                            }}
+                          />
+                        ) : null}
+                      </div>
                     ) : null,
                 },
               ]}
@@ -894,12 +1115,18 @@ export function SupervisorWorkspaceContent({
           </Button>
         </form>
       </SurfaceCard>
+      <SitePhotoLightbox
+        photo={lightboxPhoto}
+        locale={locale}
+        onClose={() => setLightboxPhoto(null)}
+      />
     </div>
   );
 }
 
 const supplierPoSchema = z.object({
   id: z.string(),
+  project_id: z.string(),
   po_number: z.string(),
   project_name: z.string().optional(),
   status: z.string(),
@@ -930,6 +1157,10 @@ export function SupplierWorkspaceContent({
   const [challanNo, setChallanNo] = useState('');
   const [pipelineFilter, setPipelineFilter] = useState<'all' | 'awaiting' | 'delivered'>('all');
   const [saving, setSaving] = useState(false);
+  const [challanCapturePoId, setChallanCapturePoId] = useState<string | null>(null);
+  const [challanAttachedPoIds, setChallanAttachedPoIds] = useState<Record<string, boolean>>({});
+  const [challanPhotos, setChallanPhotos] = useState<UploadedSiteMediaItem[]>([]);
+  const [lightboxPhoto, setLightboxPhoto] = useState<SiteLightboxPhoto | null>(null);
 
   async function loadPos() {
     try {
@@ -938,6 +1169,24 @@ export function SupplierWorkspaceContent({
         z.object({ purchaseOrders: z.array(supplierPoSchema) }),
       );
       setPos(res.data.purchaseOrders);
+
+      const uniqueProjectIds = Array.from(
+        new Set(res.data.purchaseOrders.map((p) => p.project_id).filter(Boolean)),
+      );
+      if (uniqueProjectIds.length > 0) {
+        const mediaResponses = await Promise.all(
+          uniqueProjectIds.map((pid) =>
+            apiRequest(
+              `/api/v1/projects/${encodeURIComponent(pid)}/media?category=delivery_challan`,
+              z.object({ media: z.array(workspaceMediaItemSchema) }),
+            ).catch(() => ({ data: { media: [] } })),
+          ),
+        );
+        const merged = mediaResponses.flatMap((r) => r.data.media);
+        setChallanPhotos(merged);
+      } else {
+        setChallanPhotos([]);
+      }
     } catch (err) {
       pushToast({
         ...localizeApiErrorToast(
@@ -1126,7 +1375,7 @@ export function SupplierWorkspaceContent({
                   <StatusIndicator tone={s.tone} label={s.label} />
                 </div>
                 {po.items.length > 0 ? (
-                  <ul className="mt-2.5 space-y-1 border-t border-[rgba(241,237,230,0.08)] pt-2 text-xs text-[var(--gh-ink-soft)]">
+                  <ul className="mt-2.5 space-y-1 border-t border-[var(--gh-hairline)] pt-2 text-xs text-[var(--gh-ink-soft)]">
                     {po.items.map((it) => (
                       <li key={it.id} className="flex justify-between gap-2">
                         <span>{it.description}</span>
@@ -1138,20 +1387,100 @@ export function SupplierWorkspaceContent({
                     ))}
                   </ul>
                 ) : null}
-                <div className="mt-3 flex items-center justify-between border-t border-[rgba(241,237,230,0.08)] pt-3">
-                  <MoneyAmount
-                    paise={po.total_paise}
-                    className="font-editorial text-lg font-bold text-[var(--gh-ink)]"
-                  />
-                  {po.status !== 'delivered' && po.status !== 'cancelled' ? (
-                    <Button
-                      size="md"
-                      loading={saving}
-                      leftIcon={<Truck className="h-4 w-4" aria-hidden="true" />}
-                      onClick={() => void handleSubmitDispatch(po)}
-                    >
-                      {locale === 'kn' ? 'ರವಾನೆ ವರದಿ' : 'Submit Dispatch'}
-                    </Button>
+                <div className="mt-3 space-y-2.5 border-t border-[var(--gh-hairline)] pt-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <MoneyAmount
+                      paise={po.total_paise}
+                      className="font-editorial text-lg font-bold text-[var(--gh-ink)]"
+                    />
+                    {po.status !== 'delivered' && po.status !== 'cancelled' ? (
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Button
+                          type="button"
+                          size="md"
+                          variant="secondary"
+                          leftIcon={
+                            <Camera className="h-4 w-4 text-[var(--gh-accent)]" aria-hidden="true" />
+                          }
+                          onClick={() =>
+                            setChallanCapturePoId((cur) => (cur === po.id ? null : po.id))
+                          }
+                        >
+                          {challanAttachedPoIds[po.id]
+                            ? locale === 'kn'
+                              ? 'ಚಲನ್ ಲಗತ್ತಿಸಲಾಗಿದೆ'
+                              : 'Challan Attached ✓'
+                            : locale === 'kn'
+                              ? 'ಚಲನ್ ಫೋಟೋ'
+                              : 'Snap Delivery Challan'}
+                        </Button>
+                        <Button
+                          size="md"
+                          loading={saving}
+                          leftIcon={<Truck className="h-4 w-4" aria-hidden="true" />}
+                          onClick={() => void handleSubmitDispatch(po)}
+                        >
+                          {locale === 'kn' ? 'ರವಾನೆ ವರದಿ' : 'Submit Dispatch'}
+                        </Button>
+                      </div>
+                    ) : null}
+                  </div>
+                  {challanCapturePoId === po.id ? (
+                    <SiteCameraCapture
+                      compact
+                      projectId={po.project_id}
+                      category="delivery_challan"
+                      entityId={po.id}
+                      csrfToken={csrfToken}
+                      locale={locale}
+                      onUploaded={(item) => {
+                        clearApiCache();
+                        setChallanCapturePoId(null);
+                        setChallanAttachedPoIds((prev) => ({ ...prev, [po.id]: true }));
+                        setChallanPhotos((prev) => [item, ...prev.filter((p) => p.id !== item.id)]);
+                        pushToast({
+                          title: 'Delivery challan photo uploaded',
+                          titleKn: 'ವಿತರಣಾ ಚಲನ್ ಫೋಟೋ ಅಪ್‌ಲೋಡ್ ಆಗಿದೆ',
+                          tone: 'verified',
+                        });
+                      }}
+                    />
+                  ) : null}
+                  {challanPhotos.filter((m) => m.entityId === po.id).length > 0 ? (
+                    <div className="flex flex-wrap gap-2 pt-1">
+                      {challanPhotos
+                        .filter((m) => m.entityId === po.id)
+                        .map((photo) => (
+                          <button
+                            key={photo.id}
+                            type="button"
+                            onClick={() =>
+                              setLightboxPhoto({
+                                url: photo.url,
+                                caption: photo.caption,
+                                uploadedByName: photo.uploadedByName,
+                                createdAt: photo.createdAt,
+                                width: photo.width,
+                                height: photo.height,
+                                sizeBytes: photo.sizeBytes,
+                              })
+                            }
+                            aria-label={
+                              photo.caption ??
+                              (locale === 'kn' ? 'ಚಲನ್ ಫೋಟೋ ನೋಡಿ' : 'View challan photo')
+                            }
+                            className="h-14 w-14 cursor-zoom-in overflow-hidden rounded-[6px] border border-[var(--gh-hairline-strong)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gh-accent)]"
+                          >
+                            <img
+                              src={photo.url}
+                              alt={photo.caption ?? 'Delivery challan'}
+                              loading="lazy"
+                              decoding="async"
+                              className="h-full w-full object-cover"
+                            />
+                          </button>
+                        ))}
+                    </div>
                   ) : null}
                 </div>
               </SurfaceCard>
@@ -1214,19 +1543,104 @@ export function SupplierWorkspaceContent({
               header: locale === 'kn' ? 'ರವಾನೆ' : 'Dispatch',
               render: (po) =>
                 po.status !== 'delivered' && po.status !== 'cancelled' ? (
-                  <Button
-                    size="md"
-                    loading={saving}
-                    leftIcon={<Truck className="h-4 w-4" aria-hidden="true" />}
-                    onClick={() => void handleSubmitDispatch(po)}
-                  >
-                    {locale === 'kn' ? 'ರವಾನೆ ವರದಿ' : 'Submit Dispatch'}
-                  </Button>
+                  <div className="space-y-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Button
+                        type="button"
+                        size="md"
+                        variant="secondary"
+                        leftIcon={
+                          <Camera className="h-4 w-4 text-[var(--gh-accent)]" aria-hidden="true" />
+                        }
+                        onClick={() =>
+                          setChallanCapturePoId((cur) => (cur === po.id ? null : po.id))
+                        }
+                      >
+                        {challanAttachedPoIds[po.id]
+                          ? locale === 'kn'
+                            ? 'ಚಲನ್ ಲಗತ್ತಿಸಲಾಗಿದೆ'
+                            : 'Challan Attached ✓'
+                          : locale === 'kn'
+                            ? 'ಚಲನ್ ಫೋಟೋ'
+                            : 'Snap Delivery Challan'}
+                      </Button>
+                      <Button
+                        size="md"
+                        loading={saving}
+                        leftIcon={<Truck className="h-4 w-4" aria-hidden="true" />}
+                        onClick={() => void handleSubmitDispatch(po)}
+                      >
+                        {locale === 'kn' ? 'ರವಾನೆ ವರದಿ' : 'Submit Dispatch'}
+                      </Button>
+                    </div>
+                    {challanCapturePoId === po.id ? (
+                      <SiteCameraCapture
+                        compact
+                        projectId={po.project_id}
+                        category="delivery_challan"
+                        entityId={po.id}
+                        csrfToken={csrfToken}
+                        locale={locale}
+                        onUploaded={(item) => {
+                          clearApiCache();
+                          setChallanCapturePoId(null);
+                          setChallanAttachedPoIds((prev) => ({ ...prev, [po.id]: true }));
+                          setChallanPhotos((prev) => [item, ...prev.filter((p) => p.id !== item.id)]);
+                          pushToast({
+                            title: 'Delivery challan photo uploaded',
+                            titleKn: 'ವಿತರಣಾ ಚಲನ್ ಫೋಟೋ ಅಪ್‌ಲೋಡ್ ಆಗಿದೆ',
+                            tone: 'verified',
+                          });
+                        }}
+                      />
+                    ) : null}
+                    {challanPhotos.filter((m) => m.entityId === po.id).length > 0 ? (
+                      <div className="flex flex-wrap gap-2 pt-1">
+                        {challanPhotos
+                          .filter((m) => m.entityId === po.id)
+                          .map((photo) => (
+                            <button
+                              key={photo.id}
+                              type="button"
+                              onClick={() =>
+                                setLightboxPhoto({
+                                  url: photo.url,
+                                  caption: photo.caption,
+                                  uploadedByName: photo.uploadedByName,
+                                  createdAt: photo.createdAt,
+                                  width: photo.width,
+                                  height: photo.height,
+                                  sizeBytes: photo.sizeBytes,
+                                })
+                              }
+                              aria-label={
+                                photo.caption ??
+                                (locale === 'kn' ? 'ಚಲನ್ ಫೋಟೋ ನೋಡಿ' : 'View challan photo')
+                              }
+                              className="h-12 w-12 cursor-zoom-in overflow-hidden rounded-[6px] border border-[var(--gh-hairline-strong)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gh-accent)]"
+                            >
+                              <img
+                                src={photo.url}
+                                alt={photo.caption ?? 'Delivery challan'}
+                                loading="lazy"
+                                decoding="async"
+                                className="h-full w-full object-cover"
+                              />
+                            </button>
+                          ))}
+                      </div>
+                    ) : null}
+                  </div>
                 ) : null,
             },
           ]}
         />
       </div>
+      <SitePhotoLightbox
+        photo={lightboxPhoto}
+        locale={locale}
+        onClose={() => setLightboxPhoto(null)}
+      />
     </div>
   );
 }

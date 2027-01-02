@@ -794,7 +794,7 @@ export function AccountantWorkspacePage() {
                         </div>
                         <StatusIndicator tone={s.tone} label={s.label} />
                       </div>
-                      <div className="mt-3 flex items-center justify-between border-t border-[rgba(241,237,230,0.08)] pt-2 text-xs">
+                      <div className="mt-3 flex items-center justify-between border-t border-[var(--gh-hairline)] pt-2 text-xs">
                         <span className="text-[var(--gh-ink-muted)]">
                           {locale === 'kn' ? 'ಅಂದಾಜು:' : 'Baseline:'}{' '}
                           <strong className="text-[var(--gh-ink)]">
@@ -880,7 +880,7 @@ export function AccountantWorkspacePage() {
                       {locale === 'kn' ? 'ಇನ್ನೂ ಖರ್ಚುಗಳನ್ನು ನಮೂದಿಸಿಲ್ಲ.' : 'No expenses recorded yet.'}
                     </p>
                   ) : (
-                    <ul className="mt-3 divide-y divide-[rgba(241,237,230,0.08)] text-sm">
+                    <ul className="mt-3 divide-y divide-[var(--gh-hairline)] text-sm">
                       {ledger.recentExpenses.map((e) => (
                         <li key={e.id} className="flex items-start justify-between gap-3 py-2.5">
                           <div className="min-w-0">
@@ -915,7 +915,7 @@ export function AccountantWorkspacePage() {
                       {locale === 'kn' ? 'ಇನ್ನೂ ಪಾವತಿ ದಾಖಲೆಗಳಿಲ್ಲ.' : 'No payment receipts yet.'}
                     </p>
                   ) : (
-                    <ul className="mt-3 divide-y divide-[rgba(241,237,230,0.08)] text-sm">
+                    <ul className="mt-3 divide-y divide-[var(--gh-hairline)] text-sm">
                       {ledger.recentPayments.map((pay) => {
                         const st = humanizeStatus(pay.status, locale);
                         return (

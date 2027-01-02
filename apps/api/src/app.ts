@@ -7,6 +7,7 @@ import { ApiValidationError } from './lib/validation.js';
 import { attachOptionalSession, requireAuth, requirePlatformAdmin } from './middleware/auth.js';
 import { createAdminRoutes } from './routes/admin.js';
 import { createAuthRoutes } from './routes/auth.js';
+import { createMediaRoutes } from './routes/media.js';
 import { createPasswordAuthRoutes } from './routes/password-auth.js';
 import { createPhase3CustomersProjectsRoutes } from './routes/phase3-customers-projects.js';
 import { createPhase3LedgerLabourRoutes } from './routes/phase3-ledger-labour.js';
@@ -68,7 +69,8 @@ export function createApp(): Hono<AppEnv> {
       c.req.path.startsWith('/api/') &&
       c.req.path !== '/api/v1/health' &&
       c.req.path !== '/api/v1/version' &&
-      !c.req.path.startsWith('/api/v1/public/')
+      !c.req.path.startsWith('/api/v1/public/') &&
+      !(c.req.method === 'GET' && c.req.path.startsWith('/api/v1/media/') && c.res.ok)
     ) {
       c.header('Cache-Control', 'no-store, private');
       c.header('Vary', 'Origin, Cookie');
@@ -220,6 +222,7 @@ export function createApp(): Hono<AppEnv> {
   app.route('/api/v1', createPhase7SupplierSaturdayRoutes());
   app.route('/api/v1', createPhase8IntelligenceRoutes());
   app.route('/api/v1', createPhase8PassportMediaRoutes());
+  app.route('/api/v1', createMediaRoutes());
   app.route('/api/v1', createPhase9CommercialRoutes());
   app.route('/api/v1', createPhase9BillsExportsRoutes());
   app.route('/api/v1', createPhase9SyncRoutes());

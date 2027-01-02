@@ -12,6 +12,10 @@ import { ApiHttpError, buildAuditInsert, executeAtomicBatch, requireDb } from '.
 import { isBrevoEmailConfigured, sendBrevoOtpEmail } from '../lib/email-brevo.js';
 import { buildInitialTrialStatements } from '../lib/entitlement-service.js';
 import {
+  buildInvitationRedemptionStatements,
+  loadRedeemableInvitation,
+} from '../lib/invitations.js';
+import {
   consumeDummyPasswordVerify,
   hashPassword,
   PASSWORD_HASH_ALGORITHM,
@@ -47,6 +51,7 @@ const passwordRegisterSchema = z.object({
   businessName: z.string().trim().min(2).max(120).optional(),
   businessCity: z.string().trim().min(2).max(120).optional(),
   testerAccessCode: z.string().trim().min(1).max(128).optional(),
+  inviteToken: z.string().trim().min(10).max(256).optional(),
 });
 
 const passwordResetRequestSchema = z.object({
@@ -356,8 +361,9 @@ export function createPasswordAuthRoutes(): Hono<AppEnv> {
       throw new ApiHttpError(429, 'RATE_LIMITED', 'Too many registration attempts.');
     }
 
+    const body = await parseValidatedJson(c, passwordRegisterSchema);
     const regMode = c.env?.REGISTRATION_MODE ?? 'open';
-    if (regMode === 'disabled') {
+    if (regMode === 'disabled' && !body.inviteToken) {
       throw new ApiHttpError(
         403,
         'REGISTRATION_DISABLED',
@@ -368,8 +374,7 @@ export function createPasswordAuthRoutes(): Hono<AppEnv> {
       );
     }
 
-    const body = await parseValidatedJson(c, passwordRegisterSchema);
-    if (regMode === 'restricted') {
+    if (regMode === 'restricted' && !body.inviteToken) {
       const configuredHash = c.env?.TESTER_ACCESS_CODE_SHA256?.trim().toLowerCase() ?? '';
       if (!body.testerAccessCode) {
         throw new ApiHttpError(
@@ -390,6 +395,18 @@ export function createPasswordAuthRoutes(): Hono<AppEnv> {
     }
 
     const email = normalizeEmailContact(body.email);
+    const nowMs = Date.now();
+    const nowIso = new Date(nowMs).toISOString();
+
+    // Validate invitation BEFORE checking/creating user rows so expired or mismatched tokens fail fast.
+    const invitation = body.inviteToken
+      ? await loadRedeemableInvitation(db, {
+          rawToken: body.inviteToken,
+          userEmail: email,
+          nowIso,
+        })
+      : null;
+
     const existingUser = await db
       .prepare(`SELECT id FROM users WHERE lower(email) = ?1 LIMIT 1`)
       .bind(email)
@@ -412,10 +429,12 @@ export function createPasswordAuthRoutes(): Hono<AppEnv> {
     }
 
     const userId = `usr_${crypto.randomUUID()}`;
-    const nowMs = Date.now();
-    const nowIso = new Date(nowMs).toISOString();
     const pw = await hashPassword(body.password);
-    const activeTenantId = body.businessName ? `ten_${crypto.randomUUID()}` : null;
+    const activeTenantId = invitation
+      ? invitation.tenant_id
+      : body.businessName
+        ? `ten_${crypto.randomUUID()}`
+        : null;
     const sessionId = `ses_${crypto.randomUUID()}`;
     const rawSessionToken = randomTokenBase64Url(32);
     const [tokenHash, csrfSecretHash] = await Promise.all([
@@ -454,7 +473,16 @@ export function createPasswordAuthRoutes(): Hono<AppEnv> {
         .bind(`uct_${crypto.randomUUID()}`, userId, email, nowIso),
     ];
 
-    if (activeTenantId && body.businessName) {
+    if (invitation) {
+      stmts.push(
+        ...buildInvitationRedemptionStatements(db, {
+          invitation,
+          userId,
+          nowIso,
+          correlationId: c.get('requestId'),
+        }),
+      );
+    } else if (activeTenantId && body.businessName) {
       const slug = `${slugifyBusinessName(body.businessName)}-${activeTenantId.slice(4, 10)}`;
       stmts.push(
         db
@@ -516,6 +544,9 @@ export function createPasswordAuthRoutes(): Hono<AppEnv> {
         data: {
           userId,
           activeTenantId,
+          tenantId: activeTenantId,
+          roleCode: invitation ? invitation.role_code : activeTenantId ? 'contractor_owner' : null,
+          projectId: invitation ? invitation.project_id : null,
           csrfToken,
         },
       },

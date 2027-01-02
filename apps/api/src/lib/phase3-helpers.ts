@@ -47,6 +47,7 @@ export interface ProjectRow {
   estimated_cost_paise: number;
   agreed_contract_paise: number | null;
   supervisor_user_id: string | null;
+  cover_photo_url: string | null;
   archived_at: string | null;
   version: number;
   created_at: string;
@@ -64,7 +65,7 @@ export async function verifyProjectAccess(
     .prepare(
       `SELECT id, tenant_id, code, name, name_kn, customer_id, site_address, city,
               construction_category, scope_summary, status, start_date, target_end_date,
-              estimated_cost_paise, agreed_contract_paise, supervisor_user_id, archived_at,
+              estimated_cost_paise, agreed_contract_paise, supervisor_user_id, cover_photo_url, archived_at,
               version, created_at, updated_at
        FROM projects WHERE id = ?1 AND tenant_id = ?2`,
     )

@@ -22,6 +22,7 @@ export interface ApiBindings {
   BREVO_SENDER_NAME?: string;
   ASSETS?: Fetcher;
   DB?: D1Database;
+  MEDIA_DB?: D1Database;
 }
 
 export interface SessionContext {

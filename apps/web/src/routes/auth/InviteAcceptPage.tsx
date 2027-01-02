@@ -5,10 +5,13 @@ import type { PublicKeyCredentialCreationOptionsJSON } from '@simplewebauthn/bro
 import {
   Building2,
   CheckCircle2,
+  Eye,
+  EyeOff,
   Hammer,
   HardHat,
   Home,
   KeyRound,
+  Lock,
   Package,
   Wallet,
 } from 'lucide-react';
@@ -19,6 +22,7 @@ import { humanizeRole } from '../../i18n/statusLabels.js';
 import { apiRequest, webauthnOptionsResponseSchema } from '../../lib/apiClient.js';
 import { useAuth } from '../../state/AuthContext.js';
 import { usePreferences } from '../../state/PreferencesContext.js';
+import { routeForRole } from '../app/AppShellGuards.js';
 import { AuthPageShell } from './AuthPageShell.js';
 
 const invitationPreviewSchema = z.object({
@@ -27,6 +31,7 @@ const invitationPreviewSchema = z.object({
   roleCode: z.string(),
   recipientName: z.string().nullable(),
   requiresEmailMatch: z.boolean(),
+  targetEmail: z.string().nullable().optional(),
   targetEmailHint: z.string().nullable(),
   expiresAt: z.string(),
 });
@@ -35,6 +40,16 @@ const acceptInviteSchema = z.object({
   accepted: z.boolean(),
   tenantId: z.string(),
   roleCode: z.string(),
+  projectId: z.string().nullable().optional(),
+});
+
+const passwordInviteRegisterSchema = z.object({
+  userId: z.string(),
+  activeTenantId: z.string().nullable(),
+  tenantId: z.string().nullable().optional(),
+  roleCode: z.string().nullable().optional(),
+  projectId: z.string().nullable().optional(),
+  csrfToken: z.string(),
 });
 
 const registerInviteVerifySchema = z.object({
@@ -50,11 +65,13 @@ function roleBadgeMeta(roleCode: string, locale: 'en' | 'kn') {
         icon: <Home className="h-7 w-7 text-[var(--gh-accent)]" aria-hidden="true" />,
         label: locale === 'kn' ? 'ಮನೆ ಮಾಲೀಕ / ಗ್ರಾಹಕ' : 'Homeowner / Customer',
       };
+    case 'worker_subcontractor':
     case 'worker':
       return {
         icon: <Hammer className="h-7 w-7 text-[var(--gh-accent)]" aria-hidden="true" />,
-        label: locale === 'kn' ? 'ಸೈಟ್ ಕಾರ್ಮಿಕ' : 'Site Worker',
+        label: locale === 'kn' ? 'ಸೈಟ್ ಕಾರ್ಮಿಕ' : 'Site Crew / Worker',
       };
+    case 'supervisor_engineer':
     case 'supervisor':
       return {
         icon: <HardHat className="h-7 w-7 text-[var(--gh-accent)]" aria-hidden="true" />,
@@ -63,7 +80,14 @@ function roleBadgeMeta(roleCode: string, locale: 'en' | 'kn') {
     case 'supplier':
       return {
         icon: <Package className="h-7 w-7 text-[var(--gh-accent)]" aria-hidden="true" />,
-        label: locale === 'kn' ? 'ಸರಬರಾಜುದಾರ' : 'Supplier',
+        label: locale === 'kn' ? 'ಸರಬರಾಜುದಾರ' : 'Material Supplier',
+      };
+    case 'contractor_owner':
+    case 'contractor_manager':
+    case 'contractor_admin':
+      return {
+        icon: <Building2 className="h-7 w-7 text-[var(--gh-accent)]" aria-hidden="true" />,
+        label: locale === 'kn' ? 'ಗುತ್ತಿಗೆದಾರ / ವ್ಯವಹಾರ' : 'Contractor / Business',
       };
     case 'accountant':
       return {
@@ -90,6 +114,9 @@ export default function InviteAcceptPage() {
 
   const [displayName, setDisplayName] = useState('');
   const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [signupMethod, setSignupMethod] = useState<'password' | 'passkey'>('password');
   const [submitting, setSubmitting] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [recoveryCodes, setRecoveryCodes] = useState<string[] | null>(null);
@@ -102,6 +129,9 @@ export default function InviteAcceptPage() {
         setInvite(res.data);
         if (res.data.recipientName) {
           setDisplayName(res.data.recipientName);
+        }
+        if (res.data.targetEmail) {
+          setEmail(res.data.targetEmail);
         }
         setLoadingInvite(false);
       })
@@ -126,7 +156,7 @@ export default function InviteAcceptPage() {
     setActionError(null);
     setSubmitting(true);
     try {
-      await apiRequest(
+      const res = await apiRequest(
         `/api/v1/invitations/${encodeURIComponent(token)}/accept`,
         acceptInviteSchema,
         {
@@ -136,10 +166,74 @@ export default function InviteAcceptPage() {
         },
       );
       await refreshAuth();
-      void navigate('/app', { replace: true });
+      void navigate(routeForRole(res.data.roleCode), { replace: true });
     } catch (err) {
       setActionError(
         localizeApiError(err, locale, 'Unable to accept invitation.', 'ಆಹ್ವಾನ ಸ್ವೀಕರಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.'),
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function handlePasswordInviteRegister(event: FormEvent) {
+    event.preventDefault();
+    setActionError(null);
+
+    if (displayName.trim().length < 2) {
+      setActionError(
+        locale === 'kn'
+          ? 'ದಯವಿಟ್ಟು ನಿಮ್ಮ ಪೂರ್ಣ ಹೆಸರನ್ನು ನಮೂದಿಸಿ.'
+          : 'Please enter your full name.',
+      );
+      return;
+    }
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail || !trimmedEmail.includes('@')) {
+      setActionError(
+        locale === 'kn'
+          ? 'ದಯವಿಟ್ಟು ಮಾನ್ಯ ಇಮೇಲ್ ವಿಳಾಸವನ್ನು ನಮೂದಿಸಿ.'
+          : 'Please enter a valid email address.',
+      );
+      return;
+    }
+    if (password.length < 8) {
+      setActionError(
+        locale === 'kn'
+          ? 'ಪಾಸ್‌ವರ್ಡ್ ಕನಿಷ್ಠ 8 ಅಕ್ಷರಗಳಿರಬೇಕು.'
+          : 'Password must be at least 8 characters long.',
+      );
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const res = await apiRequest(
+        '/api/v1/auth/password/register',
+        passwordInviteRegisterSchema,
+        {
+          method: 'POST',
+          body: {
+            email: trimmedEmail,
+            password,
+            displayName: displayName.trim(),
+            preferredLocale: locale,
+            highContrastPref: contrast === 'high',
+            inviteToken: token,
+          },
+        },
+      );
+      await refreshAuth();
+      const targetRoute = routeForRole(res.data.roleCode ?? invite?.roleCode);
+      void navigate(targetRoute, { replace: true });
+    } catch (err) {
+      setActionError(
+        localizeApiError(
+          err,
+          locale,
+          'Unable to create account and accept invitation.',
+          'ಖಾತೆ ರಚಿಸಿ ಆಹ್ವಾನ ಸ್ವೀಕರಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.',
+        ),
       );
     } finally {
       setSubmitting(false);
@@ -248,7 +342,7 @@ export default function InviteAcceptPage() {
             size="lg"
             className="w-full"
             onClick={() => {
-              void navigate('/app', { replace: true });
+              void navigate(routeForRole(invite.roleCode), { replace: true });
             }}
           >
             {locale === 'kn' ? 'ಕಾರ್ಯಕ್ಷೇತ್ರ ತೆರೆಯಿರಿ' : 'Open Workspace'}
@@ -298,47 +392,169 @@ export default function InviteAcceptPage() {
               {locale === 'kn' ? 'ಸಮ್ಮತಿಸಿ ಮತ್ತು ಕಾರ್ಯಕ್ಷೇತ್ರಕ್ಕೆ ಸೇರಿ' : 'Accept & Join Workspace'}
             </Button>
           ) : (
-            <form
-              onSubmit={(e) => void handleNewAccountFromInvite(e)}
-              className="space-y-4"
-              noValidate
-            >
-              <InputField
-                label={locale === 'kn' ? 'ನಿಮ್ಮ ಹೆಸರು' : 'Your name'}
-                value={displayName}
-                onChange={(e) => setDisplayName(e.target.value)}
-                required
-              />
-              <InputField
-                label={locale === 'kn' ? 'ಇಮೇಲ್ ವಿಳಾಸ' : 'Email address'}
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-              />
-              <Button
-                type="submit"
-                size="lg"
-                className="min-h-[56px] w-full"
-                loading={submitting}
-                disabled={!isOnline}
-                leftIcon={<KeyRound className="h-5 w-5" aria-hidden="true" />}
+            <div className="space-y-5">
+              <div
+                role="tablist"
+                aria-label={locale === 'kn' ? 'ನೋಂದಣಿ ವಿಧಾನ' : 'Account registration method'}
+                className="grid grid-cols-2 gap-2"
               >
-                {locale === 'kn'
-                  ? 'ಪಾಸ್‌ಕೀ ರಚಿಸಿ ಮತ್ತು ಆಹ್ವಾನ ಸ್ವೀಕರಿಸಿ'
-                  : 'Create Passkey & Accept Invitation'}
-              </Button>
-              <p className="text-center text-sm text-[var(--gh-ink-soft)]">
-                {locale === 'kn' ? 'ಈಗಾಗಲೇ ಖಾತೆ ಇದೆಯೇ?' : 'Already have a passkey?'}{' '}
-                <Link
-                  to="/login"
-                  state={{ from: `/invite/${token}` }}
-                  className="text-[var(--gh-accent)] underline-offset-4 hover:underline"
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={signupMethod === 'password'}
+                  onClick={() => {
+                    setSignupMethod('password');
+                    setActionError(null);
+                  }}
+                  className={`flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-[6px] border px-3 py-2 text-sm font-semibold transition-colors ${
+                    signupMethod === 'password'
+                      ? 'border-[#B3482C] bg-[#B3482C] text-[#FAF7F2]'
+                      : 'border-[var(--gh-hairline-strong)] bg-[var(--gh-surface)] text-[var(--gh-ink)] hover:border-[var(--gh-accent)]'
+                  }`}
                 >
-                  {locale === 'kn' ? 'ಮೊದಲು ಸೈನ್ ಇನ್ ಮಾಡಿ' : 'Sign in first'}
+                  <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>{locale === 'kn' ? 'ಇಮೇಲ್ ಮತ್ತು ಪಾಸ್‌ವರ್ಡ್' : 'Email & Password'}</span>
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={signupMethod === 'passkey'}
+                  onClick={() => {
+                    setSignupMethod('passkey');
+                    setActionError(null);
+                  }}
+                  className={`flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-[6px] border px-3 py-2 text-sm font-semibold transition-colors ${
+                    signupMethod === 'passkey'
+                      ? 'border-[#B3482C] bg-[#B3482C] text-[#FAF7F2]'
+                      : 'border-[var(--gh-hairline-strong)] bg-[var(--gh-surface)] text-[var(--gh-ink)] hover:border-[var(--gh-accent)]'
+                  }`}
+                >
+                  <KeyRound className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>{locale === 'kn' ? 'ಪಾಸ್‌ಕೀ' : 'Passkey'}</span>
+                </button>
+              </div>
+
+              {signupMethod === 'password' ? (
+                <form
+                  onSubmit={(e) => void handlePasswordInviteRegister(e)}
+                  className="space-y-4"
+                  noValidate
+                >
+                  <InputField
+                    label={locale === 'kn' ? 'ಪೂರ್ಣ ಹೆಸರು' : 'Full name'}
+                    value={displayName}
+                    onChange={(e) => setDisplayName(e.target.value)}
+                    required
+                  />
+                  <InputField
+                    label={locale === 'kn' ? 'ಇಮೇಲ್ ವಿಳಾಸ' : 'Email address'}
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    required
+                  />
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="invite-password"
+                      className="block text-[15px] font-medium text-[var(--gh-ink)]"
+                    >
+                      {locale === 'kn' ? 'ಪಾಸ್‌ವರ್ಡ್' : 'Password'}
+                    </label>
+                    <div className="relative flex items-center">
+                      <input
+                        id="invite-password"
+                        type={showPassword ? 'text' : 'password'}
+                        autoComplete="new-password"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        required
+                        minLength={8}
+                        placeholder={
+                          locale === 'kn' ? 'ಕನಿಷ್ಠ 8 ಅಕ್ಷರಗಳು' : 'Minimum 8 characters'
+                        }
+                        className="min-h-[48px] w-full rounded-[6px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-surface)] pr-12 pl-3.5 text-base text-[var(--gh-ink)] placeholder:text-[var(--gh-ink-muted)] transition-colors focus:border-[var(--gh-accent)]"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword((v) => !v)}
+                        aria-label={
+                          showPassword
+                            ? locale === 'kn'
+                              ? 'ಪಾಸ್‌ವರ್ಡ್ ಮರೆಮಾಡಿ'
+                              : 'Hide password'
+                            : locale === 'kn'
+                              ? 'ಪಾಸ್‌ವರ್ಡ್ ತೋರಿಸಿ'
+                              : 'Show password'
+                        }
+                        className="absolute right-1.5 inline-flex min-h-[40px] min-w-[40px] cursor-pointer items-center justify-center rounded-[6px] text-[var(--gh-ink-soft)] hover:text-[var(--gh-ink)]"
+                      >
+                        {showPassword ? (
+                          <EyeOff className="h-4 w-4" aria-hidden="true" />
+                        ) : (
+                          <Eye className="h-4 w-4" aria-hidden="true" />
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                  <Button
+                    type="submit"
+                    size="lg"
+                    className="min-h-[56px] w-full"
+                    loading={submitting}
+                    disabled={!isOnline}
+                    leftIcon={<CheckCircle2 className="h-5 w-5" aria-hidden="true" />}
+                  >
+                    {locale === 'kn'
+                      ? 'ಖಾತೆ ರಚಿಸಿ ಮತ್ತು ಆಹ್ವಾನ ಸ್ವೀಕರಿಸಿ'
+                      : 'Create Account & Accept Invitation'}
+                  </Button>
+                </form>
+              ) : (
+                <form
+                  onSubmit={(e) => void handleNewAccountFromInvite(e)}
+                  className="space-y-4"
+                  noValidate
+                >
+                  <InputField
+                    label={locale === 'kn' ? 'ನಿಮ್ಮ ಹೆಸರು' : 'Your name'}
+                    value={displayName}
+                    onChange={(e) => setDisplayName(e.target.value)}
+                    required
+                  />
+                  <InputField
+                    label={locale === 'kn' ? 'ಇಮೇಲ್ ವಿಳಾಸ' : 'Email address'}
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    required
+                  />
+                  <Button
+                    type="submit"
+                    size="lg"
+                    className="min-h-[56px] w-full"
+                    loading={submitting}
+                    disabled={!isOnline}
+                    leftIcon={<KeyRound className="h-5 w-5" aria-hidden="true" />}
+                  >
+                    {locale === 'kn'
+                      ? 'ಪಾಸ್‌ಕೀ ರಚಿಸಿ ಮತ್ತು ಆಹ್ವಾನ ಸ್ವೀಕರಿಸಿ'
+                      : 'Create Passkey & Accept Invitation'}
+                  </Button>
+                </form>
+              )}
+
+              <p className="text-center text-sm text-[var(--gh-ink-soft)]">
+                <Link
+                  to={`/login?next=${encodeURIComponent(`/invite/${token}`)}`}
+                  state={{ from: `/invite/${token}` }}
+                  className="font-medium text-[var(--gh-accent)] underline-offset-4 hover:underline"
+                >
+                  {locale === 'kn'
+                    ? 'ಈಗಾಗಲೇ ಖಾತೆ ಇದೆಯೇ? ಸೈನ್ ಇನ್ ಮಾಡಿ'
+                    : 'Already have an account? Sign in'}
                 </Link>
               </p>
-            </form>
+            </div>
           )}
         </div>
       )}

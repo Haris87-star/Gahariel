@@ -745,4 +745,255 @@ describe('Email + Password Authentication & Email OTP Recovery', () => {
     );
     expect(secondProjRes.status).toBe(201);
   });
+
+  it('allows invited supervisor_engineer and customer to register via Email + Password with inviteToken under restricted mode without creating a stray contractor tenant', async () => {
+    const app = createApp();
+    const openEnv = makeEnv({ REGISTRATION_MODE: 'open' });
+    const restrictedEnv = makeEnv({ REGISTRATION_MODE: 'restricted' });
+
+    const hostReg = await app.request(
+      `${ORIGIN}/api/v1/auth/password/register`,
+      {
+        method: 'POST',
+        headers: {
+          Origin: ORIGIN,
+          'Content-Type': 'application/json',
+          'CF-Connecting-IP': '198.51.100.71',
+        },
+        body: JSON.stringify({
+          email: 'host-contractor@example.com',
+          password: 'HostPassword!2026',
+          displayName: 'Host Contractor',
+          businessName: 'Sri Sai Builders',
+          businessCity: 'Bengaluru',
+          preferredLocale: 'en',
+        }),
+      },
+      openEnv,
+    );
+    expect(hostReg.status).toBe(201);
+    const hostCookie = (hostReg.headers.get('set-cookie') ?? '').split(';')[0]!;
+    const hostJson = await hostReg.json<{
+      data: { activeTenantId: string; csrfToken: string };
+    }>();
+    const hostTenantId = hostJson.data.activeTenantId;
+
+    const projRes = await app.request(
+      `${ORIGIN}/api/v1/projects`,
+      {
+        method: 'POST',
+        headers: {
+          Origin: ORIGIN,
+          Cookie: hostCookie,
+          'X-CSRF-Token': hostJson.data.csrfToken,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          name: 'Malleshwaram Residence',
+          constructionCategory: 'residential_new',
+        }),
+      },
+      openEnv,
+    );
+    expect(projRes.status).toBe(201);
+    const projJson = await projRes.json<{ data: { id: string } }>();
+    const projectId = projJson.data.id;
+
+    // Create Supervisor & Customer invitations
+    const supInvRes = await app.request(
+      `${ORIGIN}/api/v1/tenants/invitations`,
+      {
+        method: 'POST',
+        headers: {
+          Origin: ORIGIN,
+          Cookie: hostCookie,
+          'X-CSRF-Token': hostJson.data.csrfToken,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          roleCode: 'supervisor_engineer',
+          projectId,
+          targetEmail: 'invited-sup@example.com',
+          recipientName: 'Raju Supervisor',
+        }),
+      },
+      openEnv,
+    );
+    expect(supInvRes.status).toBe(201);
+    const supInviteToken = (await supInvRes.json<{ data: { inviteToken: string } }>()).data
+      .inviteToken;
+
+    const custInvRes = await app.request(
+      `${ORIGIN}/api/v1/tenants/invitations`,
+      {
+        method: 'POST',
+        headers: {
+          Origin: ORIGIN,
+          Cookie: hostCookie,
+          'X-CSRF-Token': hostJson.data.csrfToken,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          roleCode: 'customer',
+          projectId,
+          targetEmail: 'invited-cust@example.com',
+          recipientName: 'Meera Homeowner',
+        }),
+      },
+      openEnv,
+    );
+    expect(custInvRes.status).toBe(201);
+    const custInviteToken = (await custInvRes.json<{ data: { inviteToken: string } }>()).data
+      .inviteToken;
+
+    // Preview returns targetEmail for prefilling
+    const previewRes = await app.request(
+      `${ORIGIN}/api/v1/invitations/${encodeURIComponent(supInviteToken)}`,
+      { method: 'GET', headers: { Origin: ORIGIN } },
+      restrictedEnv,
+    );
+    expect(previewRes.status).toBe(200);
+    const previewJson = await previewRes.json<{
+      data: { roleCode: string; targetEmail: string | null };
+    }>();
+    expect(previewJson.data.roleCode).toBe('supervisor_engineer');
+    expect(previewJson.data.targetEmail).toBe('invited-sup@example.com');
+
+    // Reject wrong email before creating any user row
+    const mismatchRes = await app.request(
+      `${ORIGIN}/api/v1/auth/password/register`,
+      {
+        method: 'POST',
+        headers: {
+          Origin: ORIGIN,
+          'Content-Type': 'application/json',
+          'CF-Connecting-IP': '198.51.100.72',
+        },
+        body: JSON.stringify({
+          email: 'wrong-person@example.com',
+          password: 'SupPassword!2026',
+          displayName: 'Wrong Person',
+          inviteToken: supInviteToken,
+        }),
+      },
+      restrictedEnv,
+    );
+    expect(mismatchRes.status).toBe(403);
+    const leakedUser = await db
+      .prepare(`SELECT id FROM users WHERE lower(email) = 'wrong-person@example.com'`)
+      .first();
+    expect(leakedUser).toBeNull();
+
+    // Register Supervisor via Email + Password with inviteToken even under restricted mode
+    const supRegRes = await app.request(
+      `${ORIGIN}/api/v1/auth/password/register`,
+      {
+        method: 'POST',
+        headers: {
+          Origin: ORIGIN,
+          'Content-Type': 'application/json',
+          'CF-Connecting-IP': '198.51.100.73',
+        },
+        body: JSON.stringify({
+          email: 'invited-sup@example.com',
+          password: 'SupPassword!2026',
+          displayName: 'Raju Supervisor',
+          preferredLocale: 'en',
+          inviteToken: supInviteToken,
+        }),
+      },
+      restrictedEnv,
+    );
+    expect(supRegRes.status).toBe(201);
+    const supRegJson = await supRegRes.json<{
+      data: {
+        userId: string;
+        activeTenantId: string | null;
+        tenantId: string | null;
+        roleCode: string | null;
+        projectId: string | null;
+      };
+    }>();
+    expect(supRegJson.data.tenantId).toBe(hostTenantId);
+    expect(supRegJson.data.activeTenantId).toBe(hostTenantId);
+    expect(supRegJson.data.roleCode).toBe('supervisor_engineer');
+    expect(supRegJson.data.projectId).toBe(projectId);
+
+    const straySupTenant = await db
+      .prepare(`SELECT id FROM tenants WHERE owner_user_id = ?`)
+      .bind(supRegJson.data.userId)
+      .first();
+    expect(straySupTenant).toBeNull();
+
+    const supCookie = (supRegRes.headers.get('set-cookie') ?? '').split(';')[0]!;
+    const supProjRead = await app.request(
+      `${ORIGIN}/api/v1/projects`,
+      { method: 'GET', headers: { Origin: ORIGIN, Cookie: supCookie } },
+      restrictedEnv,
+    );
+    expect(supProjRead.status).toBe(200);
+    const supProjJson = await supProjRead.json<{ data: { projects: Array<{ id: string }> } }>();
+    expect(supProjJson.data.projects.map((p) => p.id)).toContain(projectId);
+
+    // Register Customer via Email + Password with inviteToken and open customer overview
+    const custRegRes = await app.request(
+      `${ORIGIN}/api/v1/auth/password/register`,
+      {
+        method: 'POST',
+        headers: {
+          Origin: ORIGIN,
+          'Content-Type': 'application/json',
+          'CF-Connecting-IP': '198.51.100.74',
+        },
+        body: JSON.stringify({
+          email: 'invited-cust@example.com',
+          password: 'CustPassword!2026',
+          displayName: 'Meera Homeowner',
+          preferredLocale: 'en',
+          inviteToken: custInviteToken,
+        }),
+      },
+      restrictedEnv,
+    );
+    expect(custRegRes.status).toBe(201);
+    const custRegJson = await custRegRes.json<{
+      data: { userId: string; roleCode: string | null; tenantId: string | null; projectId: string | null };
+    }>();
+    expect(custRegJson.data.roleCode).toBe('customer');
+    expect(custRegJson.data.tenantId).toBe(hostTenantId);
+    expect(custRegJson.data.projectId).toBe(projectId);
+
+    const custCookie = (custRegRes.headers.get('set-cookie') ?? '').split(';')[0]!;
+    const custOverview = await app.request(
+      `${ORIGIN}/api/v1/customer/overview`,
+      { method: 'GET', headers: { Origin: ORIGIN, Cookie: custCookie } },
+      restrictedEnv,
+    );
+    expect(custOverview.status).toBe(200);
+    const custOverviewJson = await custOverview.json<{
+      data: { projects: Array<{ id: string }> };
+    }>();
+    expect(custOverviewJson.data.projects.map((p) => p.id)).toContain(projectId);
+
+    // Invitation token cannot be replayed
+    const replayRes = await app.request(
+      `${ORIGIN}/api/v1/auth/password/register`,
+      {
+        method: 'POST',
+        headers: {
+          Origin: ORIGIN,
+          'Content-Type': 'application/json',
+          'CF-Connecting-IP': '198.51.100.75',
+        },
+        body: JSON.stringify({
+          email: 'another-sup@example.com',
+          password: 'SupPassword!2026',
+          displayName: 'Replay Attempt',
+          inviteToken: supInviteToken,
+        }),
+      },
+      restrictedEnv,
+    );
+    expect(replayRes.status).toBe(409);
+  });
 });

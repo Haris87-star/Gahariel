@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router';
 import {
   ArrowLeft,
   Building2,
+  Camera,
   CheckCircle2,
   FileSignature,
   FileSpreadsheet,
@@ -33,9 +34,15 @@ import { z } from 'zod';
 import { formatIndiaDate } from '@gahariel/domain';
 import { localizeApiError, localizeApiErrorToast } from '../../i18n/errorMessages.js';
 import { ProgressRing, SiteBlueprintBackdrop } from '../../components/ReferenceBDossier.js';
+import {
+  SiteCameraCapture,
+  SitePhotoLightbox,
+  type SiteLightboxPhoto,
+  type UploadedSiteMediaItem,
+} from '../../components/SiteCameraCapture.js';
 import { Phase6MaterialPulsePanel } from './Phase6MaterialPulsePanel.js';
 import { ProjectLifecyclePanel } from './ProjectLifecyclePanel.js';
-import { apiRequest } from '../../lib/apiClient.js';
+import { apiRequest, clearApiCache } from '../../lib/apiClient.js';
 import {
   CONSTRUCTION_CATEGORIES,
   createMutationId,
@@ -197,6 +204,25 @@ const deleteResponseSchema = z.object({
   deleted: z.boolean(),
 });
 
+const siteMediaListSchema = z.object({
+  media: z.array(
+    z.object({
+      id: z.string(),
+      url: z.string(),
+      category: z.enum(['site_cover', 'daily_progress', 'delivery_challan', 'expense_bill']),
+      entityId: z.string().nullable().optional(),
+      caption: z.string().nullable().optional(),
+      mimeType: z.string().optional(),
+      sizeBytes: z.number(),
+      width: z.number().nullable().optional(),
+      height: z.number().nullable().optional(),
+      uploadedByUserId: z.string(),
+      uploadedByName: z.string().nullable().optional(),
+      createdAt: z.string(),
+    }),
+  ),
+});
+
 export default function ContractorProjectDetailPage() {
   const { projectId } = useParams();
   const navigate = useNavigate();
@@ -247,11 +273,16 @@ export default function ContractorProjectDetailPage() {
   const [prTitle, setPrTitle] = useState('');
   const [prAmountRupees, setPrAmountRupees] = useState('');
   const [prDueDate, setPrDueDate] = useState('');
+  const [siteMedia, setSiteMedia] = useState<z.infer<typeof siteMediaListSchema>['media']>([]);
+  const [coverCaptureOpen, setCoverCaptureOpen] = useState(false);
+  const [progressCaptureOpen, setProgressCaptureOpen] = useState(false);
+  const [deletingMediaId, setDeletingMediaId] = useState<string | null>(null);
+  const [lightboxPhoto, setLightboxPhoto] = useState<SiteLightboxPhoto | null>(null);
 
   async function loadProjectWorkspace() {
     if (!projectId) return;
     try {
-      const [projRes, sumRes, msRes, updRes, prRes, memRes] = await Promise.all([
+      const [projRes, sumRes, msRes, updRes, prRes, memRes, mediaRes] = await Promise.all([
         apiRequest(`/api/v1/projects/${projectId}`, projectDetailSchema),
         apiRequest(`/api/v1/projects/${projectId}/summary`, projectSummaryResponseSchema),
         apiRequest(`/api/v1/projects/${projectId}/milestones`, milestonesResponseSchema),
@@ -265,6 +296,9 @@ export default function ContractorProjectDetailPage() {
         apiRequest(`/api/v1/projects/${projectId}/members`, projectMembersListSchema).catch(() => ({
           data: { members: [] },
         })),
+        apiRequest(`/api/v1/projects/${projectId}/media`, siteMediaListSchema).catch(() => ({
+          data: { media: [] },
+        })),
       ]);
       setError(null);
       setProject(projRes.data.project);
@@ -274,6 +308,7 @@ export default function ContractorProjectDetailPage() {
       setUpdates(updRes.data.updates);
       setPaymentRequests(prRes.data.paymentRequests);
       setMembers(memRes.data.members);
+      setSiteMedia(mediaRes.data.media);
     } catch (err) {
       setError(
         localizeApiError(
@@ -761,7 +796,60 @@ export default function ContractorProjectDetailPage() {
                     </Link>
                   </div>
                 </details>
+                <div className="flex flex-wrap items-center gap-2">
+                  {project.coverPhotoUrl ? (
+                    <Button
+                      type="button"
+                      size="md"
+                      variant="ghost"
+                      onClick={() =>
+                        setLightboxPhoto({
+                          url: project.coverPhotoUrl!,
+                          caption: project.name,
+                        })
+                      }
+                    >
+                      {locale === 'kn' ? 'ಮುಖಪುಟ ಚಿತ್ರ ನೋಡಿ' : 'View Cover'}
+                    </Button>
+                  ) : null}
+                  <Button
+                    type="button"
+                    size="md"
+                    variant="secondary"
+                    leftIcon={<Camera className="h-4 w-4 text-[var(--gh-accent)]" aria-hidden="true" />}
+                    onClick={() => setCoverCaptureOpen((prev) => !prev)}
+                  >
+                    {locale === 'kn' ? 'ಸೈಟ್ ಫೋಟೋ ನವೀಕರಿಸಿ' : 'Update Site Photo'}
+                  </Button>
+                </div>
               </div>
+              {coverCaptureOpen ? (
+                <div className="relative z-10 mt-4 rounded-[8px] border border-[var(--gh-hairline-strong)] bg-[var(--gh-surface)] p-4">
+                  <p className="mb-2 text-xs font-semibold tracking-wider text-[var(--gh-accent)] uppercase">
+                    {locale === 'kn'
+                      ? 'ಮುಖಪುಟ ಸೈಟ್ ಫೋಟೋ ಹೊಂದಿಸಿ'
+                      : 'Set Cover Photo for Project Dossier'}
+                  </p>
+                  <SiteCameraCapture
+                    compact
+                    projectId={project.id}
+                    category="site_cover"
+                    csrfToken={csrfToken}
+                    locale={locale}
+                    onUploaded={(item: UploadedSiteMediaItem) => {
+                      clearApiCache();
+                      setCoverCaptureOpen(false);
+                      setProject((prev) => (prev ? { ...prev, coverPhotoUrl: item.url } : prev));
+                      pushToast({
+                        title: 'Site cover photo updated',
+                        titleKn: 'ಸೈಟ್ ಮುಖಪುಟ ಫೋಟೋ ನವೀಕರಿಸಲಾಗಿದೆ',
+                        tone: 'verified',
+                      });
+                      void loadProjectWorkspace();
+                    }}
+                  />
+                </div>
+              ) : null}
             </div>
 
             {/* Strictly Separated Financial Reconciliation Buckets */}
@@ -1194,6 +1282,170 @@ export default function ContractorProjectDetailPage() {
                   </div>
                 </details>
 
+                {/* Site Photo Log */}
+                <SurfaceCard>
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h2 className="font-editorial text-2xl font-semibold text-[var(--gh-ink)]">
+                        {locale === 'kn'
+                          ? `ಸೈಟ್ ಫೋಟೋ ಲಾಗ್ (${siteMedia.length})`
+                          : `Site Photo Log (${siteMedia.length})`}
+                      </h2>
+                      <p className="text-xs text-[var(--gh-ink-muted)]">
+                        {locale === 'kn'
+                          ? 'ದೈನಂದಿನ ಪ್ರಗತಿ ಫೋಟೋಗಳು ಮನೆ ಮಾಲೀಕರಿಗೆ ಕಾಣಿಸುತ್ತವೆ.'
+                          : 'Daily progress photos are visible in the homeowner portal; challan and bill photos remain internal.'}
+                      </p>
+                    </div>
+                    <Button
+                      type="button"
+                      size="md"
+                      variant="primary"
+                      leftIcon={<Camera className="h-4 w-4" aria-hidden="true" />}
+                      onClick={() => setProgressCaptureOpen((prev) => !prev)}
+                    >
+                      {locale === 'kn' ? '+ ಪ್ರಗತಿ ಫೋಟೋ ತೆಗೆಯಿರಿ' : '+ Snap Progress Photo'}
+                    </Button>
+                  </div>
+
+                  {progressCaptureOpen ? (
+                    <div className="mt-4">
+                      <SiteCameraCapture
+                        projectId={project.id}
+                        category="daily_progress"
+                        csrfToken={csrfToken}
+                        locale={locale}
+                        onUploaded={() => {
+                          clearApiCache();
+                          setProgressCaptureOpen(false);
+                          pushToast({
+                            title: 'Site photo saved',
+                            titleKn: 'ಸೈಟ್ ಫೋಟೋ ಉಳಿಸಲಾಗಿದೆ',
+                            tone: 'verified',
+                          });
+                          void loadProjectWorkspace();
+                        }}
+                      />
+                    </div>
+                  ) : null}
+
+                  {siteMedia.length === 0 ? (
+                    <p className="mt-4 text-sm text-[var(--gh-ink-muted)]">
+                      {locale === 'kn'
+                        ? 'ಇನ್ನೂ ಯಾವುದೇ ಸೈಟ್ ಫೋಟೋಗಳನ್ನು ಅಪ್‌ಲೋಡ್ ಮಾಡಿಲ್ಲ.'
+                        : 'No site photos uploaded yet. Tap above to snap your first site photo.'}
+                    </p>
+                  ) : (
+                    <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                      {siteMedia.map((m) => (
+                        <div
+                          key={m.id}
+                          className="overflow-hidden rounded-[8px] border border-[var(--gh-hairline)] bg-[var(--gh-bg)]"
+                        >
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setLightboxPhoto({
+                                url: m.url,
+                                caption: m.caption,
+                                uploadedByName: m.uploadedByName,
+                                createdAt: m.createdAt,
+                                width: m.width,
+                                height: m.height,
+                                sizeBytes: m.sizeBytes,
+                              })
+                            }
+                            aria-label={
+                              m.caption ??
+                              (locale === 'kn' ? 'ಪೂರ್ಣ ಗಾತ್ರದ ಫೋಟೋ ತೆರೆಯಿರಿ' : 'Open full HD photo')
+                            }
+                            className="block w-full cursor-zoom-in overflow-hidden bg-[var(--gh-surface)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gh-accent)]"
+                          >
+                            <img
+                              src={m.url}
+                              alt={m.caption ?? m.category}
+                              loading="lazy"
+                              decoding="async"
+                              className="h-44 w-full object-cover transition-transform duration-200 hover:scale-[1.02]"
+                            />
+                          </button>
+                          <div className="space-y-2 p-3">
+                            <div className="flex items-center justify-between gap-2">
+                              <StatusIndicator
+                                tone={m.category === 'site_cover' ? 'verified' : 'neutral'}
+                                label={
+                                  m.category === 'site_cover'
+                                    ? locale === 'kn'
+                                      ? 'ಮುಖಪುಟ'
+                                      : 'Site Cover'
+                                    : m.category === 'daily_progress'
+                                      ? locale === 'kn'
+                                        ? 'ಪ್ರಗತಿ'
+                                        : 'Daily Progress'
+                                      : m.category === 'delivery_challan'
+                                        ? locale === 'kn'
+                                          ? 'ಚಲನ್'
+                                          : 'Delivery Challan'
+                                        : locale === 'kn'
+                                          ? 'ವೆಚ್ಚ ಬಿಲ್'
+                                          : 'Expense Bill'
+                                }
+                              />
+                              <span className="font-mono text-[11px] text-[var(--gh-ink-muted)]">
+                                {Math.max(1, Math.round(m.sizeBytes / 1024))} KB
+                              </span>
+                            </div>
+                            {m.caption ? (
+                              <p className="text-sm font-medium text-[var(--gh-ink)]">{m.caption}</p>
+                            ) : null}
+                            <div className="flex items-center justify-between gap-2 border-t border-[var(--gh-hairline)] pt-2 text-xs text-[var(--gh-ink-muted)]">
+                              <span>
+                                {m.uploadedByName ?? ''} ·{' '}
+                                {formatIndiaDate(m.createdAt.slice(0, 10), locale)}
+                              </span>
+                              <button
+                                type="button"
+                                disabled={deletingMediaId === m.id}
+                                onClick={async () => {
+                                  setDeletingMediaId(m.id);
+                                  try {
+                                    await apiRequest(`/api/v1/media/${m.id}`, deleteResponseSchema, {
+                                      method: 'DELETE',
+                                      csrfToken,
+                                    });
+                                    clearApiCache();
+                                    pushToast({
+                                      title: 'Photo removed',
+                                      titleKn: 'ಫೋಟೋ ಅಳಿಸಲಾಗಿದೆ',
+                                      tone: 'info',
+                                    });
+                                    await loadProjectWorkspace();
+                                  } catch (err) {
+                                    pushToast({
+                                      ...localizeApiErrorToast(
+                                        err,
+                                        'Could not remove photo.',
+                                        'ಫೋಟೋ ಅಳಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.',
+                                      ),
+                                      tone: 'critical',
+                                    });
+                                  } finally {
+                                    setDeletingMediaId(null);
+                                  }
+                                }}
+                                className="inline-flex min-h-[36px] cursor-pointer items-center gap-1 rounded-[4px] px-2 text-xs font-medium text-[var(--gh-danger)] hover:bg-[var(--gh-surface)]"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                                <span>{locale === 'kn' ? 'ಅಳಿಸಿ' : 'Delete'}</span>
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </SurfaceCard>
+
                 {/* ClientConnect: Stage Payment Requests & Customer Access */}
                 <details className="rounded-[8px] border border-[var(--gh-hairline)] bg-[var(--gh-surface)] p-5 text-[var(--gh-ink)]">
                   <summary className="cursor-pointer font-editorial text-xl font-semibold text-[var(--gh-ink)]">
@@ -1377,6 +1629,11 @@ export default function ContractorProjectDetailPage() {
           </>
         )}
       </div>
+      <SitePhotoLightbox
+        photo={lightboxPhoto}
+        locale={locale}
+        onClose={() => setLightboxPhoto(null)}
+      />
     </AuthenticatedShell>
   );
 }

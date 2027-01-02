@@ -704,13 +704,13 @@ describe('Phase 5 ClientConnect & LeadConnect — Real D1 Scenarios A-N & Securi
     expect(rawText).not.toContain('2200000');
     expect(rawText).not.toContain('41234');
 
-    // Scenario L: Deferred media storage boundary returns honest 501
+    // Scenario L: Site media endpoint enforces compressed WebP/JPEG payload validation (Option B D1 media)
     const mediaUpload = await api('POST', `/api/v1/projects/${projectAId}/media`, {
       cookie: contractorACookie,
       csrf: contractorACsrf,
       body: {},
     });
-    expect(mediaUpload.status).toBe(501);
+    expect(mediaUpload.status).toBe(400);
   });
 
   it('Scenarios I, K & Founder Gate: LeadConnect unpublished guard, public enquiry, idempotent conversion & gated /about bio/photo', async () => {

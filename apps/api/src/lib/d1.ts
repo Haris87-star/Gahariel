@@ -1,11 +1,11 @@
 export class ApiHttpError extends Error {
-  readonly status: 400 | 401 | 403 | 404 | 409 | 422 | 429 | 501 | 503;
+  readonly status: 400 | 401 | 403 | 404 | 409 | 413 | 422 | 429 | 501 | 503;
   readonly code: string;
   readonly messageKn?: string;
   readonly details?: Record<string, unknown>;
 
   constructor(
-    status: 400 | 401 | 403 | 404 | 409 | 422 | 429 | 501 | 503,
+    status: 400 | 401 | 403 | 404 | 409 | 413 | 422 | 429 | 501 | 503,
     code: string,
     message: string,
     options: { messageKn?: string; details?: Record<string, unknown> } = {},

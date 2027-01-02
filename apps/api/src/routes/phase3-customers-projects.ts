@@ -62,7 +62,7 @@ export function createPhase3CustomersProjectsRoutes(): Hono<AppEnv> {
         db
           .prepare(
             `SELECT p.id, p.code, p.name, p.name_kn, p.city, p.status, p.construction_category,
-                    p.estimated_cost_paise, p.agreed_contract_paise, p.customer_id,
+                    p.estimated_cost_paise, p.agreed_contract_paise, p.customer_id, p.cover_photo_url,
                     c.display_name AS customer_name
              FROM projects p
              LEFT JOIN customers c ON c.id = p.customer_id AND c.tenant_id = p.tenant_id
@@ -81,6 +81,7 @@ export function createPhase3CustomersProjectsRoutes(): Hono<AppEnv> {
             estimated_cost_paise: number;
             agreed_contract_paise: number | null;
             customer_id: string | null;
+            cover_photo_url: string | null;
             customer_name: string | null;
           }>(),
         db
@@ -213,6 +214,7 @@ export function createPhase3CustomersProjectsRoutes(): Hono<AppEnv> {
             expensesIncurredPaise: siteFinance.expensesIncurredPaise,
             progressPercent: progress.progressPercent,
             hasMilestones: progress.hasMilestones,
+            coverPhotoUrl: site.cover_photo_url ?? null,
           };
         }),
       );

@@ -29,6 +29,12 @@ database_name = "nirmaan-nexus-local"
 database_id = "00000000-0000-0000-0000-000000000001"
 migrations_dir = "../../db/migrations"
 
+[[d1_databases]]
+binding = "MEDIA_DB"
+database_name = "gahariel-media-staging-db"
+database_id = "81e5cf5e-bd9d-49fe-bff6-a516c264845c"
+migrations_dir = "../../db/media-migrations"
+
 [env.staging]
 name = "gahariel-staging"
 workers_dev = true
@@ -51,6 +57,12 @@ binding = "DB"
 database_name = "gahariel-staging-db"
 database_id = "ba2f3b4f-0212-4c84-b6d7-820d74be0b99"
 migrations_dir = "../../db/migrations"
+
+[[env.staging.d1_databases]]
+binding = "MEDIA_DB"
+database_name = "gahariel-media-staging-db"
+database_id = "81e5cf5e-bd9d-49fe-bff6-a516c264845c"
+migrations_dir = "../../db/media-migrations"
 
 # Branded Gahariel target environment (activated after founder switches account workers.dev subdomain to gahariel-api)
 [env.gahariel]
@@ -75,3 +87,9 @@ binding = "DB"
 database_name = "nirmaan-nexus-staging"
 database_id = "155a7f86-fcd1-47dc-923c-4ac494147ed7"
 migrations_dir = "../../db/migrations"
+
+[[env.gahariel.d1_databases]]
+binding = "MEDIA_DB"
+database_name = "gahariel-media-prod-db"
+database_id = "8cf9466f-7e56-492d-9700-718041843a9c"
+migrations_dir = "../../db/media-migrations"

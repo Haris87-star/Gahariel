@@ -33,6 +33,7 @@ import { z } from 'zod';
 import { formatIndiaDate } from '@gahariel/domain';
 import { localizeApiError, localizeApiErrorToast } from '../../i18n/errorMessages.js';
 import { ProgressRing, RoleWorkspaceBanner } from '../../components/ReferenceBDossier.js';
+import { SitePhotoLightbox, type SiteLightboxPhoto } from '../../components/SiteCameraCapture.js';
 import { humanizeStatus } from '../../i18n/statusLabels.js';
 import { apiRequest } from '../../lib/apiClient.js';
 import { createMutationId, parseRupeesToPaise, todayIsoIst } from '../../lib/moneyInput.js';
@@ -86,6 +87,7 @@ const customerOverviewSchema = z.object({
       customerOverpaymentCreditPaise: z.number(),
       progressPercent: z.number(),
       hasMilestones: z.boolean(),
+      coverPhotoUrl: z.string().nullable().optional(),
     }),
   ),
   pendingQuotations: z.array(
@@ -176,6 +178,7 @@ const customerProjectDossierSchema = z.object({
     agreedContractPaise: z.number().nullable(),
     progressPercent: z.number(),
     hasMilestones: z.boolean(),
+    coverPhotoUrl: z.string().nullable().optional(),
   }),
   milestones: z.array(
     z.object({
@@ -336,6 +339,7 @@ export function CustomerHomePage() {
   const [customerCrs, setCustomerCrs] = useState<z.infer<typeof customerCrSchema>[]>([]);
   const [crComment, setCrComment] = useState('');
   const [actingCrId, setActingCrId] = useState<string | null>(null);
+  const [lightboxPhoto, setLightboxPhoto] = useState<SiteLightboxPhoto | null>(null);
 
   async function refreshHome() {
     try {
@@ -538,6 +542,34 @@ export function CustomerHomePage() {
                   return (
                     <SurfaceCard key={project.id} elevated>
                       <div className="space-y-3">
+                        {project.coverPhotoUrl ? (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setLightboxPhoto({
+                                url: project.coverPhotoUrl!,
+                                caption:
+                                  locale === 'kn' && project.nameKn ? project.nameKn : project.name,
+                              })
+                            }
+                            aria-label={
+                              locale === 'kn'
+                                ? 'ಮುಖಪುಟ ಚಿತ್ರವನ್ನು ದೊಡ್ಡದಾಗಿ ನೋಡಿ'
+                                : 'View full size project cover photo'
+                            }
+                            className="block w-full cursor-zoom-in overflow-hidden rounded-[6px] border border-[var(--gh-hairline)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gh-accent)]"
+                          >
+                            <img
+                              src={project.coverPhotoUrl}
+                              alt={
+                                locale === 'kn' && project.nameKn ? project.nameKn : project.name
+                              }
+                              loading="lazy"
+                              decoding="async"
+                              className="h-44 w-full object-cover transition-transform duration-200 hover:scale-[1.02]"
+                            />
+                          </button>
+                        ) : null}
                         <div className="flex flex-wrap items-start justify-between gap-2">
                           <div>
                             <p className="font-mono text-xs text-[var(--gh-accent)]">{project.code}</p>
@@ -770,6 +802,11 @@ export function CustomerHomePage() {
           </>
         )}
       </div>
+      <SitePhotoLightbox
+        photo={lightboxPhoto}
+        locale={locale}
+        onClose={() => setLightboxPhoto(null)}
+      />
     </AuthenticatedShell>
   );
 }
@@ -787,6 +824,20 @@ export function CustomerProjectDetailPage() {
   >([]);
   const [selectedProjectId, setSelectedProjectId] = useState<string>(paramProjectId ?? '');
   const [dossier, setDossier] = useState<z.infer<typeof customerProjectDossierSchema> | null>(null);
+  const [sitePhotos, setSitePhotos] = useState<
+    Array<{
+      id: string;
+      url: string;
+      category: string;
+      caption?: string | null | undefined;
+      width?: number | null | undefined;
+      height?: number | null | undefined;
+      sizeBytes?: number | undefined;
+      uploadedByName?: string | null | undefined;
+      createdAt: string;
+    }>
+  >([]);
+  const [lightboxPhoto, setLightboxPhoto] = useState<SiteLightboxPhoto | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   // Forms: Quote Note / ScopeLock Request / Clarification
@@ -808,13 +859,35 @@ export function CustomerProjectDetailPage() {
       const effectiveId = targetId || selectedProjectId || ov.data.projects[0]?.id || '';
       setSelectedProjectId(effectiveId);
       if (effectiveId) {
-        const dos = await apiRequest(
-          `/api/v1/customer/projects/${effectiveId}`,
-          customerProjectDossierSchema,
-        );
+        const [dos, mediaRes] = await Promise.all([
+          apiRequest(
+            `/api/v1/customer/projects/${effectiveId}`,
+            customerProjectDossierSchema,
+          ),
+          apiRequest(
+            `/api/v1/projects/${effectiveId}/media`,
+            z.object({
+              media: z.array(
+                z.object({
+                  id: z.string(),
+                  url: z.string(),
+                  category: z.string(),
+                  caption: z.string().nullable().optional(),
+                  width: z.number().nullable().optional(),
+                  height: z.number().nullable().optional(),
+                  sizeBytes: z.number().optional(),
+                  uploadedByName: z.string().nullable().optional(),
+                  createdAt: z.string(),
+                }),
+              ),
+            }),
+          ).catch(() => ({ data: { media: [] } })),
+        ]);
         setDossier(dos.data);
+        setSitePhotos(mediaRes.data.media.filter((m) => m.category === 'daily_progress'));
       } else {
         setDossier(null);
+        setSitePhotos([]);
       }
       setError(null);
     } catch (err) {
@@ -1080,6 +1153,31 @@ export function CustomerProjectDetailPage() {
           <div className="print-sheet space-y-8">
             {/* Independent Contractor Business Header & Project Metadata */}
             <SurfaceCard>
+              {dossier.project.coverPhotoUrl ? (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setLightboxPhoto({
+                      url: dossier.project.coverPhotoUrl!,
+                      caption: dossier.project.name,
+                    })
+                  }
+                  aria-label={
+                    locale === 'kn'
+                      ? 'ಮುಖಪುಟ ಚಿತ್ರವನ್ನು ದೊಡ್ಡದಾಗಿ ನೋಡಿ'
+                      : 'View full size project cover photo'
+                  }
+                  className="mb-4 block w-full cursor-zoom-in overflow-hidden rounded-[6px] border border-[var(--gh-hairline)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gh-accent)]"
+                >
+                  <img
+                    src={dossier.project.coverPhotoUrl}
+                    alt={dossier.project.name}
+                    loading="lazy"
+                    decoding="async"
+                    className="h-52 w-full object-cover transition-transform duration-200 hover:scale-[1.02]"
+                  />
+                </button>
+              ) : null}
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <div>
                   <p className="text-xs font-semibold text-[var(--gh-accent)] uppercase">
@@ -1143,16 +1241,72 @@ export function CustomerProjectDetailPage() {
                 <span className="inline-flex items-center gap-1.5 text-xs text-[var(--gh-ink-muted)]">
                   <Camera className="h-4 w-4 text-[var(--gh-accent)]" aria-hidden="true" />
                   <span>
-                    {dossier.media.capabilities.cloud_persistence_enabled
+                    {sitePhotos.length > 0
                       ? locale === 'kn'
-                        ? 'ಫೋಟೋಗಳು ಸಕ್ರಿಯ'
-                        : 'Photo storage active'
+                        ? `${sitePhotos.length} ಪ್ರಗತಿ ಫೋಟೋಗಳು ಲಭ್ಯ`
+                        : `${sitePhotos.length} progress photos available`
                       : locale === 'kn'
-                        ? 'ಸೈಟ್ ಫೋಟೋ ಅಪ್‌ಲೋಡ್ ತಾತ್ಕಾಲಿಕವಾಗಿ ನಿಷ್ಕ್ರಿಯ (₹0 ಪೈಲಟ್)'
-                        : 'Site photo uploads disabled under ₹0 deferred storage policy; text reports active.'}
+                        ? 'ಇನ್ನೂ ಪ್ರಗತಿ ಫೋಟೋಗಳನ್ನು ಹಂಚಿಕೊಂಡಿಲ್ಲ'
+                        : 'No site progress photos uploaded yet'}
                   </span>
                 </span>
               </div>
+              {sitePhotos.length > 0 ? (
+                <div className="space-y-2.5">
+                  <h3 className="font-editorial text-xl font-semibold text-[var(--gh-ink)]">
+                    {locale === 'kn' ? 'ಸೈಟ್ ಪ್ರಗತಿ ಫೋಟೋಗಳು' : 'Site Progress Photos'}
+                  </h3>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    {sitePhotos.map((photo) => (
+                      <div
+                        key={photo.id}
+                        className="overflow-hidden rounded-[8px] border border-[var(--gh-hairline)] bg-[var(--gh-surface)]"
+                      >
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setLightboxPhoto({
+                              url: photo.url,
+                              caption: photo.caption,
+                              uploadedByName: photo.uploadedByName,
+                              createdAt: photo.createdAt,
+                              width: photo.width,
+                              height: photo.height,
+                              sizeBytes: photo.sizeBytes,
+                            })
+                          }
+                          aria-label={
+                            photo.caption ??
+                            (locale === 'kn' ? 'ಪ್ರಗತಿ ಫೋಟೋ ದೊಡ್ಡದಾಗಿ ನೋಡಿ' : 'Open progress photo')
+                          }
+                          className="block w-full cursor-zoom-in overflow-hidden bg-[var(--gh-bg)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gh-accent)]"
+                        >
+                          <img
+                            src={photo.url}
+                            alt={
+                              photo.caption ??
+                              (locale === 'kn' ? 'ಸೈಟ್ ಪ್ರಗತಿ ಫೋಟೋ' : 'Site progress photo')
+                            }
+                            loading="lazy"
+                            decoding="async"
+                            className="h-44 w-full object-cover transition-transform duration-200 hover:scale-[1.02]"
+                          />
+                        </button>
+                        <div className="space-y-1 p-3">
+                          {photo.caption ? (
+                            <p className="text-sm font-medium text-[var(--gh-ink)]">
+                              {photo.caption}
+                            </p>
+                          ) : null}
+                          <p className="text-xs text-[var(--gh-ink-muted)]">
+                            {formatIndiaDate(photo.createdAt.slice(0, 10), locale)}
+                          </p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
               {dossier.updates.length === 0 ? (
                 <p className="text-sm text-[var(--gh-ink-muted)]">
                   {locale === 'kn'
@@ -1482,7 +1636,7 @@ export function CustomerProjectDetailPage() {
                   </Button>
                 </form>
                 {dossier.clarifications.length > 0 ? (
-                  <ul className="mt-4 divide-y divide-[rgba(241,237,230,0.08)]">
+                  <ul className="mt-4 divide-y divide-[var(--gh-hairline)]">
                     {dossier.clarifications.map((c) => (
                       <li key={c.id} className="py-2.5 text-sm">
                         <p className="text-xs font-semibold text-[var(--gh-accent)]">{c.author_name}</p>
@@ -1496,6 +1650,11 @@ export function CustomerProjectDetailPage() {
           </div>
         )}
       </div>
+      <SitePhotoLightbox
+        photo={lightboxPhoto}
+        locale={locale}
+        onClose={() => setLightboxPhoto(null)}
+      />
     </AuthenticatedShell>
   );
 }

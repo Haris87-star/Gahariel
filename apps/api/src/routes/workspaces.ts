@@ -12,6 +12,10 @@ import { setSessionCookie } from '../lib/cookies.js';
 import { randomTokenBase64Url, sha256Hex, slugifyBusinessName } from '../lib/crypto.js';
 import { ApiHttpError, buildAuditInsert, executeAtomicBatch, requireDb } from '../lib/d1.js';
 import { prepareProjectQuotaReservationStatements } from '../lib/entitlement-service.js';
+import {
+  buildInvitationRedemptionStatements,
+  loadRedeemableInvitation,
+} from '../lib/invitations.js';
 import { parsePagination, verifyCustomerInTenant } from '../lib/phase3-helpers.js';
 import { parseValidatedJson } from '../lib/validation.js';
 import {
@@ -455,6 +459,7 @@ export function createWorkspaceRoutes(): Hono<AppEnv> {
         roleCode: row.role_code,
         recipientName: row.recipient_name,
         requiresEmailMatch: Boolean(row.target_email),
+        targetEmail: row.target_email ?? null,
         targetEmailHint: row.target_email
           ? row.target_email.replace(/(^.).*(@.*$)/, '$1***$2')
           : null,
@@ -467,105 +472,20 @@ export function createWorkspaceRoutes(): Hono<AppEnv> {
     const db = requireDb(c.env?.DB);
     const user = c.get('user')!;
     const currentSession = c.get('session')!;
-    const tokenHash = await sha256Hex(c.req.param('token'));
     const nowIso = new Date().toISOString();
+    const inv = await loadRedeemableInvitation(db, {
+      rawToken: c.req.param('token'),
+      userEmail: user.email,
+      userId: user.id,
+      nowIso,
+    });
 
-    const inv = await db
-      .prepare(
-        `SELECT id, tenant_id, role_code, project_id, customer_id, target_email, expires_at, accepted_at, revoked_at
-         FROM invitations WHERE token_hash = ?1`,
-      )
-      .bind(tokenHash)
-      .first<{
-        id: string;
-        tenant_id: string;
-        role_code: string;
-        project_id: string | null;
-        customer_id: string | null;
-        target_email: string | null;
-        expires_at: string;
-        accepted_at: string | null;
-        revoked_at: string | null;
-      }>();
-
-    if (!inv || inv.accepted_at || inv.revoked_at || inv.expires_at <= nowIso) {
-      throw new ApiHttpError(409, 'INVITATION_UNAVAILABLE', 'Invitation cannot be redeemed.');
-    }
-
-    if (inv.target_email && user.email?.toLowerCase() !== inv.target_email.toLowerCase()) {
-      throw new ApiHttpError(
-        403,
-        'INVITATION_RECIPIENT_MISMATCH',
-        'This invitation is bound to a different verified email address.',
-      );
-    }
-
-    if (inv.customer_id) {
-      const cust = await db
-        .prepare(`SELECT id, linked_user_id FROM customers WHERE id = ?1 AND tenant_id = ?2`)
-        .bind(inv.customer_id, inv.tenant_id)
-        .first<{ id: string; linked_user_id: string | null }>();
-      if (cust && cust.linked_user_id && cust.linked_user_id !== user.id) {
-        throw new ApiHttpError(
-          409,
-          'CUSTOMER_ALREADY_LINKED',
-          'This customer directory record is already linked to another verified account.',
-        );
-      }
-    }
-
-    const statements: D1PreparedStatement[] = [
-      // Atomic single-use trigger guard FIRST
-      db
-        .prepare(
-          `INSERT INTO token_consumptions (token_kind, token_id, consumed_by_user_id, consumed_at)
-           VALUES ('invitation', ?1, ?2, ?3)`,
-        )
-        .bind(inv.id, user.id, nowIso),
-      db
-        .prepare(`UPDATE invitations SET accepted_at = ?1, accepted_by_user_id = ?2 WHERE id = ?3`)
-        .bind(nowIso, user.id, inv.id),
-      db
-        .prepare(
-          `INSERT INTO tenant_memberships
-           (id, tenant_id, user_id, role_code, status, joined_at, updated_at)
-           VALUES (?1, ?2, ?3, ?4, 'active', ?5, ?5)
-           ON CONFLICT (tenant_id, user_id, role_code) DO UPDATE SET status = 'active', updated_at = excluded.updated_at`,
-        )
-        .bind(`tm_${crypto.randomUUID()}`, inv.tenant_id, user.id, inv.role_code, nowIso),
-    ];
-
-    if (inv.customer_id) {
-      statements.push(
-        db
-          .prepare(
-            `UPDATE customers SET linked_user_id = ?1, updated_at = ?2
-             WHERE id = ?3 AND tenant_id = ?4 AND (linked_user_id IS NULL OR linked_user_id = ?1)`,
-          )
-          .bind(user.id, nowIso, inv.customer_id, inv.tenant_id),
-      );
-    }
-
-    if (inv.project_id && inv.role_code !== 'contractor_owner') {
-      statements.push(
-        db
-          .prepare(
-            `INSERT INTO project_memberships
-             (id, tenant_id, project_id, user_id, project_role, status, assigned_by, created_at)
-             VALUES (?1, ?2, ?3, ?4, ?5, 'active', ?4, ?6)
-             ON CONFLICT (tenant_id, project_id, user_id, project_role)
-             DO UPDATE SET status = 'active', revoked_at = NULL, revoked_by = NULL`,
-          )
-          .bind(
-            `pm_${crypto.randomUUID()}`,
-            inv.tenant_id,
-            inv.project_id,
-            user.id,
-            inv.role_code,
-            nowIso,
-          ),
-      );
-    }
+    const statements: D1PreparedStatement[] = buildInvitationRedemptionStatements(db, {
+      invitation: inv,
+      userId: user.id,
+      nowIso,
+      correlationId: c.get('requestId'),
+    });
 
     // Rotate session into the newly joined tenant
     const nextSessionId = `ses_${crypto.randomUUID()}`;
@@ -597,17 +517,6 @@ export function createWorkspaceRoutes(): Hono<AppEnv> {
           new Date(Date.now() + SESSION_ABSOLUTE_TTL_SECONDS * 1000).toISOString(),
           nowIso,
         ),
-      buildAuditInsert(db, {
-        tenantId: inv.tenant_id,
-        actorUserId: user.id,
-        actorRole: inv.role_code,
-        action: 'INVITATION_ACCEPTED',
-        entityType: 'invitation',
-        entityId: inv.id,
-        correlationId: c.get('requestId'),
-        details: { projectId: inv.project_id },
-        createdAt: nowIso,
-      }),
     );
 
     await executeAtomicBatch(db, statements);
@@ -616,7 +525,12 @@ export function createWorkspaceRoutes(): Hono<AppEnv> {
     return c.json({
       ok: true,
       request_id: c.get('requestId'),
-      data: { accepted: true, tenantId: inv.tenant_id, roleCode: inv.role_code },
+      data: {
+        accepted: true,
+        tenantId: inv.tenant_id,
+        roleCode: inv.role_code,
+        projectId: inv.project_id,
+      },
     });
   });
 
@@ -759,7 +673,7 @@ export function createWorkspaceRoutes(): Hono<AppEnv> {
       const sql = `SELECT p.id, p.code, p.name, p.name_kn, p.customer_id, c.display_name AS customer_name,
                           p.site_address, p.city, p.construction_category, p.scope_summary, p.status,
                           p.start_date, p.target_end_date, p.estimated_cost_paise, p.agreed_contract_paise,
-                          p.supervisor_user_id, p.archived_at, p.version
+                          p.supervisor_user_id, p.cover_photo_url, p.archived_at, p.version
                    FROM projects p
                    LEFT JOIN customers c ON c.id = p.customer_id AND c.tenant_id = p.tenant_id
                    WHERE ${conditions.join(' AND ')}
@@ -786,6 +700,7 @@ export function createWorkspaceRoutes(): Hono<AppEnv> {
           estimated_cost_paise: number;
           agreed_contract_paise: number | null;
           supervisor_user_id: string | null;
+          cover_photo_url: string | null;
           archived_at: string | null;
           version: number;
         }>();
@@ -812,6 +727,7 @@ export function createWorkspaceRoutes(): Hono<AppEnv> {
               estimatedCostPaise: p.estimated_cost_paise,
               agreedContractPaise: p.agreed_contract_paise,
               supervisorUserId: p.supervisor_user_id,
+              coverPhotoUrl: p.cover_photo_url ?? null,
               archivedAt: p.archived_at,
               version: p.version,
             }
@@ -824,6 +740,7 @@ export function createWorkspaceRoutes(): Hono<AppEnv> {
               city: p.city,
               constructionCategory: p.construction_category,
               status: p.status,
+              coverPhotoUrl: p.cover_photo_url ?? null,
             },
       );
 
@@ -854,7 +771,7 @@ export function createWorkspaceRoutes(): Hono<AppEnv> {
           `SELECT p.id, p.code, p.name, p.name_kn, p.customer_id, c.display_name AS customer_name,
                   p.site_address, p.city, p.construction_category, p.scope_summary, p.status,
                   p.start_date, p.target_end_date, p.estimated_cost_paise, p.agreed_contract_paise,
-                  p.supervisor_user_id, p.archived_at, p.version
+                  p.supervisor_user_id, p.cover_photo_url, p.archived_at, p.version
            FROM projects p
            LEFT JOIN customers c ON c.id = p.customer_id AND c.tenant_id = p.tenant_id
            WHERE p.id = ?1 AND p.tenant_id = ?2`,
@@ -877,6 +794,7 @@ export function createWorkspaceRoutes(): Hono<AppEnv> {
           estimated_cost_paise: number;
           agreed_contract_paise: number | null;
           supervisor_user_id: string | null;
+          cover_photo_url: string | null;
           archived_at: string | null;
           version: number;
         }>();
@@ -927,6 +845,7 @@ export function createWorkspaceRoutes(): Hono<AppEnv> {
             estimatedCostPaise: project.estimated_cost_paise,
             agreedContractPaise: project.agreed_contract_paise,
             supervisorUserId: project.supervisor_user_id,
+            coverPhotoUrl: project.cover_photo_url ?? null,
             archivedAt: project.archived_at,
             version: project.version,
           }
@@ -939,6 +858,7 @@ export function createWorkspaceRoutes(): Hono<AppEnv> {
             city: project.city,
             constructionCategory: project.construction_category,
             status: project.status,
+            coverPhotoUrl: project.cover_photo_url ?? null,
           };
 
       return c.json({ ok: true, request_id: c.get('requestId'), data: { project: dto } });

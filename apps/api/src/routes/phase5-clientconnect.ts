@@ -70,7 +70,7 @@ export function createPhase5ClientConnectRoutes(): Hono<AppEnv> {
       .prepare(
         `SELECT p.id, p.code, p.name, p.name_kn, p.site_address, p.city,
                   p.construction_category, p.scope_summary, p.status,
-                  p.start_date, p.target_end_date, p.agreed_contract_paise,
+                  p.start_date, p.target_end_date, p.agreed_contract_paise, p.cover_photo_url,
                   t.name AS business_name
            FROM projects p
            JOIN tenants t ON t.id = p.tenant_id
@@ -96,6 +96,7 @@ export function createPhase5ClientConnectRoutes(): Hono<AppEnv> {
         start_date: string | null;
         target_end_date: string | null;
         agreed_contract_paise: number | null;
+        cover_photo_url: string | null;
         business_name: string;
       }>();
 
@@ -162,6 +163,7 @@ export function createPhase5ClientConnectRoutes(): Hono<AppEnv> {
           customerOverpaymentCreditPaise: finance.customerOverpaymentCreditPaise,
           progressPercent: progress.progressPercent,
           hasMilestones: progress.hasMilestones,
+          coverPhotoUrl: p.cover_photo_url ?? null,
         };
       }),
     );
@@ -597,6 +599,7 @@ export function createPhase5ClientConnectRoutes(): Hono<AppEnv> {
               activeContract?.agreed_amount_paise ?? project.agreed_contract_paise,
             progressPercent: progress.progressPercent,
             hasMilestones: progress.hasMilestones,
+            coverPhotoUrl: project.cover_photo_url ?? null,
           },
           milestones: milestonesRes.results ?? [],
           updates: (updatesRes.results ?? []).map((row) => ({
@@ -3051,71 +3054,6 @@ export function createPhase5ClientConnectRoutes(): Hono<AppEnv> {
 
     return c.json({ ok: true, request_id: c.get('requestId'), data: { allRead: true } });
   });
-
-  // --- 9. Honest Deferred Project Media Status Boundary ---
-  routes.get(
-    '/projects/:projectId/media',
-    requireAuth,
-    requireTenantRole([
-      'contractor_owner',
-      'contractor_manager',
-      'supervisor_engineer',
-      'accountant',
-      'customer',
-    ]),
-    async (c) => {
-      const db = requireDb(c.env?.DB);
-      const user = c.get('user')!;
-      const active = c.get('activeMembership')!;
-      const projectId = c.req.param('projectId');
-      await verifyProjectAccess(db, active.tenantId, user.id, active.roleCode, projectId);
-      const storage = resolveStorageAdapter(c.env?.STORAGE_MODE);
-
-      const whereExtra = isTenantWideRole(active.roleCode)
-        ? ''
-        : "AND visibility = 'customer_shared'";
-
-      const rows = await db
-        .prepare(
-          `SELECT id, mime_type, visibility, description, captured_at, milestone_id, created_at
-           FROM media_assets
-           WHERE tenant_id = ?1 AND project_id = ?2 AND revoked_at IS NULL ${whereExtra}
-           ORDER BY created_at DESC`,
-        )
-        .bind(active.tenantId, projectId)
-        .all();
-
-      return c.json({
-        ok: true,
-        request_id: c.get('requestId'),
-        data: {
-          capabilities: storage.capabilities(),
-          items: rows.results ?? [],
-        },
-      });
-    },
-  );
-
-  routes.post(
-    '/projects/:projectId/media',
-    requireAuth,
-    requireCsrf,
-    requireEntitledTenantRole([
-      'contractor_owner',
-      'contractor_manager',
-      'supervisor_engineer',
-      'customer',
-    ]),
-    async (c) => {
-      const storage = resolveStorageAdapter(c.env?.STORAGE_MODE);
-      await storage.putObject({
-        objectKey: 'deferred',
-        mimeType: 'application/octet-stream',
-        body: new ArrayBuffer(0),
-      });
-      return c.json({ ok: false });
-    },
-  );
 
   // --- 10. Consolidated Multi-Site Evening Remote Monitoring Summary ---
   routes.get(

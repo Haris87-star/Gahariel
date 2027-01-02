@@ -1,7 +1,15 @@
 import type { ReactNode } from 'react';
 import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router';
 import { Building2, KeyRound, ShieldCheck, User, WifiOff } from 'lucide-react';
-import { AppShell, LanguageSelector, LoadingState, type NavItem } from '@gahariel/ui';
+import {
+  AppShell,
+  LanguageSelector,
+  LoadingState,
+  type AppShellProps,
+  type NavItem,
+} from '@gahariel/ui';
+
+type CommandPaletteItem = NonNullable<AppShellProps['commandPalette']>['items'][number];
 import { z } from 'zod';
 import type { ContrastMode, Locale } from '@gahariel/schemas';
 import { apiRequest, clearApiCache } from '../../lib/apiClient.js';
@@ -99,6 +107,148 @@ export interface AuthenticatedShellProps {
   roleLabel: string;
   navItems: readonly NavItem[];
   children: ReactNode;
+}
+
+export function buildCommandPaletteItems(
+  roleCode: string | undefined,
+  isPlatformAdmin: boolean | undefined,
+  isOnAdminRoute: boolean,
+  locale: Locale,
+): CommandPaletteItem[] {
+  const isKn = locale === 'kn';
+  const adminItems: CommandPaletteItem[] = isPlatformAdmin
+    ? [
+        {
+          label: isKn ? 'ಸ್ಥಾಪಕ ಆಡಳಿತ ಕೇಂದ್ರ' : 'Founder Command Centre',
+          to: '/app/admin',
+        },
+        {
+          label: isKn ? 'ಸಿಸ್ಟಮ್ ಪರಿಶೀಲನೆ' : 'System Check',
+          to: '/app/admin/system-status',
+        },
+        {
+          label: isKn ? 'ಭದ್ರತೆ ಸೆಟ್ಟಿಂಗ್ಸ್' : 'Security Settings',
+          to: '/app/admin/security',
+        },
+        {
+          label: isKn ? 'ಕಾರ್ಯಕ್ಷೇತ್ರಗಳು' : 'Workspaces',
+          to: '/app?manage=1',
+        },
+      ]
+    : [];
+
+  let roleItems: CommandPaletteItem[];
+
+  if (isOnAdminRoute && isPlatformAdmin) {
+    roleItems = [];
+  } else {
+    switch (roleCode) {
+      case 'customer':
+        roleItems = [
+          { label: isKn ? 'ನನ್ನ ಮನೆ' : 'My Home', to: '/app/customer' },
+          { label: isKn ? 'ಯೋಜನೆಗಳು' : 'My Projects', to: '/app/customer/projects' },
+          { label: isKn ? 'ಪಾವತಿಗಳು' : 'Payments', to: '/app/customer/payments' },
+          { label: isKn ? 'ಸೂಚನೆಗಳು' : 'Alerts', to: '/app/notifications' },
+          {
+            label: isKn ? 'ದಾಖಲೆ ಮತ್ತು ರಫ್ತು ಕೇಂದ್ರ' : 'Document & Export Centre',
+            to: '/app/exports',
+          },
+          {
+            label: isKn ? 'ಪ್ರೊಫೈಲ್ ಮತ್ತು ಸೆಟ್ಟಿಂಗ್ಸ್' : 'Profile & Settings',
+            to: '/app/profile',
+          },
+        ];
+        break;
+      case 'supervisor_engineer':
+        roleItems = [
+          { label: isKn ? 'ಸೈಟ್ ಮೇಲ್ವಿಚಾರಣೆ' : 'Site Supervision', to: '/app/supervisor' },
+          { label: isKn ? 'ಸೂಚನೆಗಳು' : 'Alerts', to: '/app/notifications' },
+          {
+            label: isKn ? 'ಪ್ರೊಫೈಲ್ ಮತ್ತು ಸೆಟ್ಟಿಂಗ್ಸ್' : 'Profile & Settings',
+            to: '/app/profile',
+          },
+        ];
+        break;
+      case 'worker_subcontractor':
+        roleItems = [
+          { label: isKn ? 'ನನ್ನ ಕೆಲಸ ಮತ್ತು ಕೂಲಿ' : 'My Work & Wages', to: '/app/worker' },
+          { label: isKn ? 'ಸೂಚನೆಗಳು' : 'Alerts', to: '/app/notifications' },
+          {
+            label: isKn ? 'ಪ್ರೊಫೈಲ್ ಮತ್ತು ಸೆಟ್ಟಿಂಗ್ಸ್' : 'Profile & Settings',
+            to: '/app/profile',
+          },
+        ];
+        break;
+      case 'supplier':
+        roleItems = [
+          { label: isKn ? 'ಖರೀದಿ ಆದೇಶಗಳು' : 'Purchase Orders', to: '/app/supplier' },
+          { label: isKn ? 'ಸೂಚನೆಗಳು' : 'Alerts', to: '/app/notifications' },
+          {
+            label: isKn ? 'ಪ್ರೊಫೈಲ್ ಮತ್ತು ಸೆಟ್ಟಿಂಗ್ಸ್' : 'Profile & Settings',
+            to: '/app/profile',
+          },
+        ];
+        break;
+      case 'accountant':
+        roleItems = [
+          { label: isKn ? 'ಲೆಕ್ಕಪತ್ರ ಮತ್ತು ಬಜೆಟ್' : 'Accounting & Ledger', to: '/app/accountant' },
+          {
+            label: isKn ? 'ದಾಖಲೆ ಮತ್ತು ರಫ್ತು ಕೇಂದ್ರ' : 'Document & Export Centre',
+            to: '/app/exports',
+          },
+          { label: isKn ? 'ಬಿಲ್ಲಿಂಗ್ ಮತ್ತು ಯೋಜನೆ' : 'Billing & Plan', to: '/app/billing' },
+          { label: isKn ? 'ಸೂಚನೆಗಳು' : 'Alerts', to: '/app/notifications' },
+          {
+            label: isKn ? 'ಪ್ರೊಫೈಲ್ ಮತ್ತು ಸೆಟ್ಟಿಂಗ್ಸ್' : 'Profile & Settings',
+            to: '/app/profile',
+          },
+        ];
+        break;
+      case 'contractor_owner':
+      case 'contractor_manager':
+        roleItems = [
+          { label: isKn ? 'ಸೈಟ್‌ಗಳು' : 'Sites', to: '/app/contractor' },
+          { label: isKn ? 'ಕೊಟೇಷನ್‌ಗಳು' : 'Quotations', to: '/app/contractor/quotes' },
+          { label: isKn ? 'ಒಪ್ಪಂದಗಳು' : 'Agreements', to: '/app/contractor/contracts' },
+          { label: 'ScopeLock', to: '/app/contractor/scopelock' },
+          { label: 'ProfitGuard', to: '/app/contractor/profitguard' },
+          { label: isKn ? 'ಖರ್ಚುಗಳು' : 'Expenses', to: '/app/contractor/expenses' },
+          { label: isKn ? 'ಪಾವತಿಗಳು' : 'Payments', to: '/app/contractor/payments' },
+          { label: isKn ? 'ಕಾರ್ಮಿಕರು' : 'LabourTrack', to: '/app/contractor/labour' },
+          { label: isKn ? 'ವಿಚಾರಣೆ-ಪುಟ' : 'LeadConnect', to: '/app/contractor/leads' },
+          {
+            label: isKn ? 'ಸರಳ ಧ್ವನಿ ಮೋಡ್' : 'Simple Voice Mode',
+            hint: 'VoiceOS',
+            to: '/app/contractor/simple',
+          },
+          { label: 'VoiceOS', to: '/app/contractor/voice' },
+          { label: isKn ? 'ಬಿಲ್ಲಿಂಗ್ ಮತ್ತು ಪ್ರಯೋಗ' : 'Billing & Trial', to: '/app/billing' },
+          {
+            label: isKn ? 'ಪ್ರೊಫೈಲ್ ಮತ್ತು ಸೆಟ್ಟಿಂಗ್ಸ್' : 'Profile & Settings',
+            to: '/app/profile',
+          },
+          { label: isKn ? 'ಸೂಚನೆಗಳು' : 'Alerts', to: '/app/notifications' },
+        ];
+        break;
+      default:
+        roleItems = [
+          { label: isKn ? 'ಕಾರ್ಯಕ್ಷೇತ್ರಗಳು' : 'Workspaces', to: '/app?manage=1' },
+          { label: isKn ? 'ಸೂಚನೆಗಳು' : 'Alerts', to: '/app/notifications' },
+          {
+            label: isKn ? 'ಪ್ರೊಫೈಲ್ ಮತ್ತು ಸೆಟ್ಟಿಂಗ್ಸ್' : 'Profile & Settings',
+            to: '/app/profile',
+          },
+        ];
+    }
+  }
+
+  const combined = isOnAdminRoute ? [...adminItems, ...roleItems] : [...roleItems, ...adminItems];
+  const seen = new Set<string>();
+  return combined.filter((item) => {
+    if (seen.has(item.to)) return false;
+    seen.add(item.to);
+    return true;
+  });
 }
 
 export function AuthenticatedShell({ roleLabel, navItems, children }: AuthenticatedShellProps) {
@@ -202,32 +352,12 @@ export function AuthenticatedShell({ roleLabel, navItems, children }: Authentica
       onToggleContrast={handleContrastToggle}
       onSignOut={() => void handleSignOut()}
       commandPalette={{
-        items: [
-          { label: locale === 'kn' ? 'ಸೈಟ್‌ಗಳು' : 'Sites', to: '/app/contractor' },
-          { label: locale === 'kn' ? 'ಕೊಟೇಷನ್‌ಗಳು' : 'Quotations', to: '/app/contractor/quotes' },
-          { label: locale === 'kn' ? 'ಒಪ್ಪಂದಗಳು' : 'Agreements', to: '/app/contractor/contracts' },
-          { label: 'ScopeLock', to: '/app/contractor/scopelock' },
-          { label: 'ProfitGuard', to: '/app/contractor/profitguard' },
-          { label: locale === 'kn' ? 'ಖರ್ಚುಗಳು' : 'Expenses', to: '/app/contractor/expenses' },
-          { label: locale === 'kn' ? 'ಪಾವತಿಗಳು' : 'Payments', to: '/app/contractor/payments' },
-          { label: locale === 'kn' ? 'ಕಾರ್ಮಿಕರು' : 'LabourTrack', to: '/app/contractor/labour' },
-          { label: locale === 'kn' ? 'ವಿಚಾರಣೆ-ಪುಟ' : 'LeadConnect', to: '/app/contractor/leads' },
-          {
-            label: locale === 'kn' ? 'ಸರಳ ಧ್ವನಿ ಮೋಡ್' : 'Simple Voice Mode',
-            hint: 'VoiceOS',
-            to: '/app/contractor/simple',
-          },
-          { label: 'VoiceOS', to: '/app/contractor/voice' },
-          {
-            label: locale === 'kn' ? 'ಬಿಲ್ಲಿಂಗ್ ಮತ್ತು ಪ್ರಯೋಗ' : 'Billing & Trial',
-            to: '/app/billing',
-          },
-          {
-            label: locale === 'kn' ? 'ಪ್ರೊಫೈಲ್ ಮತ್ತು ಸೆಟ್ಟಿಂಗ್ಸ್' : 'Profile & Settings',
-            to: '/app/profile',
-          },
-          { label: locale === 'kn' ? 'ಸೂಚನೆಗಳು' : 'Notifications', to: '/app/notifications' },
-        ],
+        items: buildCommandPaletteItems(
+          activeMembership?.roleCode,
+          user?.isPlatformAdmin,
+          isOnAdminRoute,
+          locale,
+        ),
         isKannada: locale === 'kn',
         currentLocale: locale,
         onSelectLocale: handleLocaleChange,
